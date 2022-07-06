@@ -751,10 +751,13 @@ char* generate_raw_coding(char* src,
       }
       src = mputprintf(src,
         "  if (myleaf.body.node.nodes[%lu]->body.node.nodes[%d]) {\n"
+        "  int tmp_length = myleaf.body.node.nodes[%lu]->body.node.nodes[%d]->length;\n"
         "  delete myleaf.body.node.nodes[%lu]->body.node.nodes[%d];\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[%d] = "
         "new RAW_enc_tree(TRUE, myleaf.body.node.nodes[%lu], "
         "&(myleaf.body.node.nodes[%lu]->curr_pos), %d, %s_descr_.raw);\n"
+        "  myleaf.body.node.nodes[%lu]->body.node.nodes[%d]->"
+        "length = tmp_length;\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[%d]->"
         "calc = CALC_LENGTH;\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[%d]->"
@@ -771,8 +774,10 @@ char* generate_raw_coding(char* src,
         (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
+        (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         (unsigned long)i, (unsigned long)i,
         sdef->elements[i].raw.lengthindex->nthfield, sdef->elements[i].raw.lengthindex->typedescr,
+        (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         (unsigned long)i, sdef->elements[i].raw.lengthindex->nthfield,
         sdef->elements[i].raw.lengthindex->typedescr,
@@ -833,10 +838,13 @@ char* generate_raw_coding(char* src,
         "{ sel_field++; }\n"
         "  const TTCN_Typedescriptor_t* tmpTypeDesc = myleaf.body.node.nodes[%lu]->"
         "body.node.nodes[sel_field]->coding_descr;\n"
+        "  int tmp_length = myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field]->length;\n"
         "  delete myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field];\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field] = "
         "new RAW_enc_tree(TRUE, myleaf.body.node.nodes[%lu], "
         "&(myleaf.body.node.nodes[%lu]->curr_pos), sel_field, tmpTypeDesc->raw);\n"
+        "  myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field]->"
+        "length = tmp_length;\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field]->"
         "calc = CALC_LENGTH;\n"
         "  myleaf.body.node.nodes[%lu]->body.node.nodes[sel_field]->"
@@ -851,6 +859,7 @@ char* generate_raw_coding(char* src,
         "calcof.lengthto.fields = init_lengthto_fields_list(%d);\n",
         (unsigned long)i,(unsigned long)i,(unsigned long)i,(unsigned long)i,
         (unsigned long)i,(unsigned long)i,(unsigned long)i,(unsigned long)i,
+        (unsigned long)i,(unsigned long)i,
         (unsigned long)i,sdef->elements[i].raw.lengthto_num,
         (unsigned long)i,sdef->elements[i].raw.unit,
         (unsigned long)i,sdef->elements[i].raw.lengthto_offset,
