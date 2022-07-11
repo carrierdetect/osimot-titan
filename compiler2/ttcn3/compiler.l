@@ -641,6 +641,9 @@ object {
 "@default"       RETURN(DefaultModifier);
 "@dynamic"       RETURN(DynamicModifier);
 "@trait"         RETURN(TraitKeyword);
+"@property"      RETURN(PropertyKeyword);
+"@get"           RETURN(GetterKeyword);
+"@set"           RETURN(SetterKeyword);
 
   /* special TITAN specific keywords */
 

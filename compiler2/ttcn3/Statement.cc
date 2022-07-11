@@ -4043,6 +4043,39 @@ error:
           return;
         }
       }
+      else if (my_sb->is_in_getter_scope()) {
+        Definition* property = my_sb->get_scope_getter()->get_my_def();
+        bool is_template = property->get_asstype() == Definition::A_VAR_TEMPLATE;
+        if (returnexpr.t == NULL) {
+          error("Missing return value");
+          goto error;
+        }
+        else if (!is_template && !returnexpr.t->is_Value()) {
+          returnexpr.t->error("A specific value without matching symbols was "
+            "expected as return value");
+          goto error;
+        }
+        else {
+          Type* return_type = property->get_Type();
+          if (is_template) {
+            returnexpr.t->set_my_governor(return_type);
+            returnexpr.t->flatten(false);
+            return_type->chk_this_template_ref(returnexpr.t);
+            return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
+              OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, NULL);
+          }
+          else {
+            returnexpr.v = returnexpr.t->get_Value();
+            delete returnexpr.t;
+            returnexpr.t = 0;
+            returnexpr.v->set_my_governor(return_type);
+            return_type->chk_this_value_ref(returnexpr.v);
+            return_type->chk_this_value(returnexpr.v, 0, Type::EXPECTED_DYNAMIC_VALUE,
+              INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
+          }
+          return;
+        }
+      }
       else { // control part
         error("Return statement cannot be used in the control part. "
               "It is allowed only in functions and altsteps");
@@ -6473,6 +6506,14 @@ error:
     }
     if (my_sb->is_in_dynamic_template()) {
       error("The @update statement is not allowed in the statement block of a dynamic template");
+      return;
+    }
+    if (my_sb->is_in_getter_scope()) {
+      error("The @update statement is not allowed in the statement block of a property's getter");
+      return;
+    }
+    if (my_sb->is_in_setter_scope()) {
+      error("The @update statement is not allowed in the statement block of a property's setter");
       return;
     }
     Common::Assignment* refd_ass = update_op.ref->get_refd_assignment(false);
@@ -9869,6 +9910,7 @@ error:
   {
     FieldOrArrayRefs *t_subrefs = ref->get_subrefs();
     const bool rhs_copied = self_ref;
+    Common::Assignment* refd_ass = ref->get_refd_assignment();
     switch (asstype) {
     case ASS_VAR: {
       const string& rhs_copy = val->get_temporary_id();
@@ -9934,7 +9976,7 @@ error:
         str = mputstr(str, "}\n");
       }
       else {
-        if (t_subrefs) {
+        if (t_subrefs || refd_ass->is_property()) {
           if (!val->has_single_expr()) goto case3;
           // C++ equivalent of RHS is a single expression.
           expression_struct expr;
@@ -9957,7 +9999,6 @@ error:
         }
         else {
           // The LHS is a single identifier.
-          Common::Assignment* refd_ass = ref->get_refd_assignment();
           string rhs_name = refd_ass->get_genname_from_scope(ref->get_my_scope());
           if (in_constructor &&
               refd_ass->get_asstype() == Common::Assignment::A_CONST) {
@@ -10046,7 +10087,7 @@ error:
         str = mputstr(str, "}\n");
       }
       else { // !needs_conv
-        if (t_subrefs) {
+        if (t_subrefs || refd_ass->is_property()) {
           if ((template_restriction == TR_NONE || !gen_restriction_check)
             && templ->has_single_expr()) {
             // C++ equivalent of RHS is a single expression and no restriction
@@ -10073,7 +10114,6 @@ error:
         }
         else {
           // LHS is a single identifier
-          Common::Assignment* refd_ass = ref->get_refd_assignment();
           string rhs_name = refd_ass->get_genname_from_scope(ref->get_my_scope());
           if (in_constructor &&
               refd_ass->get_asstype() == Common::Assignment::A_TEMPLATE) {
@@ -10093,9 +10133,8 @@ error:
           }
           if (template_restriction != TR_NONE && gen_restriction_check)
             str = Template::generate_restriction_check_code(str,
-              ref->get_refd_assignment()->get_genname_from_scope(
-                ref->get_my_scope()
-                ).c_str(), template_restriction);
+              refd_ass->get_genname_from_scope(ref->get_my_scope()).c_str(),
+              template_restriction);
         }
       }
       if (rhs_copied) {

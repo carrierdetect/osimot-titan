@@ -38,8 +38,6 @@ namespace Ttcn {
    * @{
    */
 
-  using namespace Common;
-
   class Module;
   class Definition;
   class FriendMod;
@@ -63,6 +61,10 @@ namespace Ttcn {
   class ErroneousAttributes;
   class ErroneousAttributeSpec;
   class PrintingType;
+  class PropertyBody;
+  class Assignment; // Ttcn::Assignment is not the same as Common::Assignment
+
+  using namespace Common;
 
   /** Class to represent an actual parameter */
   class ActualPar : public Node {
@@ -1197,14 +1199,15 @@ namespace Ttcn {
   protected:
     Type *type;
   
-  private:
     /** the initial value: optional and maybe incomplete */
     Value *initial_value;
     
+  private:
     /// Copy constructor disabled
     Def_Var(const Def_Var& p);
     /// %Assignment disabled
     Def_Var& operator=(const Def_Var& p);
+
   public:
     Def_Var(Identifier *p_id, Type *p_type, Value *p_initial_value);
     virtual ~Def_Var();
@@ -1238,6 +1241,27 @@ namespace Ttcn {
     Def_Exception(Identifier* p_id, Type* p_type);
     void set_usage_found() { usage_found = true; }
     virtual char* generate_code_str(char *str);
+  };
+
+  class Def_Property : public Def_Var {
+    PropertyBody* body;
+
+    /// Copy constructor disabled
+    Def_Property(const Def_Property& p);
+    /// %Assignment disabled
+    Def_Property& operator=(const Def_Property& p);
+
+  public:
+    Def_Property(Identifier* p_id, Type* p_type, Value* p_initial_value,
+      PropertyBody* p_body);
+    virtual ~Def_Property();
+    virtual bool is_property() const { return true; }
+    bool is_automatic() const { return body == NULL; }
+    virtual void set_fullname(const string& p_fullname);
+    virtual void chk();
+    virtual void use_as_lvalue(const Location& p_loc);
+    // todo: use as rvalue
+    virtual void generate_code(output_struct* target, bool clean_up = false);
   };
 
   /**
@@ -1279,6 +1303,22 @@ namespace Ttcn {
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
       { return template_restriction; }
+  };
+
+  class Def_Property_Template : public Def_Var_Template {
+    PropertyBody* body;
+
+    /// Copy constructor disabled
+    Def_Property_Template(const Def_Property_Template& p);
+    /// %Assignment disabled
+    Def_Property_Template& operator=(const Def_Property_Template& p);
+
+  public:
+    Def_Property_Template(Identifier* p_id, Type* p_type, Template* p_initial_value,
+      template_restriction_t p_template_restriction, PropertyBody* p_body);
+    virtual ~Def_Property_Template();
+    virtual bool is_property() const { return true; }
+    bool is_automatic() const { return body == NULL; }
   };
 
   /**

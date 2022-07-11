@@ -14,7 +14,7 @@ module TempDynamic_SE { //^In TTCN-3 module//
 template integer t1 := @dynamic { return value mod 2 == 0; }
 
 function f_not_a_template() return integer { //^In function definition//
-  return value mod 2 == 0; //^In return statement// //^In the left operand of operation//2 //Reference to value being matched is only allowed inside a dynamic template's statement block//
+  return value mod 2 == 0; //^In return statement// //^In the left operand of operation//2 //Reference to `value' is only allowed inside a dynamic template or property setter//
 }
 
 template integer t2 := @dynamic { } //^In template definition// //The dynamic template's statement block does not have a return statement//

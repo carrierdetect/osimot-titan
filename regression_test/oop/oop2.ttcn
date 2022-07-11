@@ -346,6 +346,67 @@ testcase tc_multiple_inheritance_and_default_values() runs on CT {
 }
 
 
+type class Rectangle { 
+  private var integer heightVal; 
+  public var integer @property width; // automatic property width 
+  public var integer @property height { // property with a getter and setter 
+    @get => heightVal; // simple form of a getter 
+    @set { // extended form of a setter 
+      if (value > 0) { // simple data integrity check 
+        heightVal := value; 
+      } 
+    } 
+  } 
+  public var integer @property perimeter { 
+    @get { // extended form of a getter 
+      return 2 * (width + height); 
+    } 
+  }
+  public function invert() {
+    var integer temp := width;
+    width := height;
+    height := temp;
+  }
+}
+
+function f_inc(inout integer val, in integer inc) {
+  val := val + inc;
+}
+
+testcase tc_property() runs on CT {
+  var Rectangle v_rect := Rectangle.create(10, 9); // instantiation using an implicit constructor
+  if (v_rect.width != 9) {
+    setverdict(fail, "#1: ", v_rect.width);
+  }
+  v_rect.width := 16; // change the width to 16 
+  log (v_rect.perimeter); // prints 144 to the log (someone needs to go back to grade school)
+  if (v_rect.perimeter != 52) {
+    setverdict(fail, "#2: ", v_rect.perimeter);
+  }
+  //v_rect.perimeter := 100; // causes an error as the referenced property has no setter 
+  v_rect.height := -100; // does not change the heightVal variable
+  if (v_rect.perimeter != 52) {
+    setverdict(fail, "#3: ", v_rect.perimeter);
+  }
+  v_rect.invert();
+  if (v_rect.perimeter != 52) {
+    setverdict(fail, "#4: ", v_rect.perimeter);
+  }
+  if (v_rect.height != 16) {
+    setverdict(fail, "#5: ", v_rect.height);
+  }
+  /*f_inc(v_rect.height, -20);
+  if (v_rect.height != 16) {
+    setverdict(fail, "#6: ", v_rect.height);
+  }
+  f_inc(v_rect.height, 10);
+  if (v_rect.height != 26) {
+    setverdict(fail, "#7: ", v_rect.height);
+  }*/
+  setverdict(pass);
+}
+
+
 control {
   execute(tc_constructor_default());
   execute(tc_constructor_init());
@@ -357,6 +418,7 @@ control {
   execute(tc_constructor_param_name_clash());
   execute(tc_base_call_with_structure_parameter());
   execute(tc_multiple_inheritance_and_default_values());
+  execute(tc_property());
 }
 
 }

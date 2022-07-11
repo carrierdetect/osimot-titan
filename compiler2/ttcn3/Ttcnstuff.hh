@@ -29,6 +29,7 @@
 namespace Ttcn {
 
 class Reference;
+class TemplateBody;
 
 /**
  * Class to represent an error behavior setting in the codec API of the
@@ -838,6 +839,94 @@ public:
   static FormalParList* get_object_method_fplist(const string& p_id);
   static Common::Type* get_object_method_return_type(const string& p_id);
   static void object_method_cleanup();
+  static const char* get_visibility_str(visibility_t p_vis);
+};
+
+
+class Property_Function : public Common::Scope, public Common::Location {
+protected:
+  bool abstract;
+  bool final;
+  bool deterministic;
+  visibility_t visibility;
+  Definition* my_def;
+public:
+  Property_Function(bool p_abstract, bool p_final, bool p_deterministic)
+  : abstract(p_abstract), final(p_final), deterministic(p_deterministic),
+    visibility(NOCHANGE), my_def(NULL) { }
+  virtual ~Property_Function() { }
+  void set_visibility(const visibility_t p_visibility) { visibility = p_visibility; }
+  virtual bool is_getter() = 0;
+  Definition* get_my_def();
+  virtual Common::Node* clone() const;
+  virtual Common::Assignment* get_ass_bySRef(Ref_simple *p_ref);
+  void chk(Definition* p_def);
+};
+
+class Getter : public Property_Function {
+  bool short_form;
+  bool is_template;
+  union {
+    Template* temp;
+    Value* val;
+    StatementBlock* block;
+  };
+public:
+  Getter(bool p_final, bool p_deterministic, Template* p_temp);
+  Getter(bool p_final, bool p_deterministic, StatementBlock* p_block);
+  Getter(bool p_deterministic);
+  ~Getter();
+  bool is_getter() { return true; }
+  virtual bool is_in_getter_scope() { return true; }
+  virtual Getter* get_scope_getter() { return this; }
+  virtual void set_fullname(const string& p_fullname);
+  void chk(Definition* p_def);
+  void generate_code(output_struct* target);
+  static void generate_code_automatic(output_struct* target,
+    const string& type, const string& name, const string& class_name);
+};
+
+class Setter : public Property_Function {
+  bool short_form;
+  union {
+    Ttcn::Assignment* ass;
+    StatementBlock* block;
+  };
+  /** automatically generated formal parameter list with one 'in' value parameter,
+    * which represents the value being set (the right-hand-side value);
+    * the reference 'value' inside the setter's statement block or assignment refers to this parameter */
+  FormalParList* fp_list;
+public:
+  Setter(bool p_final, bool p_deterministic, Ttcn::Assignment* p_ass);
+  Setter(bool p_final, bool p_deterministic, StatementBlock* p_block);
+  Setter(bool p_deterministic);
+  ~Setter();
+  bool is_getter() { return false; }
+  virtual bool is_in_setter_scope() { return true; }
+  virtual Setter* get_scope_setter() { return this; }
+  virtual void set_fullname(const string& p_fullname);
+  FormalPar* get_formalpar();
+  void chk(Definition* p_def);
+  void generate_code(output_struct* target);
+  static void generate_code_automatic(output_struct* target,
+    const string& type, const string& name, const string& class_name);
+};
+
+
+class PropertyBody : public Common::Location {
+  Getter* getter;
+  Setter* setter;
+  Definition* my_def;
+
+public:
+  PropertyBody() : getter(NULL), setter(NULL), my_def(NULL) { }
+  ~PropertyBody();
+  void set_function(Property_Function* par);
+  Getter* get_getter() { return getter; }
+  Setter* get_setter() { return setter; }
+  void set_fullname(const string& p_fullname);
+  void chk(Definition* p_def);
+  void generate_code(output_struct* target);
 };
 
 }

@@ -615,6 +615,38 @@ namespace Common {
     return NULL;
   }
 
+  bool Scope::is_in_getter_scope()
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->is_in_getter_scope();
+    }
+    return NULL;
+  }
+
+  Ttcn::Getter* Scope::get_scope_getter()
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->get_scope_getter();
+    }
+    return NULL;
+  }
+
+  bool Scope::is_in_setter_scope()
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->is_in_setter_scope();
+    }
+    return NULL;
+  }
+
+  Ttcn::Setter* Scope::get_scope_setter()
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->get_scope_setter();
+    }
+    return NULL;
+  }
+
   bool Scope::has_ass_withId(const Identifier& p_id)
   {
     if (parent_scope) return parent_scope->has_ass_withId(p_id);

@@ -575,6 +575,11 @@ namespace Common {
      * (i.e. it is defined in the body of a function, testcase, altstep or
      * control part). */
     virtual bool is_local() const;
+
+    /** Returns whether the @property modifier is set for the assignment.
+      * Only relevant for variable and template variable definitions.
+     */
+    virtual bool is_property() const { return false; }
     /** @name Need to be overridden and implemented in derived classes.
      *  Calling these methods causes a FATAL_ERROR.
      *

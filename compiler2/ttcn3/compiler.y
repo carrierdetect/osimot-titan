@@ -152,6 +152,7 @@ static const string anyname("anytype");
   AttributeSpec *attributespec;
   CompField *compfield;
   CompFieldMap *compfieldmap;
+  Property_Function* property_func;
   Def_Type *deftype;
   Def_Timer *deftimer;
   Definition *definition;
@@ -183,6 +184,7 @@ static const string anyname("anytype");
   ParamRedirect *parredir;
   ParsedActualParameters *parsedpar;
   PatternString *patstr;
+  PropertyBody* property_body;
   Qualifier *qualifier;
   Qualifiers *qualifiers;
   SelectCase *selectcase;
@@ -519,9 +521,11 @@ static const string anyname("anytype");
   } identifier_list;
 
   struct singlevarinst_t {
+    bool is_property;
     Identifier *id;
     arraydimension_list_t arrays;
     Value *initial_value;
+    PropertyBody* property_body;
     YYLTYPE yyloc;
   } singlevarinst;
 
@@ -531,9 +535,11 @@ static const string anyname("anytype");
   } singlevarinst_list;
 
   struct singletempvarinst_t {
+    bool is_property;
     Identifier *id;
     arraydimension_list_t arrays;
     Template *initial_value;
+    PropertyBody* property_body;
     YYLTYPE yyloc;
   } singletempvarinst;
 
@@ -848,6 +854,9 @@ static const string anyname("anytype");
 %token DefaultModifier
 %token DynamicModifier
 %token TraitKeyword
+%token PropertyKeyword
+%token GetterKeyword
+%token SetterKeyword
 
 /* TITAN specific keywords */
 %token TitanSpecificTryKeyword
@@ -1203,6 +1212,8 @@ AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
 %type <catch_block_list> optCatchBlockList
 %type <implication_match> ImplicationMatch
 %type <dynamic_match> DynamicMatch
+%type <property_func> PropertyFunctionDef
+%type <property_body> PropertyFunctionDefList optPropertyBody
 
 /*********************************************************************
  * Destructors
@@ -1419,6 +1430,8 @@ PredefinedOps
 PredefinedValue
 ProfilerRunningOp
 ProfilerStatement
+PropertyFunctionDef
+PropertyFunctionDefList
 RaiseStatement
 Range
 ReadTimerOp
@@ -1552,6 +1565,7 @@ optParDefaultValue
 optParamClause
 optPortCallBody
 optPortRedirectOutgoing
+optPropertyBody
 optReceiveParameter
 optReplyValue
 optRunsOnSpec
@@ -1896,6 +1910,7 @@ IdentifierListOrPredefType
     delete $$.arrays.elements[i];
   Free($$.arrays.elements);
   delete $$.initial_value;
+  delete $$.property_body;
 }
 SingleConstDef
 SingleVarInstance
@@ -2018,7 +2033,7 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 96
+%expect 100
 
 %start GrammarRoot
 
@@ -2155,6 +2170,11 @@ beginning of an external function, in case the constructor has no body (reduce).
 The 'external' keyword after a 'create' operation's formal parameter list can be interpreted as
 the beginning of the 'create' operation's external parameters (shift), or the beginning of the
 next statement (reduce).
+
+17.) 4 conflicts in 4 states
+In 'var' and 'var template' definitions, that use the '@property' modifier, the '{' character
+after the identifier can be interpreted as the beginning of the property body (shift) or as the
+beginning of the next definition/statement (reduce).
 
 
 Note that the parser implemented by bison always chooses to shift instead of
@@ -6229,8 +6249,14 @@ VarInstance: // 296
       Free($4.elements[i].arrays.elements);
 
       /* Create the definition */
-      $$.elements[i] = new Def_Var($4.elements[i].id,
-                                   type, $4.elements[i].initial_value);
+      if ($4.elements[i].is_property) {
+        $$.elements[i] = new Def_Property($4.elements[i].id,
+          type, $4.elements[i].initial_value, $4.elements[i].property_body);
+      }
+      else {
+        $$.elements[i] = new Def_Var($4.elements[i].id,
+          type, $4.elements[i].initial_value);
+      }                            
       $$.elements[i]->set_location(infile, $4.elements[i].yyloc);
     }
     Free($4.elements);
@@ -6255,8 +6281,14 @@ VarInstance: // 296
       Free($5.elements[i].arrays.elements);
 
       /* Create the definition */
-      $$.elements[i] = new Def_Var_Template($5.elements[i].id, type,
-                                            $5.elements[i].initial_value, $2);
+      if ($5.elements[i].is_property) {
+        $$.elements[i] = new Def_Property_Template($5.elements[i].id, type,
+          $5.elements[i].initial_value, $2, $5.elements[i].property_body);
+      }
+      else {
+        $$.elements[i] = new Def_Var_Template($5.elements[i].id, type,
+          $5.elements[i].initial_value, $2);
+      }
       $$.elements[i]->set_location(infile, $5.elements[i].yyloc);
     }
 
@@ -6283,19 +6315,111 @@ VarList: // 297
 SingleVarInstance: // 298
   IDentifier optArrayDef
   {
+    $$.is_property = false;
     $$.id = $1;
     $$.arrays = $2;
     $$.initial_value = 0;
+    $$.property_body = NULL;
     $$.yyloc = @$;
   }
 | IDentifier optArrayDef AssignmentChar Expression
   {
+    $$.is_property = false;
     $$.id = $1;
     $$.arrays = $2;
     $$.initial_value = $4;
+    $$.property_body = NULL;
+    $$.yyloc = @$;
+  }
+| PropertyKeyword IDentifier optPropertyBody
+  {
+    $$.is_property = true;
+    $$.id = $2;
+    $$.arrays.nElements = 0;
+    $$.arrays.elements = NULL;
+    $$.initial_value = NULL;
+    $$.property_body = $3;
+    $$.yyloc = @$;
+  }
+| PropertyKeyword IDentifier AssignmentChar Expression optPropertyBody
+  {
+    $$.is_property = true;
+    $$.id = $2;
+    $$.arrays.nElements = 0;
+    $$.arrays.elements = NULL;
+    $$.initial_value = $4;
+    $$.property_body = $5;
     $$.yyloc = @$;
   }
 ;
+
+optPropertyBody:
+  /* empty */  { $$ = NULL; }
+| '{' PropertyFunctionDefList '}'
+  {
+    $$ = $2;
+    $$->set_location(infile, @$);
+  }
+;
+
+PropertyFunctionDefList:
+  PropertyFunctionDef
+  {
+    $$ = new PropertyBody;
+    $$->set_function($1);
+  }
+| PropertyFunctionDefList PropertyFunctionDef
+  {
+    $$ = $1;
+    $$->set_function($2);
+  }
+;
+
+PropertyFunctionDef:
+  optVisibility optFinalModifier optDeterministicModifier
+  GetterKeyword ClassCastingSymbol TemplateBody optSemiColon
+  {
+    $$ = new Getter($2, $3, $6);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+| optVisibility optFinalModifier optDeterministicModifier 
+  GetterKeyword StatementBlock optSemiColon
+  {
+    $$ = new Getter($2, $3, $5);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+| optVisibility AbstractKeyword optDeterministicModifier
+  GetterKeyword optSemiColon
+  {
+    $$ = new Getter($3);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+| optVisibility optFinalModifier optDeterministicModifier
+  SetterKeyword ClassCastingSymbol Assignment optSemiColon
+  {
+    $$ = new Setter($2, $3, $6);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+| optVisibility optFinalModifier optDeterministicModifier
+  SetterKeyword StatementBlock optSemiColon
+  {
+    $$ = new Setter($2, $3, $5);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+| optVisibility AbstractKeyword optDeterministicModifier
+  SetterKeyword optSemiColon
+  {
+    $$ = new Setter($3);
+    $$->set_location(infile, @$);
+    $$->set_visibility($1.visibility);
+  }
+;
+
 
 TempVarList: // 302
   optError SingleTempVarInstance
@@ -6316,16 +6440,40 @@ TempVarList: // 302
 SingleTempVarInstance: // 303
   IDentifier optArrayDef
   {
+    $$.is_property = false;
     $$.id = $1;
     $$.arrays = $2;
     $$.initial_value = NULL;
+    $$.property_body = NULL;
     $$.yyloc = @$;
   }
 | IDentifier optArrayDef AssignmentChar TemplateBody
   {
+    $$.is_property = false;
     $$.id = $1;
     $$.arrays = $2;
     $$.initial_value = $4;
+    $$.property_body = NULL;
+    $$.yyloc = @$;
+  }
+| PropertyKeyword IDentifier optPropertyBody
+  {
+    $$.is_property = true;
+    $$.id = $2;
+    $$.arrays.nElements = 0;
+    $$.arrays.elements = NULL;
+    $$.initial_value = NULL;
+    $$.property_body = $3;
+    $$.yyloc = @$;
+  }
+| PropertyKeyword IDentifier AssignmentChar TemplateBody optPropertyBody
+  {
+    $$.is_property = true;
+    $$.id = $2;
+    $$.arrays.nElements = 0;
+    $$.arrays.elements = NULL;
+    $$.initial_value = $4;
+    $$.property_body = $5;
     $$.yyloc = @$;
   }
 ;

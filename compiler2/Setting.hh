@@ -63,6 +63,8 @@ namespace Ttcn {
   class transparency_holder;
   class Statement;
   class ClassTypeBody;
+  class Getter;
+  class Setter;
 } // namespace Ttcn
 
 namespace Common {
@@ -618,6 +620,10 @@ public:
     virtual Module* get_scope_mod_gen();
     virtual bool is_class_scope() const { return false; }
     virtual Ttcn::ClassTypeBody* get_scope_class();
+    virtual bool is_in_setter_scope();
+    virtual Ttcn::Getter* get_scope_getter();
+    virtual bool is_in_getter_scope();
+    virtual Ttcn::Setter* get_scope_setter();
     /** Returns the assignment referenced by \a p_ref. If no such
      * node, 0 is returned. */
     virtual Assignment* get_ass_bySRef(Ref_simple *p_ref) =0;

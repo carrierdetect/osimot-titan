@@ -3781,10 +3781,14 @@ namespace Ttcn {
     for (size_t i = 0; i < members->get_nof_asss(); ++i) {
       Common::Assignment* ass = members->get_ass_byIndex(i, false);
       switch (ass->get_asstype()) {
-      case Common::Assignment::A_CONST:
       case Common::Assignment::A_VAR:
-      case Common::Assignment::A_TEMPLATE:
       case Common::Assignment::A_VAR_TEMPLATE:
+        if (ass->is_property()) {
+          break;
+        }
+        // otherwise fall through
+      case Common::Assignment::A_CONST:
+      case Common::Assignment::A_TEMPLATE:
         if (ass->get_visibility() == PUBLIC) {
           ass->error("Class members cannot be public");
         }
@@ -3792,10 +3796,10 @@ namespace Ttcn {
       case Common::Assignment::A_EXT_FUNCTION:
       case Common::Assignment::A_EXT_FUNCTION_RVAL:
       case Common::Assignment::A_EXT_FUNCTION_RTEMP:
-	if (!external) {
+        if (!external) {
           ass->error("Internal classes cannot have external methods or methods with no body");
-	}
-	break;
+        }
+        break;
       default:
         break;
       }
@@ -3943,62 +3947,80 @@ namespace Ttcn {
       }
       StatementBlock* block = new StatementBlock();
       for (size_t i = 0; i < members->get_nof_asss(); ++i) {
-	// note: the Definitions class rearranges its elements alphabetically;
-	// here the members must be accessed in their original order
-	Common::Assignment* member = members->get_ass_byIndex(i, false);
-	bool is_template = false;
-	TemplateInstance* def_val = NULL;
-	switch (member->get_asstype()) {
-	case Common::Assignment::A_CONST:
-	  if (member->get_Value() != NULL) {
-	    continue; // the constant has already been initialized at its definition
-	  }
-	  break;
-	case Common::Assignment::A_TEMPLATE:
-	  if (member->get_Template() != NULL) {
-	    continue; // the template has already been initialized at its definition
-	  }
-	  is_template = true;
-	  break;
-	case Common::Assignment::A_VAR:
-	  if (member->get_Value() != NULL) {
-	    // set the variable's initial value as the constructor parameter's default value
-	    Def_Var* var_member = dynamic_cast<Def_Var*>(member);
-	    if (var_member == NULL) {
-	      FATAL_ERROR("ClassTypeBody::chk - Def_Var cast");
-	    }
-	    def_val = new TemplateInstance(NULL, NULL, new Template(var_member->steal_Value()));
-	  }
-	  break;
-	case Common::Assignment::A_VAR_TEMPLATE:
-	  is_template = true;
-	  if (member->get_Template() != NULL) {
-	    // set the template variable's initial value as the constructor parameter's default value
-	    Def_Var_Template* var_temp_member = dynamic_cast<Def_Var_Template*>(member);
-	    if (var_temp_member == NULL) {
-	      FATAL_ERROR("ClassTypeBody::chk - Def_Var_Template cast");
-	    }
-	    def_val = new TemplateInstance(NULL, NULL, var_temp_member->steal_Template());
-	  }
-	  break;
-	default:
-	  continue;
-	  break;
-	}
-	// add a formal parameter for this member if we've gotten this far
-	Common::Identifier* id = member->get_id().clone();
-	FormalPar* fp = new FormalPar(is_template ?
-	  Common::Assignment::A_PAR_TEMPL_IN : Common::Assignment::A_PAR_VAL_IN,
-	  member->get_Type()->clone(), id, def_val);
-	fp_list->add_fp(fp);
-	// add a statement, that assigns the parameter's value to the member
-	Reference* ref_lhs = new Reference(NULL, id->clone(), Ref_simple::REF_THIS);
-	Reference* ref_rhs = new Reference(NULL, id->clone());
-	Common::Value* val_rhs = new Value(Common::Value::V_REFD, ref_rhs);
-	Template* temp_rhs = new Template(val_rhs);
-	Assignment* par_ass = new Assignment(ref_lhs, temp_rhs);
-	Statement* stmt = new Statement(Statement::S_ASSIGNMENT, par_ass);
-	block->add_stmt(stmt);
+        // note: the Definitions class rearranges its elements alphabetically;
+        // here the members must be accessed in their original order
+        Common::Assignment* member = members->get_ass_byIndex(i, false);
+        bool is_template = false;
+        TemplateInstance* def_val = NULL;
+        switch (member->get_asstype()) {
+        case Common::Assignment::A_CONST:
+          if (member->get_Value() != NULL) {
+            continue; // the constant has already been initialized at its definition
+          }
+          break;
+        case Common::Assignment::A_TEMPLATE:
+          if (member->get_Template() != NULL) {
+            continue; // the template has already been initialized at its definition
+          }
+          is_template = true;
+          break;
+        case Common::Assignment::A_VAR:
+          if (member->is_property()) {
+            Def_Property* property_member = dynamic_cast<Def_Property*>(member);
+            if (property_member == NULL) {
+              FATAL_ERROR("ClassTypeBody::chk - Def_Property cast");
+            }
+            if (!property_member->is_automatic()) {
+              continue; // only automatic properties get a constructor parameter
+            }
+          }
+          if (member->get_Value() != NULL) {
+            // set the variable's initial value as the constructor parameter's default value
+            Def_Var* var_member = dynamic_cast<Def_Var*>(member);
+            if (var_member == NULL) {
+              FATAL_ERROR("ClassTypeBody::chk - Def_Var cast");
+            }
+            def_val = new TemplateInstance(NULL, NULL, new Template(var_member->steal_Value()));
+          }
+          break;
+        case Common::Assignment::A_VAR_TEMPLATE:
+          if (member->is_property()) {
+            Def_Property_Template* property_temp_member = dynamic_cast<Def_Property_Template*>(member);
+            if (property_temp_member == NULL) {
+              FATAL_ERROR("ClassTypeBody::chk - Def_Property_Template cast");
+            }
+            if (!property_temp_member->is_automatic()) {
+              continue; // only automatic properties get a constructor parameter
+            }
+          }
+          is_template = true;
+          if (member->get_Template() != NULL) {
+            // set the template variable's initial value as the constructor parameter's default value
+            Def_Var_Template* var_temp_member = dynamic_cast<Def_Var_Template*>(member);
+            if (var_temp_member == NULL) {
+              FATAL_ERROR("ClassTypeBody::chk - Def_Var_Template cast");
+            }
+            def_val = new TemplateInstance(NULL, NULL, var_temp_member->steal_Template());
+          }
+          break;
+        default:
+          continue;
+          break;
+        }
+        // add a formal parameter for this member if we've gotten this far
+        Common::Identifier* id = member->get_id().clone();
+        FormalPar* fp = new FormalPar(is_template ?
+          Common::Assignment::A_PAR_TEMPL_IN : Common::Assignment::A_PAR_VAL_IN,
+          member->get_Type()->clone(), id, def_val);
+        fp_list->add_fp(fp);
+        // add a statement, that assigns the parameter's value to the member
+        Reference* ref_lhs = new Reference(NULL, id->clone(), Ref_simple::REF_THIS);
+        Reference* ref_rhs = new Reference(NULL, id->clone());
+        Common::Value* val_rhs = new Value(Common::Value::V_REFD, ref_rhs);
+        Template* temp_rhs = new Template(val_rhs);
+        Assignment* par_ass = new Assignment(ref_lhs, temp_rhs);
+        Statement* stmt = new Statement(Statement::S_ASSIGNMENT, par_ass);
+        block->add_stmt(stmt);
       }
       constructor = new Def_Constructor(fp_list, ext_fp_list, base_call, block);
       constructor->set_my_scope(this);
@@ -4638,6 +4660,435 @@ namespace Ttcn {
   {
     delete object_toString_fplist;
     delete object_equals_fplist;
+  }
+
+  const char* ClassTypeBody::get_visibility_str(visibility_t p_vis)
+  {
+    switch (p_vis) {
+    case PUBLIC:
+      return "public";
+    case PRIVATE:
+      return "private";
+    default:
+      return "protected";
+    }
+  }
+
+  // =================================
+  // ===== Property_Function
+  // =================================
+
+  Definition* Property_Function::get_my_def()
+  {
+    if (my_def == NULL) {
+      FATAL_ERROR("Property_Function::get_my_def");
+    }
+    return my_def;
+  }
+
+  Common::Node* Property_Function::clone() const
+  {
+    FATAL_ERROR("Setter::clone");
+  }
+
+  Common::Assignment* Property_Function::get_ass_bySRef(Ref_simple *p_ref)
+  {
+    return parent_scope->get_ass_bySRef(p_ref);
+  }
+
+  void Property_Function::chk(Definition* p_def)
+  {
+    if (p_def == NULL) {
+      FATAL_ERROR("Property_Function::chk");
+    }
+    my_def = p_def;
+    parent_scope = my_def->get_my_scope();
+    if (visibility == NOCHANGE) {
+      visibility = my_def->get_visibility();
+    }
+    // todo: visibility, abstract & final checks
+  }
+
+  // =================================
+  // ===== Getter
+  // =================================
+
+  Getter::Getter(bool p_final, bool p_deterministic, Template* p_temp)
+  : Property_Function(false, p_final, p_deterministic), short_form(true),
+    is_template(true), temp(p_temp)
+  {
+    if (p_temp == NULL) {
+      FATAL_ERROR("Getter::Getter");
+    }
+  }
+
+  Getter::Getter(bool p_final, bool p_deterministic, StatementBlock* p_block)
+  : Property_Function(false, p_final, p_deterministic), short_form(false),
+    is_template(false), block(p_block)
+  {
+    if (p_block == NULL) {
+      FATAL_ERROR("Getter::Getter");
+    }
+  }
+
+  Getter::Getter(bool p_deterministic)
+  : Property_Function(true, false, p_deterministic), short_form(false),
+    is_template(false), block(NULL)
+  {
+  }
+
+  Getter::~Getter()
+  {
+    if (!abstract) {
+      if (short_form) {
+        if (is_template) {
+          delete temp;
+        }
+        else {
+          delete val;
+        }
+      }
+      else {
+        delete block;
+      }
+    }
+  }
+
+  void Getter::set_fullname(const string& p_fullname)
+  {
+    Property_Function::set_fullname(p_fullname);
+    if (!abstract) {
+      if (short_form) {
+        if (is_template) {
+          temp->set_fullname(p_fullname + ".<template>");
+        }
+        else {
+          val->set_fullname(p_fullname + ".<value>");
+        }
+      }
+      else {
+        block->set_fullname(p_fullname + ".<block>");
+      }
+    }
+  }
+
+  void Getter::chk(Definition* p_def)
+  {
+    Property_Function::chk(p_def);
+    if (!abstract) {
+      if (short_form) {
+        Type* type = p_def->get_Type();
+        temp->set_my_governor(type);
+        temp->set_my_scope(this);
+        temp->flatten(false);
+        is_template = p_def->get_asstype() == Definition::A_VAR_TEMPLATE;
+        if (is_template) {
+          type->chk_this_template_ref(temp);
+          type->chk_this_template_generic(temp, INCOMPLETE_NOT_ALLOWED,
+            OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, NULL);
+        }
+        else {
+          if (temp->is_Value()) {
+            Value *v = temp->get_Value();
+            v->set_my_governor(type);
+            type->chk_this_value_ref(v);
+            type->chk_this_value(v, NULL, Type::EXPECTED_DYNAMIC_VALUE,
+              INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
+            delete temp;
+            val = v;
+          }
+        }
+      }
+      else {
+        block->set_parent_scope(this);
+        block->chk();
+        switch (block->has_return()) {
+        case Ttcn::StatementBlock::RS_NO:
+          block->error("Property getter's statement block does not have a return statement");
+          break;
+        case Ttcn::StatementBlock::RS_MAYBE:
+          block->error("Control might leave the Property getter's statement block without reaching "
+            "a return statement");
+          break;
+        default:
+          break;
+        }
+      }
+    }
+  }
+
+  void Getter::generate_code(output_struct* target)
+  {
+    Common::Type* type = my_def->get_Type();
+    const Common::Identifier& id = my_def->get_id();
+    //todo: abstract
+    string type_str = is_template ? type->get_genname_template(this) :
+      type->get_genname_value(this);
+    target->header.class_defs = mputprintf(target->header.class_defs,
+      "\n%s:\n"
+      "%s get_%s();\n",
+      ClassTypeBody::get_visibility_str(visibility),
+      type_str.c_str(), id.get_name().c_str());
+    target->source.methods = mputprintf(target->source.methods,
+      "%s %s::get_%s()\n"
+      "{\n",
+      type_str.c_str(), get_scope_class()->get_id()->get_name().c_str(),
+      id.get_name().c_str());
+    string location_name = string("@get(") + id.get_dispname() + string(")");
+    target->source.methods = create_location_object(target->source.methods,
+      "FUNCTION", location_name.c_str());
+    if (short_form) {
+      expression_struct expr;
+      Code::init_expr(&expr);
+      expr.expr = mputstr(expr.expr, "return ");
+      if (is_template) {
+        target->source.methods = temp->update_location_object(target->source.methods);
+        temp->generate_code_expr(&expr, TR_NONE); // todo: template restriction check
+      }
+      else {
+        target->source.methods = val->update_location_object(target->source.methods);
+        val->generate_code_expr(&expr);
+      }
+      target->source.methods = Code::merge_free_expr(target->source.methods, &expr);
+    }
+    else {
+      char* dummy_def = NULL;
+      char* dummy_src = NULL;
+      target->source.methods = block->generate_code(target->source.methods,
+        dummy_def, dummy_src);
+    }
+    target->source.methods = mputstr(target->source.methods, "}\n\n");
+  }
+
+  void Getter::generate_code_automatic(output_struct* target, const string& type,
+                                       const string& name, const string& class_name)
+  {
+    target->header.class_defs = mputprintf(target->header.class_defs,
+      "%s get_%s();\n",
+      type.c_str(), name.c_str());
+    target->source.methods = mputprintf(target->source.methods,
+      "%s %s::get_%s()\n"
+      "{\n"
+      "return %s;\n"
+      "}\n\n",
+      type.c_str(), class_name.c_str(), name.c_str(), name.c_str());
+  }
+
+  // =================================
+  // ===== Setter
+  // =================================
+
+  Setter::Setter(bool p_final, bool p_deterministic, Ttcn::Assignment* p_ass)
+  : Property_Function(false, p_final, p_deterministic), short_form(true), ass(p_ass), fp_list(NULL)
+  {
+    if (p_ass == NULL) {
+      FATAL_ERROR("Setter::Setter");
+    }
+  }
+
+  Setter::Setter(bool p_final, bool p_deterministic, StatementBlock* p_block)
+  : Property_Function(false, p_final, p_deterministic), short_form(false), block(p_block), fp_list(NULL)
+  {
+    if (p_block == NULL) {
+      FATAL_ERROR("Setter::Setter");
+    }
+  }
+
+  Setter::Setter(bool p_deterministic)
+  : Property_Function(true, false, p_deterministic), short_form(false), block(NULL), fp_list(NULL)
+  {
+  }
+
+  Setter::~Setter()
+  {
+    if (!abstract) {
+      if (short_form) {
+        delete ass;
+      }
+      else {
+        delete block;
+      }
+    }
+    delete fp_list;
+  }
+
+  void Setter::set_fullname(const string& p_fullname)
+  {
+    Property_Function::set_fullname(p_fullname);
+    if (!abstract) {
+      if (short_form) {
+        ass->set_fullname(p_fullname + ".<assignment>");
+      }
+      else {
+        block->set_fullname(p_fullname + ".<block>");
+      }
+    }
+  }
+
+  FormalPar* Setter::get_formalpar()
+  {
+    if (fp_list == NULL) {
+      FATAL_ERROR("Setter::get_formalpar");
+    }
+    return fp_list->get_fp_byIndex(0);
+  }
+
+  void Setter::chk(Definition* p_def)
+  {
+    Property_Function::chk(p_def);
+    FormalPar* fp = new FormalPar(Definition::A_PAR_VAL_IN, my_def->get_Type()->clone(),
+      new Identifier(Identifier::ID_TTCN, string("value")), NULL);
+    fp_list = new Ttcn::FormalParList;
+    fp_list->add_fp(fp);
+    fp_list->set_fullname(get_fullname() + ".<formalparlist>");
+    fp_list->set_my_scope(this);
+    fp->chk();
+    if (!abstract) {
+      if (short_form) {
+        ass->set_my_scope(this);
+        ass->chk();
+      }
+      else {
+        block->set_parent_scope(this);
+        block->chk();
+        if (block->has_return() != StatementBlock::RS_NO) {
+          block->error("Property setter's statement block cannot have a return statement");
+        }
+      }
+    }
+  }
+
+  void Setter::generate_code(output_struct* target)
+  {
+    Common::Type* type = my_def->get_Type();
+    const Common::Identifier& id = my_def->get_id();
+    //todo: abstract
+    string type_str = my_def->get_asstype() == Definition::A_VAR ?
+      type->get_genname_value(this) : type->get_genname_template(this);
+    target->header.class_defs = mputprintf(target->header.class_defs,
+      "\n%s:\n"
+      "void set_%s(const %s& value);\n",
+      ClassTypeBody::get_visibility_str(visibility),
+      id.get_name().c_str(), type_str.c_str());
+    target->source.methods = mputprintf(target->source.methods,
+      "void %s::set_%s(const %s& value)\n"
+      "{\n",
+      get_scope_class()->get_id()->get_name().c_str(), id.get_name().c_str(),
+      type_str.c_str());
+    string location_name = string("@set(") + id.get_dispname() + string(")");
+    target->source.methods = create_location_object(target->source.methods,
+      "FUNCTION", location_name.c_str());
+    if (short_form) {
+      target->source.methods = ass->update_location_object(target->source.methods);
+      target->source.methods = ass->generate_code(target->source.methods);
+    }
+    else {
+      char* dummy_def = NULL;
+      char* dummy_src = NULL;
+      target->source.methods = block->generate_code(target->source.methods,
+        dummy_def, dummy_src);
+    }
+    target->source.methods = mputstr(target->source.methods, "}\n\n");
+  }
+
+  void Setter::generate_code_automatic(output_struct* target, const string& type,
+                                       const string& name, const string& class_name)
+  {
+    target->header.class_defs = mputprintf(target->header.class_defs,
+      "void set_%s(const %s& value);\n",
+      name.c_str(), type.c_str());
+    target->source.methods = mputprintf(target->source.methods,
+      "void %s::set_%s(const %s& value)\n"
+      "{\n"
+      "%s = value;\n"
+      "}\n\n",
+      class_name.c_str(), name.c_str(), type.c_str(), name.c_str());
+  }
+
+  // =================================
+  // ===== PropertyBody
+  // =================================
+
+  PropertyBody::~PropertyBody()
+  {
+    delete getter;
+    delete setter;
+  }
+
+  void PropertyBody::set_function(Property_Function* par)
+  {
+    if (par == NULL) {
+      FATAL_ERROR("PropertyBody::set_function");
+    }
+    if (par->is_getter()) {
+      if (getter != NULL) {
+        par->error("Duplicate getter declaration");
+        getter->note("Previous getter declared here");
+        delete par;
+      }
+      else {
+        getter = static_cast<Getter*>(par);
+      }
+    }
+    else {
+      if (setter != NULL) {
+        par->error("Duplicate setter declaration");
+        setter->note("Previous setter declared here");
+        delete par;
+      }
+      else {
+        setter = static_cast<Setter*>(par);
+      }
+    }
+  }
+
+  void PropertyBody::set_fullname(const string& p_fullname)
+  {
+    if (getter != NULL) {
+      getter->set_fullname(p_fullname + ".@get");
+    }
+    if (setter != NULL) {
+      setter->set_fullname(p_fullname + ".@set");
+    }
+  }
+
+  void PropertyBody::chk(Definition* p_def)
+  {
+    if (p_def == NULL) {
+      FATAL_ERROR("PropertyBody::chk");
+    }
+    my_def = p_def;
+    if (!my_def->get_my_scope()->is_class_scope()) {
+      my_def->error("Properties can only be declared as class members");
+      return;
+    }
+    bool is_template = my_def->get_asstype() == Definition::A_VAR_TEMPLATE;
+    GovernedSimple* initial_value = NULL;
+    if (is_template) {
+      initial_value = my_def->get_Template();
+    }
+    else {
+      initial_value = my_def->get_Value();
+    }
+    if (getter != NULL) {
+      getter->chk(my_def);
+    }
+    if (setter != NULL) {
+      setter->chk(my_def);
+    }
+    else if (initial_value != NULL) {
+      initial_value->error("Property without a setter cannot have an initial value");
+    }
+  }
+
+  void PropertyBody::generate_code(output_struct* target)
+  {
+    if (getter != NULL) {
+      getter->generate_code(target);
+    }
+    if (setter != NULL) {
+      setter->generate_code(target);
+    }
   }
 
 } // namespace Ttcn

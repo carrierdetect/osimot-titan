@@ -460,7 +460,7 @@ namespace Ttcn {
         /* actually, not supported */
         break;
       case ps_elem_t::PSE_REF: {
-        Ttcn::Assignment *ass = pse->ref->get_refd_assignment();
+        Common::Assignment *ass = pse->ref->get_refd_assignment();
         if (ass == lhs) return true;
         break; }
       } // switch

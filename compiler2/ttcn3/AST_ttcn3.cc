@@ -456,29 +456,48 @@ namespace Ttcn {
         // Template::generate_code_init_se, TypeConv::gen_conv_func_choice_anytype,
         // defUnionClass and defUnionTemplate.
         const Identifier& id = *ref->get_id();
-        // todo: convert back to non-const if the previous type wasn't a class and the current one is
-        expr->expr = mputprintf(expr->expr, "%s%s%s%s",
-          (type != NULL && type->get_typetype() == Type::T_CLASS) ? "->" : ".",
-          ((type!=0 && type->get_typetype()==Type::T_ANYTYPE) ? "AT_" : ""),
-          id.get_name().c_str(),
-          (type != NULL && type->get_typetype() == Type::T_CLASS) ? "" : "()");
-        if (type) {
-          if (type->get_type_refd_last()->get_typetype() != Type::T_CLASS) {
-            CompField *cf = type->get_comp_byName(id);
-            // If the field is optional, the return type of the accessor is an
-            // OPTIONAL<T>. Write a call to OPTIONAL<T>::operator(),
-            // which "reaches into" the OPTIONAL to get the contained type T.
-            // Don't do this at the end of the reference chain.
-            // Accessor methods for a foo_template return a bar_template
-            // and OPTIONAL<> is not involved, hence no "()".
-            if (!is_template && i < n_refs - 1 && cf->get_is_optional())
-              expr->expr = mputstr(expr->expr, "()");
-            // Follow the field type.
-            type = cf->get_type();
-          }
-          else { // class
-            type = type->get_class_type_body()->
-              get_local_ass_byId(*ref->get_id())->get_Type();
+        bool is_class = type != NULL && type->get_typetype() == Type::T_CLASS;
+        Common::Assignment* ass = is_class ? type->get_class_type_body()->
+          get_local_ass_byId(*ref->get_id()) : NULL;
+        bool is_property = ass != NULL && ass->is_property();
+        if (is_property && !const_ref) {
+          // a property setter is a bit tricky, since it needs to look like
+          // 'x.set_y(z)' instead of 'x.y = z'
+          string tmp_id = ref_scope->get_scope_mod_gen()->get_temporary_id();
+          expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
+            is_template ? ass->get_Type()->get_genname_template(ref_scope).c_str() :
+            ass->get_Type()->get_genname_value(ref_scope).c_str(),
+            tmp_id.c_str());
+          expr->postamble = mputprintf(expr->postamble, "%s->set_%s(%s);\n",
+            expr->expr, id.get_name().c_str(), tmp_id.c_str());
+          Free(expr->expr);
+          expr->expr = mcopystr(tmp_id.c_str());
+        }
+        else {
+          // todo: convert back to non-const if the previous type wasn't a class and the current one is
+          expr->expr = mputprintf(expr->expr, "%s%s%s%s%s",
+            is_class ? "->" : ".",
+            is_property ? "get_" : "",
+            ((type!=0 && type->get_typetype()==Type::T_ANYTYPE) ? "AT_" : ""),
+            id.get_name().c_str(),
+            (is_class && !is_property) ? "" : "()");
+          if (type) {
+            if (!is_class) {
+              CompField *cf = type->get_comp_byName(id);
+              // If the field is optional, the return type of the accessor is an
+              // OPTIONAL<T>. Write a call to OPTIONAL<T>::operator(),
+              // which "reaches into" the OPTIONAL to get the contained type T.
+              // Don't do this at the end of the reference chain.
+              // Accessor methods for a foo_template return a bar_template
+              // and OPTIONAL<> is not involved, hence no "()".
+              if (!is_template && i < n_refs - 1 && cf->get_is_optional())
+                expr->expr = mputstr(expr->expr, "()");
+              // Follow the field type.
+              type = cf->get_type();
+            }
+            else { // class
+              type = ass->get_Type();
+            }
           }
         }
       } else if (ref->get_type() == FieldOrArrayRef::FUNCTION_REF) {
@@ -858,9 +877,12 @@ namespace Ttcn {
       if (sb != NULL && sb->is_in_dynamic_template()) {
         ass = sb->get_dynamic_template()->get_dynamic_formalpar();
       }
+      else if (my_scope != NULL && my_scope->is_in_setter_scope()) {
+        ass = my_scope->get_scope_setter()->get_formalpar();
+      }
       else {
-        error("Reference to value being matched is only allowed inside a "
-          "dynamic template's statement block");
+        error("Reference to `value' is only allowed inside a "
+          "dynamic template or property setter");
       }
     }
     else {
@@ -1310,6 +1332,23 @@ namespace Ttcn {
   {
     Common::Assignment *ass = get_refd_assignment();
     if (!ass) FATAL_ERROR("Reference::generate_code()");
+    if (ass->is_property() && subrefs.get_nof_refs() == 0) {
+      // a property setter is a bit tricky, since it needs to look like
+      // 'set_x(y)' instead of 'x = y'
+      // (this case is handled by the subrefs code generator if there are subrefs)
+      string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+      expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
+        ass->get_asstype() == Definition::A_VAR ?
+        ass->get_Type()->get_genname_value(my_scope).c_str() :
+        ass->get_Type()->get_genname_template(my_scope).c_str(),
+        tmp_id.c_str());
+      expr->postamble = mputprintf(expr->postamble, "%sset_%s(%s);\n",
+        expr->expr != NULL ? expr->expr : "",
+        ass->get_genname_from_scope(my_scope).c_str(), tmp_id.c_str());
+      Free(expr->expr);
+      expr->expr = mcopystr(tmp_id.c_str());
+      return;
+    }
     generate_class_specific_expr(expr);
     if (reftype == REF_THIS && id == NULL) {
       // 'this' with no field reference has already been handled by 'generate_class_specific_expr'
@@ -1351,14 +1390,20 @@ namespace Ttcn {
 
   void Reference::generate_code_const_ref(expression_struct_t *expr)
   {
+    Common::Assignment* ass = get_refd_assignment();
+    if (!ass) FATAL_ERROR("Reference::generate_code_const_ref()");
+
     FieldOrArrayRefs *t_subrefs = get_subrefs();
     if (!t_subrefs || t_subrefs->get_nof_refs() == 0) {
-      generate_code(expr);
+      if (ass->is_property()) {
+        expr->expr = mputprintf(expr->expr, "get_%s()",
+          ass->get_genname_from_scope(my_scope).c_str());
+      }
+      else {
+        generate_code(expr);
+      }
       return;
     }
-    
-    Common::Assignment *ass = get_refd_assignment();
-    if (!ass) FATAL_ERROR("Reference::generate_code_const_ref()");
 
     bool is_template;
     switch (ass->get_asstype()) {
@@ -2588,11 +2633,10 @@ namespace Ttcn {
   {
     bool in_class = parent_scope->is_class_scope();
     for (size_t i = 0; i < ass_v.size(); i++) {
-      if (in_class && ass_v[i]->get_asstype() != Common::Assignment::A_CONSTRUCTOR) {
-        visibility_t vis = ass_v[i]->get_visibility();
+      if (in_class && !ass_v[i]->is_property() &&
+          ass_v[i]->get_asstype() != Common::Assignment::A_CONSTRUCTOR) {
         target->header.class_defs = mputprintf(target->header.class_defs,
-          "\n%s:\n", vis == PUBLIC ? "public" : (vis == PRIVATE ? "private" :
-          "protected"));
+          "\n%s:\n", ClassTypeBody::get_visibility_str(ass_v[i]->get_visibility()));
       }
       ass_v[i]->generate_code(target);
     }
@@ -5882,6 +5926,83 @@ namespace Ttcn {
   }
 
   // =================================
+  // ===== Def_Property
+  // =================================
+
+  Def_Property::Def_Property(Identifier* p_id, Type* p_type, Value* p_initial_value,
+                             PropertyBody* p_body)
+  : Def_Var(p_id, p_type, p_initial_value), body(p_body)
+  {
+  }
+
+  Def_Property::~Def_Property()
+  {
+    delete body;
+  }
+
+  void Def_Property::set_fullname(const string& p_fullname)
+  {
+    Def_Var::set_fullname(p_fullname);
+    if (body != NULL) {
+      body->set_fullname(p_fullname);
+    }
+  }
+
+  void Def_Property::chk()
+  {
+    if (checked) {
+      return;
+    }
+    Def_Var::chk();
+    if (body != NULL) {
+      body->chk(this);
+    }
+  }
+
+  void Def_Property::use_as_lvalue(const Location& p_loc)
+  {
+    if (body != NULL && body->get_setter() == NULL) {
+      p_loc.error("Cannot modify property `%s' because it doesn't have a setter",
+        id->get_dispname().c_str());
+    }
+  }
+
+  void Def_Property::generate_code(output_struct* target, bool clean_up)
+  {
+    type->generate_code(target);
+    if (body != NULL) {
+      body->generate_code(target);
+    }
+    else {
+      // the automatic property generates a member variable with the property name,
+      // that stores the current value of a property;
+      // the automatic getter and setter gets and sets this member (just like with record fields);
+      // this member is always private, while the getter and setter use the property's visibility
+      target->header.class_defs = mputprintf(target->header.class_defs,
+        "\nprivate:\n");
+      const string& name = get_genname();
+      const_def cdef;
+      Code::init_cdef(&cdef);
+      type->generate_code_object(&cdef, my_scope, name, NULL, false, false, true);
+      Code::merge_cdef(target, &cdef, true);
+      Code::free_cdef(&cdef);
+      target->header.class_defs = mputprintf(target->header.class_defs,
+        "\n%s:\n", ClassTypeBody::get_visibility_str(visibilitytype));
+      const string& type_str = type->get_genname_value(my_scope);
+      const string& class_name = my_scope->get_scope_class()->get_id()->get_name();
+      Getter::generate_code_automatic(target, type_str, name, class_name);
+      Setter::generate_code_automatic(target, type_str, name, class_name);
+    }
+    if (initial_value != NULL) {
+      char*& init = target->temp.constructor_preamble;
+      string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+      init = mputprintf(init, "%s %s;\n", type->get_genname_value(my_scope).c_str(), tmp_id.c_str());
+      init = initial_value->generate_code_init(init, tmp_id.c_str());
+      init = mputprintf(init, "set_%s(%s);\n", get_genname().c_str(), tmp_id.c_str());
+    }
+  }
+
+  // =================================
   // ===== Def_Var_Template
   // =================================
 
@@ -6154,6 +6275,22 @@ namespace Ttcn {
         Template::get_restriction_name(template_restriction));
     type->dump(level + 1);
     if (initial_value) initial_value->dump(level + 1);
+  }
+
+  // =================================
+  // ===== Def_Property_Template
+  // ================================
+
+  Def_Property_Template::Def_Property_Template(Identifier* p_id, Type* p_type,
+    Template* p_initial_value, template_restriction_t p_template_restriction,
+    PropertyBody* p_body)
+  : Def_Var_Template(p_id, p_type, p_initial_value, p_template_restriction), body(p_body)
+  {
+  }
+
+  Def_Property_Template::~Def_Property_Template()
+  {
+    delete body;
   }
 
   // =================================
@@ -8753,8 +8890,6 @@ namespace Ttcn {
     
     Free(formal_par_list);
   }
-  
-  // TODO
 
   // =================================
   // ===== Def_Altstep
