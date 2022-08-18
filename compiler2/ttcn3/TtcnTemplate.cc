@@ -6149,7 +6149,7 @@ compile_time:
       // convert the reference to a single expression
       expression_struct expr;
       Code::init_expr(&expr);
-      u.ref.ref->generate_code(&expr);
+      u.ref.ref->generate_code_const_ref(&expr);
       if (expr.preamble || expr.postamble)
         FATAL_ERROR("Template::get_single_expr()");
       ret_val = expr.expr;

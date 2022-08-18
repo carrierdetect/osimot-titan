@@ -274,8 +274,9 @@ namespace Ttcn {
     bool refs_str_element;
     Common::Scope* my_scope; ///< %Scope. Not owned
     bool checked; // set by Type::get_field_type
+    Reference* my_ref; // the reference these subrefs belong to (not owned and may be null)
   public:
-    FieldOrArrayRefs() : Node(), refs(), refs_str_element(false), my_scope(NULL), checked(false) { }
+    FieldOrArrayRefs() : Node(), refs(), refs_str_element(false), my_scope(NULL), checked(false), my_ref(NULL) { }
     FieldOrArrayRefs(const FieldOrArrayRefs& p);
     ~FieldOrArrayRefs();
     FieldOrArrayRefs *clone() const;
@@ -285,6 +286,8 @@ namespace Ttcn {
     void add(FieldOrArrayRef *p_ref) { refs.add(p_ref); }
     size_t get_nof_refs() const { return refs.size(); }
     FieldOrArrayRef* get_ref(size_t i) const { return refs[i]; }
+    Reference* get_my_ref() const { return my_ref; }
+    void set_my_ref(Reference* p_ref) { my_ref = p_ref; }
     bool has_unfoldable_index() const;
     bool is_checked() const { return checked; }
     void set_checked() { checked = true; }
@@ -372,6 +375,7 @@ namespace Ttcn {
    */
   class Reference : public Ref_base {
     reftype_t reftype;
+    refside_t ref_side;
     /** "Processed" parameter list, after the semantic check. */
     ActualParList* parlist;
     /** "Raw" parameter list, before the semantic check. */
@@ -388,10 +392,7 @@ namespace Ttcn {
   public:
     Reference(Identifier *p_id);
     Reference(reftype_t p_reftype);
-    Reference(Identifier *p_modid, Identifier *p_id, reftype_t p_reftype = REF_BASIC)
-      : Ref_base(p_modid, p_id), reftype(p_reftype), parlist(NULL), params(NULL),
-        gen_const_prefix(false), expr_cache(NULL),
-        gen_class_defpar_prefix(false), gen_class_base_call_postfix(false) { }
+    Reference(Identifier *p_modid, Identifier *p_id, reftype_t p_reftype = REF_BASIC);
     Reference(Identifier *p_modid, Identifier *p_id,
               ParsedActualParameters *p_params, reftype_t p_reftype = REF_BASIC);
     ~Reference();
@@ -404,6 +405,8 @@ namespace Ttcn {
     virtual Common::Assignment *get_refd_assignment_last(bool check_parlist = true);
     virtual reftype_t get_reftype() const { return reftype; }
     virtual void set_reftype(reftype_t p_reftype) { reftype = p_reftype; }
+    virtual refside_t get_ref_side() const { return ref_side; }
+    virtual void set_ref_side(refside_t p_ref_side) { ref_side = p_ref_side; }
     virtual const Identifier* get_modid();
     virtual const Identifier* get_id();
     virtual ActualParList *get_parlist();
@@ -427,6 +430,7 @@ namespace Ttcn {
      * Argument \a p_scope shall point to the scope of the statement. */
     void generate_code_portref(expression_struct_t *expr, Scope *p_scope);
     virtual void generate_code_const_ref(expression_struct_t *expr);
+    void generate_code_actualpar(expression_struct_t* expr);
     /**
      * Generates code for checking if the reference
      * and the referred objects are bound or not.*/
@@ -1244,6 +1248,9 @@ namespace Ttcn {
   };
 
   class Def_Property : public Def_Var {
+    bool abstract;
+    bool final;
+    bool deterministic;
     PropertyBody* body;
 
     /// Copy constructor disabled
@@ -1253,14 +1260,14 @@ namespace Ttcn {
 
   public:
     Def_Property(Identifier* p_id, Type* p_type, Value* p_initial_value,
-      PropertyBody* p_body);
+      PropertyBody* p_body, bool p_abstract, bool p_final, bool p_deterministic);
     virtual ~Def_Property();
     virtual bool is_property() const { return true; }
-    bool is_automatic() const { return body == NULL; }
+    virtual bool is_abstract() const { return abstract; }
+    virtual bool is_final() const { return final; }
+    virtual PropertyBody* get_property_body() { return body; }
     virtual void set_fullname(const string& p_fullname);
     virtual void chk();
-    virtual void use_as_lvalue(const Location& p_loc);
-    // todo: use as rvalue
     virtual void generate_code(output_struct* target, bool clean_up = false);
   };
 
@@ -1269,7 +1276,7 @@ namespace Ttcn {
    * definition.
    */
   class Def_Var_Template : public Definition {
-  private:
+  protected:
     Type *type;
     /** the initial value: optional and maybe incomplete */
     Template *initial_value;
@@ -1306,6 +1313,9 @@ namespace Ttcn {
   };
 
   class Def_Property_Template : public Def_Var_Template {
+    bool abstract;
+    bool final;
+    bool deterministic;
     PropertyBody* body;
 
     /// Copy constructor disabled
@@ -1315,10 +1325,16 @@ namespace Ttcn {
 
   public:
     Def_Property_Template(Identifier* p_id, Type* p_type, Template* p_initial_value,
-      template_restriction_t p_template_restriction, PropertyBody* p_body);
+      template_restriction_t p_template_restriction, PropertyBody* p_body,
+      bool p_abstract, bool p_final, bool p_deterministic);
     virtual ~Def_Property_Template();
     virtual bool is_property() const { return true; }
-    bool is_automatic() const { return body == NULL; }
+    virtual bool is_abstract() const { return abstract; }
+    virtual bool is_final() const { return final; }
+    virtual PropertyBody* get_property_body() { return body; }
+    virtual void set_fullname(const string& p_fullname);
+    virtual void chk();
+    virtual void generate_code(output_struct* target, bool clean_up = false);
   };
 
   /**
@@ -1956,6 +1972,7 @@ namespace Ttcn {
      * \pre chk() has been called (checked==true) */
     ActualPar *get_defval() const;
     void set_defval(ActualPar *defpar);
+    void replace_defval(TemplateInstance* p_new_defval);
     void set_my_parlist(FormalParList *p_parlist) { my_parlist = p_parlist; }
     FormalParList *get_my_parlist() const { return my_parlist; }
     ActualPar *chk_actual_par(TemplateInstance *actual_par,

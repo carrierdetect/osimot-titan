@@ -6692,6 +6692,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     {
       Error_Context cntxt(this, "In the parameters of %s()", opname);
       Ttcn::Reference* ref = u.expr.r1;
+      ref->set_ref_side(Ref_simple::BOTH_SIDE_REF);
       Ttcn::FieldOrArrayRefs* t_subrefs = ref->get_subrefs();
       Type* t_type_last = 0;
       Assignment* t_ass = ref->get_refd_assignment();
@@ -6774,6 +6775,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
 
       ref = u.expr.r2;
+      ref->set_ref_side(Ref_simple::LHS_REF);
       t_subrefs = ref->get_subrefs();
       t_ass = ref->get_refd_assignment();
 
@@ -15425,8 +15427,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     expression_struct expr1, expr2;
     Code::init_expr(&expr1);
     Code::init_expr(&expr2);
-    u.expr.r1->generate_code(&expr1);
-    u.expr.r2->generate_code(&expr2);
+    u.expr.r1->generate_code_actualpar(&expr1);
+    u.expr.r2->generate_code_actualpar(&expr2);
 
     Type* _type = u.expr.r2->get_refd_assignment()->get_Type()->
       get_field_type(u.expr.r2->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE);
@@ -15504,12 +15506,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         expr->postamble = mputprintf(expr->postamble, "%s", expr2.postamble);
     }
     else { // new codec handling
-      if (expr1.preamble != NULL) {
-        expr->preamble = mputstr(expr->preamble, expr1.preamble);
-      }
-      if (expr2.preamble != NULL) {
-        expr->preamble = mputstr(expr->preamble, expr2.preamble);
-      }
       expression_struct expr3;
       Code::init_expr(&expr3);
       if (u.expr.v4 != NULL) {
@@ -15681,8 +15677,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     expression_struct expr1, expr2;
     Code::init_expr(&expr1);
     Code::init_expr(&expr2);
-    u.expr.r1->generate_code(&expr1);
-    u.expr.r2->generate_code(&expr2);
+    u.expr.r1->generate_code_actualpar(&expr1);
+    u.expr.r2->generate_code_actualpar(&expr2);
 
     Type* _type = u.expr.r2->get_refd_assignment()->get_Type()->
       get_field_type(u.expr.r2->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE);
@@ -15779,12 +15775,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         expr->postamble = mputprintf(expr->postamble, "%s", expr2.postamble);
     }
     else { // new codec handling
-      if (expr1.preamble != NULL) {
-        expr->preamble = mputstr(expr->preamble, expr1.preamble);
-      }
-      if (expr2.preamble != NULL) {
-        expr->preamble = mputstr(expr->preamble, expr2.preamble);
-      }
       expression_struct expr3;
       Code::init_expr(&expr3);
       if (u.expr.v5 != NULL) {

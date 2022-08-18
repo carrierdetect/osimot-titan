@@ -465,8 +465,9 @@ namespace Ttcn {
           // 'x.set_y(z)' instead of 'x.y = z'
           string tmp_id = ref_scope->get_scope_mod_gen()->get_temporary_id();
           expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-            is_template ? ass->get_Type()->get_genname_template(ref_scope).c_str() :
-            ass->get_Type()->get_genname_value(ref_scope).c_str(),
+            ass->get_asstype() == Definition::A_VAR ?
+              ass->get_Type()->get_genname_value(ref_scope).c_str() :
+              ass->get_Type()->get_genname_template(ref_scope).c_str(),
             tmp_id.c_str());
           expr->postamble = mputprintf(expr->postamble, "%s->set_%s(%s);\n",
             expr->expr, id.get_name().c_str(), tmp_id.c_str());
@@ -744,40 +745,53 @@ namespace Ttcn {
   // =================================
   
   Reference::Reference(const Reference& p)
-    : Ref_base(p), reftype(p.reftype), gen_const_prefix(false),
-    expr_cache(NULL)
-  {
-    params = p.params != NULL ? p.params->clone() : NULL;
-    parlist = p.parlist != NULL ? p.parlist->clone() : NULL;
-  }
-
-  Reference::Reference(Identifier *p_id)
-    : Ref_base(), reftype(REF_BASIC), parlist(NULL), params(NULL),
+    : Ref_base(p), reftype(p.reftype), ref_side(RHS_REF),
     gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
   {
+    params = p.params != NULL ? p.params->clone() : NULL;
+    parlist = p.parlist != NULL ? p.parlist->clone() : NULL;
+    subrefs.set_my_ref(this);
+  }
+
+  Reference::Reference(Identifier *p_id)
+    : Ref_base(), reftype(REF_BASIC), ref_side(RHS_REF),
+    parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+  {
     subrefs.add(new FieldOrArrayRef(p_id));
+    subrefs.set_my_ref(this);
   }
   
   Reference::Reference(reftype_t p_reftype)
-  : Ref_base(), reftype(p_reftype), parlist(NULL), params(NULL),
-    gen_const_prefix(false), expr_cache(NULL),
+  : Ref_base(), reftype(p_reftype), ref_side(RHS_REF),
+    parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
   {
     if (reftype != REF_THIS && reftype != REF_VALUE) {
       FATAL_ERROR("Ttcn::Reference(): basic or 'super' reference with no ID");
     }
+    subrefs.set_my_ref(this);
   }
   
+  Reference::Reference(Identifier *p_modid, Identifier *p_id, reftype_t p_reftype)
+  : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
+    parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+  {
+    subrefs.set_my_ref(this);
+  }
+
   Reference::Reference(Identifier *p_modid, Identifier *p_id,
                        ParsedActualParameters *p_params, reftype_t p_reftype)
-    : Ref_base(p_modid, p_id), reftype(p_reftype), parlist(NULL), params(p_params),
-    gen_const_prefix(false), expr_cache(NULL),
+    : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
+    parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
   {
     if (p_params == NULL) {
       FATAL_ERROR("Ttcn::Reference::Reference(): NULL parameter");
     }
+    subrefs.set_my_ref(this);
   }
 
   Reference::~Reference()
@@ -996,6 +1010,12 @@ namespace Ttcn {
                 ass = type->get_class_type_body()->
                   get_local_ass_byId(*subref->get_id());
                 type = ass->get_Type();
+                if (i < subrefs.get_nof_refs() - 1 && ass->is_property() && (ref_side & LHS_REF)) {
+                  error("Left-hand-side reference to property `%s' cannot have index or dot notation "
+                    "applied to it", ass->get_fullname().c_str());
+                  ref_side = REF_SIDE_ERROR;
+                  return NULL;
+                }
               }
               else {
                 type = type->get_comp_byName(*subref->get_id())->get_type();
@@ -1235,6 +1255,9 @@ namespace Ttcn {
         return false;
       }
     }
+    if ((ref_side & LHS_REF) && get_refd_assignment_last()->is_property()) {
+      return false; // property setter is not a single expression
+    }
     if (parlist != NULL) {
       const FormalParList* fplist = (ass != NULL) ? ass->get_FormalParList() : NULL;
       for (size_t i = 0; i < parlist->get_nof_pars(); i++) {
@@ -1385,7 +1408,10 @@ namespace Ttcn {
             get_class_base_call_postfix() + exception_postfix).c_str());
       }
     }
-    if (subrefs.get_nof_refs() > 0) subrefs.generate_code(expr, ass, my_scope);
+    if (subrefs.get_nof_refs() > 0) {
+      subrefs.generate_code(expr, ass, my_scope,
+        get_refd_assignment_last()->is_property() ? ref_side == RHS_REF : false);
+    }
   }
 
   void Reference::generate_code_const_ref(expression_struct_t *expr)
@@ -1521,6 +1547,37 @@ namespace Ttcn {
     expr->expr = mputstr(expr->expr,
       ass->get_genname_from_scope(p_scope).c_str());
     if (subrefs.get_nof_refs() > 0) subrefs.generate_code(expr, ass, my_scope);
+  }
+
+  void Reference::generate_code_actualpar(expression_struct_t* expr)
+  {
+    Common::Assignment* ass = get_refd_assignment_last();
+    if (ass->is_property() && (ref_side & LHS_REF)) {
+      expression_struct_t setter_expr;
+      Code::init_expr(&setter_expr);
+      generate_code(&setter_expr);
+      if (ref_side & RHS_REF) {
+        expression_struct_t getter_expr;
+        Code::init_expr(&getter_expr);
+        generate_code_const_ref(&getter_expr);
+        expr->preamble = mputstr(expr->preamble, getter_expr.preamble);
+        // the last 2 characters of the setter's preamble should be ";\n",
+        // an initializer using the getter is inserted instead of these
+        expr->preamble = mputprintf(expr->preamble, "%.*s(%s);\n",
+          (int)(mstrlen(setter_expr.preamble) - 2), setter_expr.preamble, getter_expr.expr);
+        expr->postamble = mputstr(expr->postamble, getter_expr.postamble);
+        Code::free_expr(&getter_expr);
+      }
+      else {
+        expr->preamble = mputstr(expr->preamble, setter_expr.preamble);
+      }
+      expr->expr = mputstr(expr->expr, setter_expr.expr);
+      expr->postamble = mputstr(expr->postamble, setter_expr.postamble);
+      Code::free_expr(&setter_expr);
+    }
+    else {
+      generate_code(expr);
+    }
   }
 
   //FIXME quick hack
@@ -4358,6 +4415,10 @@ namespace Ttcn {
 	  t->get_typename().c_str());
 	break;
       }
+      if (my_scope->is_class_scope() && my_scope->get_scope_class()->is_trait()) {
+        error("Trait class type `%s' cannot have constant members",
+          my_scope->get_scope_class()->get_my_def()->get_Type()->get_typename().c_str());
+      }
       if (value != NULL) {
         value_under_check = true;
         namedbool class_member_init = my_scope->is_class_scope() ?
@@ -5120,6 +5181,11 @@ namespace Ttcn {
     chk_modified();
     chk_recursive_derivation();
 
+    if (my_scope->is_class_scope() && my_scope->get_scope_class()->is_trait()) {
+      error("Trait class type `%s' cannot have template members",
+        my_scope->get_scope_class()->get_my_def()->get_Type()->get_typename().c_str());
+    }
+
     if (body != NULL) {
       namedbool class_member_init = my_scope->is_class_scope() ?
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
@@ -5739,25 +5805,30 @@ namespace Ttcn {
       }
       // else fall through
     default:
-    if (initial_value) {
-      initial_value->set_my_governor(type);
-      type->chk_this_value_ref(initial_value);
-      namedbool class_member_init = my_scope->is_class_scope() ?
-        CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
-      type->chk_this_value(initial_value, this, is_local() ?
-        Type::EXPECTED_DYNAMIC_VALUE : Type::EXPECTED_STATIC_VALUE,
-        INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT,
-        NOT_STR_ELEM, class_member_init);
-      if (!semantic_check_only) {
-        initial_value->set_genname_recursive(get_genname());
-        initial_value->set_code_section(my_scope->is_class_scope() ?
-          GovernedSimple::CS_INIT_CLASS : GovernedSimple::CS_INLINE);
-        if (my_scope->is_class_scope()) {
-          initial_value->chk_class_member(my_scope->get_scope_class());
+      if (initial_value) {
+        initial_value->set_my_governor(type);
+        type->chk_this_value_ref(initial_value);
+        namedbool class_member_init = my_scope->is_class_scope() ?
+          CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
+        type->chk_this_value(initial_value, this, is_local() ?
+          Type::EXPECTED_DYNAMIC_VALUE : Type::EXPECTED_STATIC_VALUE,
+          INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT,
+          NOT_STR_ELEM, class_member_init);
+        if (!semantic_check_only) {
+          initial_value->set_genname_recursive(get_genname());
+          initial_value->set_code_section(my_scope->is_class_scope() ?
+            GovernedSimple::CS_INIT_CLASS : GovernedSimple::CS_INLINE);
+          if (my_scope->is_class_scope()) {
+            initial_value->chk_class_member(my_scope->get_scope_class());
+          }
         }
       }
-    }
       break;
+    }
+
+    if (my_scope->is_class_scope() && my_scope->get_scope_class()->is_trait()) {
+      error("Trait class type `%s' cannot have variable members",
+        my_scope->get_scope_class()->get_my_def()->get_Type()->get_typename().c_str());
     }
 
     if (w_attrib_path) {
@@ -5930,8 +6001,10 @@ namespace Ttcn {
   // =================================
 
   Def_Property::Def_Property(Identifier* p_id, Type* p_type, Value* p_initial_value,
-                             PropertyBody* p_body)
-  : Def_Var(p_id, p_type, p_initial_value), body(p_body)
+                             PropertyBody* p_body, bool p_abstract,
+                             bool p_final, bool p_deterministic)
+  : Def_Var(p_id, p_type, p_initial_value), abstract(p_abstract), final(p_final),
+    deterministic(p_deterministic), body(p_body)
   {
   }
 
@@ -5954,16 +6027,13 @@ namespace Ttcn {
       return;
     }
     Def_Var::chk();
+    Error_Context cntxt(this, "In %sproperty definition `%s'",
+      body == NULL && !abstract ? "automatic " : "", id->get_dispname().c_str());
     if (body != NULL) {
-      body->chk(this);
+      body->chk(this, abstract, final, deterministic);
     }
-  }
-
-  void Def_Property::use_as_lvalue(const Location& p_loc)
-  {
-    if (body != NULL && body->get_setter() == NULL) {
-      p_loc.error("Cannot modify property `%s' because it doesn't have a setter",
-        id->get_dispname().c_str());
+    else {
+      PropertyBody::chk_automatic(this, abstract);
     }
   }
 
@@ -6083,6 +6153,11 @@ namespace Ttcn {
     else if (t->contains_class()) {
       error("Template variable cannot be defined for type `%s', which contains a class",
         t->get_typename().c_str());
+    }
+
+    if (my_scope->is_class_scope() && my_scope->get_scope_class()->is_trait()) {
+      error("Trait class type `%s' cannot have template variable members",
+        my_scope->get_scope_class()->get_my_def()->get_Type()->get_typename().c_str());
     }
 
     if (initial_value) {
@@ -6283,14 +6358,78 @@ namespace Ttcn {
 
   Def_Property_Template::Def_Property_Template(Identifier* p_id, Type* p_type,
     Template* p_initial_value, template_restriction_t p_template_restriction,
-    PropertyBody* p_body)
-  : Def_Var_Template(p_id, p_type, p_initial_value, p_template_restriction), body(p_body)
+    PropertyBody* p_body, bool p_abstract, bool p_final, bool p_deterministic)
+  : Def_Var_Template(p_id, p_type, p_initial_value, p_template_restriction), abstract(p_abstract),
+    final(p_final), deterministic(p_deterministic), body(p_body)
   {
   }
 
   Def_Property_Template::~Def_Property_Template()
   {
     delete body;
+  }
+
+  void Def_Property_Template::set_fullname(const string& p_fullname)
+  {
+    Def_Var_Template::set_fullname(p_fullname);
+    if (body != NULL) {
+      body->set_fullname(p_fullname);
+    }
+  }
+
+  void Def_Property_Template::chk()
+  {
+    if (checked) {
+      return;
+    }
+    Def_Var_Template::chk();
+    Error_Context cntxt(this, "In %sproperty template definition `%s'",
+      body == NULL && !abstract ? "automatic " : "", id->get_dispname().c_str());
+    if (body != NULL) {
+      body->chk(this, abstract, final, deterministic);
+    }
+    else {
+      PropertyBody::chk_automatic(this, abstract);
+    }
+  }
+
+  void Def_Property_Template::generate_code(output_struct* target, bool clean_up)
+  {
+    type->generate_code(target);
+    if (body != NULL) {
+      body->generate_code(target);
+    }
+    else {
+      // the automatic property generates a member variable with the property name,
+      // that stores the current value of a property;
+      // the automatic getter and setter gets and sets this member (just like with record fields);
+      // this member is always private, while the getter and setter use the property's visibility
+      target->header.class_defs = mputprintf(target->header.class_defs,
+        "\nprivate:\n");
+      const string& name = get_genname();
+      const_def cdef;
+      Code::init_cdef(&cdef);
+      type->generate_code_object(&cdef, my_scope, name, NULL, true, false, true);
+      Code::merge_cdef(target, &cdef, true);
+      Code::free_cdef(&cdef);
+      target->header.class_defs = mputprintf(target->header.class_defs,
+        "\n%s:\n", ClassTypeBody::get_visibility_str(visibilitytype));
+      const string& type_str = type->get_genname_template(my_scope);
+      const string& class_name = my_scope->get_scope_class()->get_id()->get_name();
+      Getter::generate_code_automatic(target, type_str, name, class_name);
+      Setter::generate_code_automatic(target, type_str, name, class_name);
+    }
+    if (initial_value != NULL) {
+      char*& init = target->temp.constructor_preamble;
+      string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+      init = mputprintf(init, "%s %s;\n", type->get_genname_template(my_scope).c_str(), tmp_id.c_str());
+      init = initial_value->generate_code_init(init, tmp_id.c_str());
+      if (template_restriction != TR_NONE && gen_restriction_check) {
+        init = Template::generate_restriction_check_code(init,
+          tmp_id.c_str(), template_restriction);
+      }
+      init = mputprintf(init, "set_%s(%s);\n", get_genname().c_str(), tmp_id.c_str());
+    }
   }
 
   // =================================
@@ -10007,6 +10146,15 @@ namespace Ttcn {
     }
   }
 
+  void FormalPar::replace_defval(TemplateInstance* p_new_defval)
+  {
+    if (checked) {
+      FATAL_ERROR("FormalPar::replace_defval");
+    }
+    delete defval.ti;
+    defval.ti = p_new_defval;
+  }
+
   ActualPar *FormalPar::chk_actual_par(TemplateInstance *actual_par,
     Type::expected_value_t exp_val)
   {
@@ -10272,6 +10420,7 @@ namespace Ttcn {
   ActualPar *FormalPar::chk_actual_par_by_ref(TemplateInstance *actual_par,
     bool is_template, Type::expected_value_t exp_val)
   {
+    bool inout_par = get_asstype() == A_PAR_VAL_INOUT || get_asstype() == A_PAR_TEMPL_INOUT;
     Type *ap_type = actual_par->get_Type();
     if (ap_type) {
       ap_type->warning("Explicit type specification is useless for an %s",
@@ -10291,6 +10440,7 @@ namespace Ttcn {
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Ref()) {
       Reference *ref = ap_template->get_Ref();
+      ref->set_ref_side(inout_par ? Reference::BOTH_SIDE_REF : Reference::LHS_REF);
       Common::Assignment *ass = ref->get_refd_assignment_last();
       if (!ass) {
         delete ref;
@@ -10300,7 +10450,7 @@ namespace Ttcn {
       switch (ass->get_asstype()) {
       case A_PAR_VAL_IN:
         ass->use_as_lvalue(*ref);
-        if (get_asstype() == A_PAR_VAL_OUT || get_asstype() == A_PAR_TEMPL_OUT) {
+        if (!inout_par) {
           ass->warning("Passing an `in' parameter as another function's `out' parameter");
         }
         // no break
@@ -10312,7 +10462,7 @@ namespace Ttcn {
         break;
       case A_PAR_TEMPL_IN:
         ass->use_as_lvalue(*ref);
-        if (get_asstype() == A_PAR_VAL_OUT || get_asstype() == A_PAR_TEMPL_OUT) {
+        if (!inout_par) {
           ass->warning("Passing an `in' parameter as another function's `out' parameter");
         }
         // no break
@@ -10446,6 +10596,7 @@ namespace Ttcn {
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Ref()) {
       Reference *ref = ap_template->get_Ref();
+      ref->set_ref_side(Reference::BOTH_SIDE_REF);
       Common::Assignment *ass = ref->get_refd_assignment();
       if (!ass) {
         delete ref;
@@ -10493,6 +10644,7 @@ namespace Ttcn {
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Ref()) {
       Reference *ref = ap_template->get_Ref();
+      ref->set_ref_side(Reference::BOTH_SIDE_REF);
       Common::Assignment *ass = ref->get_refd_assignment();
       if (!ass) {
         delete ref;
@@ -10617,9 +10769,6 @@ namespace Ttcn {
     if (!defval.ap || defval_generated) return str;
     defval_generated = true;
     bool defpar_wrapper = has_defpar_wrapper();
-    if (!usage_found && defpar_wrapper) {
-      return str;
-    }
     switch (defval.ap->get_selection()) {
     case ActualPar::AP_VALUE: {
       Value *val = defval.ap->get_Value();
@@ -12220,7 +12369,7 @@ namespace Ttcn {
         const char *tmp_id_str = tmp_id.c_str();
         expression_struct ref_expr;
         Code::init_expr(&ref_expr);
-        ref->generate_code(&ref_expr);
+        ref->generate_code_actualpar(&ref_expr);
         ref_expr.preamble = mputprintf(ref_expr.preamble, "%s& %s = %s;\n",
           is_template_par ? actual_par_type->get_genname_template(my_scope).c_str() :
           actual_par_type->get_genname_value(my_scope).c_str(), tmp_id_str, ref_expr.expr);
@@ -12264,7 +12413,7 @@ namespace Ttcn {
         expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
         Code::free_expr(&ref_expr);
       } else {
-        ref->generate_code(expr);
+        ref->generate_code_actualpar(expr);
       }
       break; }
     case AP_DEFAULT:

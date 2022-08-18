@@ -51,6 +51,7 @@ namespace Ttcn {
   class ArrayDimensions;
   class Group;
   class Module;
+  class PropertyBody;
 } // namespace Ttcn
 
 // not defined here
@@ -580,6 +581,9 @@ namespace Common {
       * Only relevant for variable and template variable definitions.
      */
     virtual bool is_property() const { return false; }
+    virtual bool is_abstract() const;
+    virtual bool is_final() const;
+    virtual Ttcn::PropertyBody* get_property_body();
     /** @name Need to be overridden and implemented in derived classes.
      *  Calling these methods causes a FATAL_ERROR.
      *

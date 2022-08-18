@@ -1089,7 +1089,7 @@ static const string anyname("anytype");
   int2enumStatement RaiseStatementOOP
 %type <statementblock> StatementBlock optElseClause FunctionStatementOrDefList
   ControlStatementOrDefList ModuleControlBody optFinallyDef BasicStatementBlock
-  CatchBlock
+  CatchBlock optStatementBlock
 %type <subtypeparse> ValueOrRange
 %type <templ> MatchingSymbol SingleValueOrAttrib SimpleSpec TemplateBody
   ArrayElementSpec ArrayValueOrAttrib FieldSpecList ArraySpecList
@@ -1570,6 +1570,7 @@ optReceiveParameter
 optReplyValue
 optRunsOnSpec
 optSignatureFormalParList
+optStatementBlock
 optStringLength
 optStructFieldDefList
 optSystemSpec
@@ -6229,70 +6230,82 @@ ControlStatement: /* Statement *stmt */ // 295
 /* A.1.6.2.1 Variable instantiation */
 
 VarInstance: // 296
-  VarKeyword optLazyOrFuzzyModifier Type VarList
+  VarKeyword optLazyOrFuzzyModifier optAbstractModifier
+  optFinalModifier optDeterministicModifier Type VarList
   {
-    $$.nElements = $4.nElements;
+    $$.nElements = $7.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
       Malloc($$.nElements*sizeof(*$$.elements)));
     for (size_t i = 0; i < $$.nElements; i++) {
       Type *type;
       if (i > 0) {
-	type = new Type(Type::T_REFDSPEC, $3);
-	type->set_location(*$3);
-      } else type = $3;
+        type = new Type(Type::T_REFDSPEC, $6);
+        type->set_location(*$6);
+      } else type = $6;
       /* creation of array type(s) if necessary (from right to left) */
-      for (size_t j = $4.elements[i].arrays.nElements; j > 0; j--) {
+      for (size_t j = $7.elements[i].arrays.nElements; j > 0; j--) {
         type = new Type(Type::T_ARRAY, type,
-	  $4.elements[i].arrays.elements[j - 1], false);
-        type->set_location(*$3);
+          $7.elements[i].arrays.elements[j - 1], false);
+        type->set_location(*$6);
       }
-      Free($4.elements[i].arrays.elements);
+      Free($7.elements[i].arrays.elements);
 
       /* Create the definition */
-      if ($4.elements[i].is_property) {
-        $$.elements[i] = new Def_Property($4.elements[i].id,
-          type, $4.elements[i].initial_value, $4.elements[i].property_body);
+      if ($7.elements[i].is_property) {
+        $$.elements[i] = new Def_Property($7.elements[i].id,
+          type, $7.elements[i].initial_value, $7.elements[i].property_body, $3, $4, $5);
       }
       else {
-        $$.elements[i] = new Def_Var($4.elements[i].id,
-          type, $4.elements[i].initial_value);
+        if ($3 || $4 || $5) {
+          Location loc(infile, $7.elements[i].yyloc);
+          loc.error("The @abstract, @final and @deterministic modifiers "
+            "are not allowed for non-property variables");
+        }
+        $$.elements[i] = new Def_Var($7.elements[i].id,
+          type, $7.elements[i].initial_value);
       }                            
-      $$.elements[i]->set_location(infile, $4.elements[i].yyloc);
+      $$.elements[i]->set_location(infile, $7.elements[i].yyloc);
     }
-    Free($4.elements);
+    Free($7.elements);
   }
-| VarKeyword TemplateOptRestricted optLazyOrFuzzyModifier Type TempVarList
+| VarKeyword TemplateOptRestricted optLazyOrFuzzyModifier
+  optAbstractModifier optFinalModifier optDeterministicModifier Type TempVarList
   {
-    $$.nElements = $5.nElements;
+    $$.nElements = $8.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
       Malloc($$.nElements * sizeof(*$$.elements)));
     for (size_t i = 0; i < $$.nElements; i++) {
       Type *type;
       if (i > 0) {
-	type = new Type(Type::T_REFDSPEC, $4);
-	type->set_location(*$4);
-      } else type = $4;
+      	type = new Type(Type::T_REFDSPEC, $7);
+      	type->set_location(*$7);
+      } else type = $7;
       /* creation of array type(s) if necessary (from right to left) */
-      for (size_t j = $5.elements[i].arrays.nElements; j > 0; j--) {
+      for (size_t j = $8.elements[i].arrays.nElements; j > 0; j--) {
         type = new Type(Type::T_ARRAY, type,
-	  $5.elements[i].arrays.elements[j - 1], false);
-        type->set_location(*$4);
+          $8.elements[i].arrays.elements[j - 1], false);
+        type->set_location(*$7);
       }
-      Free($5.elements[i].arrays.elements);
+      Free($8.elements[i].arrays.elements);
 
       /* Create the definition */
-      if ($5.elements[i].is_property) {
-        $$.elements[i] = new Def_Property_Template($5.elements[i].id, type,
-          $5.elements[i].initial_value, $2, $5.elements[i].property_body);
+      if ($8.elements[i].is_property) {
+        $$.elements[i] = new Def_Property_Template($8.elements[i].id, type,
+          $8.elements[i].initial_value, $2, $8.elements[i].property_body, $4, $5, $6);
       }
       else {
-        $$.elements[i] = new Def_Var_Template($5.elements[i].id, type,
-          $5.elements[i].initial_value, $2);
+        if ($4 || $5 || $6) {
+          Location loc(infile, $8.elements[i].yyloc);
+          loc.error("The @abstract, @final and @deterministic modifiers "
+            "are not allowed for non-property template variables");
+        }
+        $$.elements[i] = new Def_Var_Template($8.elements[i].id, type,
+          $8.elements[i].initial_value, $2);
       }
-      $$.elements[i]->set_location(infile, $5.elements[i].yyloc);
+      $$.elements[i]->set_location(infile, $8.elements[i].yyloc);
     }
 
-    Free($5.elements);
+    Free($8.elements);
 }
 ;
 
@@ -6375,6 +6388,11 @@ PropertyFunctionDefList:
   }
 ;
 
+optStatementBlock:
+  /* empty */    { $$ = NULL; }
+| StatementBlock { $$ = $1; }
+;
+
 PropertyFunctionDef:
   optVisibility optFinalModifier optDeterministicModifier
   GetterKeyword ClassCastingSymbol TemplateBody optSemiColon
@@ -6384,7 +6402,7 @@ PropertyFunctionDef:
     $$->set_visibility($1.visibility);
   }
 | optVisibility optFinalModifier optDeterministicModifier 
-  GetterKeyword StatementBlock optSemiColon
+  GetterKeyword optStatementBlock optSemiColon
   {
     $$ = new Getter($2, $3, $5);
     $$->set_location(infile, @$);
@@ -6393,7 +6411,7 @@ PropertyFunctionDef:
 | optVisibility AbstractKeyword optDeterministicModifier
   GetterKeyword optSemiColon
   {
-    $$ = new Getter($3);
+    $$ = new Getter(true, $3);
     $$->set_location(infile, @$);
     $$->set_visibility($1.visibility);
   }
@@ -6405,7 +6423,7 @@ PropertyFunctionDef:
     $$->set_visibility($1.visibility);
   }
 | optVisibility optFinalModifier optDeterministicModifier
-  SetterKeyword StatementBlock optSemiColon
+  SetterKeyword optStatementBlock optSemiColon
   {
     $$ = new Setter($2, $3, $5);
     $$->set_location(infile, @$);
@@ -6414,7 +6432,7 @@ PropertyFunctionDef:
 | optVisibility AbstractKeyword optDeterministicModifier
   SetterKeyword optSemiColon
   {
-    $$ = new Setter($3);
+    $$ = new Setter(true, $3);
     $$->set_location(infile, @$);
     $$->set_visibility($1.visibility);
   }

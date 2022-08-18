@@ -758,6 +758,12 @@ public:
       REF_THIS,  // reference to the current class object
       REF_VALUE  // reference to the value being matched in a dynamic template
     };
+    enum refside_t {
+      REF_SIDE_ERROR = 0, // indicates that an error related to the reference side or visibility has already been reported
+      RHS_REF = 1, // the reference is on the right-hand-side (i.e. the referenced assignment is read)
+      LHS_REF = 2, // the reference is on the left-hand-side (i.e. the referenced assignment is written)
+      BOTH_SIDE_REF = 3 // the reference is on both sides (i.e. the referenced assignment is read and written)
+    };
   protected: // Derived classes need access
     /** Points to the referred assignment. Used for caching. */
     Assignment *refd_ass;
@@ -775,6 +781,8 @@ public:
     /** Creates a display-name for the reference. */
     virtual reftype_t get_reftype() const { return REF_BASIC; }
     virtual void set_reftype(reftype_t) { FATAL_ERROR("Ref_simple::set_reftype"); }
+    virtual refside_t get_ref_side() const { FATAL_ERROR("Ref_simple::get_ref_side"); return RHS_REF; }
+    virtual void set_ref_side(refside_t) { FATAL_ERROR("Ref_simple::set_ref_side"); }
     virtual string get_dispname();
     virtual Setting* get_refd_setting();
     /** \param check_parlist is ignored */

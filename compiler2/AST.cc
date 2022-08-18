@@ -1923,6 +1923,24 @@ namespace Common {
     return false;
   }
 
+  bool Assignment::is_abstract() const
+  {
+    FATAL_ERROR("Common::Assignment::is_abstract()");
+    return false;
+  }
+
+  bool Assignment::is_final() const
+  {
+    FATAL_ERROR("Common::Assignment::is_final()");
+    return false;
+  }
+
+  Ttcn::PropertyBody* Assignment::get_property_body()
+  {
+    FATAL_ERROR("Common::Assignment::get_property_body()");
+    return 0;
+  }
+
   Setting *Assignment::get_Setting()
   {
     FATAL_ERROR("Common::Assignment::get_Setting()");

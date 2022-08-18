@@ -728,6 +728,14 @@ type class @trait T1 { //^In type definition//
   function @abstract f();
   create() {} //Trait class type `@oop_SE.T1' cannot have a constructor//
   function f2() { } //^In function definition// //Trait class type `@oop_SE.T1' cannot have non-abstract methods//
+  const charstring c := "a"; //^In constant definition// //Trait class type `@oop_SE.T1' cannot have constant members//
+  template octetstring t := ?; //^In template definition// //Trait class type `@oop_SE.T1' cannot have template members//
+  var boolean v; //^In variable definition// //Trait class type `@oop_SE.T1' cannot have variable members//
+  var @abstract integer @property p { //^In variable definition// //Trait class type `@oop_SE.T1' cannot have variable members//
+    @get;
+    @set;
+  }
+  var template bitstring vt; //^In template variable definition// //Trait class type `@oop_SE.T1' cannot have template variable members//
 }
 
 type class @trait T2 { //^In type definition//
@@ -892,6 +900,107 @@ type class C66 { //^In type definition//
 type class @abstract C67 { //^In type definition//
   private var boolean equals; //variable `@oop_SE.C67.equals' shadows a method inherited from the 'object' class//
   public function @abstract toString() return universal charstring; //The prototype of method `toString' is not identical to that of the method inherited from the 'object' class//
+}
+
+type class C68 { //^In type definition//
+  public var integer @property p1 := "abc" { //^In variable definition// //integer value was expected// //^In property definition//
+    @get { return false; } //^In return statement// //integer value was expected//
+    @set { value := '110'B } //^In variable assignment// //integer value was expected//
+  }
+  var integer v2, @property p2 { //^In property definition// //Concrete class type `@oop_SE.C68' cannot have abstract getter//
+    @abstract @get; //Inherited setter is here//2
+    @final @deterministic @set { v2 := value; };
+  }
+  public var template @abstract integer @property pt1; //^In property template definition// //An abstract property must have a body//
+  public var @final integer @property p3; //Inherited automatic property is here//3
+  var template integer @property pt2 {
+    @get { return 1; }
+    public @set { }
+  }
+}
+
+type class C69 extends C68 { //^In type definition//
+  public var integer @property p2 { //^In property definition//
+    @get { return v2; } //Cannot inherit setter with the @final modifier//
+    @deterministic @set { v2 := value + 1; }
+  }
+  public var integer @property p3 { //^In property definition// //Cannot inherit getter with the @final modifier//
+    @get { return 0; }
+  }
+  var template integer @property pt2 { //^In property template definition//
+    private @get { } //Protected getter of property `@oop_SE.C68.pt2' can only be inherited by a public or protected getter// //Property getter's statement block does not have a return statement// //Public setter of property `@oop_SE.C68.pt2' can only be inherited by a public setter//
+    @set { return 1; } //^In return statement// //Property setter's statement block cannot have a return statement//
+  }
+}
+
+type class C70 extends C68 { //^In type definition//
+  public var integer @property p2; //^In automatic property definition// //Cannot inherit setter with the @final modifier//
+  public var integer @property p3; //^In automatic property definition// //Cannot inherit getter with the @final modifier// //Cannot inherit setter with the @final modifier//
+  public var template integer @property pt3 { //^In property template definition// //Missing getter body//
+    @get; //Missing setter body//
+    @set;
+  }
+  private var template integer @property pt2; //^In automatic property template definition// //Protected getter of property `@oop_SE.C68.pt2' can only be inherited by a public or protected getter// //Public setter of property `@oop_SE.C68.pt2' can only be inherited by a public setter//
+}
+
+type class @abstract C71 { //^In type definition//
+  public var @abstract integer @property p1 { //^In property definition// //Abstract getter cannot have a body//
+    @deterministic @get { return 10; }
+    @deterministic @set;
+  }
+  public var template @abstract integer @property pt1 { //^In property template definition// //Abstract getter cannot have a body//
+    @get => ?; //Abstract setter cannot have a body//
+    @set { }
+  }
+  public var @abstract integer @property p2; //^In property definition// //An abstract property must have a body//
+}
+
+type class @abstract C72 {
+  public var integer @property p1 {
+    @abstract @get;
+    @set { }
+  }
+  public var @abstract integer @property p2 {
+    @get;
+    @set;
+  }
+}
+
+type class C73 extends C72 { //^In type definition// //Missing implementation of abstract getter from property `@oop_SE.C72.p1'// //Missing implementation of abstract setter from property `@oop_SE.C72.p2'//
+  public var integer @property p2 {
+    @get { return 0; }
+  }
+}
+
+type class @abstract C74 {
+  public var @abstract integer @property p {
+    @get
+  }
+  public var template Rec @property pt {
+    @set { log(value); }
+  }
+  var integer @property p2;
+}
+
+type class C75 extends C74 {
+  public var integer @property p {
+    @get { return 1; }
+  }
+}
+
+function f_inout(inout integer x) { x := x + 1; }
+
+function f_property() { //^In function definition//
+  var C74 x := C75.create(4);
+  log(x.p);
+  log(x.pt); //^In log statement// //Property `@oop_SE.C74.pt' with no getter cannot be referenced on the right-hand-side of an assignment//
+  x.p := 1; //^In variable assignment// //Property `@oop_SE.C74.p' with no setter cannot be referenced on the left-hand-side of an assignment//
+  x.pt := ?;
+  x.pt.num := 10; //^In variable assignment// //Left-hand-side reference to property `@oop_SE.C74.pt' cannot have index or dot notation applied to it//
+  log(x.p2); //^In log statement// //The member definition `p2' in class type `C74' is not visible in this scope//
+  x.p2 := 3; //^In variable assignment// //The member definition `p2' in class type `C74' is not visible in this scope//
+  f_inout(x.p); //^In function instance// //^In actual parameter list of function// //^In parameter #1// //Property `@oop_SE.C74.p' with no setter cannot be referenced on the left-hand-side of an assignment//
+  f_inout(x.p2); //^In function instance// //^In actual parameter list of function// //^In parameter #1// //The member definition `p2' in class type `C74' is not visible in this scope//
 }
 
 

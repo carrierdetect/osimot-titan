@@ -1473,6 +1473,9 @@ namespace Ttcn {
       comp_op.compref = p_val;
       comp_op.any_from = p_any_from;
       comp_op.index_redirect = p_index_redirect;
+      if (comp_op.index_redirect != NULL) {
+        comp_op.index_redirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1503,6 +1506,9 @@ namespace Ttcn {
       port_op.s.sendpar=p_templinst;
       port_op.s.toclause=p_val;
       port_op.s.timestampredirect = p_timestampredirect;
+      if (port_op.s.timestampredirect != NULL) {
+        port_op.s.timestampredirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1526,6 +1532,9 @@ namespace Ttcn {
       port_op.s.toclause=p_toclause;
       port_op.s.call.body=p_callbody;
       port_op.s.timestampredirect = p_timestampredirect;
+      if (port_op.s.timestampredirect != NULL) {
+        port_op.s.timestampredirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1546,6 +1555,9 @@ namespace Ttcn {
       port_op.s.replyval=p_replyval;
       port_op.s.toclause=p_toclause;
       port_op.s.timestampredirect = p_timestampredirect;
+      if (port_op.s.timestampredirect != NULL) {
+        port_op.s.timestampredirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1567,6 +1579,9 @@ namespace Ttcn {
       port_op.s.sendpar=p_templinst;
       port_op.s.toclause=p_toclause;
       port_op.s.timestampredirect = p_timestampredirect;
+      if (port_op.s.timestampredirect != NULL) {
+        port_op.s.timestampredirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1595,6 +1610,15 @@ namespace Ttcn {
       port_op.r.redirect.sender=p_redirectsender;
       port_op.r.redirect.index = p_redirectindex;
       port_op.r.redirect.timestamp = p_timestamp_redirect;
+      if (port_op.r.redirect.sender != NULL) {
+        port_op.r.redirect.sender->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.index != NULL) {
+        port_op.r.redirect.index->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.timestamp != NULL) {
+        port_op.r.redirect.timestamp->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1622,6 +1646,15 @@ namespace Ttcn {
       port_op.r.redirect.sender=p_redirectsender;
       port_op.r.redirect.index = p_redirectindex;
       port_op.r.redirect.timestamp = p_timestamp_redirect;
+      if (port_op.r.redirect.sender != NULL) {
+        port_op.r.redirect.sender->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.index != NULL) {
+        port_op.r.redirect.index->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.timestamp != NULL) {
+        port_op.r.redirect.timestamp->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1651,6 +1684,15 @@ namespace Ttcn {
       port_op.r.redirect.sender=p_redirectsender;
       port_op.r.redirect.index = p_redirectindex;
       port_op.r.redirect.timestamp = p_timestamp_redirect;
+      if (port_op.r.redirect.sender != NULL) {
+        port_op.r.redirect.sender->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.index != NULL) {
+        port_op.r.redirect.index->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.timestamp != NULL) {
+        port_op.r.redirect.timestamp->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1684,6 +1726,15 @@ namespace Ttcn {
       port_op.r.redirect.sender=p_redirectsender;
       port_op.r.redirect.index = p_redirectindex;
       port_op.r.redirect.timestamp = p_timestamp_redirect;
+      if (port_op.r.redirect.sender != NULL) {
+        port_op.r.redirect.sender->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.index != NULL) {
+        port_op.r.redirect.index->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.timestamp != NULL) {
+        port_op.r.redirect.timestamp->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1706,6 +1757,15 @@ namespace Ttcn {
       port_op.r.redirect.sender=p_redirectsender;
       port_op.r.redirect.index = p_redirectindex;
       port_op.r.redirect.timestamp = p_timestamp_redirect;
+      if (port_op.r.redirect.sender != NULL) {
+        port_op.r.redirect.sender->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.index != NULL) {
+        port_op.r.redirect.index->set_ref_side(Reference::LHS_REF);
+      }
+      if (port_op.r.redirect.timestamp != NULL) {
+        port_op.r.redirect.timestamp->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1722,6 +1782,9 @@ namespace Ttcn {
     timer_op.timerref = p_ref;
     timer_op.any_from = p_any_from;
     timer_op.index_redirect = p_redirectindex;
+    if (timer_op.index_redirect != NULL) {
+      timer_op.index_redirect->set_ref_side(Reference::LHS_REF);
+    }
   }
 
   Statement::Statement(statementtype_t p_st, Value *p_compref,
@@ -1754,6 +1817,9 @@ namespace Ttcn {
       comp_op.donereturn.redirect = p_redirect;
       comp_op.index_redirect = p_index_redirect;
       comp_op.any_from = p_any_from;
+      if (comp_op.index_redirect != NULL) {
+        comp_op.index_redirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1773,6 +1839,9 @@ namespace Ttcn {
       comp_op.any_or_all = p_anyall;
       comp_op.any_from = false;
       comp_op.index_redirect = NULL;
+      if (comp_op.index_redirect != NULL) {
+        comp_op.index_redirect->set_ref_side(Reference::LHS_REF);
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -3350,7 +3419,8 @@ namespace Ttcn {
     Error_Context cntxt(this, "In string2ttcn() statement");
     convert_op.val->chk_expr_type(Type::T_CSTR, "charstring", Type::EXPECTED_DYNAMIC_VALUE);
     ///
-    Common::Assignment* refd_ass = convert_op.ref->get_refd_assignment();
+    convert_op.ref->set_ref_side(Reference::LHS_REF);
+    Common::Assignment* refd_ass = convert_op.ref->get_refd_assignment_last();
     if (refd_ass==NULL) {
       error("Could not determine the assignment for second parameter");
       goto error;
@@ -3387,7 +3457,8 @@ namespace Ttcn {
     Error_Context cntxt(this, "In int2enum() statement");
     convert_op.val->chk_expr_type(Type::T_INT, "integer", Type::EXPECTED_DYNAMIC_VALUE);
     ///
-    Common::Assignment* refd_ass = convert_op.ref->get_refd_assignment();
+    convert_op.ref->set_ref_side(Reference::LHS_REF);
+    Common::Assignment* refd_ass = convert_op.ref->get_refd_assignment_last();
     if (refd_ass==NULL) {
       error("Could not determine the assignment for second parameter");
       goto error;
@@ -4075,6 +4146,10 @@ error:
           }
           return;
         }
+      }
+      else if (my_sb->is_in_setter_scope()) {
+        error("Property setter's statement block cannot have a return statement");
+        goto error;
       }
       else { // control part
         error("Return statement cannot be used in the control part. "
@@ -5752,7 +5827,7 @@ error:
   void Statement::chk_setverdict()
   {
     Error_Context cntxt(this, "In setverdict statement");
-    if(!my_sb->get_my_def())
+    if(!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
       error("Setverdict statement is not allowed in the control part");
     setverdict.verdictval->chk_expr_verdict(Type::EXPECTED_DYNAMIC_VALUE);
     Value *t_val = setverdict.verdictval->get_value_refd_last();
@@ -5870,7 +5945,7 @@ error:
 
   Type *Statement::chk_port_ref(Reference *p_ref, bool p_any_from)
   {
-    if (!my_sb->get_my_def())
+    if (!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
       error("Port operation is not allowed in the control part");
     if (!p_ref) return 0;
     Common::Assignment *t_ass = p_ref->get_refd_assignment();
@@ -6362,7 +6437,7 @@ error:
   Type *Statement::chk_comp_ref(Value *p_val, bool allow_mtc, bool allow_system,
                                 bool p_any_from)
   {
-    if (!my_sb->get_my_def())
+    if (!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
       error("Component operation is not allowed in the control part");
     if (!p_val) return 0;
     Value *v = p_val->get_value_refd_last();
@@ -6636,7 +6711,7 @@ error:
       error("The compiler option `-k' must be activated to use object-oriented features such as raise statements.");
     }
     Definition *my_def = my_sb->get_my_def();
-    if (!my_def) {
+    if (!my_def && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope()) {
       error("Raise statement cannot be used in the control part. "
             "It is allowed only in functions, altsteps and testcases.");
     }
@@ -7246,30 +7321,12 @@ error:
     expression_struct ref_expr;
     Code::init_expr(&ref_expr);
     convert_op.ref->generate_code(&ref_expr);
-    
-    // check if the reference is an optional field
-    bool is_optional = false;
-    FieldOrArrayRefs* subrefs = convert_op.ref->get_subrefs();
-    if (NULL != subrefs) {
-      Type* ref_type = convert_op.ref->get_refd_assignment()->get_Type()->get_type_refd_last();
-      for (size_t i = 0; i < subrefs->get_nof_refs(); ++i) {
-        FieldOrArrayRef* subref = subrefs->get_ref(i);
-        if (FieldOrArrayRef::ARRAY_REF == subref->get_type()) {
-          ref_type = ref_type->get_ofType()->get_type_refd_last();
-        }
-        else { // FIELD_REF
-          CompField* cf = ref_type->get_comp_byName(*subref->get_id());
-          if (i == subrefs->get_nof_refs() - 1 && cf->get_is_optional()) {
-            is_optional = true;
-          }
-          ref_type = cf->get_type()->get_type_refd_last();
-        }
-      }
-    }
 
     str = mputstr(str, val_expr.preamble);
     str = mputstr(str, ref_expr.preamble);
 
+    bool is_optional = convert_op.ref->get_refd_assignment()->get_Type()->
+      field_is_optional(convert_op.ref->get_subrefs());
     str = mputprintf(str, "%s%s.int2enum(%s);\n", ref_expr.expr,
       is_optional ? "()" : "", val_expr.expr);
 
@@ -8259,9 +8316,9 @@ error:
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
-        string tmp_id = my_def->get_my_scope()->get_scope_mod_gen()->get_temporary_id();
+        string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
         expr.preamble = mputprintf(expr.preamble, "%s %s;\n",
-          returnexpr.v->get_expr_governor_last()->get_genname_value(my_def->get_my_scope()).c_str(),
+          returnexpr.v->get_expr_governor_last()->get_genname_value(my_sb).c_str(),
           tmp_id.c_str());
         expr.expr = mputprintf(expr.expr, "DEBUGGER_STORE_RETURN_VALUE(%s, ", tmp_id.c_str());
       }
@@ -8271,19 +8328,17 @@ error:
       }
     } else if (returnexpr.t) {
       expr.expr = mputc(expr.expr, ' ');
-      if (!my_def) FATAL_ERROR("Statement::generate_code_return()");
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
-        string tmp_id = my_def->get_my_scope()->get_scope_mod_gen()->get_temporary_id();
+        string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
         expr.preamble = mputprintf(expr.preamble, "%s_template %s;\n",
-          returnexpr.t->get_my_governor()->get_genname_value(my_def->get_my_scope()).c_str(),
+          returnexpr.t->get_my_governor()->get_genname_value(my_sb).c_str(),
           tmp_id.c_str());
         expr.expr = mputprintf(expr.expr, "DEBUGGER_STORE_RETURN_VALUE(%s, ", tmp_id.c_str());
       }
-      Def_Function_Base* dfb = dynamic_cast<Def_Function_Base*>(my_def);
-      if (!dfb) FATAL_ERROR("Statement::generate_code_return()");
-      if (dfb->get_template_restriction() != TR_NONE &&
+      Def_Function_Base* dfb = my_def != NULL ? dynamic_cast<Def_Function_Base*>(my_def) : NULL;
+      if (dfb != NULL && dfb->get_template_restriction() != TR_NONE &&
           returnexpr.gen_restriction_check) {
         returnexpr.t->generate_code_expr(&expr,
           dfb->get_template_restriction());
@@ -9282,7 +9337,7 @@ error:
   {
     if (port_op.r.redirect.sender) {
       expr->expr = mputstr(expr->expr, "&(");
-      port_op.r.redirect.sender->generate_code(expr);
+      port_op.r.redirect.sender->generate_code_actualpar(expr);
       expr->expr = mputc(expr->expr, ')');
     } else expr->expr = mputstr(expr->expr, "NULL");
   }
@@ -9294,7 +9349,7 @@ error:
       port_op.r.redirect.timestamp;
     if (tr != NULL) {
       expr->expr = mputstr(expr->expr, "&(");
-      tr->generate_code(expr);
+      tr->generate_code_actualpar(expr);
       expr->expr = mputstr(expr->expr, ")");
     }
     else {
@@ -9343,7 +9398,7 @@ error:
     // the expression proper (expr->expr).
     expression_struct ref_expr;
     Code::init_expr(&ref_expr);
-    p_ref->generate_code(&ref_expr);
+    p_ref->generate_code_actualpar(&ref_expr);
     if (ref_expr.preamble != NULL) {
       expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
     }
@@ -9382,7 +9437,7 @@ error:
       "Index_Redirect_%s %s(&(%s));\n",
       tmp_id_class.c_str(), tmp_id_var.c_str(),ref_expr.expr);
     if (ref_expr.postamble != NULL) {
-      expr->preamble = mputstr(expr->preamble, ref_expr.postamble);
+      expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
     }
     Code::free_expr(&ref_expr);
     expr->expr = mputprintf(expr->expr, "&%s", tmp_id_var.c_str());
@@ -9840,6 +9895,7 @@ error:
 
   void Assignment::chk()
   {
+    ref->set_ref_side(Reference::LHS_REF);
     switch(asstype) {
     case ASS_UNKNOWN:
       chk_unknown_ass();
@@ -9962,7 +10018,6 @@ error:
           str = mputprintf(str, "%s& %s = %s; /* 7388 */\n", type_genname_str,
             tmp_id_str, expr.expr);
         }
-        str = mputstr(str, expr.postamble);
         // We now have a reference to the LHS. Generate the actual assignment
         if (rhs_copied) {
           str = mputprintf(str, "%s = %s;\n", tmp_id_str, rhs_copy.c_str());
@@ -9972,6 +10027,7 @@ error:
             str = TypeConv::gen_conv_code_refd(str, tmp_id_str, val);
           else   str = val->generate_code_init(str, tmp_id_str);
         }
+        str = mputstr(str, expr.postamble);
         Code::free_expr(&expr);
         str = mputstr(str, "}\n");
       }
@@ -10159,6 +10215,7 @@ error:
     if (!id || !ref || (!decoded && str_enc)) {
       FATAL_ERROR("Ttcn::ParamAssignment::ParamAssignment()");
     }
+    ref->set_ref_side(Reference::LHS_REF);
   }
 
   ParamAssignment::~ParamAssignment()
@@ -10263,6 +10320,7 @@ error:
     : Node(), Location(), ref(p_ref), decoded(false), str_enc(NULL), dec_type(NULL)
   {
     if(!ref) FATAL_ERROR("VariableEntry::VariableEntry()");
+    ref->set_ref_side(Reference::LHS_REF);
   }
   
   VariableEntry::VariableEntry(Reference* p_ref, bool p_decoded,
@@ -10271,6 +10329,7 @@ error:
     , dec_type(p_dec_type)
   {
     if(!ref) FATAL_ERROR("VariableEntry::VariableEntry()");
+    ref->set_ref_side(Reference::LHS_REF);
   }
 
   VariableEntry::~VariableEntry()
@@ -10647,7 +10706,7 @@ error:
       if (ref) {
         // the variable reference is present
         expr->expr = mputstr(expr->expr, "&(");
-        ref->generate_code(expr);
+        ref->generate_code_actualpar(expr);
         expr->expr = mputc(expr->expr, ')');
         if (str_enc != NULL) {
           expr->expr = mputstr(expr->expr, ", ");
@@ -11177,6 +11236,7 @@ error:
     if (var_ref == NULL) {
       FATAL_ERROR("SingleValueRedirect::SingleValueRedirect");
     }
+    var_ref->set_ref_side(Reference::LHS_REF);
   }
   
   SingleValueRedirect::SingleValueRedirect(Reference* p_var_ref,
@@ -11188,6 +11248,7 @@ error:
     if (var_ref == NULL || subrefs == NULL || (!decoded && str_enc != NULL)) {
       FATAL_ERROR("SingleValueRedirect::SingleValueRedirect");
     }
+    var_ref->set_ref_side(Reference::LHS_REF);
   }
   
   SingleValueRedirect::~SingleValueRedirect()
@@ -11492,7 +11553,7 @@ error:
         Code::init_expr(&var_ref_expr);
         inst_params_str = mputstr(inst_params_str, "&(");
         Reference* ref = v[i]->get_var_ref();
-        ref->generate_code(&var_ref_expr);
+        ref->generate_code_actualpar(&var_ref_expr);
         inst_params_str = mputstr(inst_params_str, var_ref_expr.expr);
         if (ref->get_refd_assignment()->get_Type()->get_type_refd_last()->
             get_field_type(ref->get_subrefs(),
@@ -12039,7 +12100,7 @@ error:
     else { // RT1 or verdict only
       // in this case only the address of the one variable needs to be generated
       expr->expr = mputstr(expr->expr, "&(");
-      v[0]->get_var_ref()->generate_code(expr);
+      v[0]->get_var_ref()->generate_code_actualpar(expr);
       expr->expr = mputc(expr->expr, ')');
     }
   }

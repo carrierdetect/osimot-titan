@@ -1745,7 +1745,7 @@ namespace Common {
             return 0;
           }
           Assignment* ass = class_->get_local_ass_byId(id);
-          if (!class_->chk_visibility(ass, ref, subrefs->get_my_scope())) {
+          if (!class_->chk_visibility(ass, subrefs->get_my_ref(), ref)) {
             // the member is not visible (the error has already been reported)
             return 0;
           }
@@ -1837,7 +1837,7 @@ namespace Common {
         }
         if (!is_object_method) {
           Assignment* ass = class_->get_local_ass_byId(id);
-          if (!class_->chk_visibility(ass, ref, subrefs->get_my_scope())) {
+          if (!class_->chk_visibility(ass, subrefs->get_my_ref(), ref)) {
             // the method is not visible (the error has already been reported)
             return 0;
           }

@@ -3150,6 +3150,8 @@ namespace Ttcn {
       delete constructor;
     }
     abstract_functions.clear();
+    abstract_getters.clear();
+    abstract_setters.clear();
     for (size_t i = 0; i < defpar_list.size(); ++i) {
       Free(defpar_list.get_nth_elem(i));
     }
@@ -3390,18 +3392,67 @@ namespace Ttcn {
   }
   
   bool ClassTypeBody::chk_visibility(Common::Assignment* ass,
-                                     Common::Location* usage_loc,
-                                     Common::Scope* usage_scope)
+                                     Common::Ref_simple* p_ref,
+                                     Common::Location* usage_loc)
   {
     if (built_in) {
       FATAL_ERROR("ClassTypeBody::chk_visibility");
     }
-    if (ass->get_visibility() == PUBLIC) {
+    if (p_ref->get_ref_side() == Reference::REF_SIDE_ERROR) {
+      return false; // already checked
+    }
+    visibility_t visibility1 = ass->get_visibility(); // visibility for getting (RHS)
+    visibility_t visibility2 = PUBLIC;                // visibility for setting (LHS)
+    // if the assignment is not a property, then visibility2 remains 'public',
+    // which means only visibility1 is really checked
+    if (ass->is_property()) {
+      // the visibility of the getter/setter overrides the assignment's visibility;
+      if (p_ref->get_ref_side() & Reference::RHS_REF) {
+        property_function_container_t getter =
+          PropertyBody::get_property_function(ass, true);
+        if (getter.is_automatic) {
+          visibility1 = getter.def->get_visibility();
+        }
+        else if (getter.func != NULL) {
+          visibility1 = getter.func->get_visibility();
+        }
+        else {
+          usage_loc->error("Property `%s' with no getter cannot be referenced "
+            "on the right-hand-side of an assignment", ass->get_fullname().c_str());
+          p_ref->set_ref_side(Reference::REF_SIDE_ERROR);
+          return false;
+        }
+      }
+      else {
+        // the reference is not on the right-hand-side, so ignore visibility1 in the checks
+        visibility1 = PUBLIC;
+      }
+      if (p_ref->get_ref_side() & Reference::LHS_REF) {
+        property_function_container_t setter =
+          PropertyBody::get_property_function(ass, false);
+        if (setter.is_automatic) {
+          visibility1 = setter.def->get_visibility();
+        }
+        else if (setter.func != NULL) {
+          visibility1 = setter.func->get_visibility();
+        }
+        else {
+          usage_loc->error("Property `%s' with no setter cannot be referenced "
+            "on the left-hand-side of an assignment", ass->get_fullname().c_str());
+          p_ref->set_ref_side(Reference::REF_SIDE_ERROR);
+          return false;
+        }
+      }
+      // otherwise the reference is not on the left-hand-side,
+      // and visibility2 is already set to 'public', so it'll be ignored in the checks
+    }
+
+    if (visibility1 == PUBLIC && visibility2 == PUBLIC) {
       // it's public, so it doesn't matter where it's accessed from
       return true;
     }
 
-    ClassTypeBody* ref_scope_class = usage_scope->get_scope_class();
+    ClassTypeBody* ref_scope_class = p_ref->get_my_scope()->get_scope_class();
     ClassTypeBody* ass_scope_class = ass->get_my_scope()->get_scope_class();
     if (ass_scope_class == NULL) {
       FATAL_ERROR("ClassTypeBody::chk_visibility()");
@@ -3412,14 +3463,16 @@ namespace Ttcn {
     }
 
     if (ref_scope_class != NULL &&
-        ass->get_visibility() == NOCHANGE && // i.e. protected
+        visibility1 != PRIVATE && visibility2 != PRIVATE &&
         ref_scope_class->is_parent_class(ass_scope_class)) {
+      // if the reference is in a subclass, then both visibilities must be protected or public
       return true;
     }
 
     usage_loc->error("The %s definition `%s' in class type `%s' is not visible "
       "in this scope", ass->get_FormalParList() != NULL ? "method" : "member",
       ass->get_id().get_dispname().c_str(), class_id->get_dispname().c_str());
+    p_ref->set_ref_side(Reference::REF_SIDE_ERROR);
     return false;
   }
 
@@ -3461,7 +3514,7 @@ namespace Ttcn {
           FATAL_ERROR("ClassTypeBody::get_ass_bySRef()");
         }
 
-        if (chk_visibility(ass, p_ref, p_ref->get_my_scope())) {
+        if (chk_visibility(ass, p_ref, p_ref)) {
           return ass;
         }
         else {
@@ -3555,11 +3608,20 @@ namespace Ttcn {
           }
           break;
         default:
-          def1->error("%s shadows inherited %s `%s'",
-            def1->get_description().c_str(),
-            dynamic_cast<Def_Function_Base*>(def2) != NULL ? "method" : "member",
-            def2->get_fullname().c_str());
-          name_clash = true;
+          if (def1->is_property() && def2->is_property()) {
+            if (!def1->get_Type()->is_identical(def2->get_Type())) {
+              def1->error("The type of property `%s' is not identical "
+                "to that of inherited property `%s'",
+                id1.get_dispname().c_str(), def2->get_fullname().c_str());
+            }
+          }
+          else {
+            def1->error("%s shadows inherited %s `%s'",
+              def1->get_description().c_str(),
+              dynamic_cast<Def_Function_Base*>(def2) != NULL ? "method" : "member",
+              def2->get_fullname().c_str());
+            name_clash = true;
+          }
           break;
         }
       }
@@ -3862,14 +3924,14 @@ namespace Ttcn {
         } else if (fp_list->get_nof_fps() == 0) {
           inres = Def_Function_Base::RES_IDENTICAL;
         }
-	switch (def->get_asstype()) {
+        switch (def->get_asstype()) {
         case Common::Assignment::A_FUNCTION_RVAL:
         case Common::Assignment::A_EXT_FUNCTION_RVAL:
           if (def->get_visibility() == PUBLIC && inres != Def_Function_Base::RES_DIFFERS) {
             Def_Function_Base* def_func = dynamic_cast<Def_Function_Base*>(def);
-	    Def_AbsFunction* def_func_abs = dynamic_cast<Def_AbsFunction*>(def_func);
+            Def_AbsFunction* def_func_abs = dynamic_cast<Def_AbsFunction*>(def_func);
             if (def_func_abs == NULL &&
-        	def_func->get_return_type()->is_identical(get_object_method_return_type(id.get_name()))) {
+                def_func->get_return_type()->is_identical(get_object_method_return_type(id.get_name()))) {
               if (inres == Def_Function_Base::RES_NAME_DIFFERS) {
                 def->warning("One or more parameter names differ from previous definition");
               }
@@ -3889,9 +3951,9 @@ namespace Ttcn {
         default:
           def->error("%s shadows a method inherited from the 'object' class",
             def->get_description().c_str());
-	  name_clash = true;
-	  break;
-	}
+          name_clash = true;
+          break;
+        }
       }
     }
 
@@ -3964,45 +4026,79 @@ namespace Ttcn {
           }
           is_template = true;
           break;
-        case Common::Assignment::A_VAR:
+        case Common::Assignment::A_VAR: {
+          FormalPar* automatic_property_formalpar = NULL;
+          Value* initial_value = member->get_Value();
           if (member->is_property()) {
-            Def_Property* property_member = dynamic_cast<Def_Property*>(member);
-            if (property_member == NULL) {
-              FATAL_ERROR("ClassTypeBody::chk - Def_Property cast");
-            }
-            if (!property_member->is_automatic()) {
+            if (member->is_abstract() || member->get_property_body() != NULL) {
               continue; // only automatic properties get a constructor parameter
             }
+            // if it inherits an automatic property, then the first automatic property's
+            // constructor is responsible for its initialization
+            if (PropertyBody::inherits_automatic_property(member)) {
+              if (initial_value == NULL) {
+                continue;
+              }
+              automatic_property_formalpar = fp_list->get_fp_byName(member->get_id());
+              if (automatic_property_formalpar == NULL) {
+                continue;
+              }
+              // otherwise delay exiting the loop until later
+            }
           }
-          if (member->get_Value() != NULL) {
+          if (initial_value != NULL) {
             // set the variable's initial value as the constructor parameter's default value
             Def_Var* var_member = dynamic_cast<Def_Var*>(member);
             if (var_member == NULL) {
               FATAL_ERROR("ClassTypeBody::chk - Def_Var cast");
             }
             def_val = new TemplateInstance(NULL, NULL, new Template(var_member->steal_Value()));
-          }
-          break;
-        case Common::Assignment::A_VAR_TEMPLATE:
-          if (member->is_property()) {
-            Def_Property_Template* property_temp_member = dynamic_cast<Def_Property_Template*>(member);
-            if (property_temp_member == NULL) {
-              FATAL_ERROR("ClassTypeBody::chk - Def_Property_Template cast");
+            if (automatic_property_formalpar != NULL) {
+              // if an automatic property with an initial value inherits another
+              // automatic property, then use the stolen initial value as the
+              // default value for the parameter matching the inherited automatic property
+              automatic_property_formalpar->replace_defval(def_val);
+              continue;
             }
-            if (!property_temp_member->is_automatic()) {
+          }
+          break; }
+        case Common::Assignment::A_VAR_TEMPLATE: {
+          FormalPar* automatic_property_formalpar = NULL;
+          Template* initial_value = member->get_Template();
+          if (member->is_property()) {
+            if (member->is_abstract() || member->get_property_body() != NULL) {
               continue; // only automatic properties get a constructor parameter
+            }
+            // if it inherits an automatic property, then the first automatic property's
+            // constructor is responsible for its initialization
+            if (PropertyBody::inherits_automatic_property(member)) {
+              if (initial_value == NULL) {
+                continue;
+              }
+              automatic_property_formalpar = fp_list->get_fp_byName(member->get_id());
+              if (automatic_property_formalpar == NULL) {
+                continue;
+              }
+              // otherwise delay exiting the loop until later
             }
           }
           is_template = true;
-          if (member->get_Template() != NULL) {
+          if (initial_value != NULL) {
             // set the template variable's initial value as the constructor parameter's default value
             Def_Var_Template* var_temp_member = dynamic_cast<Def_Var_Template*>(member);
             if (var_temp_member == NULL) {
               FATAL_ERROR("ClassTypeBody::chk - Def_Var_Template cast");
             }
             def_val = new TemplateInstance(NULL, NULL, var_temp_member->steal_Template());
+            if (automatic_property_formalpar != NULL) {
+              // if an automatic property with an initial value inherits another
+              // automatic property, then use the stolen initial value as the
+              // default value for the parameter matching the inherited automatic property
+              automatic_property_formalpar->replace_defval(def_val);
+              continue;
+            }
           }
-          break;
+          break; }
         default:
           continue;
           break;
@@ -4068,6 +4164,14 @@ namespace Ttcn {
           abstract_functions.add(base_class->abstract_functions.get_nth_key(i),
             base_class->abstract_functions.get_nth_elem(i));
         }
+        for (size_t i = 0; i < base_class->abstract_getters.size(); ++i) {
+          abstract_getters.add(base_class->abstract_getters.get_nth_key(i),
+            base_class->abstract_getters.get_nth_elem(i));
+        }
+        for (size_t i = 0; i < base_class->abstract_setters.size(); ++i) {
+          abstract_setters.add(base_class->abstract_setters.get_nth_key(i),
+            base_class->abstract_setters.get_nth_elem(i));
+        }
       }
       if (base_traits != NULL) {
         for (size_t i = 0; i < base_traits->get_nof_types(); ++i) {
@@ -4086,18 +4190,54 @@ namespace Ttcn {
       }
       for (size_t i = 0; i < members->get_nof_asss(); ++i) {
         Common::Assignment* ass = members->get_ass_byIndex(i, false);
+        const string& def_name = ass->get_id().get_name();
         switch (ass->get_asstype()) {
         case Common::Assignment::A_FUNCTION:
         case Common::Assignment::A_FUNCTION_RVAL:
         case Common::Assignment::A_FUNCTION_RTEMP: {
           Def_AbsFunction* def_abs_func = dynamic_cast<Def_AbsFunction*>(ass);
           if (def_abs_func != NULL) {
-            const string& def_name = def_abs_func->get_id().get_name();
             if (!abstract_functions.has_key(def_name)) {
               abstract_functions.add(def_name, def_abs_func);
             }
           }
           break; }
+        case Common::Assignment::A_VAR:
+        case Common::Assignment::A_VAR_TEMPLATE:
+          if (ass->is_property()) {
+            PropertyBody* property_body = ass->get_property_body();
+            if (property_body != NULL) {
+              Getter* getter = property_body->get_getter();
+              if (getter != NULL) {
+                bool already_in_list = abstract_getters.has_key(def_name);
+                if (getter->is_abstract() && !already_in_list) {
+                  abstract_getters.add(def_name, getter);
+                }
+                else if (!getter->is_abstract() && already_in_list) {
+                  abstract_getters.erase(def_name);
+                }
+              }
+              Setter* setter = property_body->get_setter();
+              if (setter != NULL) {
+                bool already_in_list = abstract_setters.has_key(def_name);
+                if (setter->is_abstract() && !already_in_list) {
+                  abstract_setters.add(def_name, setter);
+                }
+                else if (!setter->is_abstract() && already_in_list) {
+                  abstract_setters.erase(def_name);
+                }
+              }
+            }
+            else if (!ass->is_abstract()) { // automatic property
+              if (abstract_getters.has_key(def_name)) {
+                abstract_getters.erase(def_name);
+              }
+              if (abstract_setters.has_key(def_name)) {
+                abstract_setters.erase(def_name);
+              }
+            }
+          }
+          break;
         default:
           break;
         }
@@ -4105,7 +4245,8 @@ namespace Ttcn {
     }
     
     if (!abstract && !trait) {
-      // all abstract methods from the base class and base traits have to be implemented in this class
+      // all abstract methods, getters and setters from the base class and base traits
+      // have to be implemented in this class
       if (base_class != NULL && base_class->abstract) {
         for (size_t i = 0; i < base_class->abstract_functions.size(); ++i) {
           Def_AbsFunction* def_abs_func = base_class->abstract_functions.get_nth_elem(i);
@@ -4124,6 +4265,48 @@ namespace Ttcn {
           default:
             // it's either an external function (which is OK), or
             // it's shadowed by a member (error has already been reported)
+            break;
+          }
+        }
+        for (size_t i = 0; i < base_class->abstract_getters.size(); ++i) {
+          Getter* getter = base_class->abstract_getters.get_nth_elem(i);
+          Common::Assignment* ass = get_local_ass_byId(getter->get_my_def()->get_id());
+          switch (ass->get_asstype()) {
+          case Common::Assignment::A_VAR:
+          case Common::Assignment::A_VAR_TEMPLATE:
+            if (ass->is_property()) {
+              PropertyBody* property_body = ass->get_property_body();
+              if (property_body != NULL &&
+                  (property_body->get_getter() == NULL ||
+                   property_body->get_getter()->is_abstract())) {
+                error("Missing implementation of abstract getter from property `%s'",
+                  getter->get_my_def()->get_fullname().c_str());
+              }
+            }
+            // other cases have been handled by the property's semantic check
+            break;
+          default:
+            break;
+          }
+        }
+        for (size_t i = 0; i < base_class->abstract_setters.size(); ++i) {
+          Setter* setter = base_class->abstract_setters.get_nth_elem(i);
+          Common::Assignment* ass = get_local_ass_byId(setter->get_my_def()->get_id());
+          switch (ass->get_asstype()) {
+          case Common::Assignment::A_VAR:
+          case Common::Assignment::A_VAR_TEMPLATE:
+            if (ass->is_property()) {
+              PropertyBody* property_body = ass->get_property_body();
+              if (property_body != NULL &&
+                  (property_body->get_setter() == NULL ||
+                   property_body->get_setter()->is_abstract())) {
+                error("Missing implementation of abstract setter from property `%s'",
+                  setter->get_my_def()->get_fullname().c_str());
+              }
+            }
+            // other cases have been handled by the property's semantic check
+            break;
+          default:
             break;
           }
         }
@@ -4696,17 +4879,69 @@ namespace Ttcn {
     return parent_scope->get_ass_bySRef(p_ref);
   }
 
-  void Property_Function::chk(Definition* p_def)
+  void Property_Function::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
     if (p_def == NULL) {
       FATAL_ERROR("Property_Function::chk");
     }
     my_def = p_def;
     parent_scope = my_def->get_my_scope();
+
+    // inherit visibility and modifiers from the property, if these are not set locally
     if (visibility == NOCHANGE) {
       visibility = my_def->get_visibility();
     }
-    // todo: visibility, abstract & final checks
+    if (!abstract) {
+      abstract = p_abstract;
+    }
+    if (!final) {
+      final = p_final;
+    }
+    if (!deterministic) {
+      deterministic = p_deterministic;
+    }
+
+    const char* function_name = is_getter() ? "getter" : "setter";
+    ClassTypeBody* parent_class = parent_scope->get_scope_class();
+    if (parent_class == NULL) {
+      FATAL_ERROR("Property_Function::chk");
+    }
+    if (abstract && !parent_class->is_abstract() && !parent_class->is_trait()) {
+      error("Concrete class type `%s' cannot have abstract %s",
+        parent_class->get_my_def()->get_Type()->get_typename().c_str(), function_name);
+    }
+    property_function_container_t pf =
+      PropertyBody::get_inherited_property_function(my_def, is_getter());
+    if (!pf.is_automatic && pf.func != NULL && pf.func->final) {
+      error("Cannot inherit %s with the @final modifier", function_name);
+      pf.func->note("Inherited %s is here", function_name);
+    }
+    else if (pf.is_automatic && pf.def->is_final()) {
+      error("Cannot inherit %s with the @final modifier", function_name);
+      pf.def->note("Inherited automatic property is here");
+    }
+    chk_visibility(visibility, this, function_name, pf);
+  }
+
+  void Property_Function::chk_visibility(visibility_t new_vis, Location* new_loc, const char* pf_name,
+                                         property_function_container_t inherited_pf)
+  {
+    if (!inherited_pf.is_automatic && inherited_pf.func == NULL) {
+      return; // no inherited getter/setter
+    }
+    visibility_t inherited_vis = inherited_pf.is_automatic ?
+      inherited_pf.def->get_visibility() : inherited_pf.func->get_visibility();
+    const string& inherited_name = inherited_pf.is_automatic ?
+      inherited_pf.def->get_fullname() : inherited_pf.func->get_my_def()->get_fullname();
+    if (inherited_vis == PUBLIC && new_vis != PUBLIC) {
+      new_loc->error("Public %s of property `%s' can only be inherited by a public %s",
+        pf_name, inherited_name.c_str(), pf_name);
+    }
+    else if (inherited_vis == NOCHANGE &&
+             (new_vis != PUBLIC && new_vis != NOCHANGE)) {
+      new_loc->error("Protected %s of property `%s' can only be inherited by a public or protected %s",
+        pf_name, inherited_name.c_str(), pf_name);
+    }
   }
 
   // =================================
@@ -4726,62 +4961,55 @@ namespace Ttcn {
   : Property_Function(false, p_final, p_deterministic), short_form(false),
     is_template(false), block(p_block)
   {
-    if (p_block == NULL) {
-      FATAL_ERROR("Getter::Getter");
-    }
   }
 
-  Getter::Getter(bool p_deterministic)
-  : Property_Function(true, false, p_deterministic), short_form(false),
+  Getter::Getter(bool p_abstract, bool p_deterministic)
+  : Property_Function(p_abstract, false, p_deterministic), short_form(false),
     is_template(false), block(NULL)
   {
   }
 
   Getter::~Getter()
   {
-    if (!abstract) {
-      if (short_form) {
-        if (is_template) {
-          delete temp;
-        }
-        else {
-          delete val;
-        }
+    if (short_form) {
+      if (is_template) {
+        delete temp;
       }
       else {
-        delete block;
+        delete val;
       }
+    }
+    else {
+      delete block;
     }
   }
 
   void Getter::set_fullname(const string& p_fullname)
   {
     Property_Function::set_fullname(p_fullname);
-    if (!abstract) {
-      if (short_form) {
-        if (is_template) {
-          temp->set_fullname(p_fullname + ".<template>");
-        }
-        else {
-          val->set_fullname(p_fullname + ".<value>");
-        }
+    if (short_form) {
+      if (is_template) {
+        temp->set_fullname(p_fullname + ".<template>");
       }
       else {
-        block->set_fullname(p_fullname + ".<block>");
+        val->set_fullname(p_fullname + ".<value>");
       }
+    }
+    else if (block != NULL) {
+      block->set_fullname(p_fullname + ".<block>");
     }
   }
 
-  void Getter::chk(Definition* p_def)
+  void Getter::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
-    Property_Function::chk(p_def);
+    Property_Function::chk(p_def, p_abstract, p_final, p_deterministic);
+    is_template = p_def->get_asstype() == Definition::A_VAR_TEMPLATE;
     if (!abstract) {
       if (short_form) {
         Type* type = p_def->get_Type();
         temp->set_my_governor(type);
         temp->set_my_scope(this);
         temp->flatten(false);
-        is_template = p_def->get_asstype() == Definition::A_VAR_TEMPLATE;
         if (is_template) {
           type->chk_this_template_ref(temp);
           type->chk_this_template_generic(temp, INCOMPLETE_NOT_ALLOWED,
@@ -4800,19 +5028,29 @@ namespace Ttcn {
         }
       }
       else {
-        block->set_parent_scope(this);
-        block->chk();
-        switch (block->has_return()) {
-        case Ttcn::StatementBlock::RS_NO:
-          block->error("Property getter's statement block does not have a return statement");
-          break;
-        case Ttcn::StatementBlock::RS_MAYBE:
-          block->error("Control might leave the Property getter's statement block without reaching "
-            "a return statement");
-          break;
-        default:
-          break;
+        if (block == NULL) {
+          error("Missing getter body");
         }
+        else {
+          block->set_parent_scope(this);
+          block->chk();
+          switch (block->has_return()) {
+          case Ttcn::StatementBlock::RS_NO:
+            block->error("Property getter's statement block does not have a return statement");
+            break;
+          case Ttcn::StatementBlock::RS_MAYBE:
+            block->error("Control might leave the Property getter's statement block without reaching "
+              "a return statement");
+            break;
+          default:
+            break;
+          }
+        }
+      }
+    }
+    else { // abstract
+      if (short_form || block != NULL) {
+        error("Abstract getter cannot have a body");
       }
     }
   }
@@ -4821,14 +5059,16 @@ namespace Ttcn {
   {
     Common::Type* type = my_def->get_Type();
     const Common::Identifier& id = my_def->get_id();
-    //todo: abstract
     string type_str = is_template ? type->get_genname_template(this) :
       type->get_genname_value(this);
     target->header.class_defs = mputprintf(target->header.class_defs,
       "\n%s:\n"
-      "%s get_%s();\n",
+      "virtual %s get_%s()%s;\n",
       ClassTypeBody::get_visibility_str(visibility),
-      type_str.c_str(), id.get_name().c_str());
+      type_str.c_str(), id.get_name().c_str(), abstract ? " = 0" : "");
+    if (abstract) {
+      return;
+    }
     target->source.methods = mputprintf(target->source.methods,
       "%s %s::get_%s()\n"
       "{\n",
@@ -4864,7 +5104,7 @@ namespace Ttcn {
                                        const string& name, const string& class_name)
   {
     target->header.class_defs = mputprintf(target->header.class_defs,
-      "%s get_%s();\n",
+      "virtual %s get_%s();\n",
       type.c_str(), name.c_str());
     target->source.methods = mputprintf(target->source.methods,
       "%s %s::get_%s()\n"
@@ -4889,25 +5129,20 @@ namespace Ttcn {
   Setter::Setter(bool p_final, bool p_deterministic, StatementBlock* p_block)
   : Property_Function(false, p_final, p_deterministic), short_form(false), block(p_block), fp_list(NULL)
   {
-    if (p_block == NULL) {
-      FATAL_ERROR("Setter::Setter");
-    }
   }
 
-  Setter::Setter(bool p_deterministic)
-  : Property_Function(true, false, p_deterministic), short_form(false), block(NULL), fp_list(NULL)
+  Setter::Setter(bool p_abstract, bool p_deterministic)
+  : Property_Function(p_abstract, false, p_deterministic), short_form(false), block(NULL), fp_list(NULL)
   {
   }
 
   Setter::~Setter()
   {
-    if (!abstract) {
-      if (short_form) {
-        delete ass;
-      }
-      else {
-        delete block;
-      }
+    if (short_form) {
+      delete ass;
+    }
+    else {
+      delete block;
     }
     delete fp_list;
   }
@@ -4915,13 +5150,11 @@ namespace Ttcn {
   void Setter::set_fullname(const string& p_fullname)
   {
     Property_Function::set_fullname(p_fullname);
-    if (!abstract) {
-      if (short_form) {
-        ass->set_fullname(p_fullname + ".<assignment>");
-      }
-      else {
-        block->set_fullname(p_fullname + ".<block>");
-      }
+    if (short_form) {
+      ass->set_fullname(p_fullname + ".<assignment>");
+    }
+    else if (block != NULL) {
+      block->set_fullname(p_fullname + ".<block>");
     }
   }
 
@@ -4933,10 +5166,11 @@ namespace Ttcn {
     return fp_list->get_fp_byIndex(0);
   }
 
-  void Setter::chk(Definition* p_def)
+  void Setter::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
-    Property_Function::chk(p_def);
-    FormalPar* fp = new FormalPar(Definition::A_PAR_VAL_IN, my_def->get_Type()->clone(),
+    Property_Function::chk(p_def, p_abstract, p_final, p_deterministic);
+    FormalPar* fp = new FormalPar(my_def->get_asstype() == Definition::A_VAR ?
+      Definition::A_PAR_VAL_IN : Definition::A_PAR_TEMPL_IN, my_def->get_Type()->clone(),
       new Identifier(Identifier::ID_TTCN, string("value")), NULL);
     fp_list = new Ttcn::FormalParList;
     fp_list->add_fp(fp);
@@ -4949,11 +5183,18 @@ namespace Ttcn {
         ass->chk();
       }
       else {
-        block->set_parent_scope(this);
-        block->chk();
-        if (block->has_return() != StatementBlock::RS_NO) {
-          block->error("Property setter's statement block cannot have a return statement");
+        if (block == NULL) {
+          error("Missing setter body");
         }
+        else {
+          block->set_parent_scope(this);
+          block->chk();
+        }
+      }
+    }
+    else { // abstract
+      if (short_form || block != NULL) {
+        error("Abstract setter cannot have a body");
       }
     }
   }
@@ -4962,14 +5203,16 @@ namespace Ttcn {
   {
     Common::Type* type = my_def->get_Type();
     const Common::Identifier& id = my_def->get_id();
-    //todo: abstract
     string type_str = my_def->get_asstype() == Definition::A_VAR ?
       type->get_genname_value(this) : type->get_genname_template(this);
     target->header.class_defs = mputprintf(target->header.class_defs,
       "\n%s:\n"
-      "void set_%s(const %s& value);\n",
+      "virtual void set_%s(const %s& value)%s;\n",
       ClassTypeBody::get_visibility_str(visibility),
-      id.get_name().c_str(), type_str.c_str());
+      id.get_name().c_str(), type_str.c_str(), abstract ? " = 0" : "");
+    if (abstract) {
+      return;
+    }
     target->source.methods = mputprintf(target->source.methods,
       "void %s::set_%s(const %s& value)\n"
       "{\n",
@@ -4978,6 +5221,7 @@ namespace Ttcn {
     string location_name = string("@set(") + id.get_dispname() + string(")");
     target->source.methods = create_location_object(target->source.methods,
       "FUNCTION", location_name.c_str());
+    target->source.methods = fp_list->generate_shadow_objects(target->source.methods);
     if (short_form) {
       target->source.methods = ass->update_location_object(target->source.methods);
       target->source.methods = ass->generate_code(target->source.methods);
@@ -4995,7 +5239,7 @@ namespace Ttcn {
                                        const string& name, const string& class_name)
   {
     target->header.class_defs = mputprintf(target->header.class_defs,
-      "void set_%s(const %s& value);\n",
+      "virtual void set_%s(const %s& value);\n",
       name.c_str(), type.c_str());
     target->source.methods = mputprintf(target->source.methods,
       "void %s::set_%s(const %s& value)\n"
@@ -5052,7 +5296,78 @@ namespace Ttcn {
     }
   }
 
-  void PropertyBody::chk(Definition* p_def)
+  property_function_container_t PropertyBody::get_inherited_property_function(
+    Common::Assignment* p_def, bool is_getter)
+  {
+    property_function_container_t ret_val;
+    ret_val.is_automatic = false;
+    ret_val.func = NULL;
+
+    ClassTypeBody* base_class = p_def->get_my_scope()->get_scope_class()->get_base_class();
+    while (ret_val.func == NULL && base_class != NULL) {
+      Common::Assignment* property_def = base_class->get_local_ass_byId(p_def->get_id());
+      if (property_def != NULL && property_def->is_property()) {
+        PropertyBody* inherited_body = property_def->get_property_body();
+        if (inherited_body != NULL) {
+          if (is_getter) {
+            ret_val.func = inherited_body->get_getter();
+          }
+          else {
+            ret_val.func = inherited_body->get_setter();
+          }
+        }
+        else if (!property_def->is_abstract()) {
+          ret_val.is_automatic = true;
+          ret_val.def = property_def;
+          return ret_val;
+        }
+      }
+      base_class = base_class->get_base_class();
+    }
+    return ret_val;
+  }
+
+  property_function_container_t PropertyBody::get_property_function(
+    Common::Assignment* p_def, bool is_getter)
+  {
+    PropertyBody* body = p_def->get_property_body();
+    property_function_container_t ret_val;
+    ret_val.is_automatic = !p_def->is_abstract() && body == NULL;
+    if (ret_val.is_automatic) {
+      ret_val.def = p_def;
+    }
+    else if (p_def->is_abstract() && body == NULL) {
+      ret_val.func = NULL;
+    }
+    else { // body != NULL
+      if (is_getter) {
+        ret_val.func = body->get_getter();
+      }
+      else {
+        ret_val.func = body->get_setter();
+      }
+      if (ret_val.func == NULL) {
+        return get_inherited_property_function(p_def, is_getter);
+      }
+    }
+    return ret_val;
+  }
+
+  bool PropertyBody::inherits_automatic_property(Common::Assignment* p_def)
+  {
+    ClassTypeBody* base_class = p_def->get_my_scope()->get_scope_class()->get_base_class();
+    while (base_class != NULL) {
+      Common::Assignment* property_def = base_class->get_local_ass_byId(p_def->get_id());
+      if (property_def != NULL && property_def->is_property() &&
+          !property_def->is_abstract() && property_def->get_property_body() == NULL) {
+        return true;
+      }
+      base_class = base_class->get_base_class();
+    }
+    return false;
+  }
+
+  void PropertyBody::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
     if (p_def == NULL) {
       FATAL_ERROR("PropertyBody::chk");
@@ -5071,13 +5386,51 @@ namespace Ttcn {
       initial_value = my_def->get_Value();
     }
     if (getter != NULL) {
-      getter->chk(my_def);
+      getter->chk(my_def, p_abstract, p_final, p_deterministic);
     }
     if (setter != NULL) {
-      setter->chk(my_def);
+      setter->chk(my_def, p_abstract, p_final, p_deterministic);
     }
     else if (initial_value != NULL) {
       initial_value->error("Property without a setter cannot have an initial value");
+    }
+  }
+
+  void PropertyBody::chk_automatic(Definition* p_def, bool p_abstract)
+  {
+    if (!p_def->get_my_scope()->is_class_scope()) {
+      p_def->error("Properties can only be declared as class members");
+      return;
+    }
+    if (p_abstract) {
+      p_def->error("An abstract property must have a body");
+    }
+    else {
+      // check getter
+      property_function_container_t getter =
+        PropertyBody::get_inherited_property_function(p_def, true);
+      if (!getter.is_automatic && getter.func != NULL && getter.func->is_final()) {
+        p_def->error("Cannot inherit getter with the @final modifier");
+        getter.func->note("Inherited getter is here");
+      }
+      else if (getter.is_automatic && getter.def->is_final()) {
+        p_def->error("Cannot inherit getter with the @final modifier");
+        getter.def->note("Inherited automatic property is here");
+      }
+      Property_Function::chk_visibility(p_def->get_visibility(), p_def, "getter", getter);
+
+      // check setter
+      property_function_container_t setter =
+        PropertyBody::get_inherited_property_function(p_def, false);
+      if (!setter.is_automatic && setter.func != NULL && setter.func->is_final()) {
+        p_def->error("Cannot inherit setter with the @final modifier");
+        setter.func->note("Inherited setter is here");
+      }
+      else if (setter.is_automatic && setter.def->is_final()) {
+        p_def->error("Cannot inherit setter with the @final modifier");
+        setter.def->note("Inherited automatic property is here");
+      }
+      Property_Function::chk_visibility(p_def->get_visibility(), p_def, "setter", setter);
     }
   }
 

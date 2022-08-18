@@ -395,14 +395,289 @@ testcase tc_property() runs on CT {
   if (v_rect.height != 16) {
     setverdict(fail, "#5: ", v_rect.height);
   }
-  /*f_inc(v_rect.height, -20);
+  f_inc(v_rect.height, -20);
   if (v_rect.height != 16) {
     setverdict(fail, "#6: ", v_rect.height);
   }
   f_inc(v_rect.height, 10);
   if (v_rect.height != 26) {
     setverdict(fail, "#7: ", v_rect.height);
-  }*/
+  }
+  setverdict(pass);
+}
+
+
+type class @abstract C12 {
+  var integer v1;
+  var integer @property p1 {
+    public @set => v1 := value;
+  }
+  var charstring @property p2 := "abc";
+  var template integer @property pt {
+    public @get => (-infinity .. 0);
+    @set {
+      if (isvalue(value)) {
+        v1 := valueof(value);
+      }
+    }
+  }
+  public var template @abstract integer @property pt2 {
+    @get;
+    @abstract @set;
+  }
+}
+
+type class C13 extends C12 {
+  public var integer @property p1 {
+    @get {
+      if (v1 >= 0) {
+        return v1;
+      }
+      else {
+        return -v1;
+      }
+    }
+  }
+  var charstring v2;
+  var charstring @property p2 := "abc" {
+    public @get => "<" & v2 & ">";
+    @set {
+      if (value[0] == "<") {
+        value := substr(value, 1, lengthof(value) - 1);
+      }
+      if (value[lengthof(value) - 1] == ">") {
+        value := substr(value, 0, lengthof(value) - 1);
+      }
+      v2 := value;
+    }
+  }
+  var integer @property p3 {
+    public @set {
+      if (value == 10) {
+        setverdict(pass);
+      }
+      else {
+        setverdict(fail, "#5: ", value);
+      }
+    }
+    @get { return 0; }
+  }
+  var template integer @property pt {
+    public @get => (-infinity .. !0);
+  }
+  public var template integer @property pt2 {
+    @get { return ?; };
+    @set { };
+  }
+  public function f() {
+    p2 := substr(p2, 0, 4) & int2str(p1) & substr(p2, 4, lengthof(p2) - 4);
+  }
+}
+
+testcase tc_property_inheritance() runs on CT {
+  var C13 v_c13 := C13.create(12, -, "xyz");
+  if (v_c13.p1 != 12) {
+    setverdict(fail, "#1: ", v_c13.p1);
+  }
+  if (v_c13.p2 != "<xyz>") {
+    setverdict(fail, "#2: ", v_c13.p2);
+  }
+  v_c13.p1 := -26;
+  if (v_c13.p1 != 26) {
+    setverdict(fail, "#3: ", v_c13.p1);
+  }
+  v_c13.f();
+  if (v_c13.p2 != "<xyz26>") {
+    setverdict(fail, "#4: ", v_c13.p2);
+  }
+  v_c13.p3 := 10;
+  if (match(0, v_c13.pt) or not match(-6, v_c13.pt)) {
+    setverdict(fail, "#6: ", v_c13.pt);
+  }
+  var template integer vt := v_c13.pt2;
+  if (log2str(vt) != "?") {
+    setverdict(fail, "#7: ", vt);
+  }
+}
+
+
+type enumerated Enum { e1(1), e2(2) }
+with {
+  encode "JSON";
+}
+
+type class C14 {
+  var universal charstring v;
+  var Enum v2;
+  var integer nof_gets := 0;
+  var integer nof_sets := 0;
+  public var universal charstring @property p {
+    @get {
+      nof_gets := nof_gets + 1;
+      return v;
+    };
+    @set {
+      nof_sets := nof_sets + 1;
+      v := value;
+    }
+  }
+  public var Enum @property p2 {
+    @get {
+      nof_gets := nof_gets + 1;
+      return v2;
+    };
+    @set {
+      nof_sets := nof_sets + 1;
+      v2 := value;
+    }
+  }
+  public function get_count() return integer {
+    return nof_gets;
+  }
+  public function set_count() return integer {
+    return nof_sets;
+  }
+}
+
+testcase tc_property_special() runs on CT {
+  var C14 c := C14.create("", e1);
+  
+  c.p := encvalue_unichar(c.p2); // 1 @get, 1 @set
+  var universal charstring val := c.p; // 1 @get
+  var universal charstring exp := "\"e1\"";
+  if (val != exp) {
+    setverdict(fail, "#1: ", val);
+  }
+  var integer res := decvalue_unichar(c.p, c.p2); // 1 @get, 2 @sets
+  val := c.p; // 1 @get
+  var Enum val2 := c.p2; // 1 @get
+  if (res != 0 or val != "" or val2 != e1) {
+    setverdict(fail, "#2: ", res, ", ", val, ", ", val2);
+  }
+  
+  var charstring str := "\"xyz\"";
+  string2ttcn(str, c.p); // 1 @set
+  val := c.p; // 1 @get
+  if (val != "xyz") {
+    setverdict(fail, "#3: ", val);
+  }
+  
+  int2enum(2, c.p2); // 1 @set
+  val2 := c.p2; // 1 @get
+  if (val2 != e2) {
+    setverdict(fail, "#4: ", val2);
+  }
+  
+  if (c.get_count() != 7 or c.set_count() != 5) {
+    setverdict(fail, "@gets: ", c.get_count(), ", @sets: ", c.set_count());
+  }
+  setverdict(pass);
+}
+
+type class C15 {
+  var integer v;
+  var integer nof_gets := 0;
+  var integer nof_sets := 0;
+  public var integer @property p {
+    @get {
+      nof_gets := nof_gets + 1;
+      return v;
+    };
+    @set {
+      nof_sets := nof_sets + 1;
+      v := value;
+    }
+  }
+  public function get_count() return integer {
+    return nof_gets;
+  }
+  public function set_count() return integer {
+    return nof_sets;
+  }
+}
+
+signature Sig(inout integer p) return integer;
+
+type port PT message {
+  inout integer
+}
+with { extension "internal"; }
+
+type port PT2 procedure {
+  inout Sig
+}
+with { extension "internal"; }
+
+type component CT2 {
+  port PT pta[2];
+  port PT2 pt2;
+}
+
+testcase tc_property_redirects() runs on CT2 {
+  connect(self:pta[0], self:pta[0]);
+  connect(self:pta[1], self:pta[1]);
+  connect(self:pt2, self:pt2);
+  
+  var C15 c := C15.create(5);
+  var C15 c2 := C15.create(1);
+  
+  pta[c2.p].send(c.p);
+  if (c.get_count() != 1 or c.set_count() != 0 or
+      c2.get_count() != 1 or c2.set_count() != 0) {
+    setverdict(fail, "Invalid @get/@set counts after sending message: ",
+      c.get_count(), " & ", c.set_count(), ", and ", c2.get_count(), " & ", c2.set_count());
+  }
+  
+  timer t;
+  t.start(1.0);
+  alt {
+    [] any from pta.receive(integer: ?) -> value c2.p @index value c.p {
+      if (c.get_count() != 1 or c.set_count() != 1 or
+          c2.get_count() != 1 or c2.set_count() != 1) {
+        setverdict(fail, "Invalid @get/@set counts after receiving message: ",
+          c.get_count(), " & ", c.set_count(), ", and ", c2.get_count(), " & ", c2.set_count());
+      }
+      if (c.p != 1 or c2.p != 5) {
+        setverdict(fail, "Invalid redirected value and index: ", c2.p, ", & ", c.p);
+      }
+    }
+    [] t.timeout {
+      setverdict(fail, "timeout");
+    }
+  }
+  t.stop;
+  
+  var C15 c3 := C15.create(4);
+  var C15 c4 := C15.create(12);
+  
+  pt2.reply(Sig: { c3.p } value c4.p);
+  if (c3.get_count() != 1 or c3.set_count() != 0 or
+      c4.get_count() != 1 or c4.set_count() != 0) {
+    setverdict(fail, "Invalid @get/@set counts after sending reply: ",
+      c3.get_count(), " & ", c3.set_count(), ", and ", c4.get_count(), " & ", c4.set_count());
+  }
+  
+  t.start(1.0);
+  alt {
+    [] pt2.getreply(Sig: { ? } value integer: ?) -> value c3.p param (c4.p) {
+      if (c3.get_count() != 1 or c3.set_count() != 1 or
+          c4.get_count() != 1 or c4.set_count() != 1) {
+        setverdict(fail, "Invalid @get/@set counts after receiving reply: ",
+          c3.get_count(), " & ", c3.set_count(), ", and ", c4.get_count(), " & ", c4.set_count());
+      }
+      if (c3.p != 12 or c4.p != 4) {
+        setverdict(fail, "Invalid redirected parameter and return value: ", c4.p, ", & ", c3.p);
+      }
+    }
+    [] t.timeout {
+      setverdict(fail, "timeout");
+    }
+  }
+  
+  disconnect(self:pta[0], self:pta[0]);
+  disconnect(self:pta[1], self:pta[1]);
+  disconnect(self:pt2, self:pt2);
+  
   setverdict(pass);
 }
 
@@ -419,6 +694,9 @@ control {
   execute(tc_base_call_with_structure_parameter());
   execute(tc_multiple_inheritance_and_default_values());
   execute(tc_property());
+  execute(tc_property_inheritance());
+  execute(tc_property_special());
+  execute(tc_property_redirects());
 }
 
 }

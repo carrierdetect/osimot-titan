@@ -781,6 +781,8 @@ class ClassTypeBody : public Common::Scope, public Common::Location {
     * 'members', or the actual default constructor (if no constructor is defined) */
   Def_Constructor* constructor;
   map<string, Def_AbsFunction> abstract_functions;
+  map<string, Getter> abstract_getters;
+  map<string, Setter> abstract_setters;
   bool checked;
   bool default_constructor; /// true if the class uses a default constructor
   map<FormalPar*, char> defpar_list;
@@ -828,8 +830,8 @@ public:
   Common::Assignment* get_ass_bySRef(Common::Ref_simple* p_ref);
   
   static bool compare_members(ClassTypeBody* c1, ClassTypeBody* c2, Location* subclass_loc = NULL);
-  bool chk_visibility(Common::Assignment* ass, Common::Location* usage_loc,
-    Common::Scope* usage_scope);
+  bool chk_visibility(Common::Assignment* ass, Common::Ref_simple* p_ref,
+    Common::Location* usage_loc);
   void chk();
   void chk_recursions(ReferenceChain& refch);
   
@@ -843,6 +845,26 @@ public:
 };
 
 
+class Property_Function;
+
+struct property_function_container_t {
+  /** This indicates whether the property function (i.e. getter or setter)
+    * is in an automatic property.
+    * The getter and setter of an automatic property doesn't appear in the AST.
+   */
+  bool is_automatic;
+  union {
+    /** pointer to the getter/setter if it is not automatic;
+      * set to null if the container is empty (i.e. no getter/setter was found)
+     */
+    Property_Function* func;
+    /** pointer to the property definition if it is automatic;
+      * (is never null if 'is_automatic' is true)
+     */
+    Common::Assignment* def;
+  };
+};
+
 class Property_Function : public Common::Scope, public Common::Location {
 protected:
   bool abstract;
@@ -855,12 +877,17 @@ public:
   : abstract(p_abstract), final(p_final), deterministic(p_deterministic),
     visibility(NOCHANGE), my_def(NULL) { }
   virtual ~Property_Function() { }
+  visibility_t get_visibility() const { return visibility; }
   void set_visibility(const visibility_t p_visibility) { visibility = p_visibility; }
   virtual bool is_getter() = 0;
+  bool is_final() { return final; }
+  bool is_abstract() { return abstract; }
   Definition* get_my_def();
   virtual Common::Node* clone() const;
   virtual Common::Assignment* get_ass_bySRef(Ref_simple *p_ref);
-  void chk(Definition* p_def);
+  void chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic);
+  static void chk_visibility(visibility_t new_vis, Location* new_loc, const char* pf_name,
+    property_function_container_t inherited_pf);
 };
 
 class Getter : public Property_Function {
@@ -874,13 +901,13 @@ class Getter : public Property_Function {
 public:
   Getter(bool p_final, bool p_deterministic, Template* p_temp);
   Getter(bool p_final, bool p_deterministic, StatementBlock* p_block);
-  Getter(bool p_deterministic);
+  Getter(bool p_abstract, bool p_deterministic);
   ~Getter();
   bool is_getter() { return true; }
   virtual bool is_in_getter_scope() { return true; }
   virtual Getter* get_scope_getter() { return this; }
   virtual void set_fullname(const string& p_fullname);
-  void chk(Definition* p_def);
+  void chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic);
   void generate_code(output_struct* target);
   static void generate_code_automatic(output_struct* target,
     const string& type, const string& name, const string& class_name);
@@ -899,18 +926,19 @@ class Setter : public Property_Function {
 public:
   Setter(bool p_final, bool p_deterministic, Ttcn::Assignment* p_ass);
   Setter(bool p_final, bool p_deterministic, StatementBlock* p_block);
-  Setter(bool p_deterministic);
+  Setter(bool p_abstract, bool p_deterministic);
   ~Setter();
   bool is_getter() { return false; }
   virtual bool is_in_setter_scope() { return true; }
   virtual Setter* get_scope_setter() { return this; }
   virtual void set_fullname(const string& p_fullname);
   FormalPar* get_formalpar();
-  void chk(Definition* p_def);
+  void chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic);
   void generate_code(output_struct* target);
   static void generate_code_automatic(output_struct* target,
     const string& type, const string& name, const string& class_name);
 };
+
 
 
 class PropertyBody : public Common::Location {
@@ -922,10 +950,26 @@ public:
   PropertyBody() : getter(NULL), setter(NULL), my_def(NULL) { }
   ~PropertyBody();
   void set_function(Property_Function* par);
+  void set_modifiers();
   Getter* get_getter() { return getter; }
   Setter* get_setter() { return setter; }
   void set_fullname(const string& p_fullname);
-  void chk(Definition* p_def);
+
+  /** Returns the first inherited property function (getter or setter)
+    * with the same name as the specified property definition.
+    */
+  static property_function_container_t get_inherited_property_function(
+    Common::Assignment* p_def, bool is_getter);
+  /** Returns the property function (getter or setter)
+    * belonging to or inherited by the specified property definition.
+    */
+  static property_function_container_t get_property_function(
+    Common::Assignment* p_def, bool is_getter);
+
+  static bool inherits_automatic_property(Common::Assignment* p_def);
+
+  void chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic);
+  static void chk_automatic(Definition* p_def, bool p_abstract);
   void generate_code(output_struct* target);
 };
 
