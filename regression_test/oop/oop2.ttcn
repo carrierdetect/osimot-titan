@@ -425,6 +425,7 @@ type class @abstract C12 {
     @get;
     @abstract @set;
   }
+  public var integer @property p4 := 1;
 }
 
 type class C13 extends C12 {
@@ -438,8 +439,8 @@ type class C13 extends C12 {
       }
     }
   }
-  var charstring v2;
-  var charstring @property p2 := "abc" {
+  var @internal charstring v2;
+  var charstring @property p2 := "xyz" {
     public @get => "<" & v2 & ">";
     @set {
       if (value[0] == "<") {
@@ -472,10 +473,11 @@ type class C13 extends C12 {
   public function f() {
     p2 := substr(p2, 0, 4) & int2str(p1) & substr(p2, 4, lengthof(p2) - 4);
   }
+  public var integer @property p4 := 2;
 }
 
 testcase tc_property_inheritance() runs on CT {
-  var C13 v_c13 := C13.create(12, -, "xyz");
+  var C13 v_c13 := C13.create(12, -);
   if (v_c13.p1 != 12) {
     setverdict(fail, "#1: ", v_c13.p1);
   }
@@ -498,6 +500,9 @@ testcase tc_property_inheritance() runs on CT {
   if (log2str(vt) != "?") {
     setverdict(fail, "#7: ", vt);
   }
+  if (v_c13.p4 != 2) {
+    setverdict(fail, "#8: ", v_c13.p4);
+  }
 }
 
 
@@ -507,7 +512,7 @@ with {
 }
 
 type class C14 {
-  var universal charstring v;
+  var @internal universal charstring v;
   var Enum v2;
   var integer nof_gets := 0;
   var integer nof_sets := 0;
@@ -540,7 +545,7 @@ type class C14 {
 }
 
 testcase tc_property_special() runs on CT {
-  var C14 c := C14.create("", e1);
+  var C14 c := C14.create(e1);
   
   c.p := encvalue_unichar(c.p2); // 1 @get, 1 @set
   var universal charstring val := c.p; // 1 @get

@@ -4027,6 +4027,9 @@ namespace Ttcn {
           is_template = true;
           break;
         case Common::Assignment::A_VAR: {
+          if (member->is_internal()) {
+            continue;
+          }
           FormalPar* automatic_property_formalpar = NULL;
           Value* initial_value = member->get_Value();
           if (member->is_property()) {
@@ -4063,6 +4066,9 @@ namespace Ttcn {
           }
           break; }
         case Common::Assignment::A_VAR_TEMPLATE: {
+          if (member->is_internal()) {
+            continue;
+          }
           FormalPar* automatic_property_formalpar = NULL;
           Template* initial_value = member->get_Template();
           if (member->is_property()) {
@@ -4944,6 +4950,32 @@ namespace Ttcn {
     }
   }
 
+  Common::Scope* Property_Function::get_final_scope()
+  {
+    ClassTypeBody* class_ = get_scope_class();
+    Common::Scope* current_scope = this;
+    Module* current_mod = dynamic_cast<Module*>(get_scope_mod());
+    if (current_mod == NULL) {
+      FATAL_ERROR("Property_Function::get_final_scope()");
+    }
+    if (class_->get_SystemType() != NULL) {
+      Scope *system_scope = current_mod->get_runs_on_scope(class_->get_SystemType());
+      system_scope->set_parent_scope(current_scope);
+      current_scope = system_scope;
+    }
+    if (class_->get_MtcType() != NULL) {
+      Scope *mtc_scope = current_mod->get_runs_on_scope(class_->get_MtcType());
+      mtc_scope->set_parent_scope(current_scope);
+      current_scope = mtc_scope;
+    }
+    if (class_->get_RunsOnType() != NULL) {
+      Scope *runs_on_scope = current_mod->get_runs_on_scope(class_->get_RunsOnType());
+      runs_on_scope->set_parent_scope(current_scope);
+      current_scope = runs_on_scope;
+    }
+    return current_scope;
+  }
+
   // =================================
   // ===== Getter
   // =================================
@@ -5002,13 +5034,15 @@ namespace Ttcn {
 
   void Getter::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
+    Error_Context cntxt(this, "In getter definition");
     Property_Function::chk(p_def, p_abstract, p_final, p_deterministic);
     is_template = p_def->get_asstype() == Definition::A_VAR_TEMPLATE;
     if (!abstract) {
+      Common::Scope* final_scope = get_final_scope();
       if (short_form) {
         Type* type = p_def->get_Type();
         temp->set_my_governor(type);
-        temp->set_my_scope(this);
+        temp->set_my_scope(final_scope);
         temp->flatten(false);
         if (is_template) {
           type->chk_this_template_ref(temp);
@@ -5032,7 +5066,7 @@ namespace Ttcn {
           error("Missing getter body");
         }
         else {
-          block->set_parent_scope(this);
+          block->set_parent_scope(final_scope);
           block->chk();
           switch (block->has_return()) {
           case Ttcn::StatementBlock::RS_NO:
@@ -5168,6 +5202,7 @@ namespace Ttcn {
 
   void Setter::chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic)
   {
+    Error_Context cntxt(this, "In setter definition");
     Property_Function::chk(p_def, p_abstract, p_final, p_deterministic);
     FormalPar* fp = new FormalPar(my_def->get_asstype() == Definition::A_VAR ?
       Definition::A_PAR_VAL_IN : Definition::A_PAR_TEMPL_IN, my_def->get_Type()->clone(),
@@ -5175,11 +5210,12 @@ namespace Ttcn {
     fp_list = new Ttcn::FormalParList;
     fp_list->add_fp(fp);
     fp_list->set_fullname(get_fullname() + ".<formalparlist>");
-    fp_list->set_my_scope(this);
+    Common::Scope* final_scope = get_final_scope();
+    fp_list->set_my_scope(final_scope);
     fp->chk();
     if (!abstract) {
       if (short_form) {
-        ass->set_my_scope(this);
+        ass->set_my_scope(final_scope);
         ass->chk();
       }
       else {
@@ -5187,7 +5223,7 @@ namespace Ttcn {
           error("Missing setter body");
         }
         else {
-          block->set_parent_scope(this);
+          block->set_parent_scope(final_scope);
           block->chk();
         }
       }

@@ -857,6 +857,7 @@ static const string anyname("anytype");
 %token PropertyKeyword
 %token GetterKeyword
 %token SetterKeyword
+%token InternalKeyword
 
 /* TITAN specific keywords */
 %token TitanSpecificTryKeyword
@@ -994,7 +995,7 @@ static const string anyname("anytype");
 %type <bool_val> optAliveKeyword optOptionalKeyword
   optErrValueRaw optAllKeyword optDeterministicModifier optRealtimeClause
   optExtKeyword optFinalModifier optAbstractModifier optDefaultModifier
-  optTraitModifier
+  optTraitModifier optInternalModifier
 %type <str> FreeText optLanguageSpec PatternChunk PatternChunkList
 %type <uchar_val> Group Plane Row Cell
 %type <id> FieldReference GlobalModuleId
@@ -6229,56 +6230,23 @@ ControlStatement: /* Statement *stmt */ // 295
 
 /* A.1.6.2.1 Variable instantiation */
 
+optInternalModifier:
+  /* empty */     { $$ = false; }
+| InternalKeyword { $$ = true; }
+;
+
 VarInstance: // 296
   VarKeyword optLazyOrFuzzyModifier optAbstractModifier
-  optFinalModifier optDeterministicModifier Type VarList
+  optFinalModifier optDeterministicModifier optInternalModifier Type VarList
   {
-    $$.nElements = $7.nElements;
+    $$.nElements = $8.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
       Malloc($$.nElements*sizeof(*$$.elements)));
     for (size_t i = 0; i < $$.nElements; i++) {
       Type *type;
       if (i > 0) {
-        type = new Type(Type::T_REFDSPEC, $6);
-        type->set_location(*$6);
-      } else type = $6;
-      /* creation of array type(s) if necessary (from right to left) */
-      for (size_t j = $7.elements[i].arrays.nElements; j > 0; j--) {
-        type = new Type(Type::T_ARRAY, type,
-          $7.elements[i].arrays.elements[j - 1], false);
-        type->set_location(*$6);
-      }
-      Free($7.elements[i].arrays.elements);
-
-      /* Create the definition */
-      if ($7.elements[i].is_property) {
-        $$.elements[i] = new Def_Property($7.elements[i].id,
-          type, $7.elements[i].initial_value, $7.elements[i].property_body, $3, $4, $5);
-      }
-      else {
-        if ($3 || $4 || $5) {
-          Location loc(infile, $7.elements[i].yyloc);
-          loc.error("The @abstract, @final and @deterministic modifiers "
-            "are not allowed for non-property variables");
-        }
-        $$.elements[i] = new Def_Var($7.elements[i].id,
-          type, $7.elements[i].initial_value);
-      }                            
-      $$.elements[i]->set_location(infile, $7.elements[i].yyloc);
-    }
-    Free($7.elements);
-  }
-| VarKeyword TemplateOptRestricted optLazyOrFuzzyModifier
-  optAbstractModifier optFinalModifier optDeterministicModifier Type TempVarList
-  {
-    $$.nElements = $8.nElements;
-    $$.elements = static_cast<Ttcn::Definition**>(
-      Malloc($$.nElements * sizeof(*$$.elements)));
-    for (size_t i = 0; i < $$.nElements; i++) {
-      Type *type;
-      if (i > 0) {
-      	type = new Type(Type::T_REFDSPEC, $7);
-      	type->set_location(*$7);
+        type = new Type(Type::T_REFDSPEC, $7);
+        type->set_location(*$7);
       } else type = $7;
       /* creation of array type(s) if necessary (from right to left) */
       for (size_t j = $8.elements[i].arrays.nElements; j > 0; j--) {
@@ -6290,22 +6258,60 @@ VarInstance: // 296
 
       /* Create the definition */
       if ($8.elements[i].is_property) {
-        $$.elements[i] = new Def_Property_Template($8.elements[i].id, type,
-          $8.elements[i].initial_value, $2, $8.elements[i].property_body, $4, $5, $6);
+        $$.elements[i] = new Def_Property($8.elements[i].id,
+          type, $8.elements[i].initial_value, $6, $8.elements[i].property_body, $3, $4, $5);
+      }
+      else {
+        if ($3 || $4 || $5) {
+          Location loc(infile, $8.elements[i].yyloc);
+          loc.error("The @abstract, @final and @deterministic modifiers "
+            "are not allowed for non-property variables");
+        }
+        $$.elements[i] = new Def_Var($8.elements[i].id,
+          type, $8.elements[i].initial_value, $6);
+      }                            
+      $$.elements[i]->set_location(infile, $8.elements[i].yyloc);
+    }
+    Free($8.elements);
+  }
+| VarKeyword TemplateOptRestricted optLazyOrFuzzyModifier optAbstractModifier
+  optFinalModifier optDeterministicModifier optInternalModifier Type TempVarList
+  {
+    $$.nElements = $9.nElements;
+    $$.elements = static_cast<Ttcn::Definition**>(
+      Malloc($$.nElements * sizeof(*$$.elements)));
+    for (size_t i = 0; i < $$.nElements; i++) {
+      Type *type;
+      if (i > 0) {
+      	type = new Type(Type::T_REFDSPEC, $8);
+      	type->set_location(*$8);
+      } else type = $8;
+      /* creation of array type(s) if necessary (from right to left) */
+      for (size_t j = $9.elements[i].arrays.nElements; j > 0; j--) {
+        type = new Type(Type::T_ARRAY, type,
+          $9.elements[i].arrays.elements[j - 1], false);
+        type->set_location(*$8);
+      }
+      Free($9.elements[i].arrays.elements);
+
+      /* Create the definition */
+      if ($9.elements[i].is_property) {
+        $$.elements[i] = new Def_Property_Template($9.elements[i].id, type,
+          $9.elements[i].initial_value, $2, $7, $9.elements[i].property_body, $4, $5, $6);
       }
       else {
         if ($4 || $5 || $6) {
-          Location loc(infile, $8.elements[i].yyloc);
+          Location loc(infile, $9.elements[i].yyloc);
           loc.error("The @abstract, @final and @deterministic modifiers "
             "are not allowed for non-property template variables");
         }
-        $$.elements[i] = new Def_Var_Template($8.elements[i].id, type,
-          $8.elements[i].initial_value, $2);
+        $$.elements[i] = new Def_Var_Template($9.elements[i].id, type,
+          $9.elements[i].initial_value, $2, $7);
       }
-      $$.elements[i]->set_location(infile, $8.elements[i].yyloc);
+      $$.elements[i]->set_location(infile, $9.elements[i].yyloc);
     }
 
-    Free($8.elements);
+    Free($9.elements);
 }
 ;
 
@@ -10130,7 +10136,7 @@ BasicStatements: // 578
        same as: 'var charstring IDentifier;' */
     Type* str_type = new Type(Type::T_CSTR);
     str_type->set_location(infile, @3);
-    Def_Var* str_def = new Def_Var($3, str_type, 0);
+    Def_Var* str_def = new Def_Var($3, str_type, 0, false);
     str_def->set_location(infile, @3);
     Statement* str_stmt = new Statement(Statement::S_DEF, str_def);
     str_stmt->set_location(infile, @3);

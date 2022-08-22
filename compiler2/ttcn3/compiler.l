@@ -644,6 +644,7 @@ object {
 "@property"      RETURN(PropertyKeyword);
 "@get"           RETURN(GetterKeyword);
 "@set"           RETURN(SetterKeyword);
+"@internal"      RETURN(InternalKeyword);
 
   /* special TITAN specific keywords */
 

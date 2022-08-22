@@ -1206,6 +1206,9 @@ namespace Ttcn {
     /** the initial value: optional and maybe incomplete */
     Value *initial_value;
     
+    // @internal modifier (only in case of class members)
+    bool internal;
+
   private:
     /// Copy constructor disabled
     Def_Var(const Def_Var& p);
@@ -1213,7 +1216,7 @@ namespace Ttcn {
     Def_Var& operator=(const Def_Var& p);
 
   public:
-    Def_Var(Identifier *p_id, Type *p_type, Value *p_initial_value);
+    Def_Var(Identifier *p_id, Type *p_type, Value *p_initial_value, bool p_internal);
     virtual ~Def_Var();
     virtual Def_Var *clone() const;
     virtual void set_fullname(const string& p_fullname);
@@ -1221,6 +1224,7 @@ namespace Ttcn {
     virtual Type *get_Type();
     virtual Value* get_Value();
     virtual Value* steal_Value();
+    virtual bool is_internal() const { return internal; }
     virtual void chk();
     virtual bool chk_identical(Definition *p_def);
     virtual void generate_code(output_struct *target, bool clean_up = false);
@@ -1260,7 +1264,7 @@ namespace Ttcn {
 
   public:
     Def_Property(Identifier* p_id, Type* p_type, Value* p_initial_value,
-      PropertyBody* p_body, bool p_abstract, bool p_final, bool p_deterministic);
+      bool p_internal, PropertyBody* p_body, bool p_abstract, bool p_final, bool p_deterministic);
     virtual ~Def_Property();
     virtual bool is_property() const { return true; }
     virtual bool is_abstract() const { return abstract; }
@@ -1286,13 +1290,16 @@ namespace Ttcn {
      *  valid if template_restriction!=TR_NONE */
     bool gen_restriction_check;
 
+    // @internal modifier (only in case of class members)
+    bool internal;
+
     /// Copy constructor disabled
     Def_Var_Template(const Def_Var_Template& p);
     /// %Assignment disabled
     Def_Var_Template& operator=(const Def_Var_Template& p);
   public:
     Def_Var_Template(Identifier *p_id, Type *p_type, Template *p_initial_value,
-                     template_restriction_t p_template_restriction);
+                     template_restriction_t p_template_restriction, bool p_internal);
     virtual ~Def_Var_Template();
     virtual Def_Var_Template *clone() const;
     virtual void set_fullname(const string& p_fullname);
@@ -1300,6 +1307,7 @@ namespace Ttcn {
     virtual Type *get_Type();
     virtual Template* get_Template();
     virtual Template* steal_Template();
+    virtual bool is_internal() const { return internal; }
     virtual void chk();
     virtual bool chk_identical(Definition *p_def);
     virtual void generate_code(output_struct *target, bool clean_up = false);
@@ -1325,8 +1333,8 @@ namespace Ttcn {
 
   public:
     Def_Property_Template(Identifier* p_id, Type* p_type, Template* p_initial_value,
-      template_restriction_t p_template_restriction, PropertyBody* p_body,
-      bool p_abstract, bool p_final, bool p_deterministic);
+      template_restriction_t p_template_restriction, bool p_internal,
+      PropertyBody* p_body, bool p_abstract, bool p_final, bool p_deterministic);
     virtual ~Def_Property_Template();
     virtual bool is_property() const { return true; }
     virtual bool is_abstract() const { return abstract; }

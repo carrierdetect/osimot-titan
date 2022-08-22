@@ -1935,6 +1935,12 @@ namespace Common {
     return false;
   }
 
+  bool Assignment::is_internal() const
+  {
+    FATAL_ERROR("Common::Assignment::is_internal()");
+    return false;
+  }
+
   Ttcn::PropertyBody* Assignment::get_property_body()
   {
     FATAL_ERROR("Common::Assignment::get_property_body()");

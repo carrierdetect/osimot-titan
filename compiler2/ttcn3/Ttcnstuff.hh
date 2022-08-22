@@ -888,6 +888,7 @@ public:
   void chk(Definition* p_def, bool p_abstract, bool p_final, bool p_deterministic);
   static void chk_visibility(visibility_t new_vis, Location* new_loc, const char* pf_name,
     property_function_container_t inherited_pf);
+  Common::Scope* get_final_scope();
 };
 
 class Getter : public Property_Function {

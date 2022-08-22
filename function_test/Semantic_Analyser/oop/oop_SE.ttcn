@@ -307,6 +307,18 @@ type class C10 runs on CT_RunsOn mtc CT_Mtc system CT_System { //^In type defini
     log(cv_system);
     log(cv_comp); //^In log statement// //There is no local or imported definition with name `cv_comp'//
   }
+  
+  public var integer @property p_comp_visibility { //^In property definition// //^In getter definition//
+    @get {
+      return cc_runs_on + cc_mtc + cc_system + cc_comp; //^In return statement// //^In the operands of operation// //There is no local or imported definition with name `cc_comp'//
+    } //^In setter definition//
+    @set {
+      cv_runs_on := value;
+      cv_mtc := value;
+      cv_system := value;
+      cv_comp := value; //^In variable assignment// //There is no local or imported definition with name `cv_comp'//
+    }
+  }
 }
 
 type class C11 extends C10 { //^In type definition//
@@ -318,6 +330,11 @@ type class C11 extends C10 { //^In type definition//
     log(cv_mtc);
     log(cv_system);
     log(cv_comp); //^In log statement// //There is no local or imported definition with name `cv_comp'//
+  }
+  
+  public var template integer @property pt_inherited_comp_visibility { //^In property template definition// //^In getter definition//
+    @get => cc_runs_on + cc_mtc + cc_system + cc_comp //^In the operands of operation// //There is no local or imported definition with name `cc_comp'// //^In setter definition//
+    @set => cv_runs_on := cv_mtc + cv_system + cv_comp + valueof(value) //^In the operands of operation//2 //There is no local or imported definition with name `cv_comp'//
   }
 }
 
@@ -903,11 +920,11 @@ type class @abstract C67 { //^In type definition//
 }
 
 type class C68 { //^In type definition//
-  public var integer @property p1 := "abc" { //^In variable definition// //integer value was expected// //^In property definition//
-    @get { return false; } //^In return statement// //integer value was expected//
+  public var integer @property p1 := "abc" { //^In variable definition// //integer value was expected// //^In property definition// //^In getter definition//
+    @get { return false; } //^In return statement// //integer value was expected// //^In setter definition//
     @set { value := '110'B } //^In variable assignment// //integer value was expected//
   }
-  var integer v2, @property p2 { //^In property definition// //Concrete class type `@oop_SE.C68' cannot have abstract getter//
+  var integer v2, @property p2 { //^In property definition// //Concrete class type `@oop_SE.C68' cannot have abstract getter// //^In getter definition//
     @abstract @get; //Inherited setter is here//2
     @final @deterministic @set { v2 := value; };
   }
@@ -921,14 +938,14 @@ type class C68 { //^In type definition//
 
 type class C69 extends C68 { //^In type definition//
   public var integer @property p2 { //^In property definition//
-    @get { return v2; } //Cannot inherit setter with the @final modifier//
+    @get { return v2; } //Cannot inherit setter with the @final modifier// //^In setter definition//
     @deterministic @set { v2 := value + 1; }
   }
-  public var integer @property p3 { //^In property definition// //Cannot inherit getter with the @final modifier//
+  public var integer @property p3 { //^In property definition// //Cannot inherit getter with the @final modifier// //^In getter definition//
     @get { return 0; }
   }
   var template integer @property pt2 { //^In property template definition//
-    private @get { } //Protected getter of property `@oop_SE.C68.pt2' can only be inherited by a public or protected getter// //Property getter's statement block does not have a return statement// //Public setter of property `@oop_SE.C68.pt2' can only be inherited by a public setter//
+    private @get { } //Protected getter of property `@oop_SE.C68.pt2' can only be inherited by a public or protected getter// //Property getter's statement block does not have a return statement// //Public setter of property `@oop_SE.C68.pt2' can only be inherited by a public setter// //^In setter definition// //^In getter definition//
     @set { return 1; } //^In return statement// //Property setter's statement block cannot have a return statement//
   }
 }
@@ -936,20 +953,20 @@ type class C69 extends C68 { //^In type definition//
 type class C70 extends C68 { //^In type definition//
   public var integer @property p2; //^In automatic property definition// //Cannot inherit setter with the @final modifier//
   public var integer @property p3; //^In automatic property definition// //Cannot inherit getter with the @final modifier// //Cannot inherit setter with the @final modifier//
-  public var template integer @property pt3 { //^In property template definition// //Missing getter body//
-    @get; //Missing setter body//
+  public var template integer @property pt3 { //^In property template definition// //Missing getter body// //^In getter definition//
+    @get; //Missing setter body// //^In setter definition//
     @set;
   }
   private var template integer @property pt2; //^In automatic property template definition// //Protected getter of property `@oop_SE.C68.pt2' can only be inherited by a public or protected getter// //Public setter of property `@oop_SE.C68.pt2' can only be inherited by a public setter//
 }
 
 type class @abstract C71 { //^In type definition//
-  public var @abstract integer @property p1 { //^In property definition// //Abstract getter cannot have a body//
+  public var @abstract integer @property p1 { //^In property definition// //Abstract getter cannot have a body// //^In getter definition//
     @deterministic @get { return 10; }
     @deterministic @set;
   }
-  public var template @abstract integer @property pt1 { //^In property template definition// //Abstract getter cannot have a body//
-    @get => ?; //Abstract setter cannot have a body//
+  public var template @abstract integer @property pt1 { //^In property template definition// //Abstract getter cannot have a body// //^In getter definition//
+    @get => ?; //Abstract setter cannot have a body// //^In setter definition//
     @set { }
   }
   public var @abstract integer @property p2; //^In property definition// //An abstract property must have a body//

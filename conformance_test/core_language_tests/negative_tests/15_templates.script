@@ -910,7 +910,7 @@ module NegSem_150602_ReferencingRecordAndSetFields_001 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Copying an uninitialized/unsupported record/set template.
+Dynamic test case error: Accessing field g2 of a non-specific template of type
 <END_RESULT>
 
 <END_TC>
@@ -988,7 +988,7 @@ module NegSem_150602_ReferencingRecordAndSetFields_003 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Copying an uninitialized/unsupported record/set template.
+Dynamic test case error: Accessing field f2 of a non-specific template of type
 <END_RESULT>
 
 <END_TC>
@@ -1065,7 +1065,7 @@ module NegSem_150602_ReferencingRecordAndSetFields_004 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Copying an uninitialized/unsupported record/set template.
+Dynamic test case error: Accessing field f2 of a non-specific template of type
 <END_RESULT>
 
 <END_TC>
@@ -1568,7 +1568,7 @@ module NegSem_150603_ReferencingRecordOfAndSetElements_010 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Matching with an uninitialized/unsupported integer template
+Dynamic test case error: Index overflow in a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER: The index is 3, but the template has only 3 elements.
 <END_RESULT>
 
 <END_TC>
