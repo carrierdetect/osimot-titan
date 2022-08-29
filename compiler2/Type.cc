@@ -1722,11 +1722,11 @@ namespace Common {
         case T_ANYTYPE:
         case T_CLASS:
           break;
-	case T_COMPONENT:
-    if (!silent) {
-      ref->error("Referencing fields of a component is not allowed");
-    }
-	  return 0;
+        case T_COMPONENT:
+          if (!silent) {
+            ref->error("Referencing fields of a component is not allowed");
+          }
+          return 0;
         default:
           if (!silent) {
             ref->error("Invalid field reference `%s': type `%s' "
@@ -2041,6 +2041,12 @@ namespace Common {
                   index_value->error("A non-negative integer value was "
                     "expected for indexing type `%s' instead of `%s'",
                     t->get_typename().c_str(), (index_int->t_str()).c_str());
+                  index_value->set_valuetype(Value::V_ERROR);
+                }
+              } else if (t->get_sub_type() != NULL) {
+                int len = t->get_sub_type()->get_length_restriction();
+                if (len > 0 && index_int->get_val() >= len) {
+                  index_value->error("Index oveflow: the index value must be at most %d instead of %s", len-1, (index_int->t_str()).c_str());
                   index_value->set_valuetype(Value::V_ERROR);
                 }
               }
