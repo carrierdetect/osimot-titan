@@ -3719,6 +3719,11 @@ static void print_makefile(struct makefile_struct *makefile)
 #ifdef ADVANCED_DEBUGGER_UI
     fputs(" -lncurses -ledit", fp);
 #endif
+#if defined(__GLIBC__) && __GLIBC__ >= 2 && __GLIBC_MINOR__ >= 12
+  #ifndef USAGE_STATS
+    fputs(" -lpthread", fp);
+  #endif
+#endif
     if (makefile->linuxspeclibraries) {
       struct string_list* act_elem = makefile->linuxspeclibraries;
       while (act_elem) {

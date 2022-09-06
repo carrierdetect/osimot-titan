@@ -33,6 +33,7 @@
 #include <errno.h>
 #include <ctype.h>
 #include <netdb.h>
+#include <pthread.h>
 #include <sys/types.h>
 #include <sys/time.h>
 #include <signal.h>
@@ -40,6 +41,9 @@
 #include <sys/wait.h>
 #ifdef SOLARIS8
 #include <sys/utsname.h>
+#endif
+#ifdef LINUX
+#include <sys/prctl.h>
 #endif
 
 #include "../common/memory.h"
@@ -289,9 +293,42 @@ void TTCN_Runtime::set_system_type(const char* system_type_module,
 void TTCN_Runtime::set_component_name(const char *new_component_name)
 {
   Free(component_name);
-  if (new_component_name != NULL && new_component_name[0] != '\0')
+  if (new_component_name == NULL || new_component_name[0] == '\0') {
+    component_name = NULL;
+  } else {
     component_name = mcopystr(new_component_name);
-  else component_name = NULL;
+    int ret = 1;
+    char buf[16];
+    snprintf(buf, 16, "%s", new_component_name);
+#if defined(__GLIBC__) && __GLIBC__ >= 2 && __GLIBC_MINOR__ >= 12
+	  ret = pthread_setname_np(pthread_self(), buf);
+    TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
+    TTCN_Logger::log_event_str("Thread name was set with 'pthread_setname_np()' to: ");
+    TTCN_Logger::log_event_str(buf);
+    TTCN_Logger::end_event();
+#else
+ #if defined LINUX
+	  if(prctl(PR_SET_NAME, (unsigned long)buf, 0, 0, 0)) {
+		  ret = errno;
+	  } else {
+      TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
+      TTCN_Logger::log_event_str("Thread name was set with 'prctl()' to: ");
+      TTCN_Logger::log_event_str(buf);
+      TTCN_Logger::end_event();
+    }
+ #endif
+#endif
+    if (ret == 1) {
+      TTCN_Logger::begin_event(TTCN_Logger::WARNING_UNQUALIFIED);
+      TTCN_Logger::log_event_str("Thread name cannot be set");
+      TTCN_Logger::end_event();
+    } else if (ret < 0) {
+      TTCN_Logger::begin_event(TTCN_Logger::WARNING_UNQUALIFIED);
+      TTCN_Logger::log_event_str("Error during setting thread name: ");
+      TTCN_Logger::log_event_str(strerror(ret));
+      TTCN_Logger::end_event();
+    }
+  }
 }
 
 void TTCN_Runtime::set_testcase_name(const char *par_module_name,
