@@ -303,7 +303,7 @@ void TTCN_Runtime::set_component_name(const char *new_component_name)
 #if defined(__GLIBC__) && __GLIBC__ >= 2 && __GLIBC_MINOR__ >= 12
 	  ret = pthread_setname_np(pthread_self(), buf);
     TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
-    TTCN_Logger::log_event_str("Thread name was set with 'pthread_setname_np()' to: ");
+    TTCN_Logger::log_event_str("Attempting to set thread name with 'pthread_setname_np()' to: ");
     TTCN_Logger::log_event_str(buf);
     TTCN_Logger::end_event();
 #else
@@ -312,7 +312,7 @@ void TTCN_Runtime::set_component_name(const char *new_component_name)
 		  ret = errno;
 	  } else {
       TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
-      TTCN_Logger::log_event_str("Thread name was set with 'prctl()' to: ");
+      TTCN_Logger::log_event_str("Attempting to set thread name with 'prctl()' to: ");
       TTCN_Logger::log_event_str(buf);
       TTCN_Logger::end_event();
     }
