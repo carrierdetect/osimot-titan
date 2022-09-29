@@ -1724,6 +1724,7 @@ int INTEGER::get_nof_digits()
       ++digits;
       BN_div_word(x, 10);
     }
+    BN_free(x);
   }
   return digits;
 }
