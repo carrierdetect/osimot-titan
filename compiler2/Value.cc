@@ -5655,10 +5655,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   }
 
   void Value::chk_expr_eval_ti(TemplateInstance *ti, Type *type,
-    ReferenceChain *refch, Type::expected_value_t exp_val)
+    ReferenceChain *refch, bool object_instance_allowed, Type::expected_value_t exp_val)
   {
     bool self_ref = false;
-    ti->chk(type);
+    ti->chk(type, object_instance_allowed ? OBJECT_ALLOWED : OBJECT_NOT_ALLOWED);
     if (exp_val != Type::EXPECTED_TEMPLATE && ti->get_DerivedRef()) {
       ti->error("Reference to a %s value was expected instead of an in-line "
 	"modified template",
@@ -6591,7 +6591,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
       t_type = chk_expr_operands_ti(u.expr.ti1, ti_exp_val);
       if (t_type) {
-        chk_expr_eval_ti(u.expr.ti1, t_type, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.ti1, t_type, refch, false, ti_exp_val);
         if (valuetype!=V_ERROR)
           u.expr.ti1->get_Template()->chk_specific_value(false);
         t_type_last = t_type->get_type_refd_last();
@@ -7004,7 +7004,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     t_type = def_alt_type != NULL ? def_alt_type :
       chk_expr_operands_ti(u.expr.ti1, exp_val);
     if (t_type) {
-      chk_expr_eval_ti(u.expr.ti1, t_type, refch, exp_val);
+      chk_expr_eval_ti(u.expr.ti1, t_type, refch, true, exp_val);
       t_type = t_type->get_type_refd_last();
     } else {
       error("Cannot determine type of value");
@@ -7419,7 +7419,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     {
       Error_Context cntxt(this, "In the second argument of `match()' "
         "operation");
-      u.expr.t2->chk(governor);
+      u.expr.t2->chk(governor, OBJECT_NOT_ALLOWED);
     }
   }
 
@@ -8202,7 +8202,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         Type *governor = chk_expr_operands_ti(u.expr.ti1, exp_val);
         if (!governor) return;
         if (valuetype == V_ERROR) return;
-        chk_expr_eval_ti(u.expr.ti1, governor, refch, exp_val);
+        chk_expr_eval_ti(u.expr.ti1, governor, refch, false, exp_val);
       }
       Error_Context cntxt(u.expr.v2, "In the second operand of operation `%s'", opname);
       u.expr.v2->set_lowerid_to_ref();
@@ -8675,7 +8675,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           // this function was already re-called with the default alternative, abort this call
           return;
         }
-        chk_expr_eval_ti(u.expr.ti1, governor, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.ti1, governor, refch, true, ti_exp_val);
         if (valuetype!=V_ERROR)
           u.expr.ti1->get_Template()->chk_specific_value(false);
         chk_expr_operandtype_list(governor, first, opname, u.expr.ti1, false);
@@ -8722,7 +8722,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           // this function was already re-called with the default alternative, abort this call
           return;
         }
-        chk_expr_eval_ti(u.expr.ti1, governor, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.ti1, governor, refch, false, ti_exp_val);
         if (valuetype!=V_ERROR) {
           u.expr.ti1->get_Template()->chk_specific_value(false);
           chk_expr_operandtype_charstr(governor->get_type_refd_last()->
@@ -8738,7 +8738,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           // this function was already re-called with the default alternative, abort this call
           return;
         }
-        chk_expr_eval_ti(u.expr.t2, governor, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.t2, governor, refch, false, ti_exp_val);
         chk_expr_operandtype_charstr(governor->get_type_refd_last()->
           get_typetype_ttcn3(), second, opname, u.expr.t2);
       }
@@ -8773,9 +8773,17 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Type *governor = (u.expr.subrefs2 == NULL) ? my_governor : NULL;
       if (!governor) governor = chk_expr_operands_ti(u.expr.ti1, exp_val);
       if (!governor) return;
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, exp_val);
       if (valuetype == V_ERROR) return;
-      u.expr.ti1->get_Template()->chk_specific_value(false);
+      if (governor->contains_class()) {
+        bool is_class = governor->get_type_refd_last()->get_typetype() == Type::T_CLASS;
+        error("`valueof' operation cannot be used on a template of %stype `%s'%s",
+          is_class ? "class " : "", governor->get_typename().c_str(),
+          is_class ? "" : ", which contains a class");
+      }
+      else {
+        u.expr.ti1->get_Template()->chk_specific_value(false);
+      }
       // the subreferences have already been checked by get_expr_returntype
       break; }
     case OPTYPE_ISPRESENT: // TODO: rename UsedInIsbound to better name
@@ -8804,7 +8812,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Type *governor = chk_expr_operands_ti(u.expr.ti1, exp_val);
       if (!governor) return;
       tt1 = u.expr.ti1->get_expr_returntype(exp_val);
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, exp_val);
       break; }
     case OPTYPE_SIZEOF: // ti1
       /* this checking is too complex, do the checking during eval... */
@@ -8822,7 +8830,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
       chk_expr_operandtype_list(governor, the, opname, u.expr.ti1, true);
       if (valuetype == V_ERROR) return;
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, exp_val);
       break; }
     case OPTYPE_MATCH: // v1 t2
       chk_expr_operands_match(exp_val);
@@ -8983,7 +8991,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           // this function was already re-called with the default alternative, abort this call
           return;
         }
-        chk_expr_eval_ti(u.expr.ti1, governor, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.ti1, governor, refch, true, ti_exp_val);
         if (valuetype != V_ERROR)
           u.expr.ti1->get_Template()->chk_specific_value(false);
         chk_expr_operandtype_list(governor, first, opname, u.expr.ti1, false);
@@ -9028,7 +9036,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           // this function was already re-called with the default alternative, abort this call
           return;
         }
-        chk_expr_eval_ti(u.expr.ti4, governor, refch, ti_exp_val);
+        chk_expr_eval_ti(u.expr.ti4, governor, refch, true, ti_exp_val);
         if (valuetype != V_ERROR)
           u.expr.ti4->get_Template()->chk_specific_value(false);
         chk_expr_operandtype_list(governor, fourth, opname, u.expr.ti4, false);
@@ -9047,7 +9055,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if (ti_exp_val == Type::EXPECTED_DYNAMIC_VALUE) ti_exp_val = Type::EXPECTED_TEMPLATE;
       Type *governor = chk_expr_operands_ti(u.expr.ti1, ti_exp_val);
       if (!governor) return;
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, ti_exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, ti_exp_val);
     } break;
     case OPTYPE_CLASS_CASTING_REF:
       {

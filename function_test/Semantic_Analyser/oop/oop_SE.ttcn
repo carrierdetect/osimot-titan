@@ -148,10 +148,10 @@ function f_defs() { //^In function definition//
   const object c_obj := null; //^In constant definition// //Constant cannot be defined for class type `object'//
   var C0 v_c0;
   var object v_obj;
-  template C0 t_c0 := *; //^In template definition// //Template cannot be defined for class type `@oop_SE.C0'//
-  template object t_obj := *; //^In template definition// //Template cannot be defined for class type `object'//
-  var template C0 vt_c0; //^In template variable definition// //Template variable cannot be defined for class type `@oop_SE.C0'//
-  var template object vt_obj; //^In template variable definition// //Template variable cannot be defined for class type `object'//
+  template C0 t_c0 := *;
+  template object t_obj := *;
+  var template C0 vt_c0;
+  var template object vt_obj;
 }
 
 
@@ -207,8 +207,8 @@ function f_embedded_types() runs on CT_w_port { //^In function definition//
   var anytype v_any; //^In variable definition// //^In type definition//
   
   const UniClass c_uni := { x := C0.create }; //^In constant definition// //Constant cannot be defined for type `@oop_SE.UniClass', which contains a class//
-  template SetOfClass t_setof := ?; //^In template definition// //Template cannot be defined for type `@oop_SE.SetOfClass', which contains a class//
-  var template RecClass vt_rec; //^In template variable definition// //Template variable cannot be defined for type `@oop_SE.RecClass', which contains a class//
+  template SetOfClass t_setof := ?;
+  var template RecClass vt_rec;
   
   log(sizeof(v_rec));
   log(sizeof(v_recof));
@@ -1018,6 +1018,89 @@ function f_property() { //^In function definition//
   x.p2 := 3; //^In variable assignment// //The member definition `p2' in class type `C74' is not visible in this scope//
   f_inout(x.p); //^In function instance// //^In actual parameter list of function// //^In parameter #1// //Property `@oop_SE.C74.p' with no setter cannot be referenced on the left-hand-side of an assignment//
   f_inout(x.p2); //^In function instance// //^In actual parameter list of function// //^In parameter #1// //The member definition `p2' in class type `C74' is not visible in this scope//
+}
+
+
+type class C76 {
+  private var integer v;
+  public var integer @property p;
+  public function f(in integer x) return integer { return x; }
+  var integer @property p2;
+  var integer @property p3 {
+    public @get { return 1; }
+  }
+  public var template float @property pt;
+  function f2() return charstring { return "x"; }
+  public function f3() { }
+  public function f4(inout integer x) return integer { x := x + 1; return x; }
+  public function f5(in C0 x) return universal charstring { return x.toString(); }
+  public function f6(in RecOfClass x) return integer { return sizeof(x); }
+  create() { }
+}
+
+template C76 t1 := { //^In template definition//
+  v := (1, 2, 3), //Reference to a property was expected instead of variable `v'//
+  p := "a", //^In template for class member// //integer value was expected//
+  f := (0..infinity), //Reference to a property was expected instead of function `f'//
+  p2 := 5, //Property `p2' does not have a public getter//
+  p3 := (1, 2, (10..20)),
+  pt := (1..10), //Reference to a property was expected instead of template variable `pt'//
+  f2() := ?, //Class method `f2' is not public//
+  f3() := ? //Reference to a class method returning a value was expected instead of function `f3'//
+}
+
+template C76 t2 := { }
+
+template C76 t3 := { //^In template definition//
+  p := 7, //Property `p' is already given here//
+  p := (1..10), //Duplicate property `p' in object template//
+  f(3) := 19,
+  f(3) := ?
+}
+
+type record Rec76 {
+  C76 c
+}
+
+function f_template() return template C76 { //^In function definition//
+  var integer v_int := 3;
+  var C76 v1 := C76.create;
+  var C0 v2 := C0.create;
+  var RecOfClass v3 := { v2 }
+  var template C76 vt1 := { //^In template variable definition//
+    f4(v_int) := 4, //Class method with `inout' value parameter cannot be used in an object template//
+    f(v_int) := false, //^In template for class method// //integer value was expected//
+    equals(v1) := true, //Object method `equals' cannot be used in an object template//
+    f5(v2) := ?, //Class method with value parameter of class type `@oop_SE.C0' cannot be used in an object template//
+    f6(v3) := ? //Class method with value parameter of type `@oop_SE.RecOfClass', which contains a class, cannot be used in an object template//
+  }
+  
+  var template C76 vt2 := v1; //^In template variable definition// //Specific value cannot be used for template of class type `@oop_SE.C76'//
+  
+  var template C76 vt3 := {
+    p := 3
+  }
+  
+  var C76 v4 := valueof(vt3); //^In variable definition// //^In the operand of operation// //`valueof' operation cannot be used on a template of class type `@oop_SE.C76'//
+  
+  var integer v_int2 := sizeof(vt3); //^In variable definition// //^In the operand of operation// //Reference to value or template of type record, record of, set, set of, objid or array was expected//
+  
+  var Rec76 v5 := { c := C76.create }
+  
+  var template Rec76 vt4 := v5; //^In template variable definition// //Specific value cannot be used for template of type `@oop_SE.Rec76', which contains a class//
+  
+  var template Rec76 vt5 := {
+    c := {
+      p := (1..10),
+      f(10) := 10
+    }
+  }
+  
+  var Rec76 v6 := valueof(vt5); //^In variable definition// //In the operand of operation// //`valueof' operation cannot be used on a template of type `@oop_SE.Rec76', which contains a class//
+  
+  if (v_int > 10) { return vt3; }
+  
+  return v1; //^In return statement// //Specific value cannot be used for template of class type `@oop_SE.C76'//
 }
 
 

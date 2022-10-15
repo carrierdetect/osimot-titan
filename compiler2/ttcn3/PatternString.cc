@@ -183,7 +183,8 @@ namespace Ttcn {
       Template* templ = ass->get_Template();
       refcheckertype->chk_this_template_ref(templ);
       refcheckertype->chk_this_template_generic(templ, INCOMPLETE_ALLOWED,
-        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, class_member_init, 0);
+        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT,
+        class_member_init, OBJECT_NOT_ALLOWED, 0);
       switch (templ->get_templatetype()) {
       case Template::SPECIFIC_VALUE:
         v_last = templ->get_specific_value();

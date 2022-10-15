@@ -660,7 +660,8 @@ namespace Common {
                              ReferenceChain *refch,
                              Type::expected_value_t exp_val);
     void chk_expr_eval_ti(TemplateInstance *ti, Type *t,
-      ReferenceChain *refch, Type::expected_value_t exp_val);
+      ReferenceChain *refch, bool object_instance_allowed,
+      Type::expected_value_t exp_val);
     void chk_expr_val_int_pos0(Value *val, const char *opnum,
                                const char *opname);
     void chk_expr_val_int_pos7bit(Value *val, const char *opnum,

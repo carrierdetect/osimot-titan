@@ -4178,6 +4178,11 @@ FieldSpec: // 104 a NamedTemplate*
     $$ = new NamedTemplate($1, temp);
     $$->set_location(infile, @$);
   }
+| FunctionInstance AssignmentChar TemplateBody
+  {
+    $$ = new NamedTemplate($1, $3);
+    $$->set_location(infile, @$);
+  }
 ;
 
 FieldReference: // 105

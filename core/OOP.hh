@@ -298,6 +298,179 @@ public:
   static const char* class_name() { return "object"; }
 };
 
+#ifdef TITAN_RUNTIME_2
+class Base_Class_Template : public Base_Template {
+  void valueofv(Base_Type*) const {
+    TTCN_error("Internal error: Base_Class_Template::valueofv called");
+  }
+  void set_value(template_sel) {
+    TTCN_error("Internal error: Base_Class_Template::set_value called");
+  }
+  void copy_value(const Base_Type*) {
+    TTCN_error("Internal error: Base_Class_Template::copy_value called");
+  }
+  Base_Template* clone() const {
+    TTCN_error("Internal error: Base_Class_Template::clone called");
+    return NULL;
+  }
+  const TTCN_Typedescriptor_t* get_descriptor() const {
+    TTCN_error("Internal error: Base_Class_Template::get_descriptor called");
+    return NULL;
+  }
+  boolean matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Base_Class_Template::matchv called");
+    return false;
+  }
+  void log_matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Base_Class_Template::log_matchv called");
+  }
+  void encode_text(Text_Buf&) const {
+    TTCN_error("Internal error: Base_Class_Template::encode_text called");
+  }
+  void decode_text(Text_Buf&) {
+    TTCN_error("Internal error: Base_Class_Template::decode_text called");
+  }
+
+public:
+  Base_Class_Template(): Base_Template() { }
+  Base_Class_Template(template_sel other_value): Base_Template(other_value) { }
+};
+
+class Base_Record_Of_Class_Template : public Base_Record_Of_Template {
+  void valueofv(Base_Type*) const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::valueofv called");
+  }
+  void set_value(template_sel) {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::set_value called");
+  }
+  void copy_value(const Base_Type*) {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::copy_value called");
+  }
+  Base_Template* clone() const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::clone called");
+    return NULL;
+  }
+  const TTCN_Typedescriptor_t* get_descriptor() const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::get_descriptor called");
+    return NULL;
+  }
+  boolean matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::matchv called");
+    return false;
+  }
+  void log_matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::log_matchv called");
+  }
+  void encode_text(Text_Buf&) const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::encode_text called");
+  }
+  void decode_text(Text_Buf&) {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::decode_text called");
+  }
+
+public:
+  Base_Record_Of_Class_Template(): Base_Record_Of_Template() { }
+  Base_Record_Of_Class_Template(template_sel other_value): Base_Record_Of_Template(other_value) { }
+};
+
+class Restricted_Length_Class_Template : public Restricted_Length_Template {
+  void valueofv(Base_Type*) const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::valueofv called");
+  }
+  void set_value(template_sel) {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::set_value called");
+  }
+  void copy_value(const Base_Type*) {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::copy_value called");
+  }
+  Base_Template* clone() const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::clone called");
+    return NULL;
+  }
+  const TTCN_Typedescriptor_t* get_descriptor() const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::get_descriptor called");
+    return NULL;
+  }
+  boolean matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::matchv called");
+    return false;
+  }
+  void log_matchv(const Base_Type*, boolean) const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::log_matchv called");
+  }
+  void encode_text(Text_Buf&) const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::encode_text called");
+  }
+  void decode_text(Text_Buf&) {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::decode_text called");
+  }
+
+public:
+  Restricted_Length_Class_Template(): Restricted_Length_Template() { }
+  Restricted_Length_Class_Template(template_sel other_value): Restricted_Length_Template(other_value) { }
+};
+#endif
+
+// todo
+class OBJECT_template : public
+#ifdef TITAN_RUNTIME_2
+Base_Class_Template
+#else
+Base_Template
+#endif
+{
+struct single_value_struct {
+enum assignment_sel { toString };
+struct assignment_struct {
+assignment_sel assignment_selection;
+union {
+UNIVERSAL_CHARSTRING_template* toString;
+};
+};
+unsigned int n_assignments;
+assignment_struct* assignment_list;
+unsigned int n_pos;
+};
+
+union {
+single_value_struct* single_value;
+struct {
+unsigned int n_values;
+OBJECT_template* list_value;
+} value_list;
+struct {
+OBJECT_template* precondition;
+OBJECT_template* implied_template;
+} implication_;
+dynmatch_struct< OBJECT_REF<OBJECT> >* dyn_match;
+};
+
+void copy_template(const OBJECT_template& other_value);
+
+public:
+OBJECT_template();
+OBJECT_template(template_sel other_value);
+OBJECT_template(OBJECT_template* p_precondition, OBJECT_template* p_implied_template);
+OBJECT_template(Dynamic_Match_Interface< OBJECT_REF<OBJECT> >* p_dyn_match);
+OBJECT_template(const OBJECT_template& other_value);
+~OBJECT_template();
+OBJECT_template& operator=(template_sel other_value);
+OBJECT_template& operator=(const OBJECT_template& other_value);
+boolean match(OBJECT_REF<OBJECT> other_value, boolean legacy = FALSE) const;
+boolean is_bound() const;
+boolean is_value() const;
+void clean_up();
+void set_type(template_sel template_type, unsigned int list_length);
+void set_size(unsigned int new_size, boolean extend_ = FALSE);
+OBJECT_template& list_item(unsigned int list_index) const;
+UNIVERSAL_CHARSTRING_template& toString();
+void log() const;
+void log_match(OBJECT_REF<OBJECT> match_value, boolean legacy = FALSE) const;
+void check_restriction(template_res t_res, const char* t_name = NULL, boolean legacy = FALSE) const;
+boolean is_present(boolean legacy = FALSE) const;
+boolean match_omit(boolean legacy = FALSE) const;
+};
+
 // EXCEPTION
 // ---------
 

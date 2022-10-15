@@ -553,6 +553,9 @@ namespace Ttcn {
     if (t == NULL) {
       FATAL_ERROR("ErroneousDescriptors::can_have_err_attribs");
     }
+    if (t->contains_class()) {
+      return FALSE;
+    }
     t = t->get_type_refd_last();
     switch (t->get_typetype_ttcn3()) {
     case Type::T_SEQ_T:

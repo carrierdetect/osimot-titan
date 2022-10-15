@@ -252,7 +252,24 @@ namespace Ttcn {
         if (i > 0) ret_val += ", ";
         else ret_val += " ";
         NamedTemplate *nt = u.named_templates->get_nt_byIndex(i);
-        ret_val += nt->get_name().get_dispname();
+        if (nt->is_function()) {
+          Reference* ref = nt->get_function_ref();
+          ret_val += ref->get_dispname();
+          ret_val += '(';
+          if (ref->has_parameters() && ref->get_refd_assignment() != NULL) {
+            ActualParList* ap_list = ref->get_parlist();
+            for (size_t j = 0; j < ap_list->get_nof_pars(); ++j) {
+              if (j > 0) {
+                ret_val += ", ";
+              }
+              ap_list->get_par(j)->append_stringRepr(ret_val);
+            }
+          }
+          ret_val += ')';
+        }
+        else {
+          ret_val += nt->get_name().get_dispname();
+        }
         ret_val += " := ";
         ret_val += nt->get_template()->get_stringRepr();
       }
@@ -988,6 +1005,7 @@ namespace Ttcn {
           allow_fewer = true;
           break;
         case Type::T_SIGNATURE: // be precise
+        case Type::T_CLASS:
           break;
         default: // not possible, fatal error ?
           break;
@@ -1026,7 +1044,14 @@ namespace Ttcn {
         if (all_notused && nof_temps > 0 && tt != Type::T_SIGNATURE)
           warning("All elements of value list notation for type `%s' are "
             "not used symbols (`-')", t->get_typename().c_str());
-      } else FATAL_ERROR("Template::set_templatetype()");
+      }
+      else if (p_templatetype == ANY_VALUE) {
+        clean_up();
+        templatetype = ANY_VALUE;
+      }
+      else {
+        FATAL_ERROR("Template::set_templatetype()");
+      }
       break;
     case CSTR_PATTERN: // current type
       if (p_templatetype == USTR_PATTERN)
@@ -2365,6 +2390,10 @@ namespace Ttcn {
       return true;
     }
     case NAMED_TEMPLATE_LIST: {
+      if (my_governor != NULL &&
+          my_governor->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
+        return false;
+      }
       NamedTemplates *ts = u.named_templates;
       for (size_t i = 0;i < ts->get_nof_nts(); i++)
         if (!ts->get_nt_byIndex(i)->get_template()->is_Value()) return false;
@@ -2438,6 +2467,9 @@ namespace Ttcn {
       Type* gov = 0;
       for (size_t i = 0; i < nof_nts; i++) {
         NamedTemplate *nt = u.named_templates->get_nt_byIndex(i);
+        if (nt->is_function()) {
+          FATAL_ERROR("Template::get_Value()");
+        }
         Value* v = nt->get_template()->get_Value();
         if (!gov) gov = v->get_my_governor();
         NamedValue *nv = new NamedValue(nt->get_name().clone(), v);
@@ -3580,6 +3612,12 @@ end:
       break;
     case TR_OMIT:
     case TR_VALUE:
+      if (template_restriction == TR_VALUE && my_governor != NULL &&
+          my_governor->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
+        usage_loc->error("Restriction (%s) cannot be used on templates of class type `%s'",
+          get_restriction_name(template_restriction), my_governor->get_typename().c_str());
+        erroneous = true;
+      }
       if (length_restriction) {
         usage_loc->error("Restriction on %s does not allow usage of length "
           "restriction", definition_name);
@@ -4627,9 +4665,12 @@ end:
         else return false;
       return true;
     case NAMED_TEMPLATE_LIST:
-      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++)
-        if (!u.named_templates->get_nt_byIndex(i)->get_template()->compile_time())
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        NamedTemplate* nt = u.named_templates->get_nt_byIndex(i);
+        if (nt->is_function() || !nt->get_template()->compile_time()) {
           return false;
+        }
+      }
       return true;
     case INDEXED_TEMPLATE_LIST:
       for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++)
@@ -5107,39 +5148,109 @@ compile_time:
   char *Template::generate_code_init_se(char *str, const char *name)
   { // named template list
     Type *type = my_governor->get_type_refd_last();
-    if (type->get_nof_comps() > 0) {
+    if (type->get_typetype() == Common::Type::T_CLASS) {
       size_t nof_nts = u.named_templates->get_nof_nts();
-      for (size_t i = 0; i < nof_nts; i++) {
-        NamedTemplate *nt = u.named_templates->get_nt_byIndex(i);
-        const Identifier& fieldname = nt->get_name();
-        char *fieldname_str = mprintf("%s%s",
-              type->get_typetype()==Type::T_ANYTYPE ? "AT_" : "", fieldname.get_name().c_str());
-        Template *t = nt->get_template();
-        if (t->needs_temp_ref()) {
-          Type *field_type;
-          if (type->get_typetype() == Type::T_SIGNATURE) {
-            field_type = type->get_signature_parameters()
-              ->get_param_byName(fieldname)->get_type();
-          } else {
-            field_type = type->get_comp_byName(fieldname)->get_type();
+      str = mputprintf(str, "%s.set_size(", name);
+      if (base_template != NULL && base_template->get_templatetype() == NAMED_TEMPLATE_LIST) {
+        // in case of derived templates property assignments (of the same property) are overwritten,
+        // while function assignments are always inserted
+        size_t nof_new_nts = nof_nts;
+        for (size_t i = 0; i < nof_nts; ++i) {
+          NamedTemplate* nt = u.named_templates->get_nt_byIndex(i);
+          if (!nt->is_function() &&
+              base_template->u.named_templates->has_nt_withName(nt->get_name())) {
+            --nof_new_nts;
           }
-          const string& tmp_id = get_temporary_id();
-          const char *tmp_id_str = tmp_id.c_str();
-          str = mputprintf(str, "{\n"
-            "%s& %s = %s.%s();\n",
-            field_type->get_genname_template(my_scope).c_str(), tmp_id_str,
-            name, fieldname_str);
-          str = t->generate_code_init(str, tmp_id_str);
-          str = mputstr(str, "}\n");
-        } else {
-          char *embedded_name = mprintf("%s.%s()", name, fieldname_str);
-          str = t->generate_code_init(str, embedded_name);
-          Free(embedded_name);
         }
-        Free(const_cast<char*>(fieldname_str));
+        str = mputprintf(str, "%u, TRUE);\n", (unsigned int) nof_new_nts);
       }
-    } else {
-      str = mputprintf(str, "%s = NULL_VALUE;\n", name);
+      else {
+        str = mputprintf(str, "%u);\n", (unsigned int) nof_nts);
+      }
+      for (size_t i = 0; i < nof_nts; ++i) {
+        NamedTemplate* nt = u.named_templates->get_nt_byIndex(i);
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        expr.expr = mprintf("%s.", name);
+        if (nt->is_function()) {
+          if (nt->is_object_method()) {
+            const string& method_name = nt->get_name().get_name();
+            expr.expr = mputprintf(expr.expr, "%s(", method_name.c_str());
+            nt->get_function_ref()->get_parlist()->generate_code_noalias(&expr,
+              ClassTypeBody::get_object_method_fplist(method_name));
+            expr.expr = mputc(expr.expr, ')');
+          }
+          else {
+            nt->get_function_ref()->generate_code(&expr);
+          }
+        }
+        else {
+          expr.expr = mputprintf(expr.expr, "%s()", nt->get_name().get_name().c_str());
+        }
+        Template* t = nt->get_template();
+        bool single_expr = t->has_single_expr();
+        bool block_needed = !single_expr || expr.preamble != NULL || expr.postamble != NULL;
+        if (block_needed) {
+          str = mputstr(str, "{\n");
+        }
+        if (expr.preamble != NULL) {
+          str = mputstr(str, expr.preamble);
+        }
+        if (single_expr) {
+          str = mputprintf(str, "%s = %s;\n",
+            expr.expr, t->get_single_expr(false).c_str());
+        }
+        else {
+          const string& tmp_id = get_temporary_id();
+          str = mputprintf(str, "%s& %s = %s;\n",
+            nt->get_type()->get_genname_template(my_scope).c_str(),
+            tmp_id.c_str(), expr.expr);
+          str = t->generate_code_init(str, tmp_id.c_str());
+        }
+        if (expr.postamble != NULL) {
+          str = mputstr(str, expr.postamble);
+        }
+        Code::free_expr(&expr);
+        if (block_needed) {
+          str = mputstr(str, "}\n");
+        }
+      }
+    }
+    else {
+      if (type->get_nof_comps() > 0) {
+        size_t nof_nts = u.named_templates->get_nof_nts();
+        for (size_t i = 0; i < nof_nts; i++) {
+          NamedTemplate *nt = u.named_templates->get_nt_byIndex(i);
+          const Identifier& fieldname = nt->get_name();
+          char *fieldname_str = mprintf("%s%s",
+                type->get_typetype()==Type::T_ANYTYPE ? "AT_" : "", fieldname.get_name().c_str());
+          Template *t = nt->get_template();
+          if (t->needs_temp_ref()) {
+            Type *field_type;
+            if (type->get_typetype() == Type::T_SIGNATURE) {
+              field_type = type->get_signature_parameters()
+                ->get_param_byName(fieldname)->get_type();
+            } else {
+              field_type = type->get_comp_byName(fieldname)->get_type();
+            }
+            const string& tmp_id = get_temporary_id();
+            const char *tmp_id_str = tmp_id.c_str();
+            str = mputprintf(str, "{\n"
+              "%s& %s = %s.%s();\n",
+              field_type->get_genname_template(my_scope).c_str(), tmp_id_str,
+              name, fieldname_str);
+            str = t->generate_code_init(str, tmp_id_str);
+            str = mputstr(str, "}\n");
+          } else {
+            char *embedded_name = mprintf("%s.%s()", name, fieldname_str);
+            str = t->generate_code_init(str, embedded_name);
+            Free(embedded_name);
+          }
+          Free(const_cast<char*>(fieldname_str));
+        }
+      } else {
+        str = mputprintf(str, "%s = NULL_VALUE;\n", name);
+      }
     }
     return str;
   }
@@ -6010,7 +6121,7 @@ compile_time:
       }
       return false;
     case NAMED_TEMPLATE_LIST:
-      return u.named_templates->get_nof_nts() > 1;
+      return !my_governor->contains_class() && u.named_templates->get_nof_nts() > 1;
     case ALL_FROM:
       return false;
     case VALUE_LIST:
@@ -6081,7 +6192,7 @@ compile_time:
     case NAMED_TEMPLATE_LIST: {
       if (!my_governor) FATAL_ERROR("Template::has_single_expr()");
       Type *type = my_governor->get_type_refd_last();
-      return type->get_nof_comps() == 0; }
+      return type->get_typetype() != Common::Type::T_CLASS && type->get_nof_comps() == 0; }
     case INDEXED_TEMPLATE_LIST:
       return u.indexed_templates->get_nof_its() == 0;
     case VALUE_LIST:
@@ -6380,7 +6491,8 @@ compile_time:
     return template_body->get_expr_governor(exp_val);
   }
 
-  void TemplateInstance::chk(Type *governor, namedbool class_member_init)
+  void TemplateInstance::chk(Type *governor, namedbool allow_object_instance,
+                             namedbool class_member_init)
   {
     if (!governor) FATAL_ERROR("TemplateInstance::chk()");
     if (template_body->get_templatetype() == Template::IMPLICATION_MATCH) {
@@ -6405,7 +6517,8 @@ compile_time:
     governor->chk_this_template_ref(template_body);
     governor->chk_this_template_generic(template_body,
       (derived_reference != 0 ? INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED),
-      OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, class_member_init, 0);
+      OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, class_member_init,
+      allow_object_instance, 0);
   }
 
   Type *TemplateInstance::chk_Type(Type *governor)

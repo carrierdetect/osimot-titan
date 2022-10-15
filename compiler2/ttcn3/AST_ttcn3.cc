@@ -830,6 +830,11 @@ namespace Ttcn {
   void Reference::set_my_scope(Scope *p_scope)
   {
     Ref_base::set_my_scope(p_scope);
+    set_parlist_scope(p_scope);
+  }
+
+  void Reference::set_parlist_scope(Scope* p_scope)
+  {
     if (parlist != NULL) {
       parlist->set_my_scope(p_scope);
     }
@@ -1052,6 +1057,23 @@ namespace Ttcn {
   ActualParList* Reference::get_parlist()
   {
     return parlist;
+  }
+
+  Ttcn::ParsedActualParameters* Reference::get_parsed_pars()
+  {
+    if (params_checked) {
+      FATAL_ERROR("Reference::get_parsed_pars()");
+    }
+    return params;
+  }
+
+  void Reference::set_parlist(ActualParList* p_parlist)
+  {
+    if (params_checked) {
+      FATAL_ERROR("Reference::get_parsed_pars()");
+    }
+    params_checked = true;
+    parlist = p_parlist;
   }
 
   Type *Reference::chk_variable_ref()
@@ -4957,7 +4979,7 @@ namespace Ttcn {
         type->chk_this_template_generic(def_template, INCOMPLETE_ALLOWED,
           OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
           IMPLICIT_OMIT == has_implicit_omit_attr() ? IMPLICIT_OMIT : NOT_IMPLICIT_OMIT,
-          NOT_CLASS_MEMBER_INIT, 0);
+          NOT_CLASS_MEMBER_INIT, OBJECT_NOT_ALLOWED, 0);
         type->chk_this_template_incorrect_field();
         if (!semantic_check_only) {
           def_template->set_genname_prefix("modulepar_");
@@ -5169,14 +5191,6 @@ namespace Ttcn {
       error("Template cannot be defined for port type `%s'",
         t->get_fullname().c_str());
     }
-    else if (t->get_typetype() == Type::T_CLASS) {
-      error("Template cannot be defined for class type `%s'",
-        t->get_typename().c_str());
-    }
-    else if (t->contains_class()) {
-      error("Template cannot be defined for type `%s', which contains a class",
-        t->get_typename().c_str());
-    }
     type->chk_this_template_incorrect_field();
     chk_modified();
     chk_recursive_derivation();
@@ -5193,7 +5207,7 @@ namespace Ttcn {
         derived_ref != NULL ? INCOMPLETE_ALLOWED : WARNING_FOR_INCOMPLETE,
         OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
         IMPLICIT_OMIT == has_implicit_omit_attr() ? IMPLICIT_OMIT : NOT_IMPLICIT_OMIT,
-        class_member_init, 0);
+        class_member_init, OBJECT_NOT_ALLOWED, 0);
       erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
         get_fullname(), false);
       if (erroneous_attrs) body->add_err_descr(NULL, erroneous_attrs->get_err_descr());
@@ -6152,14 +6166,6 @@ namespace Ttcn {
       error("Template variable cannot be defined for port type `%s'",
         t->get_fullname().c_str());
     }
-    else if (t->get_typetype() == Type::T_CLASS) {
-      error("Template variable cannot be defined for class type `%s'",
-        t->get_typename().c_str());
-    }
-    else if (t->contains_class()) {
-      error("Template variable cannot be defined for type `%s', which contains a class",
-        t->get_typename().c_str());
-    }
 
     if (my_scope->is_class_scope() && my_scope->get_scope_class()->is_trait()) {
       error("Trait class type `%s' cannot have template variable members",
@@ -6181,7 +6187,8 @@ namespace Ttcn {
       namedbool class_member_init = my_scope->is_class_scope() ?
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
       type->chk_this_template_generic(initial_value, INCOMPLETE_ALLOWED,
-        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, class_member_init, 0);
+        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, class_member_init,
+        OBJECT_NOT_ALLOWED, 0);
       gen_restriction_check =
         initial_value->chk_restriction("template variable definition",
                                        template_restriction, initial_value);
@@ -10088,7 +10095,9 @@ namespace Ttcn {
           my_parlist->get_my_def()->get_asstype() == Definition::A_ALTSTEP) ||
           // always shadow 'in' parameters of class type (to avoid having to deal
           // with constant OBJECT_REFs at runtime)
-          (type != NULL && type->contains_class()))) {
+          (type != NULL && type->contains_class() &&
+           (my_parlist->get_my_def() == NULL ||
+            my_parlist->get_my_def()->get_asstype() != Definition::A_TEMPLATE)))) {
         use_as_lvalue(*this);
       }
       break;
@@ -10379,7 +10388,17 @@ namespace Ttcn {
   ActualPar *FormalPar::chk_actual_par_template(TemplateInstance *actual_par,
     Type::expected_value_t exp_val)
   {
-    actual_par->chk(type);
+    bool is_template = false;
+    switch (asstype) {
+    case A_PAR_TEMPL_IN:
+    case A_PAR_TEMPL_INOUT:
+    case A_PAR_TEMPL_OUT:
+      is_template = true;
+      break;
+    default:
+      break;
+    }
+    actual_par->chk(type, is_template ? OBJECT_NOT_ALLOWED : OBJECT_ALLOWED);
     // actual_par->template_body may change: SPECIFIC_VALUE to TEMPLATE_REFD
     Definition *fplist_def = my_parlist->get_my_def();
     // The parameter list belongs to this definition. If it's a function

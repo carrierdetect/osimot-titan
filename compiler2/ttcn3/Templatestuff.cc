@@ -351,22 +351,43 @@ namespace Ttcn {
   // =================================
 
   NamedTemplate::NamedTemplate(Identifier *p_n, Template *p_t)
+  : function(false), object_method(false)
   {
     if (!p_n || !p_t) FATAL_ERROR("NamedTemplate::NamedTemplate()");
     name = p_n;
     temp = p_t;
   }
   
-  NamedTemplate::NamedTemplate(const NamedTemplate& p)
-  : Node(p), Location(p)
+  NamedTemplate::NamedTemplate(Reference* p_ref, Template* p_t)
+  : function(true), object_method(false)
   {
-    name = p.name->clone();
+    if (p_ref == NULL || p_t == NULL) {
+      FATAL_ERROR("NamedTemplate::NamedTemplate()");
+    }
+    ref = p_ref;
+    temp = p_t;
+  }
+
+  NamedTemplate::NamedTemplate(const NamedTemplate& p)
+  : Node(p), Location(p), function(p.function)
+  {
+    if (function) {
+      ref = p.ref->clone();
+    }
+    else {
+      name = p.name->clone();
+    }
     temp = p.temp->clone();
   }
 
   NamedTemplate::~NamedTemplate()
   {
-    delete name;
+    if (function) {
+      delete ref;
+    }
+    else {
+      delete name;
+    }
     delete temp;
   }
 
@@ -378,6 +399,9 @@ namespace Ttcn {
   void NamedTemplate::set_fullname(const string& p_fullname)
   {
     Node::set_fullname(p_fullname);
+    if (function) {
+      ref->set_fullname(p_fullname);
+    }
     temp->set_fullname(p_fullname);
   }
 
@@ -387,8 +411,27 @@ namespace Ttcn {
     temp->set_my_scope(p_scope);
   }
   
+  const Identifier& NamedTemplate::get_name() const
+  {
+    if (function) {
+      return *ref->get_id();
+    }
+    return *name;
+  }
+
+  Reference* NamedTemplate::get_function_ref() const
+  {
+    if (!function) {
+      FATAL_ERROR("NamedTemplate::get_function_ref()");
+    }
+    return ref;
+  }
+
   void NamedTemplate::set_name_to_lowercase()
   {
+    if (function) {
+      return;
+    }
     string new_name = name->get_name();
     if (isupper(new_name[0])) {
       new_name[0] = (char)tolower(new_name[0]);
@@ -414,7 +457,12 @@ namespace Ttcn {
 
   void NamedTemplate::dump(unsigned level) const
   {
-    name->dump(level);
+    if (function) {
+      ref->dump(level);
+    }
+    else {
+      name->dump(level);
+    }
     temp->dump(level);
   }
 
@@ -465,7 +513,7 @@ namespace Ttcn {
   {
     if (!p_nt) FATAL_ERROR("NULL pointer:NamedTemplates::add_nt()");
     nts_v.add(p_nt);
-    if (checked) {
+    if (checked && !p_nt->is_function()) {
       const string& name = p_nt->get_name().get_name();
       if (!nts_m.has_key(name)) nts_m.add(name, p_nt);
     }
@@ -488,13 +536,16 @@ namespace Ttcn {
     if (checked) nts_m.clear();
     for (size_t i = 0; i < nts_v.size(); i++) {
       NamedTemplate *nt = nts_v[i];
+      if (nt->is_function()) {
+        continue;
+      }
       const Identifier& id = nt->get_name();
       const string& name = id.get_name();
       if (!nts_m.has_key(name)) nts_m.add(name, nt);
       else if (report_errors) {
-	const char *disp_name = id.get_dispname().c_str();
-	nt->error("Duplicate field name `%s'", disp_name);
-	nts_m[name]->note("Field `%s' is already given here", disp_name);
+        const char *disp_name = id.get_dispname().c_str();
+        nt->error("Duplicate field name `%s'", disp_name);
+        nts_m[name]->note("Field `%s' is already given here", disp_name);
       }
     }
     checked = true;

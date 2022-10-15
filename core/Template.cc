@@ -518,15 +518,159 @@ template_sel operator+(template_sel left_template_sel, template_sel right_templa
 
 ////////////////////////////////////////////////////////////////////////////////
 
+struct Base_Record_Of_Template::Pair_of_elements{
+  unsigned int start_index, end_index; //beginning and ending index
+};
+
+Base_Record_Of_Template::Base_Record_Of_Template()
+{
+  number_of_permutations = 0;
+  permutation_intervals = NULL;
+}
+
+Base_Record_Of_Template::Base_Record_Of_Template(template_sel other_value)
+: Restricted_Length_Template(other_value)
+{
+  number_of_permutations = 0;
+  permutation_intervals = NULL;
+}
+
+void Base_Record_Of_Template::clean_up_intervals()
+{
+  number_of_permutations = 0;
+  Free(permutation_intervals);
+  permutation_intervals = NULL;
+}
+
+void Base_Record_Of_Template::set_selection(template_sel other_value)
+{
+  Restricted_Length_Template::set_selection(other_value);
+  clean_up_intervals();
+}
+
+void Base_Record_Of_Template::set_selection(const Base_Record_Of_Template& other_value)
+{
+  Restricted_Length_Template::set_selection(other_value);
+  clean_up_intervals();
+  if(other_value.template_selection == SPECIFIC_VALUE)
+  {
+    number_of_permutations = other_value.number_of_permutations;
+    permutation_intervals = (Pair_of_elements*) Malloc(number_of_permutations * sizeof(Pair_of_elements));
+    memcpy(permutation_intervals,other_value.permutation_intervals,number_of_permutations*sizeof(Pair_of_elements));
+  }
+}
+
+Base_Record_Of_Template::~Base_Record_Of_Template()
+{
+  clean_up_intervals();
+}
+
+void Base_Record_Of_Template::encode_text_permutation(Text_Buf& text_buf) const
+{
+  encode_text_restricted(text_buf);
+  text_buf.push_int(number_of_permutations);
+
+  for(unsigned int i = 0; i < number_of_permutations; i++)
+  {
+    text_buf.push_int(permutation_intervals[i].start_index);
+    text_buf.push_int(permutation_intervals[i].end_index);
+  }
+}
+
+void Base_Record_Of_Template::decode_text_permutation(Text_Buf& text_buf)
+{
+  decode_text_restricted(text_buf);
+
+  number_of_permutations = text_buf.pull_int().get_val();
+  permutation_intervals = (Pair_of_elements *)Malloc
+    (number_of_permutations * sizeof(Pair_of_elements));
+
+  for (unsigned int i = 0; i < number_of_permutations; i++)
+  {
+    permutation_intervals[i].start_index =
+      text_buf.pull_int().get_val();
+    permutation_intervals[i].end_index =
+      text_buf.pull_int().get_val();
+  }
+}
+
+void Base_Record_Of_Template::add_permutation(unsigned int start_index, unsigned int end_index)
+{
+  if(start_index > end_index)
+    TTCN_error("wrong permutation interval settings start (%d)"
+      "can not be greater than end (%d)",start_index, end_index);
+
+  if(number_of_permutations > 0 &&
+    permutation_intervals[number_of_permutations - 1].end_index >= start_index)
+    TTCN_error("the %dth permutation overlaps the previous one", number_of_permutations);
+
+  permutation_intervals = (Pair_of_elements*)Realloc(permutation_intervals, (number_of_permutations + 1) * sizeof(Pair_of_elements));
+  permutation_intervals[number_of_permutations].start_index = start_index;
+  permutation_intervals[number_of_permutations].end_index = end_index;
+  number_of_permutations++;
+}
+
+unsigned int Base_Record_Of_Template::get_number_of_permutations(void) const
+{
+  return number_of_permutations;
+}
+
+unsigned int Base_Record_Of_Template::get_permutation_start(unsigned int index_value) const
+{
+  if(index_value >= number_of_permutations)
+    TTCN_error("Index overflow (%d)", index_value);
+
+  return permutation_intervals[index_value].start_index;
+}
+
+unsigned int Base_Record_Of_Template::get_permutation_end(unsigned int index_value) const
+{
+  if(index_value >= number_of_permutations)
+    TTCN_error("Index overflow (%d)", index_value);
+
+  return permutation_intervals[index_value].end_index;
+}
+
+unsigned int Base_Record_Of_Template::get_permutation_size(unsigned int index_value) const
+{
+  if(index_value >= number_of_permutations)
+    TTCN_error("Index overflow (%d)", index_value);
+
+  return permutation_intervals[index_value].end_index - permutation_intervals[index_value].start_index + 1;
+}
+
+boolean Base_Record_Of_Template::permutation_starts_at(unsigned int index_value) const
+{
+  for(unsigned int i = 0; i < number_of_permutations; i++)
+  {
+    if(permutation_intervals[i].start_index == index_value)
+      return TRUE;
+  }
+
+  return FALSE;
+}
+
+boolean Base_Record_Of_Template::permutation_ends_at(unsigned int index_value) const
+{
+  for(unsigned int i = 0; i < number_of_permutations; i++)
+  {
+    if(permutation_intervals[i].end_index == index_value)
+      return TRUE;
+  }
+
+  return FALSE;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+#ifdef TITAN_RUNTIME_2
 struct Record_Of_Template::Pair_of_elements{
   unsigned int start_index, end_index; //beginning and ending index
 };
 
 Record_Of_Template::Record_Of_Template()
 {
-#ifdef TITAN_RUNTIME_2
   err_descr = NULL;
-#endif
   number_of_permutations = 0;
   permutation_intervals = NULL;
 }
@@ -534,9 +678,7 @@ Record_Of_Template::Record_Of_Template()
 Record_Of_Template::Record_Of_Template(template_sel other_value)
 : Restricted_Length_Template(other_value)
 {
-#ifdef TITAN_RUNTIME_2
   err_descr = NULL;
-#endif
   number_of_permutations = 0;
   permutation_intervals = NULL;
 }
@@ -565,8 +707,6 @@ void Record_Of_Template::set_selection(const Record_Of_Template& other_value)
     memcpy(permutation_intervals,other_value.permutation_intervals,number_of_permutations*sizeof(Pair_of_elements));
   }
 }
-
-#ifdef TITAN_RUNTIME_2
 
 boolean Record_Of_Template::match_function_specific(
   const Base_Type *value_ptr, int value_index,
@@ -721,12 +861,6 @@ Record_Of_Template::~Record_Of_Template()
     clean_up_intervals();
     clean_up();
 }
-#else
-Record_Of_Template::~Record_Of_Template()
-{
-  clean_up_intervals();
-}
-#endif
 
 void Record_Of_Template::encode_text_permutation(Text_Buf& text_buf) const
 {
@@ -823,8 +957,6 @@ boolean Record_Of_Template::permutation_ends_at(unsigned int index_value) const
 
   return FALSE;
 }
-
-#ifdef TITAN_RUNTIME_2
 
 void Record_Of_Template::substr_(int index, int returncount, Record_Of_Type* rec_of) const
 {

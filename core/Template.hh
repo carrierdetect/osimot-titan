@@ -230,28 +230,26 @@ template_sel operator+(template_sel left_template_sel,
   template_sel right_template_sel);
 #endif
 
-#ifndef TITAN_RUNTIME_2
-
-class Record_Of_Template : public Restricted_Length_Template {
+class Base_Record_Of_Template : public Restricted_Length_Template {
 protected:
   struct Pair_of_elements;
   Pair_of_elements *permutation_intervals;
   unsigned int number_of_permutations;
 
-  Record_Of_Template();
-  Record_Of_Template(template_sel new_selection);
-  Record_Of_Template(const Record_Of_Template& other_value);
-  ~Record_Of_Template();
+  Base_Record_Of_Template();
+  Base_Record_Of_Template(template_sel new_selection);
+  Base_Record_Of_Template(const Base_Record_Of_Template& other_value);
+  ~Base_Record_Of_Template();
   
   void clean_up_intervals();
 
   void set_selection(template_sel new_selection);
-  void set_selection(const Record_Of_Template& other_value);
+  void set_selection(const Base_Record_Of_Template& other_value);
 
   void encode_text_permutation(Text_Buf& text_buf) const;
   void decode_text_permutation(Text_Buf& text_buf);
 private:
-  Record_Of_Template& operator=(const Record_Of_Template& other_value);
+  Base_Record_Of_Template& operator=(const Base_Record_Of_Template& other_value);
 
 public:
   void add_permutation(unsigned int start_index, unsigned int end_index);
@@ -266,10 +264,9 @@ public:
   unsigned int get_permutation_size(unsigned int index_value) const;
   boolean permutation_starts_at(unsigned int index_value) const;
   boolean permutation_ends_at(unsigned int index_value) const;
-  boolean get_istemplate_kind(const char *type) const;
 };
 
-#else
+#ifdef TITAN_RUNTIME_2
 
 class INTEGER;
 

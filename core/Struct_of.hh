@@ -24,10 +24,11 @@
 class Base_Type;
 #ifdef TITAN_RUNTIME_2
 class Record_Of_Type;
+class Record_Of_Template;
 class Set_Of_Template;
 #endif
 class Restricted_Length_Template;
-class Record_Of_Template;
+class Base_Record_Of_Template;
 class dynmatch_dummy_struct;
 
 enum answer { FAILURE, SUCCESS, NO_CHANCE };
@@ -67,8 +68,14 @@ extern boolean match_array(const Base_Type *value_ptr, int value_size,
   match_function_t match_function, boolean legacy);
 
 extern boolean match_record_of(const Base_Type *value_ptr, int value_size,
+  const Base_Record_Of_Template *template_ptr, int template_size,
+  match_function_t match_function, boolean legacy);
+
+#ifdef TITAN_RUNTIME_2
+extern boolean match_record_of(const Base_Type *value_ptr, int value_size,
   const Record_Of_Template *template_ptr, int template_size,
   match_function_t match_function, boolean legacy);
+#endif
 
 extern boolean match_set_of(const Base_Type *value_ptr, int value_size,
   const Restricted_Length_Template *template_ptr, int template_size,

@@ -51,7 +51,8 @@ enum namedbool { INCOMPLETE_NOT_ALLOWED = 0, INCOMPLETE_ALLOWED = 1, WARNING_FOR
   ISBOUND = 8, ISPRESENT = 9, ISCHOSEN = 10, ISVALUE = 11,
   NOT_CLASS_MEMBER_INIT = 0, CLASS_MEMBER_INIT = 12,
   NOT_FROM_SUBTYPE = 0, FROM_SUBTYPE = 13,
-  ASSIGNMENT_NOTATION = 14, VALUE_LIST_NOTATION = 15
+  ASSIGNMENT_NOTATION = 14, VALUE_LIST_NOTATION = 15,
+  OBJECT_NOT_ALLOWED = 0, OBJECT_ALLOWED = 16
 };
 
 namespace Asn {
@@ -1052,17 +1053,19 @@ namespace Common {
     bool chk_this_template_ref_pard(Ttcn::Reference* ref_pard, Common::Assignment* lhs);
     bool chk_this_template_generic(Template *t, namedbool incomplete_allowed,
      namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-     namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+     namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+     Common::Assignment *lhs);
     /** Checks if a template's type contains default or port field somehow.*/
     void chk_this_template_incorrect_field();
   private:
     bool chk_this_refd_template(Template *t, namedbool class_member_init, Common::Assignment *lhs);
     void chk_this_template_length_restriction(Template *t);
     bool chk_this_template_concat_operand(Template* t, namedbool implicit_omit,
-      namedbool class_member_init, Common::Assignment *lhs);
+      namedbool class_member_init, namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template(Template *t, namedbool incomplete_allowed,
       namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_Str(Template *t, namedbool implicit_omit,
       namedbool class_member_init, Common::Assignment *lhs);
     /** Checks whether \a v is a correct range boundary for this type.
@@ -1081,19 +1084,27 @@ namespace Common {
     void chk_this_template_Enum(Template *t);
     bool chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
       namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_Seq(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_Set(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     bool chk_this_template_array(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs);
+      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+      Common::Assignment *lhs);
     void chk_this_template_Fat(Template *t);
     void chk_this_template_Signature(Template *t, namedbool incomplete_allowed, namedbool class_member_init);
+    bool chk_this_template_class(Template* t, namedbool implicit_omit, namedbool class_member_init,
+      Common::Assignment *lhs);
   public:
     /** Check whether there is an enum item with the given name.
      *

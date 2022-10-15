@@ -400,6 +400,7 @@ namespace Ttcn {
     virtual Reference *clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope* p_scope);
+    void set_parlist_scope(Scope* p_scope);
     virtual string get_dispname();
     virtual Common::Assignment *get_refd_assignment(bool check_parlist = true);
     virtual Common::Assignment *get_refd_assignment_last(bool check_parlist = true);
@@ -410,6 +411,9 @@ namespace Ttcn {
     virtual const Identifier* get_modid();
     virtual const Identifier* get_id();
     virtual ActualParList *get_parlist();
+    boolean parameters_checked() const { return params_checked; }
+    Ttcn::ParsedActualParameters* get_parsed_pars();
+    void set_parlist(ActualParList* p_ap_list);
     void set_gen_const_prefix() { gen_const_prefix = true; }
     void set_gen_class_base_call_postfix() { gen_class_base_call_postfix = true; }
     /** Checks whether \a this points to a variable or value parameter.

@@ -6526,7 +6526,8 @@ void Type::chk_this_template_incorrect_field() {
 
 bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
   namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-  namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+  namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+  Common::Assignment *lhs)
 {
   bool self_ref = false;
   t->chk_concat_double_length_res();
@@ -6618,7 +6619,7 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       self_ref |= chk_this_template_generic(t_comp, INCOMPLETE_NOT_ALLOWED,
         (omit_in_value_list && temptype != Ttcn::Template::CONJUNCTION_MATCH) ?
         allow_omit : OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, sub_chk, implicit_omit,
-        class_member_init, lhs);
+        class_member_init, OBJECT_NOT_ALLOWED, lhs);
       if(temptype==Ttcn::Template::COMPLEMENTED_LIST &&
          t_comp->get_template_refd_last()->get_templatetype() ==
          Ttcn::Template::ANY_OR_OMIT)
@@ -6627,10 +6628,19 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
     }
     break;}
   case Ttcn::Template::SPECIFIC_VALUE: {
-    Value *v = t->get_specific_value();
-    v->set_my_governor(this);
-    self_ref |= chk_this_value(v, lhs, EXPECTED_TEMPLATE, incomplete_allowed,
-      allow_omit, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init);
+    if (!allow_object_instance && contains_class()) {
+      bool is_class = get_type_refd_last()->typetype == T_CLASS;
+      t->error("Specific value cannot be used for template of %stype `%s'%s",
+        is_class ? "class " : "", get_typename().c_str(),
+        is_class ? "" : ", which contains a class");
+      t->set_templatetype(Ttcn::Template::TEMPLATE_ERROR);
+    }
+    else {
+      Value *v = t->get_specific_value();
+      v->set_my_governor(this);
+      self_ref |= chk_this_value(v, lhs, EXPECTED_TEMPLATE, incomplete_allowed,
+        allow_omit, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init);
+    }
     break; }
   case Ttcn::Template::TEMPLATE_INVOKE: {
     t->chk_invoke();
@@ -6657,11 +6667,13 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       Template* t_right = t->get_concat_operand(false);
       {
         Error_Context cntxt2(t, "In first operand");
-        self_ref |= chk_this_template_concat_operand(t_left, implicit_omit, class_member_init, lhs);
+        self_ref |= chk_this_template_concat_operand(t_left, implicit_omit,
+          class_member_init, allow_object_instance, lhs);
       }
       {
         Error_Context cntxt2(t, "In second operand");
-        self_ref |= chk_this_template_concat_operand(t_right, implicit_omit, class_member_init, lhs);
+        self_ref |= chk_this_template_concat_operand(t_right, implicit_omit,
+          class_member_init, allow_object_instance, lhs);
       }
       if (t_left->get_templatetype() == Ttcn::Template::TEMPLATE_ERROR ||
           t_right->get_templatetype() == Ttcn::Template::TEMPLATE_ERROR) {
@@ -6670,8 +6682,8 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
     }
     break;
   case Ttcn::Template::IMPLICATION_MATCH:
-    t->get_precondition()->chk(this, class_member_init);
-    t->get_implied_template()->chk(this, class_member_init);
+    t->get_precondition()->chk(this, OBJECT_NOT_ALLOWED, class_member_init);
+    t->get_implied_template()->chk(this, OBJECT_NOT_ALLOWED, class_member_init);
     break;
   case Ttcn::Template::DYNAMIC_MATCH: {
     Ttcn::FormalPar* matching_fp = new Ttcn::FormalPar(Assignment::A_PAR_VAL_IN, clone(),
@@ -6698,7 +6710,7 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
     break; }
   default:
     self_ref = chk_this_template(t, incomplete_allowed, allow_omit, allow_any_or_omit,
-      sub_chk, implicit_omit, class_member_init, lhs);
+      sub_chk, implicit_omit, class_member_init, allow_object_instance, lhs);
     break;
   }
   if (t->get_length_restriction()) chk_this_template_length_restriction(t);
@@ -6780,7 +6792,7 @@ bool Type::chk_this_refd_template(Template *t, namedbool class_member_init, Comm
 }
 
 bool Type::chk_this_template_concat_operand(Template* t, namedbool implicit_omit,
-                                            namedbool class_member_init, Common::Assignment *lhs)
+  namedbool class_member_init, namedbool allow_object_instance,Common::Assignment *lhs)
 {
   Type* governor = t->get_expr_governor(EXPECTED_TEMPLATE);
   if (governor == NULL) {
@@ -6794,7 +6806,8 @@ bool Type::chk_this_template_concat_operand(Template* t, namedbool implicit_omit
   }
   t->set_my_governor(governor);
   bool self_ref = governor->chk_this_template_generic(t, INCOMPLETE_NOT_ALLOWED,
-    OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, NO_SUB_CHK, implicit_omit, class_member_init, lhs);
+    OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, NO_SUB_CHK, implicit_omit, class_member_init,
+    allow_object_instance, lhs);
   Template* t_last = t->get_template_refd_last();
   if (t->get_templatetype() == Ttcn::Template::TEMPLATE_ERROR ||
       t_last->get_templatetype() == Ttcn::Template::TEMPLATE_ERROR) {
@@ -6865,7 +6878,8 @@ bool Type::chk_this_template_concat_operand(Template* t, namedbool implicit_omit
 
 bool Type::chk_this_template(Template *t, namedbool incomplete_allowed,
                              namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-                             namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+                             namedbool implicit_omit, namedbool class_member_init,
+                             namedbool allow_object_instance, Common::Assignment *lhs)
 {
   bool self_ref = false;
   Type *t_last = get_type_refd_last();
@@ -6920,29 +6934,29 @@ bool Type::chk_this_template(Template *t, namedbool incomplete_allowed,
   case T_OPENTYPE:
   case T_ANYTYPE:
     self_ref = t_last->chk_this_template_Choice(t, incomplete_allowed, allow_omit,
-      allow_any_or_omit, sub_chk, implicit_omit, class_member_init, lhs);
+      allow_any_or_omit, sub_chk, implicit_omit, class_member_init, allow_object_instance, lhs);
     break;
   case T_SEQ_A:
   case T_SEQ_T:
     self_ref = t_last->chk_this_template_Seq(t, incomplete_allowed, implicit_omit,
-      class_member_init, lhs);
+      class_member_init, allow_object_instance, lhs);
     break;
   case T_SET_A:
   case T_SET_T:
     self_ref = t_last->chk_this_template_Set(t, incomplete_allowed, implicit_omit,
-      class_member_init, lhs);
+      class_member_init, allow_object_instance, lhs);
     break;
   case T_SEQOF:
     self_ref = t_last->chk_this_template_SeqOf(t, incomplete_allowed, implicit_omit,
-      class_member_init, lhs);
+      class_member_init, allow_object_instance, lhs);
     break;
   case T_SETOF:
     self_ref = t_last->chk_this_template_SetOf(t, incomplete_allowed, implicit_omit,
-      class_member_init, lhs);
+      class_member_init, allow_object_instance, lhs);
     break;
   case T_ARRAY:
     self_ref = t_last->chk_this_template_array(t, incomplete_allowed, implicit_omit,
-      class_member_init, lhs);
+      class_member_init, allow_object_instance, lhs);
     break;
   case T_PORT:
     t->error("Template cannot be defined for port type `%s'",
@@ -6955,6 +6969,9 @@ bool Type::chk_this_template(Template *t, namedbool incomplete_allowed,
   case T_ALTSTEP:
   case T_TESTCASE:
     t_last->chk_this_template_Fat(t);
+    break;
+  case T_CLASS:
+    self_ref = t_last->chk_this_template_class(t, implicit_omit, class_member_init, lhs);
     break;
   default:
     FATAL_ERROR("Type::chk_this_template()");
@@ -7042,7 +7059,8 @@ bool Type::chk_this_template_Str(Template *t, namedbool implicit_omit,
       self_ref = target_type->chk_this_template_generic(
         target->get_Template(), (target->get_DerivedRef() != NULL) ?
         INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED,
-        OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init, lhs);
+        OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init,
+        OBJECT_NOT_ALLOWED, lhs);
       Type* coding_type = legacy_codec_handling ?
         target_type->get_type_refd_last() : target_type;
       coding_type->chk_coding(false, t->get_my_scope()->get_scope_mod());
@@ -7214,7 +7232,8 @@ void Type::chk_this_template_Enum(Template *t)
 
 bool Type::chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
   namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-  namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+  namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+  Common::Assignment *lhs)
 {
   bool self_ref = false;
   CompField* def_alt = get_default_alternative();
@@ -7226,7 +7245,7 @@ bool Type::chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
       Error_Context cntxt(t, "Using default alternative `%s' in template of union type `%s'",
         def_alt->get_name().get_dispname().c_str(), get_typename().c_str());
       self_ref = def_alt->get_type()->chk_this_template_generic(t, incomplete_allowed, allow_omit,
-        allow_any_or_omit, sub_chk, implicit_omit, class_member_init, lhs);
+        allow_any_or_omit, sub_chk, implicit_omit, class_member_init, allow_object_instance, lhs);
       t->use_default_alternative(this);
       return self_ref;
     }
@@ -7262,7 +7281,8 @@ bool Type::chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
         Ttcn::Template::C_MAY_INCOMPLETE;
       self_ref |= field_type->chk_this_template_generic(nt_templ,
         (incompl_ok ? incomplete_allowed : INCOMPLETE_NOT_ALLOWED),
-        OMIT_NOT_ALLOWED, ANY_OR_OMIT_NOT_ALLOWED, SUB_CHK, implicit_omit, class_member_init, lhs);
+        OMIT_NOT_ALLOWED, ANY_OR_OMIT_NOT_ALLOWED, SUB_CHK, implicit_omit, class_member_init,
+        allow_object_instance, lhs);
     }
     break;}
   default:
@@ -7270,7 +7290,7 @@ bool Type::chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
       Error_Context cntxt(t, "Using default alternative `%s' in value of union type `%s'",
         def_alt->get_name().get_dispname().c_str(), get_typename().c_str());
       self_ref = def_alt->get_type()->chk_this_template_generic(t, incomplete_allowed, allow_omit,
-        allow_any_or_omit, sub_chk, implicit_omit, class_member_init, lhs);
+        allow_any_or_omit, sub_chk, implicit_omit, class_member_init, allow_object_instance, lhs);
       t->use_default_alternative(this);
       return self_ref;
     }
@@ -7285,7 +7305,8 @@ bool Type::chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
 }
 
 bool Type::chk_this_template_Seq(Template *t, namedbool incomplete_allowed,
-  namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+  namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+  Common::Assignment *lhs)
 {
   bool self_ref = false;
   size_t n_type_comps = get_nof_comps();
@@ -7366,7 +7387,7 @@ bool Type::chk_this_template_Seq(Template *t, namedbool incomplete_allowed,
       self_ref |= type->chk_this_template_generic(comp_t, incomplete_allowed,
         (is_optional ? OMIT_ALLOWED : OMIT_NOT_ALLOWED),
         (is_optional ? ANY_OR_OMIT_ALLOWED : ANY_OR_OMIT_NOT_ALLOWED),
-        SUB_CHK, implicit_omit, class_member_init, lhs);
+        SUB_CHK, implicit_omit, class_member_init, allow_object_instance, lhs);
     }
     if (INCOMPLETE_ALLOWED != incomplete_allowed  || IMPLICIT_OMIT == implicit_omit) {
       // check missing fields
@@ -7403,7 +7424,7 @@ bool Type::chk_this_template_Seq(Template *t, namedbool incomplete_allowed,
 
 bool Type::chk_this_template_Set(Template *t,
   namedbool incomplete_allowed, namedbool implicit_omit,
-  namedbool class_member_init, Common::Assignment *lhs)
+  namedbool class_member_init, namedbool allow_object_instance, Common::Assignment *lhs)
 {
   bool self_ref = false;
   size_t n_type_comps = get_nof_comps();
@@ -7451,7 +7472,7 @@ bool Type::chk_this_template_Set(Template *t,
       self_ref |= type->chk_this_template_generic(comp_t, incomplete_allowed,
         (is_optional ? OMIT_ALLOWED : OMIT_NOT_ALLOWED),
         (is_optional ? ANY_OR_OMIT_ALLOWED : ANY_OR_OMIT_NOT_ALLOWED),
-        SUB_CHK, implicit_omit, class_member_init, lhs);
+        SUB_CHK, implicit_omit, class_member_init, allow_object_instance, lhs);
     }
     if (INCOMPLETE_ALLOWED != incomplete_allowed || IMPLICIT_OMIT == implicit_omit) {
       // check missing fields
@@ -7487,7 +7508,8 @@ bool Type::chk_this_template_Set(Template *t,
 }
 
 bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
-  namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+  namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+  Common::Assignment *lhs)
 {
   bool self_ref = false;
   switch(t->get_templatetype()) {
@@ -7506,7 +7528,7 @@ bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
       // the elements of permutation must be always complete
       self_ref |= u.seof.ofType->chk_this_template_generic(t_comp,
         INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-        NOT_IMPLICIT_OMIT, class_member_init, lhs);
+        NOT_IMPLICIT_OMIT, class_member_init, OBJECT_NOT_ALLOWED, lhs);
     }
     break; }
   case Ttcn::Template::TEMPLATE_LIST: {
@@ -7536,7 +7558,7 @@ bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
         // the templates within the permutation always have to be complete
         self_ref |= chk_this_template_generic(t_comp, INCOMPLETE_NOT_ALLOWED,
           OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-          implicit_omit, class_member_init, lhs);
+          implicit_omit, class_member_init, OBJECT_NOT_ALLOWED, lhs);
         break;
       case Ttcn::Template::TEMPLATE_NOTUSED:
         if (c == Ttcn::Template::C_MUST_COMPLETE) {
@@ -7554,7 +7576,8 @@ bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
           (c == Ttcn::Template::C_PARTIAL && i < nof_base_comps);
         self_ref |= u.seof.ofType->chk_this_template_generic(t_comp,
           (embedded_modified ? incomplete_allowed : INCOMPLETE_NOT_ALLOWED),
-          OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init, lhs);
+          OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init,
+          allow_object_instance, lhs);
         break;
       }
     }
@@ -7600,7 +7623,7 @@ bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
       u.seof.ofType->chk_this_template_ref(it_comp);
       self_ref |= u.seof.ofType->chk_this_template_generic(it_comp,
         INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED,
-        SUB_CHK, implicit_omit, class_member_init, lhs);
+        SUB_CHK, implicit_omit, class_member_init, allow_object_instance, lhs);
     }
     for (size_t i = 0; i < index_map.size(); i++)
       delete index_map.get_nth_elem(i);
@@ -7615,7 +7638,8 @@ bool Type::chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
 }
 
 bool Type::chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
-  namedbool implicit_omit, namedbool class_member_init, Common::Assignment *lhs)
+  namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
+  Common::Assignment *lhs)
 {
   bool self_ref = false;
   Ttcn::Template::templatetype_t temptype = t->get_templatetype();
@@ -7638,7 +7662,7 @@ bool Type::chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
       // the elements of sets must be always complete
       self_ref |= u.seof.ofType->chk_this_template_generic(t_comp,
         INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED,
-        SUB_CHK, implicit_omit, class_member_init, lhs);
+        SUB_CHK, implicit_omit, class_member_init, OBJECT_NOT_ALLOWED, lhs);
       if (t_comp->get_template_refd_last()->get_templatetype() ==
           Ttcn::Template::ANY_OR_OMIT) {
         if (temptype == Ttcn::Template::SUPERSET_MATCH)
@@ -7690,7 +7714,8 @@ bool Type::chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
           (c == Ttcn::Template::C_PARTIAL && i < nof_base_comps);
         self_ref |= u.seof.ofType->chk_this_template_generic(t_comp,
           (embedded_modified ? incomplete_allowed : INCOMPLETE_NOT_ALLOWED),
-          OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init, lhs);
+          OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, implicit_omit, class_member_init,
+          allow_object_instance, lhs);
         break;
       }
     }
@@ -7734,7 +7759,7 @@ bool Type::chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
       u.seof.ofType->chk_this_template_ref(it_comp);
       self_ref |= u.seof.ofType->chk_this_template_generic(it_comp,
         INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED,
-        SUB_CHK, implicit_omit, class_member_init, lhs);
+        SUB_CHK, implicit_omit, class_member_init, allow_object_instance, lhs);
     }
     for (size_t i = 0; i < index_map.size(); i++)
       delete index_map.get_nth_elem(i);
@@ -7750,7 +7775,7 @@ bool Type::chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
 
 bool Type::chk_this_template_array(Template *t, namedbool incomplete_allowed,
                                    namedbool implicit_omit, namedbool class_member_init,
-                                   Common::Assignment *lhs)
+                                   namedbool allow_object_instance, Common::Assignment *lhs)
 {
   bool self_ref = false;
   switch (t->get_templatetype()) {
@@ -7769,7 +7794,7 @@ bool Type::chk_this_template_array(Template *t, namedbool incomplete_allowed,
       // the elements of permutation must be always complete
       self_ref |= u.array.element_type->chk_this_template_generic(t_comp,
         INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-        NOT_IMPLICIT_OMIT, class_member_init, lhs);
+        NOT_IMPLICIT_OMIT, class_member_init, OBJECT_NOT_ALLOWED, lhs);
     }
     break; }
   case Ttcn::Template::TEMPLATE_LIST: {
@@ -7812,7 +7837,7 @@ bool Type::chk_this_template_array(Template *t, namedbool incomplete_allowed,
           // the templates within the permutation always have to be complete
           self_ref |= chk_this_template_generic(t_comp, INCOMPLETE_NOT_ALLOWED,
             OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-            implicit_omit, class_member_init, lhs);
+            implicit_omit, class_member_init, OBJECT_NOT_ALLOWED, lhs);
           break;
         case Ttcn::Template::TEMPLATE_NOTUSED:
           if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed)
@@ -7825,7 +7850,7 @@ bool Type::chk_this_template_array(Template *t, namedbool incomplete_allowed,
         default:
             self_ref |= u.array.element_type->chk_this_template_generic(t_comp,
               incomplete_allowed, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-              implicit_omit, class_member_init, lhs);
+              implicit_omit, class_member_init, allow_object_instance, lhs);
           break;
       }
     }
@@ -7867,7 +7892,7 @@ bool Type::chk_this_template_array(Template *t, namedbool incomplete_allowed,
       u.array.element_type->chk_this_template_ref(it_comp);
       self_ref |= u.array.element_type->chk_this_template_generic(it_comp,
         incomplete_allowed, OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
-        implicit_omit, class_member_init, lhs);
+        implicit_omit, class_member_init, allow_object_instance, lhs);
     }
     for (size_t i = 0; i < index_map.size(); i++)
       delete index_map.get_nth_elem(i);
@@ -7944,7 +7969,7 @@ void Type::chk_this_template_Signature(Template *t, namedbool incomplete_allowed
       type->chk_this_template_ref(comp_t);
       self_ref |= type->chk_this_template_generic(comp_t, incomplete_allowed,
         OMIT_NOT_ALLOWED, ANY_OR_OMIT_NOT_ALLOWED,
-        SUB_CHK, NOT_IMPLICIT_OMIT, class_member_init, NULL);
+        SUB_CHK, NOT_IMPLICIT_OMIT, class_member_init, OBJECT_NOT_ALLOWED, NULL);
     }
     if(incomplete_allowed != INCOMPLETE_ALLOWED) {
       SignatureParam *first_undef_in = NULL,
@@ -7999,6 +8024,171 @@ void Type::chk_this_template_Signature(Template *t, namedbool incomplete_allowed
   if (t->get_length_restriction())
     t->error("Length restriction is not allowed in a template for "
       "signature `%s'", get_typename().c_str());
+}
+
+bool Type::chk_this_template_class(Template* t, namedbool implicit_omit,
+                                   namedbool class_member_init, Common::Assignment *lhs)
+{
+  bool self_ref = false;
+  switch (t->get_templatetype()) {
+  case Ttcn::Template::TEMPLATE_LIST:
+    if (t->get_nof_comps() > 0) {
+      t->error("Value list notation is not allowed for class type `%s'",
+        get_fullname().c_str());
+      break;
+    }
+    t->set_templatetype(Ttcn::Template::ANY_VALUE);
+    break;
+  case Ttcn::Template::NAMED_TEMPLATE_LIST: {
+    map<string, Ttcn::NamedTemplate> comp_map;
+    size_t n_template_comps = t->get_nof_comps();
+    for (size_t i = 0; i < n_template_comps; i++) {
+      Ttcn::NamedTemplate* namedtemp = t->get_namedtemp_byIndex(i);
+      const Identifier& temp_id = namedtemp->get_name();
+      const string& temp_name = temp_id.get_name();
+      const char* temp_dispname_str = temp_id.get_dispname().c_str();
+      Type* comp_type;
+      if (namedtemp->is_function()) {
+        Ttcn::Reference* func_ref = namedtemp->get_function_ref();
+        // the reference is meant for a function inside the class, so its scope is the class scope,
+        // but its parameter list's scope must still be the template's usage scope
+        // (parameters can contain references to local variables, but not to class members)
+        func_ref->set_my_scope(u.class_);
+        func_ref->set_parlist_scope(t->get_my_scope());
+        if (!u.class_->has_local_ass_withId(temp_id)) {
+          Ttcn::FormalParList* object_method_fplist =
+            Ttcn::ClassTypeBody::get_object_method_fplist(temp_id.get_name());
+          if (object_method_fplist != NULL) {
+            // the methods of the 'object' class are not in the AST,
+            // but they are inherited by every class
+            if (temp_id.get_name() == string("toString")) {
+              if (!func_ref->parameters_checked()) {
+                // handle the reference's parameter check here,
+                // since 'get_refd_assignment' would produce an error
+                Ttcn::ParsedActualParameters* parsed_pars = func_ref->get_parsed_pars();
+                Ttcn::ActualParList* ap_list = new Ttcn::ActualParList;
+                bool is_erroneous = object_method_fplist->fold_named_and_chk(parsed_pars, ap_list);
+                if (is_erroneous) {
+                  delete ap_list;
+                }
+                else {
+                  ap_list->set_fullname(parsed_pars->get_fullname());
+                  ap_list->set_my_scope(parsed_pars->get_my_scope());
+                  func_ref->set_parlist(ap_list);
+                  namedtemp->set_to_object_method();
+                }
+              }
+              namedtemp->set_type(Ttcn::ClassTypeBody::get_object_method_return_type(temp_id.get_name()));
+            }
+            else {
+              namedtemp->error("Object method `%s' cannot be used in an object template",
+                temp_id.get_name().c_str());
+            }
+            continue;
+          }
+          // else 'get_refd_assignment' will produce the 'not found' error
+        }
+        Assignment* ass = func_ref->get_refd_assignment();
+        if (ass == NULL) {
+          continue;
+        }
+        switch (ass->get_asstype()) {
+        case Assignment::A_FUNCTION_RVAL:
+        case Assignment::A_EXT_FUNCTION_RVAL: {
+          Ttcn::Def_Function_Base* method = dynamic_cast<Ttcn::Def_Function_Base*>(ass);
+          if (method == NULL) {
+            FATAL_ERROR("Type::chk_this_template_class()");
+          }
+          comp_type = method->get_return_type();
+          if (method->get_visibility() != PUBLIC) {
+            namedtemp->error("Class method `%s' is not public", temp_dispname_str);
+          }
+          Ttcn::FormalParList* fp_list = method->get_FormalParList();
+          for (size_t j = 0; j < fp_list->get_nof_fps(); ++j) {
+            Ttcn::FormalPar* fp = fp_list->get_fp_byIndex(j);
+            switch (fp->get_asstype()) {
+            case Assignment::A_PAR_VAL:
+            case Assignment::A_PAR_VAL_IN: {
+              Type* fp_type = fp->get_Type();
+              if (fp_type->contains_class()) {
+                bool is_class = fp_type->get_type_refd_last()->typetype == T_CLASS;
+                namedtemp->error("Class method with %s of %stype `%s'%s "
+                  "cannot be used in an object template",
+                  fp->get_assname(), is_class ? "class " : "", fp_type->get_typename().c_str(),
+                  is_class ? "" : ", which contains a class,");
+              }
+              break; }
+            case Assignment::A_PAR_TEMPL_IN:
+              // class templates are OK
+              break;
+            default:
+              namedtemp->error("Class method with %s cannot be used in an object template",
+                fp->get_assname());
+              break;
+            }
+          }
+          break; }
+        default:
+          namedtemp->error("Reference to a class method returning a value was expected "
+            "instead of %s `%s'", ass->get_assname(), temp_dispname_str);
+          continue;
+        }
+      }
+      else { // named template for properties
+        Assignment* member = u.class_->has_local_ass_withId(temp_id) ?
+          u.class_->get_local_ass_byId(temp_id) : NULL;
+        if (member == NULL) {
+          namedtemp->error("Reference to non-existent member `%s' in object "
+            "template for type `%s'", temp_dispname_str,
+            get_typename().c_str());
+          continue;
+        }
+        if (member->get_asstype() != Assignment::A_VAR || !member->is_property()) {
+          namedtemp->error("Reference to a property was expected instead of %s `%s'",
+            member->get_assname(), temp_dispname_str);
+          continue;
+        }
+        comp_type = member->get_Type();
+        Ttcn::property_function_container_t getter =
+          Ttcn::PropertyBody::get_property_function(member, true);
+        if ((!getter.is_automatic || getter.def->get_visibility() != PUBLIC) &&
+            (getter.is_automatic || getter.func == NULL ||
+             getter.func->get_visibility() != PUBLIC)) {
+          namedtemp->error("Property `%s' does not have a public getter", temp_dispname_str);
+        }
+        if (comp_map.has_key(temp_name)) {
+          namedtemp->error("Duplicate property `%s' in object template",
+            temp_dispname_str);
+          comp_map[temp_name]->note("Property `%s' is already given here",
+            temp_dispname_str);
+        }
+        else {
+          comp_map.add(temp_name, namedtemp);
+        }
+      }
+
+      Template* comp_temp = namedtemp->get_template();
+      Error_Context cntxt(comp_temp, "In template for class %s `%s'",
+        namedtemp->is_function() ? "method" : "member", temp_dispname_str);
+      comp_temp->set_my_governor(comp_type);
+      comp_type->chk_this_template_ref(comp_temp);
+      self_ref |= comp_type->chk_this_template_generic(comp_temp, INCOMPLETE_NOT_ALLOWED,
+        OMIT_NOT_ALLOWED, ANY_OR_OMIT_NOT_ALLOWED, SUB_CHK, implicit_omit, class_member_init,
+        OBJECT_NOT_ALLOWED, lhs);
+      namedtemp->set_type(comp_type);
+    }
+    comp_map.clear();
+    break; }
+  default:
+    t->error("%s cannot be used for class type `%s'",
+      t->get_templatetype_str(), get_typename().c_str());
+    break;
+  }
+  if (t->get_length_restriction()) {
+    t->error("Length restriction is not allowed for class type `%s'",
+      get_typename().c_str());
+  }
+  return self_ref;
 }
 
 void Type::chk_map_param(Location* usage)

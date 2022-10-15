@@ -165,8 +165,14 @@ namespace Ttcn {
    */
   class NamedTemplate : public Node , public Location {
   private:
-    Identifier *name;
+    bool function;
+    union {
+      Identifier *name;
+      Reference* ref;
+    };
     Template *temp;
+    Common::Type* type;
+    bool object_method;
 
     /* Copy constructor disabled. */
     NamedTemplate(const NamedTemplate& p);
@@ -175,13 +181,18 @@ namespace Ttcn {
     NamedTemplate& operator=(const NamedTemplate& p);
   public:
     NamedTemplate(Identifier *p_n, Template *p_t);
+    NamedTemplate(Reference* p_ref, Template* p_t);
     virtual ~NamedTemplate();
     virtual NamedTemplate* clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);
-    const Identifier& get_name() const { return *name; }
+    bool is_function() { return function; }
+    const Identifier& get_name() const;
+    Reference* get_function_ref() const;
     /* \todo this should be called get_Template, like in TemplateInstance */
     Template *get_template() const { return temp; }
+    void set_type(Common::Type* p_type) { type = p_type; }
+    Common::Type* get_type() const { return type; }
     /** Sets the first letter in the name of the named template to lowercase
       * if it's an uppercase letter.
       * Used on open types (the name of their alternatives can be given with both
@@ -193,6 +204,8 @@ namespace Ttcn {
      * @post \a temp == 0 */
     Template *extract_template();
     virtual void dump(unsigned level) const;
+    bool is_object_method() { return object_method; }
+    void set_to_object_method() { object_method = true; }
   };
 
   /**

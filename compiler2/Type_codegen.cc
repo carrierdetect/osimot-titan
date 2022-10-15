@@ -1413,6 +1413,7 @@ void Type::generate_code_Choice(output_struct *target)
       }
     }
     sdef.elements[i].type = pool.add(type_name);
+    sdef.elements[i].type_temp = pool.add(cftype->get_genname_template(my_scope));
     sdef.elements[i].typedescrname =
       pool.add(cftype->get_genname_typedescriptor(my_scope));
     sdef.elements[i].typegen = pool.add(cftype->get_genname_xerdescriptor());
@@ -1595,9 +1596,7 @@ void Type::generate_code_Choice(output_struct *target)
   sdef.containsClass = contains_class();
 
   defUnionClass(&sdef, target);
-  if (!sdef.containsClass) {
-    defUnionTemplate(&sdef, target);
-  }
+  defUnionTemplate(&sdef, target);
 
   free_code_ot(sdef.ot);
   sdef.ot=0;
@@ -1875,6 +1874,7 @@ void Type::generate_code_Se(output_struct *target)
       }
     }
     cur.type    = pool.add(type_name);
+    cur.type_temp = pool.add(type->get_genname_template(my_scope));
     cur.typegen = pool.add(type->get_genname_own());
     cur.of_type = type->get_type_refd_last()->is_seof();
     cur.typedescrname =
@@ -2273,9 +2273,7 @@ void Type::generate_code_Se(output_struct *target)
   sdef.containsClass = contains_class();
 
   defRecordClass(&sdef, target);
-  if (!sdef.containsClass) {
-    defRecordTemplate(&sdef, target);
-  }
+  defRecordTemplate(&sdef, target);
 
   for(size_t i = 0; i < sdef.totalElements; i++) {
     // free the array but not the strings
@@ -2375,6 +2373,7 @@ void Type::generate_code_SeOf(output_struct *target)
   sofdef.xerAnyAttrElem = oftypelast->typetype == T_USTR
   ||                      oftypelast->typetype == T_UTF8STRING;
   sofdef.type = oftypename.c_str();
+  sofdef.type_temp = pool.add(u.seof.ofType->get_genname_template(my_scope));
   sofdef.has_opentypes = get_has_opentypes();
   const string& oftypedescrname =
     u.seof.ofType->get_genname_typedescriptor(my_scope);
@@ -2453,9 +2452,7 @@ void Type::generate_code_SeOf(output_struct *target)
   } else {
     defRecordOfClass(&sofdef, target);
   }
-  if (!sofdef.containsClass) {
-    defRecordOfTemplate(&sofdef, target);
-  }
+  defRecordOfTemplate(&sofdef, target);
 
   if (sofdef.nFollowers) {
     Free(sofdef.followers);
@@ -3081,6 +3078,10 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         FATAL_ERROR("Type::generate_code_ispresentboundchosen()");
       }
 
+      const string& next_t_str = is_template ? next_t->get_genname_template(module) :
+        next_t->get_genname_value(module);
+      const string& t_str = is_template ? t->get_genname_template(module) :
+        t->get_genname_value(module);
       if (next_o) {
         expr->expr = mputprintf(expr->expr, "if(%s) {\n",global_id.c_str());
         expstring_t closing_brackets2 = mprintf("}\n%s", closing_brackets);
@@ -3090,10 +3091,8 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         const string& tmp_id = module->get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->expr = mputprintf(expr->expr,
-          "const OPTIONAL<%s%s>& %s = %s.%s();\n",
-          next_t->get_genname_value(module).c_str(),
-          is_template?"_template":"", tmp_id_str, tmp_generalid_str,
-          id.get_name().c_str());
+          "const OPTIONAL<%s>& %s = %s.%s();\n",
+          next_t_str.c_str(), tmp_id_str, tmp_generalid_str, id.get_name().c_str());
 
         if (i==(nof_refs-1)) {
           // we are at the end of the reference chain
@@ -3115,11 +3114,8 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
           const string& tmp_id2 = module->get_temporary_id();
           const char *tmp_id2_str = tmp_id2.c_str();
           expr->expr = mputprintf(expr->expr,
-            "const %s%s& %s = (const %s%s&) %s;\n",
-            next_t->get_genname_value(module).c_str(),
-            is_template?"_template":"", tmp_id2_str,
-            next_t->get_genname_value(module).c_str(),
-            is_template?"_template":"", tmp_id_str);
+            "const %s& %s = (const %s&) %s;\n",
+            next_t_str.c_str(), tmp_id2_str, next_t_str.c_str(), tmp_id_str);
 
           switch (optype) {
           case ISBOUND:
@@ -3170,11 +3166,8 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
           const string& tmp_id2 = module->get_temporary_id();
           const char *tmp_id2_str = tmp_id2.c_str();
           expr->expr = mputprintf(expr->expr,
-            "const %s%s& %s = (const %s%s&) %s;\n",
-            next_t->get_genname_value(module).c_str(),
-            is_template?"_template":"", tmp_id2_str,
-            next_t->get_genname_value(module).c_str(),
-            is_template?"_template":"", tmp_id_str);
+            "const %s& %s = (const %s&) %s;\n",
+            next_t_str.c_str(), tmp_id2_str, next_t_str.c_str(), tmp_id_str);
 
           expr->expr = mputprintf(expr->expr,
             "%s = %s.is_bound();\n", global_id.c_str(),
@@ -3194,28 +3187,22 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         const char *tmp_id2_str = tmp_id2.c_str();
         
         if (t->typetype == T_CLASS) {
-          expr->expr = mputprintf(expr->expr, "%s%s%s %s = %s->%s;\n",
-	    next_is_class ? "" : "const ",
-            next_t->get_genname_value(module).c_str(),
-            is_template ? "_template" : "", tmp_id2_str,
+          expr->expr = mputprintf(expr->expr, "%s%s %s = %s->%s;\n",
+            next_is_class ? "" : "const ", next_t_str.c_str(), tmp_id2_str,
             tmp_generalid_str, id.get_name().c_str());
         }
         else {
           // Own const ref to the temp value
           expr->expr = mputprintf(expr->expr,
-            "const %s%s& %s = %s;\n",
-            t->get_genname_value(module).c_str(),
-            is_template ? "_template" : "",
-            tmp_id_str, tmp_generalid_str);
+            "const %s& %s = %s;\n",
+            t_str.c_str(), tmp_id_str, tmp_generalid_str);
           // Get the const ref of the field from the previous const ref
           // If we would get the const ref of the field immediately then the
           // value in the const ref would be free-d instantly.
           expr->expr = mputprintf(expr->expr,
-            "%s%s%s%s %s = %s.%s%s();\n",
-            next_is_class ? "" : "const ",
-            next_t->get_genname_value(module).c_str(),
-            is_template ? "_template" : "", next_is_class ? "" : "&",
-            tmp_id2_str, tmp_id_str,
+            "%s%s%s %s = %s.%s%s();\n",
+            next_is_class ? "" : "const ", next_t_str.c_str(),
+            next_is_class ? "" : "&", tmp_id2_str, tmp_id_str,
             t->typetype == T_ANYTYPE ? "AT_" : "", id.get_name().c_str());
         }
 
@@ -3276,10 +3263,10 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       const char *tmp_id_str = tmp_id.c_str();
       
       next_is_class = next_t->get_type_refd_last()->typetype == T_CLASS;
-      expr->expr = mputprintf(expr->expr, "%s%s%s %s = %s->%s(",
-        next_is_class ? "" : "const ",
-        next_t->get_genname_value(module).c_str(),
-        is_template ? "_template" : "", tmp_id_str,
+      const string& next_t_str = is_template ? next_t->get_genname_template(module) :
+        next_t->get_genname_value(module);
+      expr->expr = mputprintf(expr->expr, "%s%s %s = %s->%s(",
+        next_is_class ? "" : "const ", next_t_str.c_str(), tmp_id_str,
         tmp_generalid_str, id.get_name().c_str());
       ref->get_actual_par_list()->generate_code_noalias(expr, ass->get_FormalParList());
       expr->expr = mputstr(expr->expr, ");\n");

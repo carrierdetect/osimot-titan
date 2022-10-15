@@ -2708,6 +2708,8 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
   const char *name = sdef->name, *dispname = sdef->dispname;
   const char *at_field = sdef->kind==ANYTYPE ? "AT_" : "";
   char *def = NULL, *src = NULL;
+  const char* base_class_name = use_runtime_2 && sdef->containsClass ?
+    "Base_Class_Template" : "Base_Template";
 
   char *selection_type, *unbound_value, *selection_prefix;
     selection_type = mprintf("%s::union_selection_type", name);
@@ -2720,14 +2722,14 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
                                           "class %s_template;\n", name);
 
   /* template class header and data members */
-  def = mputprintf(def, "class %s_template : public Base_Template {\n"
+  def = mputprintf(def, "class %s_template : public %s {\n"
     "union {\n"
     "struct {\n"
     "%s union_selection;\n"
-    "union {\n", name, selection_type);
+    "union {\n", name, base_class_name, selection_type);
   for (i = 0; i < sdef->nElements; i++) {
-    def = mputprintf(def, "%s_template *field_%s;\n",
-      sdef->elements[i].type, sdef->elements[i].name);
+    def = mputprintf(def, "%s *field_%s;\n",
+      sdef->elements[i].type_temp, sdef->elements[i].name);
   }
   def = mputprintf(def, "};\n"
     "} single_value;\n"
@@ -2746,27 +2748,29 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "Erroneous_descriptor_t* err_descr;\n");
   }
 
-  /* copy_value function */
-  def = mputprintf(def, "void copy_value(const %s& other_value);\n\n", name);
-  src = mputprintf(src, "void %s_template::copy_value(const %s& other_value)\n"
-    "{\n"
-    "single_value.union_selection = other_value.get_selection();\n"
-    "switch (single_value.union_selection) {\n", name, name);
-  for (i = 0; i<sdef->nElements; i++) {
-    src = mputprintf(src, "case %s_%s:\n"
-      "single_value.field_%s = new %s_template(other_value.%s%s());\n"
-      "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].name, sdef->elements[i].type,
-      at_field, sdef->elements[i].name);
+  if (!sdef->containsClass) {
+    /* copy_value function */
+    def = mputprintf(def, "void copy_value(const %s& other_value);\n\n", name);
+    src = mputprintf(src, "void %s_template::copy_value(const %s& other_value)\n"
+      "{\n"
+      "single_value.union_selection = other_value.get_selection();\n"
+      "switch (single_value.union_selection) {\n", name, name);
+    for (i = 0; i<sdef->nElements; i++) {
+      src = mputprintf(src, "case %s_%s:\n"
+        "single_value.field_%s = new %s_template(other_value.%s%s());\n"
+        "break;\n", selection_prefix, sdef->elements[i].name,
+        sdef->elements[i].name, sdef->elements[i].type,
+        at_field, sdef->elements[i].name);
+    }
+    src = mputprintf(src, "default:\n"
+      "TTCN_error(\"Initializing a template with an unbound value of type "
+        "%s.\");\n"
+      "}\n"
+      "set_selection(SPECIFIC_VALUE);\n"
+      "%s"
+      "}\n\n", dispname,
+      use_runtime_2 ? "err_descr = other_value.get_err_descr();\n" : "");
   }
-  src = mputprintf(src, "default:\n"
-    "TTCN_error(\"Initializing a template with an unbound value of type "
-      "%s.\");\n"
-    "}\n"
-    "set_selection(SPECIFIC_VALUE);\n"
-    "%s"
-    "}\n\n", dispname,
-    use_runtime_2 ? "err_descr = other_value.get_err_descr();\n" : "");
 
   /* copy_template function */
   def = mputprintf(def, "void copy_template(const %s_template& "
@@ -2782,9 +2786,9 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
   for (i = 0; i < sdef->nElements; i++) {
     src = mputprintf(src, "case %s_%s:\n"
       "single_value.field_%s = "
-	"new %s_template(*other_value.single_value.field_%s);\n"
+	"new %s(*other_value.single_value.field_%s);\n"
       "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].name, sdef->elements[i].type, sdef->elements[i].name);
+      sdef->elements[i].name, sdef->elements[i].type_temp, sdef->elements[i].name);
   }
   src = mputprintf(src, "default:\n"
     "TTCN_error(\"Internal error: Invalid union selector in a specific value "
@@ -2831,71 +2835,73 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
   /* constructor (template_sel) */
   def = mputprintf(def, "%s_template(template_sel other_value);\n", name);
   src = mputprintf(src, "%s_template::%s_template(template_sel other_value)\n"
-    " : Base_Template(other_value)%s\n"
+    " : %s(other_value)%s\n"
     "{\n"
     "check_single_selection(other_value);\n"
-    "}\n\n", name, name,
+    "}\n\n", name, name, base_class_name,
     use_runtime_2 ? ", err_descr(NULL)" : "");
 
-  /* constructor (value) */
-  def = mputprintf(def, "%s_template(const %s& other_value);\n", name, name);
-  src = mputprintf(src, "%s_template::%s_template(const %s& other_value)\n"
-    "{\n"
-    "copy_value(other_value);\n"
-    "}\n\n", name, name, name);
+  if (!sdef->containsClass) {
+    /* constructor (value) */
+    def = mputprintf(def, "%s_template(const %s& other_value);\n", name, name);
+    src = mputprintf(src, "%s_template::%s_template(const %s& other_value)\n"
+      "{\n"
+      "copy_value(other_value);\n"
+      "}\n\n", name, name, name);
 
-  /* constructor (optional value) */
-  def = mputprintf(def, "%s_template(const OPTIONAL<%s>& other_value);\n", name,
-    name);
-  src = mputprintf(src, "%s_template::%s_template(const OPTIONAL<%s>& "
-      "other_value)\n"
-    "{\n"
-    "switch (other_value.get_selection()) {\n"
-    "case OPTIONAL_PRESENT:\n"
-    "copy_value((const %s&)other_value);\n"
-    "break;\n"
-    "case OPTIONAL_OMIT:\n"
-    "set_selection(OMIT_VALUE);\n"
-    "%s"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Creating a template of union type %s from an unbound "
-      "optional field.\");\n"
-    "}\n"
-    "}\n\n", name, name, name, name,
-    use_runtime_2 ? "err_descr = NULL;\n" : "",
-    dispname);
+    /* constructor (optional value) */
+    def = mputprintf(def, "%s_template(const OPTIONAL<%s>& other_value);\n", name,
+      name);
+    src = mputprintf(src, "%s_template::%s_template(const OPTIONAL<%s>& "
+        "other_value)\n"
+      "{\n"
+      "switch (other_value.get_selection()) {\n"
+      "case OPTIONAL_PRESENT:\n"
+      "copy_value((const %s&)other_value);\n"
+      "break;\n"
+      "case OPTIONAL_OMIT:\n"
+      "set_selection(OMIT_VALUE);\n"
+      "%s"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Creating a template of union type %s from an unbound "
+        "optional field.\");\n"
+      "}\n"
+      "}\n\n", name, name, name, name,
+      use_runtime_2 ? "err_descr = NULL;\n" : "",
+      dispname);
+  }
 
   /* constructor (implication match) */
   def = mputprintf(def, "%s_template(%s_template* p_precondition, "
     "%s_template* p_implied_template);\n", name, name, name);
   src = mputprintf(src, "%s_template::%s_template(%s_template* p_precondition, "
     "%s_template* p_implied_template)\n"
-    " : Base_Template(IMPLICATION_MATCH)\n"
+    " : %s(IMPLICATION_MATCH)\n"
     "{\n"
     "implication_.precondition = p_precondition;\n"
     "implication_.implied_template = p_implied_template;\n"
-    "}\n\n", name, name, name, name);
+    "}\n\n", name, name, name, name, base_class_name);
 
   /* constructor (dynamic match) */
   def = mputprintf(def, "%s_template(Dynamic_Match_Interface<%s>* p_dyn_match);\n", name, name);
   src = mputprintf(src, "%s_template::%s_template(Dynamic_Match_Interface<%s>* p_dyn_match)\n"
-    " : Base_Template(DYNAMIC_MATCH)\n"
+    " : %s(DYNAMIC_MATCH)\n"
     "{\n"
     "dyn_match = new dynmatch_struct<%s>;\n"
     "dyn_match->ptr = p_dyn_match;\n"
     "dyn_match->ref_count = 1;\n"
-    "}\n\n", name, name, name, name);
+    "}\n\n", name, name, name, base_class_name, name);
 
   /* copy constructor */
   def = mputprintf(def, "%s_template(const %s_template& other_value);\n", name,
     name);
   src = mputprintf(src, "%s_template::%s_template(const %s_template& "
     "other_value)\n"
-    ": Base_Template()" /* yes, the base class _default_ constructor */
+    ": %s()" /* yes, the base class _default_ constructor */
     "{\n"
     "copy_template(other_value);\n"
-    "}\n\n", name, name, name);
+    "}\n\n", name, name, name, base_class_name);
 
   /* destructor */
   def = mputprintf(def, "~%s_template();\n", name);
@@ -2957,39 +2963,41 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "return *this;\n"
     "}\n\n", name, name, use_runtime_2 ? "err_descr = NULL;\n" : "");
 
-  /* assignment operator (value) */
-  def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
-    name, name);
-  src = mputprintf(src, "%s_template& %s_template::operator=(const %s& "
-      "other_value)\n"
-    "{\n"
-    "clean_up();\n"
-    "copy_value(other_value);\n"
-    "return *this;\n"
-    "}\n\n", name, name, name);
+  if (!sdef->containsClass) {
+    /* assignment operator (value) */
+    def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
+      name, name);
+    src = mputprintf(src, "%s_template& %s_template::operator=(const %s& "
+        "other_value)\n"
+      "{\n"
+      "clean_up();\n"
+      "copy_value(other_value);\n"
+      "return *this;\n"
+      "}\n\n", name, name, name);
 
-  /* assignment operator <- optional value */
-  def = mputprintf(def, "%s_template& operator=(const OPTIONAL<%s>& "
-    "other_value);\n", name, name);
-  src = mputprintf(src,
-    "%s_template& %s_template::operator=(const OPTIONAL<%s>& other_value)\n"
-    "{\n"
-    "clean_up();\n"
-    "switch (other_value.get_selection()) {\n"
-    "case OPTIONAL_PRESENT:\n"
-    "copy_value((const %s&)other_value);\n"
-    "break;\n"
-    "case OPTIONAL_OMIT:\n"
-    "set_selection(OMIT_VALUE);\n"
-    "%s"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Assignment of an unbound optional field to a template of "
-      "union type %s.\");\n"
-    "}\n"
-    "return *this;\n"
-    "}\n\n", name, name, name, name,
-    use_runtime_2 ? "err_descr = NULL;\n" : "", dispname);
+    /* assignment operator <- optional value */
+    def = mputprintf(def, "%s_template& operator=(const OPTIONAL<%s>& "
+      "other_value);\n", name, name);
+    src = mputprintf(src,
+      "%s_template& %s_template::operator=(const OPTIONAL<%s>& other_value)\n"
+      "{\n"
+      "clean_up();\n"
+      "switch (other_value.get_selection()) {\n"
+      "case OPTIONAL_PRESENT:\n"
+      "copy_value((const %s&)other_value);\n"
+      "break;\n"
+      "case OPTIONAL_OMIT:\n"
+      "set_selection(OMIT_VALUE);\n"
+      "%s"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Assignment of an unbound optional field to a template of "
+        "union type %s.\");\n"
+      "}\n"
+      "return *this;\n"
+      "}\n\n", name, name, name, name,
+      use_runtime_2 ? "err_descr = NULL;\n" : "", dispname);
+  }
 
   /* assignment operator (template) */
   def = mputprintf(def, "%s_template& operator=(const %s_template& "
@@ -3076,29 +3084,31 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n"
     "}\n\n", dispname);
 
-  /* valueof member function */
-  def = mputprintf(def, "%s valueof() const;\n", name);
-  src = mputprintf(src, "%s %s_template::valueof() const\n"
-    "{\n"
-    "if (template_selection != SPECIFIC_VALUE || is_ifpresent)\n"
-    "TTCN_error(\"Performing a valueof or send operation on a non-specific "
-      "template of union type %s.\");\n"
-    "%s ret_val;\n"
-    "switch (single_value.union_selection) {\n", name, name, dispname, name);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputprintf(src, "case %s_%s:\n"
-      "ret_val.%s%s() = single_value.field_%s->valueof();\n"
-      "break;\n", selection_prefix, sdef->elements[i].name,
-      at_field, sdef->elements[i].name, sdef->elements[i].name);
+  if (!sdef->containsClass) {
+    /* valueof member function */
+    def = mputprintf(def, "%s valueof() const;\n", name);
+    src = mputprintf(src, "%s %s_template::valueof() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || is_ifpresent)\n"
+      "TTCN_error(\"Performing a valueof or send operation on a non-specific "
+        "template of union type %s.\");\n"
+      "%s ret_val;\n"
+      "switch (single_value.union_selection) {\n", name, name, dispname, name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src, "case %s_%s:\n"
+        "ret_val.%s%s() = single_value.field_%s->valueof();\n"
+        "break;\n", selection_prefix, sdef->elements[i].name,
+        at_field, sdef->elements[i].name, sdef->elements[i].name);
+    }
+    src = mputprintf(src, "default:\n"
+      "TTCN_error(\"Internal error: Invalid selector in a specific value when "
+        "performing valueof operation on a template of union type %s.\");\n"
+      "}\n"
+      "%s"
+      "return ret_val;\n"
+      "}\n\n", dispname,
+      use_runtime_2 ? "ret_val.set_err_descr(err_descr);\n" : "");
   }
-  src = mputprintf(src, "default:\n"
-    "TTCN_error(\"Internal error: Invalid selector in a specific value when "
-      "performing valueof operation on a template of union type %s.\");\n"
-    "}\n"
-    "%s"
-    "return ret_val;\n"
-    "}\n\n", dispname,
-    use_runtime_2 ? "ret_val.set_err_descr(err_descr);\n" : "");
 
   /* list_item(int) function */
   def = mputprintf(def, "%s_template& list_item(unsigned int list_index) "
@@ -3135,29 +3145,29 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
 
   /* field access functions */
   for (i = 0; i < sdef->nElements; i++) {
-    def = mputprintf(def, "%s_template& %s%s();\n", sdef->elements[i].type,
+    def = mputprintf(def, "%s& %s%s();\n", sdef->elements[i].type_temp,
       at_field, sdef->elements[i].name);
-    src = mputprintf(src, "%s_template& %s_template::%s%s()\n"
+    src = mputprintf(src, "%s& %s_template::%s%s()\n"
       "{\n"
       "if (template_selection != SPECIFIC_VALUE || "
 	"single_value.union_selection != %s_%s) {\n"
       "template_sel old_selection = template_selection;\n"
       "clean_up();\n"
       "if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) "
-	"single_value.field_%s = new %s_template(ANY_VALUE);\n"
-      "else single_value.field_%s = new %s_template;\n"
+	"single_value.field_%s = new %s(ANY_VALUE);\n"
+      "else single_value.field_%s = new %s;\n"
       "single_value.union_selection = %s_%s;\n"
       "set_selection(SPECIFIC_VALUE);\n"
       "}\n"
       "return *single_value.field_%s;\n"
-      "}\n\n", sdef->elements[i].type, name, at_field, sdef->elements[i].name,
+      "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
       selection_prefix, sdef->elements[i].name, sdef->elements[i].name,
-      sdef->elements[i].type, sdef->elements[i].name, sdef->elements[i].type,
+      sdef->elements[i].type_temp, sdef->elements[i].name, sdef->elements[i].type_temp,
       selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
 
-    def = mputprintf(def, "const %s_template& %s%s() const;\n",
-      sdef->elements[i].type, at_field, sdef->elements[i].name);
-    src = mputprintf(src, "const %s_template& %s_template::%s%s() const\n"
+    def = mputprintf(def, "const %s& %s%s() const;\n",
+      sdef->elements[i].type_temp, at_field, sdef->elements[i].name);
+    src = mputprintf(src, "const %s& %s_template::%s%s() const\n"
       "{\n"
       "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing field "
 	"%s in a non-specific template of union type %s.\");\n"
@@ -3165,7 +3175,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
 	"TTCN_error(\"Accessing non-selected field %s in a template of union "
 	  "type %s.\");\n"
       "return *single_value.field_%s;\n"
-      "}\n\n", sdef->elements[i].type, name, at_field, sdef->elements[i].name,
+      "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
       sdef->elements[i].dispname, dispname, selection_prefix,
       sdef->elements[i].name, sdef->elements[i].dispname, dispname,
       sdef->elements[i].name);
@@ -3205,7 +3215,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n\n", name, selection_type, unbound_value, dispname, unbound_value,
     dispname, dispname);
 
-  if (use_runtime_2) {
+  if (use_runtime_2 && !sdef->containsClass) {
     def = mputstr(def,
       "void set_err_descr(Erroneous_descriptor_t* p_err_descr) { err_descr=p_err_descr; }\n");
     /** virtual stuff */
@@ -3342,86 +3352,88 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n"
     "}\n\n");
 
-  /* encode_text function */
-  def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
-  src = mputprintf(src,
-    "void %s_template::encode_text(Text_Buf& text_buf) const\n"
-    "{\n"
-    "encode_text_base(text_buf);\n"
-    "switch (template_selection) {\n"
-    "case SPECIFIC_VALUE:\n"
-    "text_buf.push_int(single_value.union_selection);\n"
-    "switch (single_value.union_selection) {\n", name);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputprintf(src, "case %s_%s:\n"
-      "single_value.field_%s->encode_text(text_buf);\n"
-      "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].name);
-  }
-  src = mputprintf(src, "default:\n"
-    "TTCN_error(\"Internal error: Invalid selector in a specific value when "
-      "encoding a template of union type %s.\");\n"
-    "}\n"
-    "case OMIT_VALUE:\n"
-    "case ANY_VALUE:\n"
-    "case ANY_OR_OMIT:\n"
-    "break;\n"
-    "case VALUE_LIST:\n"
-    "case COMPLEMENTED_LIST:\n"
-    "text_buf.push_int(value_list.n_values);\n"
-    "for (unsigned int list_count = 0; list_count < value_list.n_values; "
-      "list_count++)\n"
-    "value_list.list_value[list_count].encode_text(text_buf);\n"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Text encoder: Encoding an uninitialized template of type "
-      "%s.\");\n"
-    "}\n"
-    "}\n\n", dispname, dispname);
+  if (!sdef->containsClass) {
+    /* encode_text function */
+    def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
+    src = mputprintf(src,
+      "void %s_template::encode_text(Text_Buf& text_buf) const\n"
+      "{\n"
+      "encode_text_base(text_buf);\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "text_buf.push_int(single_value.union_selection);\n"
+      "switch (single_value.union_selection) {\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src, "case %s_%s:\n"
+        "single_value.field_%s->encode_text(text_buf);\n"
+        "break;\n", selection_prefix, sdef->elements[i].name,
+        sdef->elements[i].name);
+    }
+    src = mputprintf(src, "default:\n"
+      "TTCN_error(\"Internal error: Invalid selector in a specific value when "
+        "encoding a template of union type %s.\");\n"
+      "}\n"
+      "case OMIT_VALUE:\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "text_buf.push_int(value_list.n_values);\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "list_count++)\n"
+      "value_list.list_value[list_count].encode_text(text_buf);\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Text encoder: Encoding an uninitialized template of type "
+        "%s.\");\n"
+      "}\n"
+      "}\n\n", dispname, dispname);
 
-  /* decode_text function */
-  def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
-  src = mputprintf(src, "void %s_template::decode_text(Text_Buf& text_buf)\n"
-    "{\n"
-    "clean_up();\n"
-    "decode_text_base(text_buf);\n"
-    "switch (template_selection) {\n"
-    "case SPECIFIC_VALUE:\n"
-    "{\n"
-    "single_value.union_selection = %s;\n"
-    "%s new_selection = (%s)text_buf.pull_int().get_val();\n"
-    "switch (new_selection) {\n", name, unbound_value, selection_type,
-    selection_type);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputprintf(src, "case %s_%s:\n"
-      "single_value.field_%s = new %s_template;\n"
-      "single_value.field_%s->decode_text(text_buf);\n"
-      "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].name, sdef->elements[i].type, sdef->elements[i].name);
+    /* decode_text function */
+    def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
+    src = mputprintf(src, "void %s_template::decode_text(Text_Buf& text_buf)\n"
+      "{\n"
+      "clean_up();\n"
+      "decode_text_base(text_buf);\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "{\n"
+      "single_value.union_selection = %s;\n"
+      "%s new_selection = (%s)text_buf.pull_int().get_val();\n"
+      "switch (new_selection) {\n", name, unbound_value, selection_type,
+      selection_type);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src, "case %s_%s:\n"
+        "single_value.field_%s = new %s_template;\n"
+        "single_value.field_%s->decode_text(text_buf);\n"
+        "break;\n", selection_prefix, sdef->elements[i].name,
+        sdef->elements[i].name, sdef->elements[i].type, sdef->elements[i].name);
+    }
+    src = mputprintf(src, "default:\n"
+      "TTCN_error(\"Text decoder: Unrecognized union selector was received for "
+        "a template of type %s.\");\n"
+      "}\n"
+      "single_value.union_selection = new_selection;\n"
+      "}\n"
+      "case OMIT_VALUE:\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "value_list.n_values = text_buf.pull_int().get_val();\n"
+      "value_list.list_value = new %s_template[value_list.n_values];\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "list_count++)\n"
+      "value_list.list_value[list_count].decode_text(text_buf);\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Text decoder: Unrecognized selector was received in a "
+        "template of type %s.\");\n"
+      "}\n"
+      "}\n\n", dispname, name, dispname);
   }
-  src = mputprintf(src, "default:\n"
-    "TTCN_error(\"Text decoder: Unrecognized union selector was received for "
-      "a template of type %s.\");\n"
-    "}\n"
-    "single_value.union_selection = new_selection;\n"
-    "}\n"
-    "case OMIT_VALUE:\n"
-    "case ANY_VALUE:\n"
-    "case ANY_OR_OMIT:\n"
-    "break;\n"
-    "case VALUE_LIST:\n"
-    "case COMPLEMENTED_LIST:\n"
-    "value_list.n_values = text_buf.pull_int().get_val();\n"
-    "value_list.list_value = new %s_template[value_list.n_values];\n"
-    "for (unsigned int list_count = 0; list_count < value_list.n_values; "
-      "list_count++)\n"
-    "value_list.list_value[list_count].decode_text(text_buf);\n"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Text decoder: Unrecognized selector was received in a "
-      "template of type %s.\");\n"
-    "}\n"
-    "}\n\n", dispname, name, dispname);
 
   /* TTCN-3 ispresent() function */
   def = mputstr(def, "boolean is_present(boolean legacy = FALSE) const;\n");
@@ -3458,174 +3470,176 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "return FALSE;\n"
     "}\n\n", name);
 
-  /* set_param() */
-  def = mputstr(def, "void set_param(Module_Param& param);\n");
-  src = mputprintf(src,
-    "void %s_template::set_param(Module_Param& param)\n"
-    "{\n"
-    "  if (dynamic_cast<Module_Param_Name*>(param.get_id()) != NULL &&\n"
-    "      param.get_id()->next_name()) {\n"
-   // Haven't reached the end of the module parameter name
-   // => the name refers to one of the fields, not to the whole union
-    "    char* param_field = param.get_id()->get_current_name();\n"
-    "    if (param_field[0] >= '0' && param_field[0] <= '9') {\n"
-    "      param.error(\"Unexpected array index in module parameter, expected a valid field\"\n"
-    "        \" name for union template type `%s'\");\n"
-    "    }\n"
-    "    ", name, dispname);
- for (i = 0; i < sdef->nElements; i++) {
-   src = mputprintf(src,
-    "if (strcmp(\"%s\", param_field) == 0) {\n"
-    "      %s%s().set_param(param);\n"
-    "      return;\n"
-    "    } else ",
-    sdef->elements[i].dispname, at_field, sdef->elements[i].name);
- }
- src = mputprintf(src,
-    "param.error(\"Field `%%s' not found in union template type `%s'\", param_field);\n"
-    "  }\n"
-    "  param.basic_check(Module_Param::BC_TEMPLATE, \"union template\");\n"
-    "  Module_Param_Ptr m_p = &param;\n", dispname);
- if (use_runtime_2) {
-   src = mputstr(src,
-    "  if (param.get_type() == Module_Param::MP_Reference) {\n"
-    "    m_p = param.get_referenced_param();\n"
-    "  }\n");
- }
- src = mputprintf(src,
-    "  switch (m_p->get_type()) {\n"
-    "  case Module_Param::MP_Omit:\n"
-    "    *this = OMIT_VALUE;\n"
-    "    break;\n"
-    "  case Module_Param::MP_Any:\n"
-    "    *this = ANY_VALUE;\n"
-    "    break;\n"
-    "  case Module_Param::MP_AnyOrNone:\n"
-    "    *this = ANY_OR_OMIT;\n"
-    "    break;\n"
-    "  case Module_Param::MP_List_Template:\n"
-    "  case Module_Param::MP_ComplementList_Template:\n"
-    "  case Module_Param::MP_ConjunctList_Template: {\n"
-    "    %s_template new_temp;\n"
-    "    new_temp.set_type(m_p->get_type()==Module_Param::MP_List_Template ? "
-    "VALUE_LIST : (m_p->get_type() == Module_Param::MP_ConjunctList_Template ? "
-    "CONJUNCTION_MATCH : COMPLEMENTED_LIST), m_p->get_size());\n"
-    "    for (size_t p_i=0; p_i<m_p->get_size(); p_i++) {\n"
-    "      new_temp.list_item(p_i).set_param(*m_p->get_elem(p_i));\n"
-    "    }\n"
-    "    *this = new_temp;\n"
-    "    break; }\n"
-    "  case Module_Param::MP_Value_List:\n"
-    "    if (m_p->get_size()==0) break;\n" /* for backward compatibility */
-    "    param.type_error(\"union template\", \"%s\");\n"
-    "    break;\n"
-    "  case Module_Param::MP_Assignment_List: {\n"
-    "    Module_Param* mp_last = m_p->get_elem(m_p->get_size()-1);\n"
-    "    char* last_name = mp_last->get_id()->get_name();\n",
-    name, dispname);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputprintf(src, 
-    "    if (!strcmp(last_name, \"%s\")) {\n"
-    "      %s%s().set_param(*mp_last);\n"
-    "      break;\n"
-    "    }\n", sdef->elements[i].dispname, at_field, sdef->elements[i].name);
-  }
-  src = mputprintf(src,
-    "    mp_last->error(\"Field %%s does not exist in type %s.\", last_name);\n"
-    "  } break;\n"
-    "  case Module_Param::MP_Implication_Template: {\n"
-    "    %s_template* precondition = new %s_template;\n"
-    "    precondition->set_param(*m_p->get_elem(0));\n"
-    "    %s_template* implied_template = new %s_template;\n"
-    "    implied_template->set_param(*m_p->get_elem(1));\n"
-    "    *this = %s_template(precondition, implied_template);\n"
-    "  } break;\n"
-    "  default:\n"
-    "    param.type_error(\"union template\", \"%s\");\n"
-    "  }\n"
-    "  is_ifpresent = param.get_ifpresent()%s;\n"
-    "}\n\n", dispname, name, name, name, name, name,
-    dispname, use_runtime_2 ? " || m_p->get_ifpresent()" : "");
-  
-  /* get_param(), RT2 only */
-  if (use_runtime_2) {
-    def = mputstr(def, "Module_Param* get_param(Module_Param_Name& param_name) const;\n");
+  if (!sdef->containsClass) {
+    /* set_param() */
+    def = mputstr(def, "void set_param(Module_Param& param);\n");
     src = mputprintf(src,
-      "Module_Param* %s_template::get_param(Module_Param_Name& param_name) const\n"
+      "void %s_template::set_param(Module_Param& param)\n"
       "{\n"
-      "  if (param_name.next_name()) {\n"
-      // Haven't reached the end of the module parameter name
-      // => the name refers to one of the fields, not to the whole union
-      "    char* param_field = param_name.get_current_name();\n"
+      "  if (dynamic_cast<Module_Param_Name*>(param.get_id()) != NULL &&\n"
+      "      param.get_id()->next_name()) {\n"
+     // Haven't reached the end of the module parameter name
+     // => the name refers to one of the fields, not to the whole union
+      "    char* param_field = param.get_id()->get_current_name();\n"
       "    if (param_field[0] >= '0' && param_field[0] <= '9') {\n"
-      "      TTCN_error(\"Unexpected array index in module parameter reference, \"\n"
-      "        \"expected a valid field name for union template type `%s'\");\n"
+      "      param.error(\"Unexpected array index in module parameter, expected a valid field\"\n"
+      "        \" name for union template type `%s'\");\n"
       "    }\n"
       "    ", name, dispname);
+   for (i = 0; i < sdef->nElements; i++) {
+     src = mputprintf(src,
+      "if (strcmp(\"%s\", param_field) == 0) {\n"
+      "      %s%s().set_param(param);\n"
+      "      return;\n"
+      "    } else ",
+      sdef->elements[i].dispname, at_field, sdef->elements[i].name);
+   }
+   src = mputprintf(src,
+      "param.error(\"Field `%%s' not found in union template type `%s'\", param_field);\n"
+      "  }\n"
+      "  param.basic_check(Module_Param::BC_TEMPLATE, \"union template\");\n"
+      "  Module_Param_Ptr m_p = &param;\n", dispname);
+   if (use_runtime_2) {
+     src = mputstr(src,
+      "  if (param.get_type() == Module_Param::MP_Reference) {\n"
+      "    m_p = param.get_referenced_param();\n"
+      "  }\n");
+   }
+   src = mputprintf(src,
+      "  switch (m_p->get_type()) {\n"
+      "  case Module_Param::MP_Omit:\n"
+      "    *this = OMIT_VALUE;\n"
+      "    break;\n"
+      "  case Module_Param::MP_Any:\n"
+      "    *this = ANY_VALUE;\n"
+      "    break;\n"
+      "  case Module_Param::MP_AnyOrNone:\n"
+      "    *this = ANY_OR_OMIT;\n"
+      "    break;\n"
+      "  case Module_Param::MP_List_Template:\n"
+      "  case Module_Param::MP_ComplementList_Template:\n"
+      "  case Module_Param::MP_ConjunctList_Template: {\n"
+      "    %s_template new_temp;\n"
+      "    new_temp.set_type(m_p->get_type()==Module_Param::MP_List_Template ? "
+      "VALUE_LIST : (m_p->get_type() == Module_Param::MP_ConjunctList_Template ? "
+      "CONJUNCTION_MATCH : COMPLEMENTED_LIST), m_p->get_size());\n"
+      "    for (size_t p_i=0; p_i<m_p->get_size(); p_i++) {\n"
+      "      new_temp.list_item(p_i).set_param(*m_p->get_elem(p_i));\n"
+      "    }\n"
+      "    *this = new_temp;\n"
+      "    break; }\n"
+      "  case Module_Param::MP_Value_List:\n"
+      "    if (m_p->get_size()==0) break;\n" /* for backward compatibility */
+      "    param.type_error(\"union template\", \"%s\");\n"
+      "    break;\n"
+      "  case Module_Param::MP_Assignment_List: {\n"
+      "    Module_Param* mp_last = m_p->get_elem(m_p->get_size()-1);\n"
+      "    char* last_name = mp_last->get_id()->get_name();\n",
+      name, dispname);
     for (i = 0; i < sdef->nElements; i++) {
       src = mputprintf(src,
-       "if (strcmp(\"%s\", param_field) == 0) {\n"
-       "      return %s%s().get_param(param_name);\n"
-       "    } else ",
-       sdef->elements[i].dispname, at_field, sdef->elements[i].name);
+      "    if (!strcmp(last_name, \"%s\")) {\n"
+      "      %s%s().set_param(*mp_last);\n"
+      "      break;\n"
+      "    }\n", sdef->elements[i].dispname, at_field, sdef->elements[i].name);
     }
     src = mputprintf(src,
-      "TTCN_error(\"Field `%%s' not found in union type `%s'\", param_field);\n"
-      "  }\n"
-      "  Module_Param* m_p = NULL;\n"
-      "  switch (template_selection) {\n"
-      "  case UNINITIALIZED_TEMPLATE:\n"
-      "    m_p = new Module_Param_Unbound();\n"
-      "    break;\n"
-      "  case OMIT_VALUE:\n"
-      "    m_p = new Module_Param_Omit();\n"
-      "    break;\n"
-      "  case ANY_VALUE:\n"
-      "    m_p = new Module_Param_Any();\n"
-      "    break;\n"
-      "  case ANY_OR_OMIT:\n"
-      "    m_p = new Module_Param_AnyOrNone();\n"
-      "    break;\n"
-      "  case SPECIFIC_VALUE: {\n"
-      "    Module_Param* mp_field = NULL;\n"
-      "    switch(single_value.union_selection) {\n"
-      , name);
-      for (i = 0; i < sdef->nElements; ++i) {
-        src = mputprintf(src, 
-          "    case %s_%s:\n"
-          "      mp_field = single_value.field_%s->get_param(param_name);\n"
-          "      mp_field->set_id(new Module_Param_FieldName(mcopystr(\"%s\")));\n"
-          "      break;\n"
-          , selection_prefix, sdef->elements[i].name
-          , sdef->elements[i].name, sdef->elements[i].dispname);
-      }
-    src = mputstr(src,
-      "    default:\n"
-      "      break;\n"
-      "    }\n"
-      "    m_p = new Module_Param_Assignment_List();\n"
-      "    m_p->add_elem(mp_field);\n"
-      "    break; }\n"
-      "  case VALUE_LIST:\n"
-      "  case COMPLEMENTED_LIST: {\n"
-      "    if (template_selection == VALUE_LIST) {\n"
-      "      m_p = new Module_Param_List_Template();\n"
-      "    }\n"
-      "    else {\n"
-      "      m_p = new Module_Param_ComplementList_Template();\n"
-      "    }\n"
-      "    for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
-      "      m_p->add_elem(value_list.list_value[i_i].get_param(param_name));\n"
-      "    }\n"
-      "    break; }\n"
+      "    mp_last->error(\"Field %%s does not exist in type %s.\", last_name);\n"
+      "  } break;\n"
+      "  case Module_Param::MP_Implication_Template: {\n"
+      "    %s_template* precondition = new %s_template;\n"
+      "    precondition->set_param(*m_p->get_elem(0));\n"
+      "    %s_template* implied_template = new %s_template;\n"
+      "    implied_template->set_param(*m_p->get_elem(1));\n"
+      "    *this = %s_template(precondition, implied_template);\n"
+      "  } break;\n"
       "  default:\n"
-      "    break;\n"
+      "    param.type_error(\"union template\", \"%s\");\n"
       "  }\n"
-      "  if (is_ifpresent) {\n"
-      "    m_p->set_ifpresent();\n"
-      "  }\n"
-      "  return m_p;\n"
-      "}\n\n");
+      "  is_ifpresent = param.get_ifpresent()%s;\n"
+      "}\n\n", dispname, name, name, name, name, name,
+      dispname, use_runtime_2 ? " || m_p->get_ifpresent()" : "");
+
+    /* get_param(), RT2 only */
+    if (use_runtime_2) {
+      def = mputstr(def, "Module_Param* get_param(Module_Param_Name& param_name) const;\n");
+      src = mputprintf(src,
+        "Module_Param* %s_template::get_param(Module_Param_Name& param_name) const\n"
+        "{\n"
+        "  if (param_name.next_name()) {\n"
+        // Haven't reached the end of the module parameter name
+        // => the name refers to one of the fields, not to the whole union
+        "    char* param_field = param_name.get_current_name();\n"
+        "    if (param_field[0] >= '0' && param_field[0] <= '9') {\n"
+        "      TTCN_error(\"Unexpected array index in module parameter reference, \"\n"
+        "        \"expected a valid field name for union template type `%s'\");\n"
+        "    }\n"
+        "    ", name, dispname);
+      for (i = 0; i < sdef->nElements; i++) {
+        src = mputprintf(src,
+         "if (strcmp(\"%s\", param_field) == 0) {\n"
+         "      return %s%s().get_param(param_name);\n"
+         "    } else ",
+         sdef->elements[i].dispname, at_field, sdef->elements[i].name);
+      }
+      src = mputprintf(src,
+        "TTCN_error(\"Field `%%s' not found in union type `%s'\", param_field);\n"
+        "  }\n"
+        "  Module_Param* m_p = NULL;\n"
+        "  switch (template_selection) {\n"
+        "  case UNINITIALIZED_TEMPLATE:\n"
+        "    m_p = new Module_Param_Unbound();\n"
+        "    break;\n"
+        "  case OMIT_VALUE:\n"
+        "    m_p = new Module_Param_Omit();\n"
+        "    break;\n"
+        "  case ANY_VALUE:\n"
+        "    m_p = new Module_Param_Any();\n"
+        "    break;\n"
+        "  case ANY_OR_OMIT:\n"
+        "    m_p = new Module_Param_AnyOrNone();\n"
+        "    break;\n"
+        "  case SPECIFIC_VALUE: {\n"
+        "    Module_Param* mp_field = NULL;\n"
+        "    switch(single_value.union_selection) {\n"
+        , name);
+        for (i = 0; i < sdef->nElements; ++i) {
+          src = mputprintf(src,
+            "    case %s_%s:\n"
+            "      mp_field = single_value.field_%s->get_param(param_name);\n"
+            "      mp_field->set_id(new Module_Param_FieldName(mcopystr(\"%s\")));\n"
+            "      break;\n"
+            , selection_prefix, sdef->elements[i].name
+            , sdef->elements[i].name, sdef->elements[i].dispname);
+        }
+      src = mputstr(src,
+        "    default:\n"
+        "      break;\n"
+        "    }\n"
+        "    m_p = new Module_Param_Assignment_List();\n"
+        "    m_p->add_elem(mp_field);\n"
+        "    break; }\n"
+        "  case VALUE_LIST:\n"
+        "  case COMPLEMENTED_LIST: {\n"
+        "    if (template_selection == VALUE_LIST) {\n"
+        "      m_p = new Module_Param_List_Template();\n"
+        "    }\n"
+        "    else {\n"
+        "      m_p = new Module_Param_ComplementList_Template();\n"
+        "    }\n"
+        "    for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
+        "      m_p->add_elem(value_list.list_value[i_i].get_param(param_name));\n"
+        "    }\n"
+        "    break; }\n"
+        "  default:\n"
+        "    break;\n"
+        "  }\n"
+        "  if (is_ifpresent) {\n"
+        "    m_p->set_ifpresent();\n"
+        "  }\n"
+        "  return m_p;\n"
+        "}\n\n");
+    }
   }
 
   /* check template restriction */

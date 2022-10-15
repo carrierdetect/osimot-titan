@@ -4715,6 +4715,943 @@ namespace Ttcn {
         duplicate_underscores ? class_id->get_name().c_str() :
           class_id->get_dispname().c_str());
     }
+
+    generate_code_template(target);
+  }
+
+  void ClassTypeBody::generate_code_template(output_struct* target)
+  {
+    char*& decl = target->header.class_decls;
+    char*& def = target->header.class_defs;
+    char*& src = target->source.methods;
+    const char* class_name = class_id->get_name().c_str();
+    const char* class_disp_name = class_id->get_dispname().c_str();
+    const char* base_class_name = use_runtime_2 ? "Base_Class_Template" : "Base_Template";
+
+    // collect all properties and methods that can appear in object templates
+    map<const Common::Identifier&, Type> property_types;
+    map<const Common::Identifier&, Type> function_types;
+    vector<FormalParList> function_pars;
+    string toString_str("toString");
+    string equals_str("equals");
+
+    for (size_t i = 0; i < members->get_nof_asss(); ++i) {
+      Common::Assignment* ass = members->get_ass_byIndex(i);
+      switch (ass->get_asstype()) {
+      case Common::Assignment::A_VAR:
+        if (ass->is_property()) {
+          property_function_container_t getter =
+            PropertyBody::get_property_function(ass, true);
+          if ((getter.is_automatic && getter.def->get_visibility() == PUBLIC) ||
+              (!getter.is_automatic && getter.func != NULL &&
+               getter.func->get_visibility() == PUBLIC)) {
+            property_types.add(ass->get_id(), ass->get_Type());
+          }
+        }
+        break;
+      case Common::Assignment::A_FUNCTION_RVAL:
+      case Common::Assignment::A_EXT_FUNCTION_RVAL: {
+        Ttcn::Def_Function_Base* method = dynamic_cast<Ttcn::Def_Function_Base*>(ass);
+        if (method == NULL) {
+          FATAL_ERROR("ClassTypeBody::generate_code_template()");
+        }
+        if (method->get_visibility() == PUBLIC &&
+            method->get_id().get_name() != toString_str &&
+            method->get_id().get_name() != equals_str) {
+          Ttcn::FormalParList* fp_list = method->get_FormalParList();
+          bool valid = true;
+          for (size_t j = 0; valid && j < fp_list->get_nof_fps(); ++j) {
+            Ttcn::FormalPar* fp = fp_list->get_fp_byIndex(j);
+            switch (fp->get_asstype()) {
+            case Common::Assignment::A_PAR_VAL:
+            case Common::Assignment::A_PAR_VAL_IN:
+            case Common::Assignment::A_PAR_TEMPL_IN:
+              break; // only these are valid
+            default:
+              valid = false;
+              break;
+            }
+          }
+          if (valid) {
+            function_types.add(method->get_id(), method->get_return_type());
+            function_pars.add(fp_list);
+          }
+        }
+        break; }
+      default:
+        break;
+      }
+    }
+
+    size_t nof_props = property_types.size();
+    size_t nof_funcs = function_types.size();
+
+    decl = mputprintf(decl, "class %s_template;\n", class_name);
+    def = mputprintf(def,
+      "class %s_template : public %s {\n"
+      "struct single_value_struct {\n", class_name, base_class_name);
+
+    string toString_type_str = get_object_method_return_type(toString_str)->
+      get_genname_template(this);
+
+    // create the object template structure
+    char* enum_str = mprintf("enum assignment_sel { %s", trait ? "" : "toString");
+    char* union_str = mprintf("union {\n");
+    if (!trait) {
+      union_str = mputprintf(union_str,
+        "%s* toString;\n",
+        toString_type_str.c_str());
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      enum_str = mputprintf(enum_str, ", %s",
+        property_types.get_nth_key(i).get_name().c_str());
+      union_str = mputprintf(union_str, "%s* %s;\n",
+        property_types.get_nth_elem(i)->get_genname_template(this).c_str(),
+        property_types.get_nth_key(i).get_name().c_str());
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      enum_str = mputprintf(enum_str, "%s%s",
+        (trait && i == 0) ? "" : ", ", function_types.get_nth_key(i).get_name().c_str());
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      if (nof_pars > 0) {
+        union_str = mputstr(union_str, "struct {\n");
+        for (size_t j = 0; j < nof_pars; ++j) {
+          FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+          union_str = mputprintf(union_str, "%s* %s;\n",
+            fp->get_Type()->get_genname_value(this).c_str(),
+            fp->get_id().get_name().c_str());
+        }
+      }
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      union_str = mputprintf(union_str, "%s* %s;\n",
+        function_types.get_nth_elem(i)->get_genname_template(this).c_str(),
+        nof_pars == 0 ? func_name : "ret_temp");
+      if (nof_pars > 0) {
+        union_str = mputprintf(union_str, "} %s;\n", func_name);
+      }
+    }
+    enum_str = mputstr(enum_str, " };\n");
+    union_str = mputstr(union_str, "};\n");
+    def = mputprintf(def,
+      "%s"
+      "struct assignment_struct {\n"
+      "assignment_sel assignment_selection;\n"
+      "%s"
+      "};\n"
+      "unsigned int n_assignments;\n"
+      "assignment_struct* assignment_list;\n"
+      "unsigned int n_pos;\n",
+      enum_str, union_str);
+    Free(enum_str);
+    Free(union_str);
+    def = mputstr(def, "};\n\n");
+
+    def = mputprintf(def,
+      "union {\n"
+      "single_value_struct* single_value;\n"
+      "struct {\n"
+      "unsigned int n_values;\n"
+      "%s_template* list_value;\n"
+      "} value_list;\n"
+      "struct {\n"
+      "%s_template* precondition;\n"
+      "%s_template* implied_template;\n"
+      "} implication_;\n"
+      "dynmatch_struct< OBJECT_REF<%s> >* dyn_match;\n"
+      "};\n\n", class_name, class_name, class_name, class_name);
+
+    if (nof_props > 0) {
+      /* helper function for finding property assignments in a specific value */
+      def = mputstr(def, "unsigned int find_property(single_value_struct::assignment_sel p_sel);\n");
+      src = mputprintf(src,
+        "unsigned int %s_template::find_property(single_value_struct::assignment_sel p_sel)\n"
+        "{\n"
+        "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Attempting to find or set a "
+          "property assignment in a non-specific template of type %s\");\n"
+        "for (unsigned int i = 0; i < single_value->n_pos; ++i) {\n"
+        "if (single_value->assignment_list[i].assignment_selection == p_sel) return i;\n"
+        "}\n"
+        "return single_value->n_pos;\n"
+        "}\n\n", class_name, class_disp_name);
+    }
+
+    /* copy_template function */
+    def = mputprintf(def, "void copy_template(const %s_template& "
+      "other_value);\n\n", class_name);
+    src = mputprintf(src,
+      "void %s_template::copy_template(const %s_template& other_value)\n"
+      "{\n"
+      "set_selection(other_value);\n"
+      "switch (other_value.template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "single_value = new single_value_struct;\n"
+      "single_value->n_assignments = other_value.single_value->n_assignments;\n"
+      "single_value->assignment_list = (single_value->n_assignments == 0) ? NULL :\n"
+      "  (single_value_struct::assignment_struct*)Malloc(\n"
+      "   sizeof(single_value_struct::assignment_struct) * single_value->n_assignments);\n"
+      "single_value->n_pos = 0;\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "switch (other_value.single_value->assignment_list[i].assignment_selection) {\n", class_name, class_name);
+    if (!trait) {
+      src = mputstr(src,
+        "case single_value_struct::toString:\n"
+        "toString() = *other_value.single_value->assignment_list[i].toString;\n"
+        "break;\n");
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "%s() = *other_value.single_value->assignment_list[i].%s;\n"
+        "break;\n",
+        prop_name, prop_name, prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "%s(",
+        func_name, func_name);
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      for (size_t j = 0; j < nof_pars; ++j) {
+        if (j > 0) {
+          src = mputstr(src, ",\n  ");
+        }
+        src = mputprintf(src, "*other_value.single_value->assignment_list[i].%s.%s",
+          func_name, function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
+      }
+      src = mputprintf(src,
+        ") = *other_value.single_value->assignment_list[i].%s%s;\n"
+        "break;\n", func_name, nof_pars > 0 ? ".ret_temp" : "");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "break;\n"
+      "}\n"
+      "}\n"
+      "break;\n"
+      "case OMIT_VALUE:\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "case CONJUNCTION_MATCH:\n"
+      "value_list.n_values = other_value.value_list.n_values;\n"
+      "value_list.list_value = new %s_template[value_list.n_values];\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "list_count++)\n"
+      "value_list.list_value[list_count].copy_template("
+        "other_value.value_list.list_value[list_count]);\n"
+      "break;\n"
+      "case IMPLICATION_MATCH:\n"
+      "implication_.precondition = new %s_template(*other_value.implication_.precondition);\n"
+      "implication_.implied_template = new %s_template(*other_value.implication_.implied_template);\n"
+      "break;\n"
+      "case DYNAMIC_MATCH:\n"
+      "dyn_match = other_value.dyn_match;\n"
+      "dyn_match->ref_count++;\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Copying an uninitialized/unsupported template of type %s.\");\n"
+      "break;\n"
+      "}\n"
+      "}\n\n", class_disp_name, class_name, class_name, class_name, class_disp_name);
+
+    /* default constructor */
+    def = mputprintf(def, "public:\n"
+      "%s_template();\n", class_name);
+    src = mputprintf(src, "%s_template::%s_template()\n"
+      "{\n"
+      "}\n\n", class_name, class_name);
+
+    /* constructor t1_template(template_sel other_value) */
+    def = mputprintf(def, "%s_template(template_sel other_value);\n", class_name);
+    src = mputprintf(src, "%s_template::%s_template(template_sel other_value)\n"
+      " : %s(other_value)\n"
+      "{\n"
+      "check_single_selection(other_value);\n"
+      "}\n\n", class_name, class_name, base_class_name);
+
+    /* constructor t1_template(t1_template*& p_precondition, t1_template* p_implied_template) */
+    def = mputprintf(def, "%s_template(%s_template* p_precondition, "
+      "%s_template* p_implied_template);\n", class_name, class_name, class_name);
+    src = mputprintf(src, "%s_template::%s_template(%s_template* p_precondition, "
+      "%s_template* p_implied_template)\n"
+      " : %s(IMPLICATION_MATCH)\n"
+      "{\n"
+      "implication_.precondition = p_precondition;\n"
+      "implication_.implied_template = p_implied_template;\n"
+      "}\n\n", class_name, class_name, class_name, class_name, base_class_name);
+
+    /* constructor t1_template(Dynamic_Match_Interface<t1>* p_dyn_match) */
+    def = mputprintf(def, "%s_template(Dynamic_Match_Interface< OBJECT_REF<%s> >* p_dyn_match);\n",
+      class_name, class_name);
+    src = mputprintf(src, "%s_template::%s_template(Dynamic_Match_Interface< OBJECT_REF<%s> >* p_dyn_match)\n"
+      " : %s(DYNAMIC_MATCH)\n"
+      "{\n"
+      "dyn_match = new dynmatch_struct< OBJECT_REF<%s> >;\n"
+      "dyn_match->ptr = p_dyn_match;\n"
+      "dyn_match->ref_count = 1;\n"
+      "}\n\n", class_name, class_name, class_name, base_class_name, class_name);
+
+    /* copy constructor */
+    def = mputprintf(def, "%s_template(const %s_template& other_value);\n",
+      class_name, class_name);
+    src = mputprintf(src, "%s_template::%s_template(const %s_template& "
+      "other_value)\n"
+      ": %s()\n" /* yes, the base class _default_ constructor */
+      "{\n"
+      "copy_template(other_value);\n"
+      "}\n\n", class_name, class_name, class_name, base_class_name);
+
+    /* destructor */
+    def = mputprintf(def, "~%s_template();\n", class_name);
+    src = mputprintf(src, "%s_template::~%s_template()\n"
+      "{\n"
+      "clean_up();\n"
+      "}\n\n", class_name, class_name);
+
+    /* assignment operator <- template_sel */
+    def = mputprintf(def, "%s_template& operator=(template_sel other_value);\n",
+      class_name);
+    src = mputprintf(src,
+      "%s_template& %s_template::operator=(template_sel other_value)\n"
+      "{\n"
+      "check_single_selection(other_value);\n"
+      "clean_up();\n"
+      "set_selection(other_value);\n"
+      "return *this;\n"
+      "}\n\n", class_name, class_name);
+
+    /* assignment operator <- template */
+    def = mputprintf(def,
+      "%s_template& operator=(const %s_template& other_value);\n",
+      class_name, class_name);
+
+    src = mputprintf(src,
+      "%s_template& %s_template::operator=(const %s_template& other_value)\n"
+      "{\n"
+      "if (&other_value != this) {\n"
+      "clean_up();\n"
+      "copy_template(other_value);\n"
+      "}\n"
+      "return *this;\n"
+      "}\n\n", class_name, class_name, class_name);
+
+    /* match operation (template matching) */
+    def = mputprintf(def, "boolean match(OBJECT_REF<%s> other_value, boolean legacy "
+      "= FALSE) const;\n", class_name);
+
+    src = mputprintf(src,
+      "boolean %s_template::match(OBJECT_REF<%s> other_value, boolean legacy) const\n"
+      "{\n"
+      "if (!other_value.is_present()) return FALSE;\n"
+      "switch (template_selection) {\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "return TRUE;\n"
+      "case OMIT_VALUE:\n"
+      "return FALSE;\n"
+      "case SPECIFIC_VALUE:\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "switch (single_value->assignment_list[i].assignment_selection) {\n", class_name, class_name);
+    if (!trait) {
+      src = mputstr(src,
+        "case single_value_struct::toString:\n"
+        "if (!single_value->assignment_list[i].toString->match("
+          "other_value->toString(), legacy)) return FALSE;\n"
+        "break;\n");
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "if (!single_value->assignment_list[i].%s->match(other_value->get_%s(), legacy)) return FALSE;\n"
+        "break;\n",
+        prop_name, prop_name, prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "if (!single_value->assignment_list[i].%s%s->match(other_value->%s(",
+        func_name, func_name, nof_pars > 0 ? ".ret_temp" : "", func_name);
+      for (size_t j = 0; j < nof_pars; ++j) {
+        if (j > 0) {
+          src = mputstr(src, ",\n  ");
+        }
+        src = mputprintf(src, "*single_value->assignment_list[i].%s.%s",
+          func_name, function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
+      }
+      src = mputstr(src,
+        "), legacy)) return FALSE;\n"
+        "break;\n");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "}\n"
+      "}\n"
+      "return TRUE;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "++list_count)\n"
+      "if (value_list.list_value[list_count].match(other_value, legacy)) "
+        "return template_selection == VALUE_LIST;\n"
+      "return template_selection == COMPLEMENTED_LIST;\n"
+      "case CONJUNCTION_MATCH:\n"
+      "for (unsigned int i = 0; i < value_list.n_values; i++) {\n"
+      "if (!value_list.list_value[i].match(other_value)) {\n"
+      "return FALSE;\n"
+      "}\n"
+      "}\n"
+      "return TRUE;\n"
+      "case IMPLICATION_MATCH:\n"
+      "return !implication_.precondition->match(other_value) || implication_.implied_template->match(other_value);\n"
+      "case DYNAMIC_MATCH:\n"
+      "return dyn_match->ptr->match(other_value);\n"
+      "default:\n"
+      "TTCN_error(\"Matching an uninitialized/unsupported template of type %s.\");\n"
+      "}\n"
+      "return FALSE;\n"
+      "}\n\n", class_disp_name, class_disp_name);
+
+    /* is_bound */
+    def = mputstr(def, "boolean is_bound() const;\n");
+
+    src = mputprintf(src, "boolean %s_template::is_bound() const\n"
+        "{\n"
+        "return template_selection != UNINITIALIZED_TEMPLATE || is_ifpresent;\n"
+        "}\n\n", class_name);
+
+    /* is_value */
+    def = mputstr(def, "boolean is_value() const;\n");
+
+    src = mputprintf(src, "boolean %s_template::is_value() const\n"
+        "{\n"
+        "return FALSE;\n"
+        "}\n\n", class_name);
+
+    /* clean_up function */
+    def = mputstr(def, "void clean_up();\n");
+    src = mputprintf(src,
+      "void %s_template::clean_up()\n"
+      "{\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "switch (single_value->assignment_list[i].assignment_selection) {\n", class_name);
+    if (!trait) {
+      src = mputstr(src,
+        "case single_value_struct::toString:\n"
+        "delete single_value->assignment_list[i].toString;\n"
+        "break;\n");
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "delete single_value->assignment_list[i].%s;\n"
+        "break;\n",
+        prop_name, prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "delete single_value->assignment_list[i].%s%s;\n",
+        func_name, func_name, nof_pars > 0 ? ".ret_temp" : "");
+      for (size_t j = 0; j < nof_pars; ++j) {
+        src = mputprintf(src, "delete single_value->assignment_list[i].%s.%s;\n",
+          func_name, function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
+      }
+      src = mputstr(src, "break;\n");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "}\n"
+      "}\n"
+      "Free(single_value->assignment_list);\n"
+      "delete single_value;\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "case CONJUNCTION_MATCH:\n"
+      "delete [] value_list.list_value;\n"
+      "break;\n"
+      "case IMPLICATION_MATCH:\n"
+      "delete implication_.precondition;\n"
+      "delete implication_.implied_template;\n"
+      "break;\n"
+      "case DYNAMIC_MATCH:\n"
+      "dyn_match->ref_count--;\n"
+      "if (dyn_match->ref_count == 0) {\n"
+      "delete dyn_match->ptr;\n"
+      "delete dyn_match;\n"
+      "}\n"
+      "break;\n"
+      "default:\n"
+      "break;\n"
+      "}\n"
+      "template_selection = UNINITIALIZED_TEMPLATE;\n"
+      "}\n\n", class_disp_name);
+
+    /* valueof operation - handled in compile time */
+
+    /* void set_type(template_sel, int) function */
+    def = mputstr(def,
+      "void set_type(template_sel template_type, unsigned int list_length);\n");
+
+    src = mputprintf(src,
+      "void %s_template::set_type(template_sel template_type, "
+        "unsigned int list_length)\n"
+      "{\n"
+      "if (template_type != VALUE_LIST "
+        "&& template_type != COMPLEMENTED_LIST"
+        "&& template_type != CONJUNCTION_MATCH)\n"
+      "TTCN_error(\"Setting an invalid list for a template of type %s.\");\n"
+      "clean_up();\n"
+      "set_selection(template_type);\n"
+      "value_list.n_values = list_length;\n"
+      "value_list.list_value = new %s_template[list_length];\n"
+      "}\n\n", class_name, class_disp_name, class_name);
+
+    /* set_size(int, boolean) function */
+    def = mputstr(def,
+      "void set_size(unsigned int new_size, boolean extend_ = FALSE);\n");
+
+    src = mputprintf(src,
+      "void %s_template::set_size(unsigned int new_size, boolean extend_)\n"
+      "{\n"
+      "if (!extend_ || template_selection != SPECIFIC_VALUE) {\n"
+      "clean_up();\n"
+      "set_selection(SPECIFIC_VALUE);\n"
+      "single_value = new single_value_struct;\n"
+      "single_value->assignment_list = (single_value_struct::assignment_struct*)Malloc("
+        "sizeof(single_value_struct::assignment_struct) * new_size);\n"
+      "single_value->n_assignments = new_size;\n"
+      "single_value->n_pos = 0;\n"
+      "} else {\n"
+      "single_value->n_assignments += new_size;\n"
+      "single_value->assignment_list = (single_value_struct::assignment_struct*)Realloc("
+        "single_value->assignment_list, sizeof(single_value_struct::assignment_struct) * "
+        "single_value->n_assignments);\n"
+      "}\n"
+      "}\n\n", class_name);
+
+    /* list_item(int) function */
+
+    def = mputprintf(def,
+      "%s_template& list_item(unsigned int list_index) const;\n", class_name);
+
+    src = mputprintf(src,
+      "%s_template& %s_template::list_item(unsigned int list_index) const\n"
+      "{\n"
+      "if (template_selection != VALUE_LIST "
+          "&& template_selection != COMPLEMENTED_LIST"
+          "&& template_selection != CONJUNCTION_MATCH)\n"
+      "TTCN_error(\"Accessing a list element of a non-list template of "
+      "type %s.\");\n"
+      "if (list_index >= value_list.n_values)\n"
+      "TTCN_error(\"Index overflow in a value list template of type "
+      "%s.\");\n"
+      "return value_list.list_value[list_index];\n"
+      "}\n\n", class_name, class_name, class_disp_name, class_disp_name);
+
+    /* setter and initializer functions for assignments in a specific value object template */
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      string prop_type = property_types.get_nth_elem(i)->get_genname_template(this);
+      def = mputprintf(def, "%s& %s();\n", prop_type.c_str(), prop_name);
+      src = mputprintf(src,
+        "%s& %s_template::%s()\n"
+        "{\n"
+        "unsigned int pos = find_property(single_value_struct::%s);\n"
+        "if (pos == single_value->n_pos) {\n" // not found
+        "++single_value->n_pos;\n"
+        "single_value->assignment_list[pos].assignment_selection = single_value_struct::%s;\n"
+        "}\n"
+        "else delete single_value->assignment_list[pos].%s;\n" // found => overwrite
+        "single_value->assignment_list[pos].%s = new %s;\n"
+        "return *single_value->assignment_list[pos].%s;\n"
+        "}\n\n",
+        prop_type.c_str(), class_name, prop_name, prop_name, prop_name,
+        prop_name, prop_name, prop_type.c_str(), prop_name);
+    }
+
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      string func_type = function_types.get_nth_elem(i)->get_genname_template(this);
+      def = mputprintf(def, "%s& %s(", func_type.c_str(), func_name);
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      def = function_pars[i]->generate_code(def, nof_pars);
+      def = mputstr(def, ");\n");
+
+      src = mputprintf(src, "%s& %s_template::%s(",
+        func_type.c_str(), class_name, func_name);
+      src = function_pars[i]->generate_code(src, nof_pars);
+      src = mputprintf(src,
+        ")\n"
+        "{\n"
+        "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Attempting to add a "
+          "function assignment in a non-specific template of type %s.\");\n"
+        "single_value->assignment_list[single_value->n_pos].assignment_selection = single_value_struct::%s;\n",
+        class_disp_name, func_name);
+      for (size_t j = 0; j < nof_pars; ++j) {
+        FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+        const char* fp_name = fp->get_id().get_name().c_str();
+        src = mputprintf(src, "single_value->assignment_list[single_value->n_pos].%s.%s = new %s(%s);\n",
+          func_name, fp_name, fp->get_Type()->get_genname_value(this).c_str(), fp_name);
+      }
+      src = mputprintf(src,
+        "single_value->assignment_list[single_value->n_pos].%s%s = new %s;\n"
+        "return *single_value->assignment_list[single_value->n_pos++].%s%s;\n"
+        "}\n\n",
+        func_name, nof_pars > 0 ? ".ret_temp" : "", func_type.c_str(),
+        func_name, nof_pars > 0 ? ".ret_temp" : "");
+    }
+
+    if (!trait) {
+      def = mputprintf(def, "%s& toString();\n", toString_type_str.c_str());
+      src = mputprintf(src,
+        "%s& %s_template::toString()\n"
+        "{\n"
+        "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Attempting to add a "
+          "function assignment in a non-specific template of type %s.\");\n"
+        "single_value->assignment_list[single_value->n_pos].assignment_selection = single_value_struct::toString;\n"
+        "single_value->assignment_list[single_value->n_pos].toString = new %s;\n"
+        "return *single_value->assignment_list[single_value->n_pos++].toString;\n"
+        "}\n\n",
+        toString_type_str.c_str(), class_name, class_disp_name, toString_type_str.c_str());
+    }
+
+    /* sizeof operation ? */
+
+    /* log function */
+    def = mputstr(def, "void log() const;\n");
+    src = mputprintf(src,
+      "void %s_template::log() const\n"
+      "{\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "TTCN_Logger::log_event_str(\"{ \");\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "if (i > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "switch (single_value->assignment_list[i].assignment_selection) {\n", class_name);
+    if (!trait) {
+      src = mputstr(src,
+        "case single_value_struct::toString:\n"
+        "TTCN_Logger::log_event_str(\"toString() := \");\n"
+        "single_value->assignment_list[i].toString->log();\n"
+        "break;\n");
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "TTCN_Logger::log_event_str(\"%s := \");\n"
+        "single_value->assignment_list[i].%s->log();\n"
+        "break;\n",
+        prop_name, property_types.get_nth_key(i).get_dispname().c_str(), prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "TTCN_Logger::log_event_str(\"%s(\");\n",
+        func_name, function_types.get_nth_key(i).get_dispname().c_str());
+      for (size_t j = 0; j < nof_pars; ++j) {
+        FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+        src = mputprintf(src,
+          "TTCN_Logger::log_event_str(\"%s%s := \");\n"
+          "single_value->assignment_list[i].%s.%s->log();\n",
+          j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
+          func_name, fp->get_id().get_name().c_str());
+      }
+      src = mputprintf(src,
+        "TTCN_Logger::log_event_str(\") := \");\n"
+        "single_value->assignment_list[i].%s%s->log();\n"
+        "break;\n", func_name, nof_pars > 0 ? ".ret_temp" : "");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "}\n"
+      "}\n"
+      "TTCN_Logger::log_event_str(\" }\");\n"
+      "break;\n"
+      "case COMPLEMENTED_LIST:\n"
+      "TTCN_Logger::log_event_str(\"complement\");\n"
+      "case CONJUNCTION_MATCH:\n"
+      "if (template_selection == CONJUNCTION_MATCH) {\n"
+      "TTCN_Logger::log_event_str(\"conjunct\");\n"
+      "}\n"
+      "case VALUE_LIST:\n"
+      "TTCN_Logger::log_char('(');\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+          "list_count++) {\n"
+      "if (list_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "value_list.list_value[list_count].log();\n"
+      "}\n"
+      "TTCN_Logger::log_char(')');\n"
+      "break;\n"
+      "case IMPLICATION_MATCH:\n"
+      "implication_.precondition->log();\n"
+      "TTCN_Logger::log_event_str(\" implies \");\n"
+      "implication_.implied_template->log();\n"
+      "break;\n"
+      "case DYNAMIC_MATCH:\n"
+      "TTCN_Logger::log_event_str(\"@dynamic template\");\n"
+      "break;\n"
+      "default:\n"
+      "log_generic();\n"
+      "}\n"
+      "log_ifpresent();\n"
+      "}\n\n", class_disp_name);
+
+    /* log_match function */
+    def = mputprintf(def, "void log_match(OBJECT_REF<%s> match_value, "
+      "boolean legacy = FALSE) const;\n", class_name);
+    src = mputprintf(src,
+      "void %s_template::log_match(OBJECT_REF<%s> match_value, boolean legacy) const\n"
+      "{\n"
+      "if (TTCN_Logger::VERBOSITY_COMPACT"
+        " == TTCN_Logger::get_matching_verbosity()) {\n"
+      "if (match(match_value, legacy)) {\n"
+      "TTCN_Logger::print_logmatch_buffer();\n"
+      "TTCN_Logger::log_event_str(\" matched\");\n"
+      "} else {\n"
+      "if (template_selection == SPECIFIC_VALUE) {\n"
+      "size_t previous_size = TTCN_Logger::get_logmatch_buffer_len();\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "switch (single_value->assignment_list[i].assignment_selection) {\n",
+      class_name, class_name);
+    if (!trait) {
+      src = mputprintf(src,
+        "case single_value_struct::toString: {\n"
+        "%s match_ret_val(match_value->toString());\n"
+        "if (!single_value->assignment_list[i].toString->match(match_ret_val, legacy)) {\n"
+        "TTCN_Logger::log_logmatch_info(\".toString()\");\n"
+        "single_value->assignment_list[i].toString->log_match(match_ret_val, legacy);\n"
+        "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
+        "}\n"
+        "break; }\n",
+        get_object_method_return_type(toString_str)->get_genname_value(this).c_str());
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s: {\n"
+        "%s match_property(match_value->get_%s());\n"
+        "if (!single_value->assignment_list[i].%s->match(match_property, legacy)) {\n"
+        "TTCN_Logger::log_logmatch_info(\".%s\");\n"
+        "single_value->assignment_list[i].%s->log_match(match_property, legacy);\n"
+        "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
+        "}\n"
+        "break; }\n",
+        prop_name, property_types.get_nth_elem(i)->get_genname_value(this).c_str(), prop_name,
+        prop_name, property_types.get_nth_key(i).get_dispname().c_str(), prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      src = mputprintf(src,
+        "case single_value_struct::%s: {\n"
+        "%s match_ret_val(match_value->%s(",
+        func_name, function_types.get_nth_elem(i)->get_genname_value(this).c_str(), func_name);
+      for (size_t j = 0; j < nof_pars; ++j) {
+        src = mputprintf(src,
+          "%s*single_value->assignment_list[i].%s.%s",
+          j > 0 ? ", " : "", func_name,
+          function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
+      }
+      src = mputprintf(src,
+        "));\n"
+        "if (!single_value->assignment_list[i].%s%s->match(match_ret_val, legacy)) {\n",
+        func_name, nof_pars > 0 ? ".ret_temp" : "");
+      if (nof_pars == 0) {
+        src = mputprintf(src,
+          "TTCN_Logger::log_logmatch_info(\".%s()\");\n",
+          function_types.get_nth_key(i).get_dispname().c_str());
+      }
+      else {
+        src = mputprintf(src,
+          "TTCN_Logger::begin_event_log2str();\n"
+          "TTCN_Logger::log_event_str(\".%s(\");\n",
+          function_types.get_nth_key(i).get_dispname().c_str());
+        for (size_t j = 0; j < nof_pars; ++j) {
+          FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+          src = mputprintf(src,
+            "TTCN_Logger::log_event_str(\"%s%s = \");\n"
+            "single_value->assignment_list[i].%s.%s->log();\n",
+            j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
+            func_name, fp->get_id().get_name().c_str());
+        }
+        src = mputstr(src,
+          "TTCN_Logger::log_event_str(\")\");\n"
+          "TTCN_Logger::log_logmatch_info(\"%s\", (const char*) TTCN_Logger::end_event_log2str());\n");
+      }
+      src = mputprintf(src,
+        "single_value->assignment_list[i].%s%s->log_match(match_ret_val, legacy);\n"
+        "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
+        "}\n"
+        "break; }\n", func_name, nof_pars > 0 ? ".ret_temp" : "");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "}\n"
+      "}\n"
+      "} else {\n" // not specific value
+      "TTCN_Logger::print_logmatch_buffer();\n"
+      "match_value.log();\n"
+      "TTCN_Logger::log_event_str(\" with \");\n"
+      "log();\n"
+      "TTCN_Logger::log_event_str(\" unmatched\");\n"
+      "}\n"
+      "}\n"
+      "return;\n"
+      "}\n" // if not returned, then verbosity is not compact
+      "if (template_selection == SPECIFIC_VALUE) {\n"
+      "TTCN_Logger::log_event_str(\"{ \");\n"
+      "for (unsigned int i = 0; i < single_value->n_assignments; ++i) {\n"
+      "if (i > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "switch (single_value->assignment_list[i].assignment_selection) {\n",
+      class_name);
+    if (!trait) {
+      src = mputstr(src,
+        "case single_value_struct::toString:\n"
+        "TTCN_Logger::log_event_str(\"toString() := \");\n"
+        "single_value->assignment_list[i].toString->log_match(match_value->toString(), legacy);\n"
+        "break;\n");
+    }
+    for (size_t i = 0; i < nof_props; ++i) {
+      const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "TTCN_Logger::log_event_str(\"%s := \");\n"
+        "single_value->assignment_list[i].%s->log_match(match_value->get_%s(), legacy);\n"
+        "break;\n",
+        prop_name, property_types.get_nth_key(i).get_dispname().c_str(),
+        prop_name, prop_name);
+    }
+    for (size_t i = 0; i < nof_funcs; ++i) {
+      const char* func_name = function_types.get_nth_key(i).get_name().c_str();
+      size_t nof_pars = function_pars[i]->get_nof_fps();
+      src = mputprintf(src,
+        "case single_value_struct::%s:\n"
+        "TTCN_Logger::log_event_str(\"%s(\");\n",
+        func_name, function_types.get_nth_key(i).get_dispname().c_str());
+      for (size_t j = 0; j < nof_pars; ++j) {
+        FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+        src = mputprintf(src,
+          "TTCN_Logger::log_event_str(\"%s%s = \");\n"
+          "single_value->assignment_list[i].%s.%s->log();\n",
+          j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
+          func_name, fp->get_id().get_name().c_str());
+      }
+      src = mputprintf(src,
+        "TTCN_Logger::log_event_str(\") := \");\n"
+        "single_value->assignment_list[i].%s%s->log_match(match_value->%s(",
+        func_name, nof_pars > 0 ? ".ret_temp" : "", func_name);
+      for (size_t j = 0; j < nof_pars; ++j) {
+        src = mputprintf(src,
+          "%s*single_value->assignment_list[i].%s.%s",
+          j > 0 ? ", " : "", func_name,
+          function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
+      }
+      src = mputstr(src,
+        "), legacy);\n"
+        "break;\n");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Internal error: invalid %s object template assignment type\");\n"
+      "}\n"
+      "}\n"
+      "TTCN_Logger::log_event_str(\" }\");\n"
+      "} else {\n"
+      "match_value.log();\n"
+      "TTCN_Logger::log_event_str(\" with \");\n"
+      "log();\n"
+      "if (match(match_value, legacy)) TTCN_Logger::log_event_str(\" matched\");\n"
+      "else TTCN_Logger::log_event_str(\" unmatched\");\n"
+      "}\n"
+      "}\n\n", class_disp_name);
+
+    // todo: get_param & set_param if module parameters are allowed for object templates
+
+    /* check template restriction */
+    def = mputstr(def, "void check_restriction(template_res t_res, "
+        "const char* t_name = NULL, boolean legacy = FALSE) const;\n");
+    src = mputprintf(src,
+        "void %s_template::check_restriction("
+          "template_res t_res, const char* t_name, boolean legacy) const\n"
+        "{\n"
+        "if (template_selection == UNINITIALIZED_TEMPLATE) return;\n"
+        "switch ((t_name != NULL && t_res == TR_VALUE) ? TR_OMIT : t_res) {\n"
+        "case TR_OMIT:\n"
+        "if (template_selection == OMIT_VALUE) return;\n"
+        "break;\n"
+        "case TR_VALUE:\n"
+        "break;\n"
+        "case TR_PRESENT:\n"
+        "if (!match_omit(legacy)) return;\n"
+        "break;\n"
+        "default:\n"
+        "return;\n"
+        "}\n"
+        "TTCN_error(\"Restriction `%%s' on template of type %%s "
+          "violated.\", get_res_name(t_res), t_name ? t_name : \"%s\");\n"
+        "}\n\n", class_name, class_disp_name);
+
+    /* ispresent() function */
+    def = mputstr(def, "boolean is_present(boolean legacy = FALSE) const;\n");
+    src = mputprintf(src,
+        "boolean %s_template::is_present(boolean legacy) const\n"
+        "{\n"
+        "if (template_selection == UNINITIALIZED_TEMPLATE) return FALSE;\n"
+        "return !match_omit(legacy);\n"
+        "}\n\n", class_name);
+
+    /* match_omit() */
+    def = mputstr(def, "boolean match_omit(boolean legacy = FALSE) const;\n");
+    src = mputprintf(src,
+        "boolean %s_template::match_omit(boolean legacy) const\n"
+        "{\n"
+        "if (is_ifpresent) return TRUE;\n"
+        "switch (template_selection) {\n"
+        "case OMIT_VALUE:\n"
+        "case ANY_OR_OMIT:\n"
+        "return TRUE;\n"
+        "case IMPLICATION_MATCH:\n"
+        "return !implication_.precondition->match_omit() || implication_.implied_template->match_omit();\n"
+        "case VALUE_LIST:\n"
+        "case COMPLEMENTED_LIST:\n"
+        "if (!legacy) return FALSE;\n"
+        "for (unsigned int l_idx = 0; l_idx < value_list.n_values; l_idx++)\n"
+        "if (value_list.list_value[l_idx].match_omit())\n"
+          "return template_selection == VALUE_LIST;\n"
+        "return template_selection == COMPLEMENTED_LIST;\n"
+        "return FALSE;\n"
+        "default:\n"
+        "return FALSE;\n"
+        "}\n"
+        "return FALSE;\n"
+        "}\n\n", class_name);
+
+    property_types.clear();
+    function_types.clear();
+    function_pars.clear();
+
+    def = mputstr(def, "};\n\n");
   }
 
 #undef COMMENT_PREFIX
@@ -5047,7 +5984,8 @@ namespace Ttcn {
         if (is_template) {
           type->chk_this_template_ref(temp);
           type->chk_this_template_generic(temp, INCOMPLETE_NOT_ALLOWED,
-            OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, NULL);
+            OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
+            OBJECT_NOT_ALLOWED, NULL);
         }
         else {
           if (temp->is_Value()) {

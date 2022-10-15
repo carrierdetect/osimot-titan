@@ -4133,7 +4133,8 @@ error:
             returnexpr.t->flatten(false);
             return_type->chk_this_template_ref(returnexpr.t);
             return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
-              OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, NULL);
+              OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
+              OBJECT_NOT_ALLOWED, NULL);
           }
           else {
             returnexpr.v = returnexpr.t->get_Value();
@@ -4191,15 +4192,16 @@ error:
       break;
     case Definition::A_FUNCTION_RTEMP:
       if (!returnexpr.t) {
-	error("Missing return template. The function should return a template "
-	  "of type `%s'", my_def->get_Type()->get_typename().c_str());
-	goto error;
+        error("Missing return template. The function should return a template "
+          "of type `%s'", my_def->get_Type()->get_typename().c_str());
+        goto error;
       } else {
-	Type *return_type = my_def->get_Type();
-	returnexpr.t->set_my_governor(return_type);
-	return_type->chk_this_template_ref(returnexpr.t);
-	return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
-	  OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, 0);
+        Type *return_type = my_def->get_Type();
+        returnexpr.t->set_my_governor(return_type);
+        return_type->chk_this_template_ref(returnexpr.t);
+        return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
+          OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
+          OBJECT_NOT_ALLOWED, 0);
         Def_Function_Base* dfb = dynamic_cast<Def_Function_Base*>(my_def);
         if (!dfb) FATAL_ERROR("Statement::chk_return()");
         returnexpr.gen_restriction_check =
@@ -4360,7 +4362,7 @@ error:
     }
     if (!msg_type) msg_type = Type::get_pooltype(Type::T_ERROR);
     // checking the parameter (template instance)
-    port_op.s.sendpar->chk(msg_type);
+    port_op.s.sendpar->chk(msg_type, OBJECT_ALLOWED);
     // checking for invalid message types
     msg_type = msg_type->get_type_refd_last();
     switch (msg_type->get_typetype()) {
@@ -4431,7 +4433,7 @@ error:
       signature = get_msg_sig_type(port_op.s.sendpar);
     if (!signature) signature = Type::get_pooltype(Type::T_ERROR);
     // checking the parameter (template instance)
-    port_op.s.sendpar->chk(signature);
+    port_op.s.sendpar->chk(signature, OBJECT_ALLOWED);
     signature = signature->get_type_refd_last();
     bool is_noblock_sig = false;
     Type::typetype_t tt = signature->get_typetype();
@@ -4541,7 +4543,7 @@ error:
       signature = get_msg_sig_type(port_op.s.sendpar);
     if (!signature) signature = Type::get_pooltype(Type::T_ERROR);
     // checking the parameter (template instance)
-    port_op.s.sendpar->chk(signature);
+    port_op.s.sendpar->chk(signature, OBJECT_ALLOWED);
     signature = signature->get_type_refd_last();
     Type *return_type = 0;
     switch (signature->get_typetype()) {
@@ -4668,7 +4670,7 @@ error:
     }
     if (!exc_type) exc_type = Type::get_pooltype(Type::T_ERROR);
     // checking the exception template
-    port_op.s.sendpar->chk(exc_type);
+    port_op.s.sendpar->chk(exc_type, OBJECT_ALLOWED);
     // checking for invalid exception types
     exc_type = exc_type->get_type_refd_last();
     switch (exc_type->get_typetype()) {
@@ -4778,7 +4780,7 @@ error:
       }
       if (!msg_type) msg_type = Type::get_pooltype(Type::T_ERROR);
       // check the template instance using the message type
-      port_op.r.rcvpar->chk(msg_type);
+      port_op.r.rcvpar->chk(msg_type, OBJECT_ALLOWED);
       if (port_op.r.rcvpar->get_Template()->get_template_refd_last()->
           get_templatetype() == Template::ANY_OR_OMIT) {
         port_op.r.rcvpar->error("'*' cannot be used as a matching template "
@@ -4885,7 +4887,7 @@ error:
 	signature = get_msg_sig_type(port_op.r.rcvpar);
       if (!signature) signature = Type::get_pooltype(Type::T_ERROR);
       // checking the parameter (template instance)
-      port_op.r.rcvpar->chk(signature);
+      port_op.r.rcvpar->chk(signature, OBJECT_ALLOWED);
       // checking whether the argument is a signature template
       // and checking the parameter redirect if present
       signature = signature->get_type_refd_last();
@@ -5004,7 +5006,7 @@ error:
 	signature = get_msg_sig_type(port_op.r.rcvpar);
       if (!signature) signature = Type::get_pooltype(Type::T_ERROR);
       // checking the parameter (template instance)
-      port_op.r.rcvpar->chk(signature);
+      port_op.r.rcvpar->chk(signature, OBJECT_ALLOWED);
       // checking whether the argument is a signature template
       // checking the parameter redirect if present
       // and determining the return type of the signature
@@ -5045,7 +5047,7 @@ error:
       if (port_op.r.getreply_valuematch) {
         Error_Context cntxt2(port_op.s.replyval, "In value match");
         if (!return_type) return_type = Type::get_pooltype(Type::T_ERROR);
-        port_op.r.getreply_valuematch->chk(return_type);
+        port_op.r.getreply_valuematch->chk(return_type, OBJECT_ALLOWED);
         if (port_op.r.getreply_valuematch->get_Template()->get_template_refd_last()->
             get_templatetype() == Template::ANY_OR_OMIT) {
           port_op.r.getreply_valuematch->error("'*' cannot be used as a return "
@@ -5192,7 +5194,7 @@ error:
       }
       if (!exc_type) exc_type = Type::get_pooltype(Type::T_ERROR);
       // check the template instance using the exception type
-      port_op.r.rcvpar->chk(exc_type);
+      port_op.r.rcvpar->chk(exc_type, OBJECT_ALLOWED);
       if (port_op.r.rcvpar->get_Template()->get_template_refd_last()->
           get_templatetype() == Template::ANY_OR_OMIT) {
         port_op.r.rcvpar->error("'*' cannot be used as a matching template for "
@@ -5509,7 +5511,7 @@ error:
 	  "for value returning done");
 	return_type = Type::get_pooltype(Type::T_ERROR);
       }
-      comp_op.donereturn.donematch->chk(return_type);
+      comp_op.donereturn.donematch->chk(return_type, OBJECT_ALLOWED);
       if (comp_op.donereturn.donematch->get_Template()->get_template_refd_last()->
           get_templatetype() == Template::ANY_OR_OMIT) {
         comp_op.donereturn.donematch->error("'*' cannot be used as a matching "
@@ -6191,7 +6193,7 @@ error:
       }
       if (from_clause_type) {
 	// the type of from clause is known
-	port_op.r.fromclause->chk(from_clause_type);
+	port_op.r.fromclause->chk(from_clause_type, OBJECT_ALLOWED);
 	if (!address_type
 	    || !address_type->is_compatible(from_clause_type, NULL, this)) {
 	  // from_clause_type must be a component type
@@ -6655,7 +6657,7 @@ error:
       Error_Context cntxt2(this, "In second parameter");
       Type* t = setstate_op.ti->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE);
       if (t != NULL) {
-        setstate_op.ti->chk(t);
+        setstate_op.ti->chk(t, OBJECT_ALLOWED);
       } else {
         setstate_op.ti->error("Cannot determine the type of the parameter.");
       }
@@ -6751,7 +6753,7 @@ error:
         exc_type = Type::get_pooltype(exc_type->get_typetype());
       }
     }
-    raise_op.ti->chk(exc_type);
+    raise_op.ti->chk(exc_type, OBJECT_ALLOWED);
     if (!raise_op.ti->get_Template()->is_Value()) {
       error("A specific value without matching symbols or a reference to a value was expected for a raised exception.");
       delete raise_op.ti;
@@ -9883,7 +9885,8 @@ error:
     self_ref |= type->chk_this_template_generic(templ, INCOMPLETE_ALLOWED,
       (type->get_parent_type() != NULL && !type->is_optional_field()) ?
       OMIT_NOT_ALLOWED : OMIT_ALLOWED,
-      ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, lhs);
+      ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
+      OBJECT_NOT_ALLOWED, lhs);
     chk_template_restriction();
     return;
   error:
@@ -12291,7 +12294,7 @@ error:
       }
       if (governor) {
 	logargtype = L_TI;
-	ti->chk(governor);
+	ti->chk(governor, OBJECT_ALLOWED);
       } else {
 	t_templ->error("Cannot determine the type of the argument");
 	delete ti;
@@ -13073,7 +13076,7 @@ error:
                         " previous effective case(s)");
     if(tis)
       for(size_t i=0; i<tis->get_nof_tis(); i++)
-        tis->get_ti_byIndex(i)->chk(p_gov);
+        tis->get_ti_byIndex(i)->chk(p_gov, OBJECT_NOT_ALLOWED);
     else unreach=true; // else statement
     block->chk();
   }

@@ -7782,6 +7782,9 @@ namespace Common {
     case T_PORT:
       // template classes do not exist for these types
       FATAL_ERROR("Type::get_genname_template()");
+    case T_CLASS:
+      return t->u.class_->is_built_in() ? string("OBJECT_template") :
+        t->u.class_->get_id()->get_name() + "_template";
     case T_ARRAY:
       // a template class has to be instantiated in case of arrays
       // outside type definitions

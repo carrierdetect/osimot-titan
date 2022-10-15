@@ -66,6 +66,7 @@ typedef enum {
 /** Structure field descriptor for code generation */
 typedef struct {
   const char *type; /**< The C++ type name of the field */
+  const char* type_temp; /**< The C++ template type name of the field */
   const char *typegen; /**< XER descriptor name */
   const char *typedescrname; /**< The name of the TTCN_descriptor variable */
   const char *name; /**< The C++ name of the field (without the prefix) */
@@ -159,6 +160,7 @@ typedef struct {
   raw_attrib_struct raw;
   boolean has_opentypes;
   const char *type; /**< Type of the elements */
+  const char *type_temp; /**< Template type of the elements */
   const char *oftypedescrname; /**< Type descr. variable of the elements */
   size_t nFollowers; /**< number of optional fields following the record-of */
   struct_field *followers; /**< information about following optional siblings */

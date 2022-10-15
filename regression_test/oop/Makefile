@@ -17,7 +17,7 @@ include $(TOPDIR)/Makefile.regression
 
 TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
-TTCN3_MODULES = oop.ttcn exceptions.ttcn oop2.ttcn oop_ext.ttcn
+TTCN3_MODULES = oop.ttcn exceptions.ttcn oop2.ttcn oop_ext.ttcn oop3.ttcn
 
 CLASS_SKELETON_SOURCES = Address.cc UnnamedAddress.cc Stack.cc ExternalClass.cc ExternalBase.cc
 CLASS_SKELETON_HEADERS = $(CLASS_SKELETON_SOURCES:.cc=.hh)

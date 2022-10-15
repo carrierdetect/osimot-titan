@@ -874,7 +874,7 @@ There are some speedups:
 static answer recursive_permutation_match(const Base_Type *value_ptr,
   unsigned int value_start_index,
   unsigned int value_size,
-  const Record_Of_Template *template_ptr,
+  const Base_Record_Of_Template *template_ptr,
   unsigned int template_start_index,
   unsigned int template_size,
   unsigned int permutation_index,
@@ -1202,6 +1202,356 @@ if we know that there is no need for the permutation matching
 instead of slower recursive_permutation_match.
 */
 boolean match_record_of(const Base_Type *value_ptr, int value_size,
+  const Base_Record_Of_Template *template_ptr,
+  int template_size, match_function_t match_function, boolean legacy)
+{
+  if (value_ptr == NULL || value_size < 0 ||
+    template_ptr == NULL || template_size < 0 ||
+    template_ptr->get_selection() != SPECIFIC_VALUE)
+    TTCN_error("Internal error: match_record_of: invalid argument.");
+
+  unsigned int nof_permutations = template_ptr->get_number_of_permutations();
+  // use the simplified algorithm if the template does not contain permutation
+  if (nof_permutations == 0)
+    return match_array(value_ptr, value_size,
+      template_ptr, template_size, match_function, legacy);
+  // use 'set of' matching if all template elements are grouped into one
+  // permutation
+  if (nof_permutations == 1 && template_ptr->get_permutation_start(0) == 0 &&
+    template_ptr->get_permutation_end(0) ==
+      static_cast<unsigned int>(template_size - 1) )
+    return match_set_of(value_ptr, value_size, template_ptr, template_size,
+      match_function, legacy);
+
+  unsigned int shift_size = 0;
+  return recursive_permutation_match(value_ptr, 0, value_size, template_ptr,
+    0, template_size, 0, match_function, shift_size, legacy) == SUCCESS;
+}
+
+#ifdef TITAN_RUNTIME_2
+static answer recursive_permutation_match(const Base_Type *value_ptr,
+  unsigned int value_start_index,
+  unsigned int value_size,
+  const Record_Of_Template *template_ptr,
+  unsigned int template_start_index,
+  unsigned int template_size,
+  unsigned int permutation_index,
+  match_function_t match_function,
+  unsigned int& shift_size,
+  boolean legacy)
+{
+  unsigned int nof_permutations = template_ptr->get_number_of_permutations();
+  if (permutation_index > nof_permutations)
+    TTCN_error("Internal error: recursive_permutation_match: "
+      "invalid argument.");
+
+  if (permutation_index < nof_permutations &&
+    template_ptr->get_permutation_end(permutation_index) >
+  template_start_index + template_size)
+    TTCN_error("Internal error: recursive_permutation_match: wrong "
+      "permutation interval settings for permutation %d.",
+      permutation_index);
+
+  shift_size = 0;
+
+  //trivial cases
+  if(template_size == 0)
+  {
+    //reached the end of templates
+    // if we reached the end of values => good
+    // else => bad
+    if(value_size == 0)
+      return SUCCESS;
+    else
+      return FAILURE;
+  }
+
+  //are we at an asterisk or at the beginning of a permutation interval
+  boolean is_asterisk;
+  boolean permutation_begins = permutation_index < nof_permutations &&
+    template_start_index ==
+      template_ptr->get_permutation_start(permutation_index);
+
+  if (permutation_begins ||
+    match_function(value_ptr, -1, template_ptr, template_start_index, legacy))
+  {
+    unsigned int smallest_possible_size;
+    unsigned int largest_possible_size;
+    boolean has_asterisk;
+    boolean already_superset;
+    unsigned int permutation_size;
+
+    //check how many values might be associated with this permutation
+    //if we are at a permutation start
+    if (permutation_begins)
+    {
+      is_asterisk = FALSE;
+      permutation_size =
+        template_ptr->get_permutation_size(permutation_index);
+      smallest_possible_size = 0;
+      has_asterisk = FALSE;
+
+      //count how many non asterisk elements are in the permutation
+      for(unsigned int i = 0; i < permutation_size; i++)
+      {
+        if(match_function(value_ptr, -1, template_ptr,
+          i + template_start_index, legacy))
+        {
+          has_asterisk = TRUE;
+        }else{
+          smallest_possible_size++;
+        }
+      }
+
+      //the real permutation size is bigger then the value size
+      if(smallest_possible_size > value_size)
+        return NO_CHANCE;
+
+      //if the permutation has an asterisk then it can grow
+      if(has_asterisk)
+      {
+        largest_possible_size = value_size;
+
+        //if there are only asterisks in the permutation
+        if(smallest_possible_size == 0)
+          already_superset = TRUE;
+        else
+          already_superset = FALSE;
+      }else{
+        //without asterisks its size is fixed
+        largest_possible_size = smallest_possible_size;
+        already_superset = FALSE;
+      }
+    }else{
+      //or at an asterisk
+      is_asterisk = TRUE;
+      already_superset = TRUE;
+      permutation_size = 1;
+      smallest_possible_size = 0;
+      largest_possible_size = value_size;
+      has_asterisk = TRUE;
+    }
+
+    unsigned int temp_size = smallest_possible_size;
+
+    {
+      //this is to make match_set_of incremental,
+      // we store the already found pairs in this vector
+      // so we wouldn't try to find a pair for those templates again
+      // and we can set the covered state of values too
+      // to not waste memory it is only created if needed
+      int* pair_list = NULL;
+      unsigned int old_temp_size = 0;
+
+      if(!already_superset)
+      {
+        pair_list = new int[permutation_size];
+        for(unsigned int i = 0 ; i < permutation_size; i++)
+        {
+          //in the beginning we haven't found a template to any values
+          pair_list[i] = -1;
+        }
+      }
+
+      while(!already_superset)
+      {
+        //must be a permutation having other values than asterisks
+
+        int x = 0;
+
+        //our set matching is extended with 2 more parameters
+        // giving back how many templates
+        // (other than asterisk) couldn't be matched
+        // and setting / giving back the value-template pairs
+
+        boolean found = match_set_of_internal(value_ptr, value_start_index,
+          temp_size, template_ptr,
+          template_start_index, permutation_size,
+          match_function, SUPERSET, &x, pair_list,old_temp_size, legacy);
+
+        if(found)
+        {
+          already_superset = TRUE;
+        }else{
+          //as we didn't found a match we have to try
+          // a larger set of values
+          //x is the number of templates we couldn't find
+          // a matching pair for
+          // the next must be at least this big to fully cover
+          // on the other side if it would be bigger than it might miss
+          // the smallest possible match.
+
+          //if we can match with more values
+          if(has_asterisk && temp_size + x <= largest_possible_size)
+          {
+            old_temp_size = temp_size;
+            temp_size += x;
+          }else{
+            delete[] pair_list;
+            return FAILURE; //else we failed
+          }
+        }
+      }
+
+      delete[] pair_list;
+    }
+
+    //we reach here only if we found a match
+
+    //can only go on recursively if we haven't reached the end
+
+    //reached the end of templates
+    if(permutation_size == template_size)
+    {
+      if(has_asterisk || value_size == temp_size)
+        return SUCCESS;
+      else
+        return FAILURE;
+    }
+
+    for(unsigned int i = temp_size; i <= largest_possible_size;)
+    {
+      answer result;
+
+      if(is_asterisk)
+      {
+        //don't step the permutation index
+        result = recursive_permutation_match(value_ptr,value_start_index+i,
+          value_size - i, template_ptr,
+          template_start_index +
+          permutation_size,
+          template_size -
+          permutation_size,
+          permutation_index,
+          match_function, shift_size, legacy);
+      }else{
+        //try with the next permutation
+        result = recursive_permutation_match(value_ptr,value_start_index+i,
+          value_size - i, template_ptr,
+          template_start_index +
+          permutation_size,
+          template_size - permutation_size,
+          permutation_index + 1,
+          match_function, shift_size, legacy);
+      }
+
+      if(result == SUCCESS)
+        return SUCCESS;             //we finished
+      else if(result == NO_CHANCE)
+        return NO_CHANCE;           //matching is not possible
+      else if(i == value_size)      //we failed
+      {
+        //if there is no chance of matching
+        return NO_CHANCE;
+      }else{
+        i += shift_size > 1 ? shift_size : 1;
+
+        if(i > largest_possible_size)
+          shift_size = i - largest_possible_size;
+        else
+          shift_size = 0;
+      }
+    }
+
+    //this level failed;
+    return FAILURE;
+  }else{
+    //we are at the beginning of a non permutation, non asterisk interval
+
+    //the distance to the next permutation or the end of templates
+    // so the longest possible match
+    unsigned int distance;
+
+    if (permutation_index < nof_permutations)
+    {
+      distance = template_ptr->get_permutation_start(permutation_index)
+                          - template_start_index;
+    }else{
+      distance = template_size;
+    }
+
+    //if there are no more values, but we still have templates
+    // and the template is not an asterisk or a permutation start
+    if(value_size == 0)
+      return FAILURE;
+
+    //we try to match as many values as possible
+    //an asterisk is handled like a 0 length permutation
+    boolean good;
+    unsigned int i = 0;
+    do{
+      good = match_function(value_ptr, value_start_index + i,
+        template_ptr, template_start_index + i, legacy);
+      i++;
+      //bad stop: something can't be matched
+      //half bad half good stop: the end of values is reached
+      //good stop: matching on the full distance or till an asterisk
+    }while(good && i < value_size && i < distance &&
+      !match_function(value_ptr, -1, template_ptr,
+        template_start_index + i, legacy));
+
+    //if we matched on the full distance or till an asterisk
+    if(good && (i == distance ||
+      match_function(value_ptr, -1, template_ptr,
+        template_start_index + i, legacy)))
+    {
+      //reached the end of the templates
+      if(i == template_size)
+      {
+        if(i < value_size)
+        {
+          //the next level would return FAILURE so we don't step it
+          return FAILURE;
+        }else{
+          //i == value_size, so we matched everything
+          return SUCCESS;
+        }
+      }else{
+        //we reached the next asterisk or permutation,
+        // so step to the next level
+        return recursive_permutation_match(value_ptr,value_start_index + i,
+          value_size - i,
+          template_ptr,
+          template_start_index + i,
+          template_size - i,
+          permutation_index,
+          match_function, shift_size, legacy);
+      }
+    }else{
+      //something bad happened, so we have to check how bad the situation is
+      if( i == value_size)
+      {
+        //the aren't values left, meaning that the match is not possible
+        return NO_CHANCE;
+      }else{
+        //we couldn't match, but there is still a chance of matching
+
+        //try to find a matching value for the last checked (and failed)
+        // template.
+        // smaller jumps would fail so we skip them
+        shift_size = 0;
+        i--;
+        do{
+          good = match_function(value_ptr,
+            value_start_index + i + shift_size,
+            template_ptr, template_start_index + i, legacy);
+          shift_size++;
+        }while(!good && i + shift_size < value_size);
+
+        if(good)
+        {
+          shift_size--;
+          return FAILURE;
+        }else{
+          // the template can not be matched later
+          return NO_CHANCE;
+        }
+      }
+    }
+  }
+}
+
+boolean match_record_of(const Base_Type *value_ptr, int value_size,
   const Record_Of_Template *template_ptr,
   int template_size, match_function_t match_function, boolean legacy)
 {
@@ -1227,6 +1577,7 @@ boolean match_record_of(const Base_Type *value_ptr, int value_size,
   return recursive_permutation_match(value_ptr, 0, value_size, template_ptr,
     0, template_size, 0, match_function, shift_size, legacy) == SUCCESS;
 }
+#endif
 
 boolean match_set_of(const Base_Type *value_ptr, int value_size,
   const Restricted_Length_Template *template_ptr,

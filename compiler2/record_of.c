@@ -44,7 +44,7 @@ void defRecordOfClass(const struct_of_def *sdef, output_struct *output)
 
 void defRecordOfTemplate(const struct_of_def *sdef, output_struct *output)
 {
-  if (use_runtime_2) defRecordOfTemplate2(sdef, output);
+  if (use_runtime_2 && !sdef->containsClass) defRecordOfTemplate2(sdef, output);
   else defRecordOfTemplate1(sdef, output);
 }
 
@@ -3540,8 +3540,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   char *def = NULL, *src = NULL;
   const char *name = sdef->name, *dispname = sdef->dispname;
   const char *type = sdef->type;
-  const char *base_class = sdef->kind == RECORD_OF ? "Record_Of_Template" :
-    "Restricted_Length_Template";
+  const char* type_temp = sdef->type_temp;
+  char *base_class = sdef->kind == RECORD_OF ?
+    mprintf("Base_Record_Of_%sTemplate", use_runtime_2 && sdef->containsClass ? "Class_" : "") :
+    mprintf("Restricted_Length_%sTemplate", use_runtime_2 && sdef->containsClass ? "Class_" : "");
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -3549,7 +3551,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "union {\n"
     "struct {\n"
     "int n_elements;\n"
-    "%s_template **value_elements;\n"
+    "%s **value_elements;\n"
     "} single_value;\n"
     "struct {\n"
     "unsigned int n_values;\n"
@@ -3560,40 +3562,42 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "%s_template* implied_template;\n"
     "} implication_;\n"
     "dynmatch_struct<%s>* dyn_match;\n",
-    name, base_class, type, name, name, name, name);
+    name, base_class, type_temp, name, name, name, name);
   if (sdef->kind == SET_OF) {
     def = mputprintf(def,
       "struct {\n"
       "unsigned int n_items;\n"
-      "%s_template *set_items;\n"
-      "} value_set;\n", type);
+      "%s *set_items;\n"
+      "} value_set;\n", type_temp);
   }
   def = mputstr(def, "};\n");
 
   /* private member functions */
 
-  /* copy_value function */
-  def = mputprintf(def, "void copy_value(const %s& other_value);\n", name);
-  src = mputprintf(src,
-    "void %s_template::copy_value(const %s& other_value)\n"
-    "{\n"
-    "if (!other_value.is_bound()) "
-    "TTCN_error(\"Initialization of a template of type %s with an unbound "
-      "value.\");\n"
-    "single_value.n_elements = other_value.size_of();\n"
-    "single_value.value_elements = "
-      "(%s_template**)allocate_pointers(single_value.n_elements);\n"
-    "for (int elem_count = 0; elem_count < single_value.n_elements; "
-      "elem_count++) {\n"
-    "if (other_value[elem_count].is_bound()) {\n"
-    "single_value.value_elements[elem_count] = "
-      "new %s_template(other_value[elem_count]);\n"
-    "} else {\n"
-    "single_value.value_elements[elem_count] = new %s_template;\n"
-    "}\n"
-    "}\n"
-    "set_selection(SPECIFIC_VALUE);\n"
-    "}\n\n", name, name, dispname, type, type, type);
+  if (!sdef->containsClass) {
+    /* copy_value function */
+    def = mputprintf(def, "void copy_value(const %s& other_value);\n", name);
+    src = mputprintf(src,
+      "void %s_template::copy_value(const %s& other_value)\n"
+      "{\n"
+      "if (!other_value.is_bound()) "
+      "TTCN_error(\"Initialization of a template of type %s with an unbound "
+        "value.\");\n"
+      "single_value.n_elements = other_value.size_of();\n"
+      "single_value.value_elements = "
+        "(%s**)allocate_pointers(single_value.n_elements);\n"
+      "for (int elem_count = 0; elem_count < single_value.n_elements; "
+        "elem_count++) {\n"
+      "if (other_value[elem_count].is_bound()) {\n"
+      "single_value.value_elements[elem_count] = "
+        "new %s(other_value[elem_count]);\n"
+      "} else {\n"
+      "single_value.value_elements[elem_count] = new %s;\n"
+      "}\n"
+      "}\n"
+      "set_selection(SPECIFIC_VALUE);\n"
+      "}\n\n", name, name, dispname, type_temp, type_temp, type_temp);
+  }
 
   /* copy_template function */
   def = mputprintf(def, "void copy_template(const %s_template& "
@@ -3605,15 +3609,15 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "case SPECIFIC_VALUE:\n"
     "single_value.n_elements = other_value.single_value.n_elements;\n"
     "single_value.value_elements = "
-      "(%s_template**)allocate_pointers(single_value.n_elements);\n"
+      "(%s**)allocate_pointers(single_value.n_elements);\n"
     "for (int elem_count = 0; elem_count < single_value.n_elements; "
       "elem_count++) {\n"
     "if (UNINITIALIZED_TEMPLATE != "
     "other_value.single_value.value_elements[elem_count]->get_selection()) {\n"
-    "single_value.value_elements[elem_count] = new %s_template"
+    "single_value.value_elements[elem_count] = new %s"
       "(*other_value.single_value.value_elements[elem_count]);\n"
     "} else {\n"
-    "single_value.value_elements[elem_count] = new %s_template;\n"
+    "single_value.value_elements[elem_count] = new %s;\n"
     "}\n"
     "}\n"
     "case OMIT_VALUE:\n"
@@ -3629,18 +3633,18 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "list_count++)\n"
     "value_list.list_value[list_count].copy_template("
       "other_value.value_list.list_value[list_count]);\n"
-    "break;\n", name, name, type, type, type, name);
+    "break;\n", name, name, type_temp, type_temp, type_temp, name);
   if (sdef->kind == SET_OF) {
     src = mputprintf(src,
       "case SUPERSET_MATCH:\n"
       "case SUBSET_MATCH:\n"
       "value_set.n_items = other_value.value_set.n_items;\n"
-      "value_set.set_items = new %s_template[value_set.n_items];\n"
+      "value_set.set_items = new %s[value_set.n_items];\n"
       "for (unsigned int set_count = 0; set_count < value_set.n_items; "
 	"set_count++)\n"
       "value_set.set_items[set_count] = "
 	"other_value.value_set.set_items[set_count];\n"
-      "break;\n", type);
+      "break;\n", type_temp);
   }
   src = mputprintf(src,
     "case IMPLICATION_MATCH:\n"
@@ -3743,29 +3747,31 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
                    "single_value.value_elements = NULL;\n"
                    "}\n\n", name, name, base_class);
 
-  def = mputprintf(def, "%s_template(const %s& other_value);\n", name, name);
-  src = mputprintf(src, "%s_template::%s_template(const %s& other_value)\n"
-                   "{\n"
-                   "copy_value(other_value);\n"
-                   "}\n\n", name, name, name);
+  if (!sdef->containsClass) {
+    def = mputprintf(def, "%s_template(const %s& other_value);\n", name, name);
+    src = mputprintf(src, "%s_template::%s_template(const %s& other_value)\n"
+                     "{\n"
+                     "copy_value(other_value);\n"
+                     "}\n\n", name, name, name);
 
-  def = mputprintf(def, "%s_template(const OPTIONAL<%s>& other_value);\n",
-                   name, name);
-  src = mputprintf(src,
-    "%s_template::%s_template(const OPTIONAL<%s>& other_value)\n"
-    "{\n"
-    "switch (other_value.get_selection()) {\n"
-    "case OPTIONAL_PRESENT:\n"
-    "copy_value((const %s&)other_value);\n"
-    "break;\n"
-    "case OPTIONAL_OMIT:\n"
-    "set_selection(OMIT_VALUE);\n"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Creating a template of type %s from an unbound optional "
-      "field.\");\n"
-    "}\n"
-    "}\n\n", name, name, name, name, dispname);
+    def = mputprintf(def, "%s_template(const OPTIONAL<%s>& other_value);\n",
+                     name, name);
+    src = mputprintf(src,
+      "%s_template::%s_template(const OPTIONAL<%s>& other_value)\n"
+      "{\n"
+      "switch (other_value.get_selection()) {\n"
+      "case OPTIONAL_PRESENT:\n"
+      "copy_value((const %s&)other_value);\n"
+      "break;\n"
+      "case OPTIONAL_OMIT:\n"
+      "set_selection(OMIT_VALUE);\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Creating a template of type %s from an unbound optional "
+        "field.\");\n"
+      "}\n"
+      "}\n\n", name, name, name, name, dispname);
+  }
 
   def = mputprintf(def, "%s_template(%s_template* p_precondition, "
     "%s_template* p_implied_template);\n", name, name, name);
@@ -3795,6 +3801,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "{\n"
     "copy_template(other_value);\n"
     "}\n\n", name, name, name, base_class);
+  Free(base_class);
 
   /* destructor */
   def = mputprintf(def, "~%s_template();\n\n", name);
@@ -3871,35 +3878,37 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "return *this;\n"
     "}\n\n", name, name);
 
-  def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
-                   name, name);
-  src = mputprintf(src,
-    "%s_template& %s_template::operator=(const %s& other_value)\n"
-    "{\n"
-    "clean_up();\n"
-    "copy_value(other_value);\n"
-    "return *this;\n"
-    "}\n\n", name, name, name);
+  if (!sdef->containsClass) {
+    def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
+                     name, name);
+    src = mputprintf(src,
+      "%s_template& %s_template::operator=(const %s& other_value)\n"
+      "{\n"
+      "clean_up();\n"
+      "copy_value(other_value);\n"
+      "return *this;\n"
+      "}\n\n", name, name, name);
 
-  def = mputprintf(def, "%s_template& operator=(const OPTIONAL<%s>& "
-                   "other_value);\n", name, name);
-  src = mputprintf(src,
-    "%s_template& %s_template::operator=(const OPTIONAL<%s>& other_value)\n"
-    "{\n"
-    "clean_up();\n"
-    "switch (other_value.get_selection()) {\n"
-    "case OPTIONAL_PRESENT:\n"
-    "copy_value((const %s&)other_value);\n"
-    "break;\n"
-    "case OPTIONAL_OMIT:\n"
-    "set_selection(OMIT_VALUE);\n"
-    "break;\n"
-    "default:\n"
-    "TTCN_error(\"Assignment of an unbound optional field to a template of "
-      "type %s.\");\n"
-    "}\n"
-    "return *this;\n"
-    "}\n\n", name, name, name, name, dispname);
+    def = mputprintf(def, "%s_template& operator=(const OPTIONAL<%s>& "
+                     "other_value);\n", name, name);
+    src = mputprintf(src,
+      "%s_template& %s_template::operator=(const OPTIONAL<%s>& other_value)\n"
+      "{\n"
+      "clean_up();\n"
+      "switch (other_value.get_selection()) {\n"
+      "case OPTIONAL_PRESENT:\n"
+      "copy_value((const %s&)other_value);\n"
+      "break;\n"
+      "case OPTIONAL_OMIT:\n"
+      "set_selection(OMIT_VALUE);\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_error(\"Assignment of an unbound optional field to a template of "
+        "type %s.\");\n"
+      "}\n"
+      "return *this;\n"
+      "}\n\n", name, name, name, name, dispname);
+  }
 
   def = mputprintf(def, "%s_template& operator=(const %s_template& "
                    "other_value);\n\n", name, name);
@@ -3915,9 +3924,9 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
 
   /* indexing operators */
   /* Non-const operator[] is allowed to extend */
-  def = mputprintf(def, "%s_template& operator[](int index_value);\n", type);
+  def = mputprintf(def, "%s& operator[](int index_value);\n", type_temp);
   src = mputprintf(src,
-    "%s_template& %s_template::operator[](int index_value)\n"
+    "%s& %s_template::operator[](int index_value)\n"
     "{\n"
     "if (index_value < 0) TTCN_error(\"Accessing an element of a template "
       "for type %s using a negative index: %%d.\", index_value);\n"
@@ -3938,23 +3947,23 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "    break;\n"
       "}\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type, name, dispname, dispname);
+    "}\n\n", type_temp, name, dispname, dispname);
 
-  def = mputprintf(def, "%s_template& operator[](const INTEGER& "
-                   "index_value);\n", type);
+  def = mputprintf(def, "%s& operator[](const INTEGER& "
+                   "index_value);\n", type_temp);
   src = mputprintf(src,
-     "%s_template& %s_template::operator[](const INTEGER& index_value)\n"
+     "%s& %s_template::operator[](const INTEGER& index_value)\n"
      "{\n"
      "index_value.must_bound(\"Using an unbound integer value for indexing "
        "a template of type %s.\");\n"
      "return (*this)[(int)index_value];\n"
-     "}\n\n", type, name, dispname);
+     "}\n\n", type_temp, name, dispname);
 
   /* Const operator[] throws an error if over-indexing */
-  def = mputprintf(def, "const %s_template& operator[](int index_value) "
-                   "const;\n", type);
+  def = mputprintf(def, "const %s& operator[](int index_value) "
+                   "const;\n", type_temp);
   src = mputprintf(src,
-    "const %s_template& %s_template::operator[](int index_value) const\n"
+    "const %s& %s_template::operator[](int index_value) const\n"
     "{\n"
     "if (index_value < 0) TTCN_error(\"Accessing an element of a template "
       "for type %s using a negative index: %%d.\", index_value);\n"
@@ -3965,18 +3974,18 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "The index is %%d, but the template has only %%d elements.\", "
       "index_value, single_value.n_elements);\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type, name, dispname, dispname, dispname);
+    "}\n\n", type_temp, name, dispname, dispname, dispname);
 
-  def = mputprintf(def, "const %s_template& operator[](const INTEGER& "
-                   "index_value) const;\n\n", type);
+  def = mputprintf(def, "const %s& operator[](const INTEGER& "
+                   "index_value) const;\n\n", type_temp);
   src = mputprintf(src,
-    "const %s_template& %s_template::operator[](const INTEGER& index_value) "
+    "const %s& %s_template::operator[](const INTEGER& index_value) "
     "const\n"
     "{\n"
     "index_value.must_bound(\"Using an unbound integer value for indexing "
       "a template of type %s.\");\n"
     "return (*this)[(int)index_value];\n"
-    "}\n\n", type, name, dispname);
+    "}\n\n", type_temp, name, dispname);
 
   /* set_size function */
   def = mputstr(def, "void set_size(int new_size);\n");
@@ -3992,27 +4001,27 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "single_value.value_elements = NULL;\n"
     "}\n"
     "if (new_size > single_value.n_elements) {\n"
-    "single_value.value_elements = (%s_template**)reallocate_pointers((void**)"
+    "single_value.value_elements = (%s**)reallocate_pointers((void**)"
       "single_value.value_elements, single_value.n_elements, new_size);\n"
     "if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) {\n"
     "for (int elem_count = single_value.n_elements; elem_count < new_size; "
       "elem_count++)\n"
-    "single_value.value_elements[elem_count] = new %s_template(ANY_VALUE);\n"
+    "single_value.value_elements[elem_count] = new %s(ANY_VALUE);\n"
     "} else {\n"
     "for (int elem_count = single_value.n_elements; elem_count < new_size; "
       "elem_count++)\n"
-    "single_value.value_elements[elem_count] = new %s_template;\n"
+    "single_value.value_elements[elem_count] = new %s;\n"
     "}\n"
     "single_value.n_elements = new_size;\n"
     "} else if (new_size < single_value.n_elements) {\n"
     "for (int elem_count = new_size; elem_count < single_value.n_elements; "
       "elem_count++)\n"
     "delete single_value.value_elements[elem_count];\n"
-    "single_value.value_elements = (%s_template**)reallocate_pointers((void**)"
+    "single_value.value_elements = (%s**)reallocate_pointers((void**)"
       "single_value.value_elements, single_value.n_elements, new_size);\n"
     "single_value.n_elements = new_size;\n"
     "}\n"
-    "}\n\n", name, dispname, type, type, type, type);
+    "}\n\n", name, dispname, type_temp, type_temp, type_temp, type_temp);
 
   /* raw length */
   def = mputstr(def, "int n_elem() const;\n");
@@ -4241,56 +4250,58 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "return TRUE;\n"
     "}\n\n", name);
 
-  /* valueof operation */
-  def = mputprintf(def, "%s valueof() const;\n", name);
-  src = mputprintf(src,
-    "%s %s_template::valueof() const\n"
-    "{\n"
-    "if (template_selection != SPECIFIC_VALUE || is_ifpresent) TTCN_error(\""
-    "Performing a valueof or send operation on a non-specific template of type "
-    "%s.\");\n"
-    "%s ret_val;\n"
-    "ret_val.set_size(single_value.n_elements);\n"
-    "for (int elem_count = 0; elem_count < single_value.n_elements; "
-      "elem_count++)\n"
-    "if (single_value.value_elements[elem_count]->is_bound()) {\n"
-    "ret_val[elem_count] = single_value.value_elements[elem_count]->valueof();\n"
-    "}\n"
-    "return ret_val;\n"
-    "}\n\n", name, name, dispname, name);
+  if (!sdef->containsClass) {
+    /* valueof operation */
+    def = mputprintf(def, "%s valueof() const;\n", name);
+    src = mputprintf(src,
+      "%s %s_template::valueof() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || is_ifpresent) TTCN_error(\""
+      "Performing a valueof or send operation on a non-specific template of type "
+      "%s.\");\n"
+      "%s ret_val;\n"
+      "ret_val.set_size(single_value.n_elements);\n"
+      "for (int elem_count = 0; elem_count < single_value.n_elements; "
+        "elem_count++)\n"
+      "if (single_value.value_elements[elem_count]->is_bound()) {\n"
+      "ret_val[elem_count] = single_value.value_elements[elem_count]->valueof();\n"
+      "}\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, dispname, name);
 
-  /* substr() predefined function for templates */
-  def = mputprintf(def,
-    "%s substr(int index, int returncount) const;\n\n", name);
-  src = mputprintf(src,
-    "%s %s_template::substr(int index, int returncount) const\n"
-    "{\n"
-    "if (!is_value()) TTCN_error(\"The first argument of function substr() is "
-      "a template with non-specific value.\");\n"
-    "return valueof().substr(index, returncount);\n"
-  "}\n\n", name, name);
+    /* substr() predefined function for templates */
+    def = mputprintf(def,
+      "%s substr(int index, int returncount) const;\n\n", name);
+    src = mputprintf(src,
+      "%s %s_template::substr(int index, int returncount) const\n"
+      "{\n"
+      "if (!is_value()) TTCN_error(\"The first argument of function substr() is "
+        "a template with non-specific value.\");\n"
+      "return valueof().substr(index, returncount);\n"
+    "}\n\n", name, name);
 
-  /* replace() predefined function for templates */
-  def = mputprintf(def,
-    "%s replace(int index, int len, const %s_template& repl) const;\n\n", name, name);
-  src = mputprintf(src,
-    "%s %s_template::replace(int index, int len, const %s_template& repl) const\n"
-    "{\n"
-    "if (!is_value()) TTCN_error(\"The first argument of function replace() is "
-      "a template with non-specific value.\");\n"
-    "if (!repl.is_value()) TTCN_error(\"The fourth argument of function "
-      "replace() is a template with non-specific value.\");\n"
-    "return valueof().replace(index, len, repl.valueof());\n"
-  "}\n\n", name, name, name);
-  def = mputprintf(def,
-    "%s replace(int index, int len, const %s& repl) const;\n\n", name, name);
-  src = mputprintf(src,
-    "%s %s_template::replace(int index, int len, const %s& repl) const\n"
-    "{\n"
-    "if (!is_value()) TTCN_error(\"The first argument of function replace() is "
-      "a template with non-specific value.\");\n"
-    "return valueof().replace(index, len, repl);\n"
-  "}\n\n", name, name, name);
+    /* replace() predefined function for templates */
+    def = mputprintf(def,
+      "%s replace(int index, int len, const %s_template& repl) const;\n\n", name, name);
+    src = mputprintf(src,
+      "%s %s_template::replace(int index, int len, const %s_template& repl) const\n"
+      "{\n"
+      "if (!is_value()) TTCN_error(\"The first argument of function replace() is "
+        "a template with non-specific value.\");\n"
+      "if (!repl.is_value()) TTCN_error(\"The fourth argument of function "
+        "replace() is a template with non-specific value.\");\n"
+      "return valueof().replace(index, len, repl.valueof());\n"
+    "}\n\n", name, name, name);
+    def = mputprintf(def,
+      "%s replace(int index, int len, const %s& repl) const;\n\n", name, name);
+    src = mputprintf(src,
+      "%s %s_template::replace(int index, int len, const %s& repl) const\n"
+      "{\n"
+      "if (!is_value()) TTCN_error(\"The first argument of function replace() is "
+        "a template with non-specific value.\");\n"
+      "return valueof().replace(index, len, repl);\n"
+    "}\n\n", name, name, name);
+   }
 
   /* value list and set handling operators */
   def = mputstr(def,
@@ -4312,8 +4323,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "case SUPERSET_MATCH:\n"
       "case SUBSET_MATCH:\n"
       "value_set.n_items = list_length;\n"
-      "value_set.set_items = new %s_template[list_length];\n"
-      "break;\n", type);
+      "value_set.set_items = new %s[list_length];\n"
+      "break;\n", type_temp);
   }
   src = mputprintf(src,
     "default:\n"
@@ -4341,9 +4352,9 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
 
   if (sdef->kind == SET_OF) {
     def = mputprintf(def,
-      "%s_template& set_item(unsigned int set_index);\n", type);
+      "%s& set_item(unsigned int set_index);\n", type_temp);
     src = mputprintf(src,
-      "%s_template& %s_template::set_item(unsigned int set_index)\n"
+      "%s& %s_template::set_item(unsigned int set_index)\n"
       "{\n"
       "if (template_selection != SUPERSET_MATCH && "
 	"template_selection != SUBSET_MATCH) "
@@ -4353,7 +4364,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
 	"TTCN_error(\"Internal error: Index overflow in a set template of "
 	"type %s.\");\n"
       "return value_set.set_items[set_index];\n"
-      "}\n\n", type, name, dispname, dispname);
+      "}\n\n", type_temp, name, dispname, dispname);
   }
 
   /* logging functions */
@@ -4521,94 +4532,96 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   }
   src = mputstr(src, "}\n\n");
 
-  /* encoding/decoding functions */
-  def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
-  src = mputprintf(src,
-    "void %s_template::encode_text(Text_Buf& text_buf) const\n"
-    "{\n"
-    "encode_text_%s(text_buf);\n"
-    "switch (template_selection) {\n"
-    "case SPECIFIC_VALUE:\n"
-    "text_buf.push_int(single_value.n_elements);\n"
-    "for (int elem_count = 0; elem_count < single_value.n_elements; "
-      "elem_count++)\n"
-    "single_value.value_elements[elem_count]->encode_text(text_buf);\n"
-    "case OMIT_VALUE:\n"
-    "case ANY_VALUE:\n"
-    "case ANY_OR_OMIT:\n"
-    "break;\n"
-    "case VALUE_LIST:\n"
-    "case COMPLEMENTED_LIST:\n"
-    "text_buf.push_int(value_list.n_values);\n"
-    "for (unsigned int list_count = 0; list_count < value_list.n_values; "
-      "list_count++)\n"
-    "value_list.list_value[list_count].encode_text(text_buf);\n"
-    "break;\n", name, sdef->kind == RECORD_OF ? "permutation" : "restricted");
-  if (sdef->kind == SET_OF) {
-    src = mputstr(src,
-      "case SUPERSET_MATCH:\n"
-      "case SUBSET_MATCH:\n"
-      "text_buf.push_int(value_set.n_items);\n"
-      "for (unsigned int set_count = 0; set_count < value_set.n_items; "
-	"set_count++)\n"
-      "value_set.set_items[set_count].encode_text(text_buf);\n"
-      "break;\n");
-  }
-  src = mputprintf(src,
-    "default:\n"
-    "TTCN_error(\"Text encoder: Encoding an uninitialized/unsupported "
-      "template of type %s.\");\n"
-    "}\n"
-    "}\n\n", dispname);
-
-  def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
-  src = mputprintf(src,
-    "void %s_template::decode_text(Text_Buf& text_buf)\n"
-    "{\n"
-    "clean_up();\n"
-    "decode_text_%s(text_buf);\n"
-    "switch (template_selection) {\n"
-    "case SPECIFIC_VALUE:\n"
-    "single_value.n_elements = text_buf.pull_int().get_val();\n"
-    "if (single_value.n_elements < 0) TTCN_error(\"Text decoder: Negative "
-    "size was received for a template of type %s.\");\n"
-    "single_value.value_elements = "
-    "(%s_template**)allocate_pointers(single_value.n_elements);\n"
-    "for (int elem_count = 0; elem_count < single_value.n_elements; "
-      "elem_count++) {\n"
-    "single_value.value_elements[elem_count] = new %s_template;\n"
-    "single_value.value_elements[elem_count]->decode_text(text_buf);\n"
-    "}\n"
-    "case OMIT_VALUE:\n"
-    "case ANY_VALUE:\n"
-    "case ANY_OR_OMIT:\n"
-    "break;\n"
-    "case VALUE_LIST:\n"
-    "case COMPLEMENTED_LIST:\n"
-    "value_list.n_values = text_buf.pull_int().get_val();\n"
-    "value_list.list_value = new %s_template[value_list.n_values];\n"
-    "for (unsigned int list_count = 0; list_count < value_list.n_values; "
-      "list_count++)\n"
-    "value_list.list_value[list_count].decode_text(text_buf);\n"
-    "break;\n", name, sdef->kind == RECORD_OF ? "permutation" : "restricted",
-    dispname, type, type, name);
-  if (sdef->kind == SET_OF) {
+  if (!sdef->containsClass) {
+    /* encoding/decoding functions */
+    def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
     src = mputprintf(src,
-      "case SUPERSET_MATCH:\n"
-      "case SUBSET_MATCH:\n"
-      "value_set.n_items = text_buf.pull_int().get_val();\n"
-      "value_set.set_items = new %s_template[value_set.n_items];\n"
-      "for (unsigned int set_count = 0; set_count < value_set.n_items; "
-	"set_count++)\n"
-      "value_set.set_items[set_count].decode_text(text_buf);\n"
-      "break;\n", type);
+      "void %s_template::encode_text(Text_Buf& text_buf) const\n"
+      "{\n"
+      "encode_text_%s(text_buf);\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "text_buf.push_int(single_value.n_elements);\n"
+      "for (int elem_count = 0; elem_count < single_value.n_elements; "
+        "elem_count++)\n"
+      "single_value.value_elements[elem_count]->encode_text(text_buf);\n"
+      "case OMIT_VALUE:\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "text_buf.push_int(value_list.n_values);\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "list_count++)\n"
+      "value_list.list_value[list_count].encode_text(text_buf);\n"
+      "break;\n", name, sdef->kind == RECORD_OF ? "permutation" : "restricted");
+    if (sdef->kind == SET_OF) {
+      src = mputstr(src,
+        "case SUPERSET_MATCH:\n"
+        "case SUBSET_MATCH:\n"
+        "text_buf.push_int(value_set.n_items);\n"
+        "for (unsigned int set_count = 0; set_count < value_set.n_items; "
+    "set_count++)\n"
+        "value_set.set_items[set_count].encode_text(text_buf);\n"
+        "break;\n");
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Text encoder: Encoding an uninitialized/unsupported "
+        "template of type %s.\");\n"
+      "}\n"
+      "}\n\n", dispname);
+
+    def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
+    src = mputprintf(src,
+      "void %s_template::decode_text(Text_Buf& text_buf)\n"
+      "{\n"
+      "clean_up();\n"
+      "decode_text_%s(text_buf);\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "single_value.n_elements = text_buf.pull_int().get_val();\n"
+      "if (single_value.n_elements < 0) TTCN_error(\"Text decoder: Negative "
+      "size was received for a template of type %s.\");\n"
+      "single_value.value_elements = "
+      "(%s_template**)allocate_pointers(single_value.n_elements);\n"
+      "for (int elem_count = 0; elem_count < single_value.n_elements; "
+        "elem_count++) {\n"
+      "single_value.value_elements[elem_count] = new %s_template;\n"
+      "single_value.value_elements[elem_count]->decode_text(text_buf);\n"
+      "}\n"
+      "case OMIT_VALUE:\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "break;\n"
+      "case VALUE_LIST:\n"
+      "case COMPLEMENTED_LIST:\n"
+      "value_list.n_values = text_buf.pull_int().get_val();\n"
+      "value_list.list_value = new %s_template[value_list.n_values];\n"
+      "for (unsigned int list_count = 0; list_count < value_list.n_values; "
+        "list_count++)\n"
+      "value_list.list_value[list_count].decode_text(text_buf);\n"
+      "break;\n", name, sdef->kind == RECORD_OF ? "permutation" : "restricted",
+      dispname, type, type, name);
+    if (sdef->kind == SET_OF) {
+      src = mputprintf(src,
+        "case SUPERSET_MATCH:\n"
+        "case SUBSET_MATCH:\n"
+        "value_set.n_items = text_buf.pull_int().get_val();\n"
+        "value_set.set_items = new %s_template[value_set.n_items];\n"
+        "for (unsigned int set_count = 0; set_count < value_set.n_items; "
+    "set_count++)\n"
+        "value_set.set_items[set_count].decode_text(text_buf);\n"
+        "break;\n", type);
+    }
+    src = mputprintf(src,
+      "default:\n"
+      "TTCN_error(\"Text decoder: An unknown/unsupported selection was "
+      "received for a template of type %s.\");\n"
+      "}\n"
+      "}\n\n", dispname);
   }
-  src = mputprintf(src,
-    "default:\n"
-    "TTCN_error(\"Text decoder: An unknown/unsupported selection was "
-    "received for a template of type %s.\");\n"
-    "}\n"
-    "}\n\n", dispname);
 
   /* TTCN-3 ispresent() function */
   def = mputstr(def, "boolean is_present(boolean legacy = FALSE) const;\n");
@@ -4645,100 +4658,102 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "return FALSE;\n"
     "}\n\n", name);
 
-  /* set_param() */
-  def = mputstr(def, "void set_param(Module_Param& param);\n");
-  src = mputprintf(src,
-    "void %s_template::set_param(Module_Param& param)\n"
-    "{\n"
-    "  param.basic_check(Module_Param::BC_TEMPLATE|Module_Param::BC_LIST, \"%s of template\");\n"
-    "  switch (param.get_type()) {\n"
-    "  case Module_Param::MP_Omit:\n"
-    "    *this = OMIT_VALUE;\n"
-    "    break;\n"
-    "  case Module_Param::MP_Any:\n"
-    "    *this = ANY_VALUE;\n"
-    "    break;\n"
-    "  case Module_Param::MP_AnyOrNone:\n"
-    "    *this = ANY_OR_OMIT;\n"
-    "    break;\n"
-    "  case Module_Param::MP_List_Template:\n"
-    "  case Module_Param::MP_ComplementList_Template:\n"
-    "  case Module_Param::MP_ConjunctList_Template: {\n"
-    "    %s_template temp;\n"
-    "    temp.set_type(param.get_type()==Module_Param::MP_List_Template ? "
-    "VALUE_LIST : (param.get_type() == Module_Param::MP_ConjunctList_Template ? "
-    "CONJUNCTION_MATCH : COMPLEMENTED_LIST), param.get_size());\n"
-    "    for (size_t p_i=0; p_i<param.get_size(); p_i++) {\n"
-    "      temp.list_item(p_i).set_param(*param.get_elem(p_i));\n"
-    "    }\n"
-    "    *this = temp;\n"
-    "    break; }\n"
-    "  case Module_Param::MP_Indexed_List:\n"
-    "    if (template_selection!=SPECIFIC_VALUE) set_size(0);\n"
-    "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
-    "      (*this)[(int)(param.get_elem(p_i)->get_id()->get_index())].set_param(*param.get_elem(p_i));\n"
-    "    }\n"
-    "    break;\n",
-    name, sdef->kind==RECORD_OF?"record":"set", name);
-  if (sdef->kind == RECORD_OF) {
-    src = mputstr(src,
-    "  case Module_Param::MP_Value_List: {\n"
-    "    set_size(param.get_size());\n"
-    "    int curr_idx = 0;\n"
-    "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
-    "      switch (param.get_elem(p_i)->get_type()) {\n"
-    "      case Module_Param::MP_NotUsed:\n"
-    "        curr_idx++;\n"
-    "        break;\n"
-    "      case Module_Param::MP_Permutation_Template: {\n"
-    "        int perm_start_idx = curr_idx;\n"
-    "        Module_Param* param_i = param.get_elem(p_i);\n"
-    "        for (size_t perm_i=0; perm_i<param_i->get_size(); perm_i++) {\n"
-    "          (*this)[curr_idx].set_param(*(param_i->get_elem(perm_i)));\n"
-    "          curr_idx++;\n"
-    "        }\n"
-    "        int perm_end_idx = curr_idx - 1;\n"
-    "        add_permutation(perm_start_idx, perm_end_idx);\n"
-    "      } break;\n"
-    "      default:\n"
-    "        (*this)[curr_idx].set_param(*param.get_elem(p_i));\n"
-    "        curr_idx++;\n"
-    "      }\n"
-    "    }\n"
-    "  } break;\n");
-  } else {
-    src = mputstr(src,
-    "  case Module_Param::MP_Value_List:\n"
-    "    set_size(param.get_size());\n"
-    "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
-    "      if (param.get_elem(p_i)->get_type()!=Module_Param::MP_NotUsed) {\n"
-    "        (*this)[p_i].set_param(*param.get_elem(p_i));\n"
-    "      }\n"
-    "    }\n"
-    "    break;\n"
-    "  case Module_Param::MP_Superset_Template:\n"
-    "  case Module_Param::MP_Subset_Template:\n"
-    "    set_type(param.get_type()==Module_Param::MP_Superset_Template ? SUPERSET_MATCH : SUBSET_MATCH, param.get_size());\n"
-    "    for (size_t p_i=0; p_i<param.get_size(); p_i++) {\n"
-    "      set_item(p_i).set_param(*param.get_elem(p_i));\n"
-    "    }\n"
-    "    break;\n");
+  if (!sdef->containsClass) {
+    /* set_param() */
+    def = mputstr(def, "void set_param(Module_Param& param);\n");
+    src = mputprintf(src,
+      "void %s_template::set_param(Module_Param& param)\n"
+      "{\n"
+      "  param.basic_check(Module_Param::BC_TEMPLATE|Module_Param::BC_LIST, \"%s of template\");\n"
+      "  switch (param.get_type()) {\n"
+      "  case Module_Param::MP_Omit:\n"
+      "    *this = OMIT_VALUE;\n"
+      "    break;\n"
+      "  case Module_Param::MP_Any:\n"
+      "    *this = ANY_VALUE;\n"
+      "    break;\n"
+      "  case Module_Param::MP_AnyOrNone:\n"
+      "    *this = ANY_OR_OMIT;\n"
+      "    break;\n"
+      "  case Module_Param::MP_List_Template:\n"
+      "  case Module_Param::MP_ComplementList_Template:\n"
+      "  case Module_Param::MP_ConjunctList_Template: {\n"
+      "    %s_template temp;\n"
+      "    temp.set_type(param.get_type()==Module_Param::MP_List_Template ? "
+      "VALUE_LIST : (param.get_type() == Module_Param::MP_ConjunctList_Template ? "
+      "CONJUNCTION_MATCH : COMPLEMENTED_LIST), param.get_size());\n"
+      "    for (size_t p_i=0; p_i<param.get_size(); p_i++) {\n"
+      "      temp.list_item(p_i).set_param(*param.get_elem(p_i));\n"
+      "    }\n"
+      "    *this = temp;\n"
+      "    break; }\n"
+      "  case Module_Param::MP_Indexed_List:\n"
+      "    if (template_selection!=SPECIFIC_VALUE) set_size(0);\n"
+      "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
+      "      (*this)[(int)(param.get_elem(p_i)->get_id()->get_index())].set_param(*param.get_elem(p_i));\n"
+      "    }\n"
+      "    break;\n",
+      name, sdef->kind==RECORD_OF?"record":"set", name);
+    if (sdef->kind == RECORD_OF) {
+      src = mputstr(src,
+      "  case Module_Param::MP_Value_List: {\n"
+      "    set_size(param.get_size());\n"
+      "    int curr_idx = 0;\n"
+      "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
+      "      switch (param.get_elem(p_i)->get_type()) {\n"
+      "      case Module_Param::MP_NotUsed:\n"
+      "        curr_idx++;\n"
+      "        break;\n"
+      "      case Module_Param::MP_Permutation_Template: {\n"
+      "        int perm_start_idx = curr_idx;\n"
+      "        Module_Param* param_i = param.get_elem(p_i);\n"
+      "        for (size_t perm_i=0; perm_i<param_i->get_size(); perm_i++) {\n"
+      "          (*this)[curr_idx].set_param(*(param_i->get_elem(perm_i)));\n"
+      "          curr_idx++;\n"
+      "        }\n"
+      "        int perm_end_idx = curr_idx - 1;\n"
+      "        add_permutation(perm_start_idx, perm_end_idx);\n"
+      "      } break;\n"
+      "      default:\n"
+      "        (*this)[curr_idx].set_param(*param.get_elem(p_i));\n"
+      "        curr_idx++;\n"
+      "      }\n"
+      "    }\n"
+      "  } break;\n");
+    } else {
+      src = mputstr(src,
+      "  case Module_Param::MP_Value_List:\n"
+      "    set_size(param.get_size());\n"
+      "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
+      "      if (param.get_elem(p_i)->get_type()!=Module_Param::MP_NotUsed) {\n"
+      "        (*this)[p_i].set_param(*param.get_elem(p_i));\n"
+      "      }\n"
+      "    }\n"
+      "    break;\n"
+      "  case Module_Param::MP_Superset_Template:\n"
+      "  case Module_Param::MP_Subset_Template:\n"
+      "    set_type(param.get_type()==Module_Param::MP_Superset_Template ? SUPERSET_MATCH : SUBSET_MATCH, param.get_size());\n"
+      "    for (size_t p_i=0; p_i<param.get_size(); p_i++) {\n"
+      "      set_item(p_i).set_param(*param.get_elem(p_i));\n"
+      "    }\n"
+      "    break;\n");
+    }
+    src = mputprintf(src,
+      "  case Module_Param::MP_Implication_Template: {\n"
+      "    %s_template* precondition = new %s_template;\n"
+      "    precondition->set_param(*param.get_elem(0));\n"
+      "    %s_template* implied_template = new %s_template;\n"
+      "    implied_template->set_param(*param.get_elem(1));\n"
+      "    *this = %s_template(precondition, implied_template);\n"
+      "  } break;\n"
+      "  default:\n"
+      "    param.type_error(\"%s of template\", \"%s\");\n"
+      "  }\n"
+      "  is_ifpresent = param.get_ifpresent();\n"
+      "  set_length_range(param);\n"
+      "}\n\n", name, name, name, name, name,
+      sdef->kind==RECORD_OF?"record":"set", dispname);
   }
-  src = mputprintf(src,
-    "  case Module_Param::MP_Implication_Template: {\n"
-    "    %s_template* precondition = new %s_template;\n"
-    "    precondition->set_param(*param.get_elem(0));\n"
-    "    %s_template* implied_template = new %s_template;\n"
-    "    implied_template->set_param(*param.get_elem(1));\n"
-    "    *this = %s_template(precondition, implied_template);\n"
-    "  } break;\n"
-    "  default:\n"
-    "    param.type_error(\"%s of template\", \"%s\");\n"
-    "  }\n"
-    "  is_ifpresent = param.get_ifpresent();\n"
-    "  set_length_range(param);\n"
-    "}\n\n", name, name, name, name, name,
-    sdef->kind==RECORD_OF?"record":"set", dispname);
 
   /* check template restriction */
   def = mputstr(def, "void check_restriction(template_res t_res, "
