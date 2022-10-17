@@ -77,7 +77,7 @@ CPPFLAGS += -I. -I$(APIDIR)
 
 SOLARIS_LIBS   := -lsocket -lnsl -lxml2
 SOLARIS8_LIBS  := -lsocket -lnsl -lxml2
-LINUX_LIBS     := -lxml2
+LINUX_LIBS     := -lxml2 -lpthread 
 FREEBSD_LIBS   := -lxml2
 WIN32_LIBS     := -lxml2
 INTERIX_LIBS   := -lxml2
@@ -94,7 +94,7 @@ endif
 ifeq ($(USAGE_STATS), yes)
   SOLARIS_LIBS  += -lresolv
   SOLARIS8_LIBS += -lresolv
-  LINUX_LIBS += -lpthread -lrt
+  LINUX_LIBS += -lrt
 endif
 
 # No need for `-Wl,-export-dynamic' until we're using shared objects.  All
