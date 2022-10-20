@@ -374,7 +374,7 @@ function f_inc(inout integer val, in integer inc) {
 }
 
 testcase tc_property() runs on CT {
-  var Rectangle v_rect := Rectangle.create(10, 9); // instantiation using an implicit constructor
+  var Rectangle v_rect := Rectangle.create(heightVal := 10, width := 9); // instantiation using an implicit constructor
   if (v_rect.width != 9) {
     setverdict(fail, "#1: ", v_rect.width);
   }

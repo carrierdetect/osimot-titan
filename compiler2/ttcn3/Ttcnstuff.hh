@@ -788,6 +788,7 @@ class ClassTypeBody : public Common::Scope, public Common::Location {
   map<FormalPar*, char> defpar_list;
   static FormalParList* object_toString_fplist;
   static FormalParList* object_equals_fplist;
+  bool code_generated;
 
 public:
   ClassTypeBody(Common::Identifier* p_class_id, boolean p_external, boolean p_final,

@@ -15,6 +15,21 @@ type component CT {}
 
 type class C0 { }
 
+type class C2 extends C1, T1 {
+  public var float @property p_float;
+  public function f_one(in integer x) return integer {
+    return x + 1;
+  }
+  public function f_abs(in boolean x) return integer {
+    if (x) { return 1; }
+    else { return 0; }
+  }
+}
+
+type class @trait T1 {
+  public function @abstract f_abs(in boolean x) return integer;
+}
+
 type class C1 {
   public var integer @property p_int;
   private var charstring v_str;
@@ -27,21 +42,6 @@ type class C1 {
   }
   public function f_two(in integer x, in charstring y) return charstring {
     return int2str(x) & "-" & y;
-  }
-}
-
-type class @trait T1 {
-  public function @abstract f_abs(in boolean x) return integer;
-}
-
-type class C2 extends C1, T1 {
-  public var float @property p_float;
-  public function f_one(in integer x) return integer {
-    return x + 1;
-  }
-  public function f_abs(in boolean x) return integer {
-    if (x) { return 1; }
-    else { return 0; }
   }
 }
 

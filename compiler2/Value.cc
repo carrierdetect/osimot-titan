@@ -8884,11 +8884,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           Ttcn::FormalParList* ext_fp_list = constructor->get_external_FormalParList();
           {
             Error_Context cntxt(this, "In the parameters of operation `%s'", opname);
-            is_erroneous = fp_list->chk_actual_parlist(u.expr.t_list2->get_tis(), parlist);
+            is_erroneous = fp_list->fold_named_and_chk(u.expr.t_list2, parlist);
           }
           {
             Error_Context cntxt(this, "In the external parameters of operation `%s'", opname);
-            is_erroneous = ext_fp_list->chk_actual_parlist(u.expr.t_list3->get_tis(), ext_parlist) || is_erroneous;
+            is_erroneous = ext_fp_list->fold_named_and_chk(u.expr.t_list3, ext_parlist) || is_erroneous;
           }
 	  if (is_erroneous) {
 	    delete parlist;

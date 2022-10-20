@@ -3082,7 +3082,7 @@ namespace Ttcn {
     runs_on_ref(p_runs_on_ref), runs_on_type(NULL), mtc_ref(p_mtc_ref),
     mtc_type(NULL), system_ref(p_system_ref), system_type(NULL),
     members(p_members), finally_block(p_finally_block), constructor(NULL), checked(false),
-    default_constructor(false)
+    default_constructor(false), code_generated(false)
   {
     // constructor for user-defined classes
     if (members == NULL) {
@@ -3099,12 +3099,13 @@ namespace Ttcn {
     base_traits(NULL), runs_on_ref(NULL), runs_on_type(NULL), mtc_ref(NULL),
     mtc_type(NULL), system_ref(NULL), system_type(NULL),
     members(NULL), finally_block(NULL), constructor(NULL), checked(false),
-    default_constructor(false)
+    default_constructor(false), code_generated(false)
   {
     // constructor for the built-in class 'object'
   }
   
   ClassTypeBody::ClassTypeBody(const ClassTypeBody& p)
+  : code_generated(false)
   {
     built_in = p.built_in;
     class_id = p.class_id != NULL ? p.class_id->clone() : NULL;
@@ -4393,8 +4394,27 @@ namespace Ttcn {
   
   void ClassTypeBody::generate_code(output_struct* target)
   {
-    if (built_in) {
+    if (built_in || code_generated) {
       return;
+    }
+
+    code_generated = true;
+
+    Common::Module* my_mod_gen = get_scope_mod_gen();
+    if (base_class != NULL && base_class->get_scope_mod_gen() == my_mod_gen) {
+      base_class->generate_code(target);
+    }
+
+    if (base_traits != NULL) {
+      for (size_t i = 0; i < base_traits->get_nof_types(); ++i) {
+        Type* base_trait = base_traits->get_type_byIndex(i);
+        if (base_trait != NULL) {
+          ClassTypeBody* trait_class = base_trait->get_type_refd_last()->get_class_type_body();
+          if (trait_class->get_scope_mod_gen() == my_mod_gen) {
+            trait_class->generate_code(target);
+          }
+        }
+      }
     }
 
     target->header.class_decls = mputprintf(target->header.class_decls,
