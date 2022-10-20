@@ -1058,9 +1058,13 @@ template C76 t3 := { //^In template definition//
   f(3) := ?
 }
 
+template (value) C76 t4 := ?; //^In template definition// //^While checking template restriction// //Restriction \(value\) cannot be used on templates of class type `@oop_SE.C76'//
+
 type record Rec76 {
   C76 c
 }
+
+type record of C76 C76List;
 
 function f_template() return template C76 { //^In function definition//
   var integer v_int := 3;
@@ -1099,6 +1103,9 @@ function f_template() return template C76 { //^In function definition//
   var Rec76 v6 := valueof(vt5); //^In variable definition// //In the operand of operation// //`valueof' operation cannot be used on a template of type `@oop_SE.Rec76', which contains a class//
   
   if (v_int > 10) { return vt3; }
+  
+  var template C76List vt_list := { vt3, vt5.c }
+  var template C76List vt_list_substr := substr(vt_list, 1, 1); //^In template variable definition// //Specific value cannot be used for template of type `@oop_SE.C76List', which contains a class//
   
   return v1; //^In return statement// //Specific value cannot be used for template of class type `@oop_SE.C76'//
 }

@@ -3616,7 +3616,7 @@ end:
           my_governor->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
         usage_loc->error("Restriction (%s) cannot be used on templates of class type `%s'",
           get_restriction_name(template_restriction), my_governor->get_typename().c_str());
-        erroneous = true;
+        return false;
       }
       if (length_restriction) {
         usage_loc->error("Restriction on %s does not allow usage of length "

@@ -1,0 +1,40 @@
+/******************************************************************************
+ * Copyright (c) 2000-2021 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module oop_rt2 {
+
+import from oop3 all;
+
+testcase tc_object_template_concat() runs on CT {
+  var template TraitList vt := {
+    { f_abs(true) := 1 },
+    { f_abs(false) := 0 }
+  }
+  var template TraitList vt2 := { { f_abs(false) := (0, 1) } };
+  vt := vt & ? & vt2;
+  var template TraitList exp := {
+    { f_abs(true) := 1 },
+    { f_abs(false) := 0 },
+    *,
+    { f_abs(false) := (0, 1) }
+  }
+  if (log2str(vt) != log2str(exp)) {
+    setverdict(fail, vt);
+  }
+  
+  setverdict(pass);
+}
+
+control {
+  execute(tc_object_template_concat());
+}
+
+}

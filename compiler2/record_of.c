@@ -3572,6 +3572,13 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   }
   def = mputstr(def, "};\n");
 
+  if (use_runtime_2 && sdef->containsClass) {
+    /* friend method declaration */
+    def = mputprintf(def,
+      "friend %s_template operator+(template_sel left_template, "
+        "const %s_template& right_template);\n", name, name);
+  }
+
   /* private member functions */
 
   if (!sdef->containsClass) {
@@ -3921,6 +3928,168 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}\n"
     "return *this;\n"
     "}\n\n", name, name, name);
+
+  if (use_runtime_2 && sdef->containsClass) {
+    /* concatenation operators */
+    def = mputprintf(def, "%s_template operator+(const %s_template& "
+      "other_value) const;\n", name, name);
+    src = mputprintf(src,
+      "%s_template %s_template::operator+(const %s_template& other_value) const\n"
+      "{\n"
+      "boolean left_is_any_value = FALSE;\n"
+      "boolean right_is_any_value = FALSE;\n"
+      "int res_length = get_length_for_concat(left_is_any_value) + "
+      "other_value.get_length_for_concat(right_is_any_value);\n"
+      "if (left_is_any_value && right_is_any_value) {\n"
+      "return %s_template(ANY_VALUE);\n" // special case: ? & ? => ?
+      "}\n"
+      "%s_template ret_val;\n"
+      "ret_val.template_selection = SPECIFIC_VALUE;\n"
+      "ret_val.single_value.n_elements = res_length;\n"
+      "ret_val.single_value.value_elements = (%s**)allocate_pointers(res_length);\n"
+      "int pos = 0;\n"
+      "ret_val.concat(pos, *this);\n"
+      "ret_val.concat(pos, other_value);\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, name, name, name, type_temp);
+
+    def = mputprintf(def, "%s_template operator+(template_sel other_value) const;\n",
+      name);
+    src = mputprintf(src,
+      "%s_template %s_template::operator+(template_sel other_value) const\n"
+      "{\n"
+      "boolean left_is_any_value = FALSE;\n"
+      "int res_length = get_length_for_concat(left_is_any_value) + "
+      "get_length_for_concat(other_value);\n"
+      "if (left_is_any_value) {\n" // other_value can only be ANY_VALUE at this point
+      "return %s_template(ANY_VALUE);\n" // special case: ? & ? => ?
+      "}\n"
+      "%s_template ret_val;\n"
+      "ret_val.template_selection = SPECIFIC_VALUE;\n"
+      "ret_val.single_value.n_elements = res_length;\n"
+      "ret_val.single_value.value_elements = (%s**)allocate_pointers(res_length);\n"
+      "int pos = 0;\n"
+      "ret_val.concat(pos, *this);\n"
+      "ret_val.concat(pos);\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, name, name, type_temp);
+
+    def = mputprintf(def,
+      "%s_template operator+(null_type) const;\n\n", name);
+    src = mputprintf(src,
+      "%s_template %s_template::operator+(null_type) const\n"
+      "{\n"
+      "return *this;\n"
+      "}\n\n", name, name);
+
+    /* Helper functions for concatenation */
+    def = mputprintf(def,
+      "int get_length_for_concat(boolean& is_any_value) const;\n");
+    src = mputprintf(src,
+      "int %s_template::get_length_for_concat(boolean& is_any_value) const\n"
+      "{\n"
+      "switch (template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "return single_value.n_elements;\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "switch (length_restriction_type) {\n"
+      "case NO_LENGTH_RESTRICTION:\n"
+      "if (template_selection == ANY_VALUE) {\n"
+      "is_any_value = TRUE;\n"
+      "return 1;\n" // ? => { * }
+      "}\n"
+      "TTCN_error(\"Operand of record of template concatenation is an "
+        "AnyValueOrNone (*) matching mechanism with no length restriction\");\n"
+      "case RANGE_LENGTH_RESTRICTION:\n"
+      "if (!length_restriction.range_length.max_length || "
+        "length_restriction.range_length.max_length != length_restriction.range_length.min_length) {\n"
+      "TTCN_error(\"Operand of record of template concatenation is an %%s "
+        "matching mechanism with non-fixed length restriction\",\n"
+        "template_selection == ANY_VALUE ? \"AnyValue (?)\" : \"AnyValueOrNone (*)\");\n"
+      "}\n"
+      // else fall through (range length restriction is allowed if the minimum
+      // and maximum value are the same)
+      "case SINGLE_LENGTH_RESTRICTION:\n"
+      // ? length(N) or * length(N) => { ?, ?, ... ? } N times
+      "return length_restriction_type == SINGLE_LENGTH_RESTRICTION ? "
+        "length_restriction.single_length : length_restriction.range_length.min_length;\n"
+      "}\n"
+      "default:\n"
+      "TTCN_error(\"Operand of record of template concatenation is an "
+        "uninitialized or unsupported template.\");\n"
+      "}\n"
+      "}\n\n", name);
+
+    def = mputprintf(def,
+      "static int get_length_for_concat(template_sel operand);\n");
+    src = mputprintf(src,
+      "int %s_template::get_length_for_concat(template_sel operand)\n"
+      "{\n"
+      "if (operand == ANY_VALUE) {\n"
+      "return 1;\n" // ? => { * }
+      "}\n"
+      "TTCN_error(\"Operand of record of template concatenation is an "
+        "uninitialized or unsupported template.\");\n"
+      "}\n\n", name);
+
+    def = mputprintf(def,
+      "void concat(int& pos, const %s_template& operand);\n", name);
+    src = mputprintf(src,
+      "void %s_template::concat(int& pos, const %s_template& operand)\n"
+      "{\n"
+      // all errors should have already been caught by the operand's
+      // get_length_for_concat() call;
+      // the result template (this) should already be set to SPECIFIC_VALUE and
+      // single_value.value_elements should already be allocated
+      "switch (operand.template_selection) {\n"
+      "case SPECIFIC_VALUE:\n"
+      "for (int i = 0; i < operand.single_value.n_elements; ++i) {\n"
+      "single_value.value_elements[pos + i] = "
+        "new %s(*operand.single_value.value_elements[i]);\n"
+      "}\n"
+      "pos += operand.single_value.n_elements;\n"
+      "break;\n"
+      "case ANY_VALUE:\n"
+      "case ANY_OR_OMIT:\n"
+      "switch (operand.length_restriction_type) {\n"
+      "case NO_LENGTH_RESTRICTION:\n"
+      "single_value.value_elements[pos] = new %s(ANY_OR_OMIT);\n"
+      "++pos;\n" // ? => { * }
+      "break;\n"
+      "case RANGE_LENGTH_RESTRICTION:\n"
+      "case SINGLE_LENGTH_RESTRICTION: {\n"
+      // ? length(N) or * length(N) => { ?, ?, ... ? } N times
+      "int N = operand.length_restriction_type == SINGLE_LENGTH_RESTRICTION ? "
+        "operand.length_restriction.single_length : "
+        "operand.length_restriction.range_length.min_length;\n"
+      "for (int i = 0; i < N; ++i) {\n"
+      "single_value.value_elements[pos + i] = new %s(ANY_VALUE);\n"
+      "}\n"
+      "pos += N;\n"
+      "break; }\n"
+      "}\n"
+      "default:\n"
+      "break;\n"
+      "}\n"
+      "}\n\n", name, name, type_temp, type_temp, type_temp);
+
+    def = mputprintf(def,
+      "void concat(int& pos);\n\n");
+    src = mputprintf(src,
+      "void %s_template::concat(int& pos)\n"
+      "{\n"
+      // this concatenates a template_sel to the result template;
+      // there is no need for a template_sel parameter, since the only template
+      // selection that can be concatenated is ANY_VALUE;
+      // the template selection has already been checked in the
+      // get_length_for_concat() call;
+      // the result template (this) should already be set to SPECIFIC_VALUE and
+      // single_value.value_elements should already be allocated
+      "single_value.value_elements[pos] = new %s(ANY_OR_OMIT);\n"
+      "++pos;\n"
+      "}\n\n", name, type_temp);
+  }
 
   /* indexing operators */
   /* Non-const operator[] is allowed to extend */
@@ -4823,6 +4992,34 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   Free(def);
   output->source.methods = mputstr(output->source.methods, src);
   Free(src);
+
+  if (use_runtime_2 && sdef->containsClass) {
+    /* global functions */
+    output->header.function_prototypes =
+      mputprintf(output->header.function_prototypes,
+      "extern %s_template operator+(template_sel left_template, "
+        "const %s_template& right_template);\n", name, name);
+    output->source.function_bodies =
+      mputprintf(output->source.function_bodies,
+      "%s_template operator+(template_sel left_template, "
+      "const %s_template& right_template)\n"
+      "{\n"
+      "boolean right_is_any_value = FALSE;\n"
+      "int res_length = %s_template::get_length_for_concat(left_template) + "
+        "right_template.get_length_for_concat(right_is_any_value);\n"
+      "if (right_is_any_value) {\n" // left_template can only be ANY_VALUE at this point
+      "return %s_template(ANY_VALUE);\n" // special case: ? & ? => ?
+      "}\n"
+      "%s_template ret_val;\n"
+      "ret_val.template_selection = SPECIFIC_VALUE;\n"
+      "ret_val.single_value.n_elements = res_length;\n"
+      "ret_val.single_value.value_elements = (%s**)allocate_pointers(res_length);\n"
+      "int pos = 0;\n"
+      "ret_val.concat(pos);\n"
+      "ret_val.concat(pos, right_template);\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, name, name, name, type_temp);
+  }
 }
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */

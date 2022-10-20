@@ -9456,6 +9456,16 @@ catch(RoI[-] x) {} // catches only the element type of RoI and no other types
 
 * Exception lists can be added to `function`, `external function` and `altstep` declarations, but these are mostly ignored by the compiler (e.g. raised exceptions are not checked against the containing function/altstep's exception list). The exception lists are still checked for correctness (i.e. no duplicate types or invalid types).
 
+=== Object templates
+
+* Object templates are not the only matching mechanism that can be assigned to a template of class type. The matching mechanisms `?` (any value), `*` (any value or none), `omit`, as well as template lists, complement lists, conjunction lists, implication matching and dynamic matching can also be assigned to templates of class type. The `ifpresent` modifier can also be used.
+* A specific value (i.e. a variable or parameter of class type, or the result of a class `create` operation) cannot be assigned to a template of class type.
+* The `isvalue` operation always returns `false`, when used on a template of class type.
+* These restrictions also apply to templates of structured types, that contain a class.
+* If a property assignment is used in an object template, the getter of the property must be public. The property itself can have any visibility. The getter also does not have to be deterministic.
+* If a function assignment is used in an object template, then that function may only have `in` parameters, and the types of these parameters must not be, or contain, a class type. (This is because `out`, `inout` parameters and parameters of class type are passed by reference, and the referenced values may have already been deallocated by the time they are used for matching.)
+* The `object` method `toString` can be used in an object template, but the method `equals` cannot be used (because it has a parameter of class type).
+
 == Default alternatives of union types
 
 TITAN supports the default alternatives of union types (i.e. the `@default` modifier) described in the TTCN-3 core language standard with the clarifications and limitations described in this section.

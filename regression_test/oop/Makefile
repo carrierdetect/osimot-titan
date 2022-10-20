@@ -17,7 +17,16 @@ include $(TOPDIR)/Makefile.regression
 
 TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
-TTCN3_MODULES = oop.ttcn exceptions.ttcn oop2.ttcn oop_ext.ttcn oop3.ttcn
+ifdef RT2
+RT2_MODULES = oop_rt2.ttcn
+CFG_FILE = oop_rt2.cfg
+else
+RT2_MODULES = 
+CFG_FILE = oop.cfg
+endif
+
+TTCN3_MODULES = oop.ttcn exceptions.ttcn oop2.ttcn oop_ext.ttcn oop3.ttcn $(RT2_MODULES)
+
 
 CLASS_SKELETON_SOURCES = Address.cc UnnamedAddress.cc Stack.cc ExternalClass.cc ExternalBase.cc
 CLASS_SKELETON_HEADERS = $(CLASS_SKELETON_SOURCES:.cc=.hh)
@@ -58,4 +67,4 @@ dep: $(GENERATED_SOURCES)
 	makedepend $(CPPFLAGS) $(GENERATED_SOURCES)
 
 run: $(TARGET)
-	./$(TARGET) oop.cfg
+	./$(TARGET) $(CFG_FILE)

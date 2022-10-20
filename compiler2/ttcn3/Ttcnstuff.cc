@@ -4766,7 +4766,10 @@ namespace Ttcn {
             case Common::Assignment::A_PAR_VAL:
             case Common::Assignment::A_PAR_VAL_IN:
             case Common::Assignment::A_PAR_TEMPL_IN:
-              break; // only these are valid
+              if (fp->get_Type()->contains_class()) {
+                valid = false;
+              }
+              break;
             default:
               valid = false;
               break;
