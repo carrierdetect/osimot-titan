@@ -3686,7 +3686,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
 
   for (i = 0; i < sdef->nElements; i++) {
     if(sdef->elements[i].isOptional)
-      def = mputprintf(def, "  OPTIONAL<%s> field_%s;\n",
+      def = mputprintf(def, "  OPTIONAL< %s > field_%s;\n",
                        sdef->elements[i].type,
                        sdef->elements[i].name);
     else
@@ -3711,7 +3711,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     if (sdef->elements[i].isOptional)
       tmp = mputprintf
         (tmp,
-         "const OPTIONAL<%s>& par_%s",
+         "const OPTIONAL< %s >& par_%s",
          sdef->elements[i].type, sdef->elements[i].name);
     else
       tmp = mputprintf
@@ -3871,9 +3871,9 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     if(sdef->elements[i].isOptional)
       def = mputprintf
         (def,
-         "  inline OPTIONAL<%s>& %s()\n"
+         "  inline OPTIONAL< %s >& %s()\n"
          "    {return field_%s;}\n"
-         "  inline const OPTIONAL<%s>& %s() const\n"
+         "  inline const OPTIONAL< %s >& %s() const\n"
          "    {return field_%s;}\n",
          sdef->elements[i].type, sdef->elements[i].name,
          sdef->elements[i].name,

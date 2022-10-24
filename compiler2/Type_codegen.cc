@@ -3091,7 +3091,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         const string& tmp_id = module->get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->expr = mputprintf(expr->expr,
-          "const OPTIONAL<%s>& %s = %s.%s();\n",
+          "const OPTIONAL< %s >& %s = %s.%s();\n",
           next_t_str.c_str(), tmp_id_str, tmp_generalid_str, id.get_name().c_str());
 
         if (i==(nof_refs-1)) {

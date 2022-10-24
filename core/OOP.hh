@@ -411,7 +411,11 @@ public:
 };
 #endif
 
-// todo
+// object template class
+// ---------------------
+// (This is the result of copying the generated code of an empty class template,
+// and adding the Runtime2 differences.
+// THIS NEEDS TO BE UPDATED EVERY TIME THE GENERATED CODE FOR CLASS TEMPLATES CHANGES)
 class OBJECT_template : public
 #ifdef TITAN_RUNTIME_2
 Base_Class_Template

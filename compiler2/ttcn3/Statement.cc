@@ -9976,7 +9976,7 @@ error:
       string rhs_ref = rhs_copy;
       if (rhs_copied /*&& val->get_valuetype() == Value::V_CHOICE*/) {
         if (val->get_my_governor()->is_optional_field()) {
-          str = mputprintf(str, "{\nOPTIONAL<%s> %s;\n",
+          str = mputprintf(str, "{\nOPTIONAL< %s > %s;\n",
             val->get_my_governor()->get_genname_value(val->get_my_scope()).c_str(), rhs_copy.c_str());
           rhs_ref += "()";
         } else {
