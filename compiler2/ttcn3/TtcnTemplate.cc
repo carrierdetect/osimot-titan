@@ -5961,7 +5961,7 @@ compile_time:
     }
 
     str = mputprintf(str,
-      "class Dyn_Match_%s : public Dynamic_Match_Interface<%s> {\n"
+      "class Dyn_Match_%s : public Dynamic_Match_Interface< %s > {\n"
       "%s"
       "public:\n"
       "%s%s"

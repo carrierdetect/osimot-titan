@@ -10936,7 +10936,7 @@ namespace Ttcn {
     switch (asstype) {
     case A_PAR_VAL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Expr<%s>& %s", type->get_genname_value(my_scope).c_str(), name_str);
+        str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >& %s", type->get_genname_value(my_scope).c_str(), name_str);
       } else if (defpar_wrapper) {
         str = mputprintf(str, "%s %s%s", scope->get_scope_class()->get_defpar_type_name(this), name_str,
           display_name ? "_defpar" : "");
@@ -10958,7 +10958,7 @@ namespace Ttcn {
       break;
     case A_PAR_TEMPL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Expr<%s>& %s", type->get_genname_template(my_scope).c_str(), name_str);
+        str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >& %s", type->get_genname_template(my_scope).c_str(), name_str);
       } else if (defpar_wrapper) {
         str = mputprintf(str, "%s %s%s", scope->get_scope_class()->get_defpar_type_name(this), name_str,
           display_name ? "_defpar" : "");
@@ -11018,7 +11018,7 @@ namespace Ttcn {
     switch (asstype) {
     case A_PAR_VAL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Expr<%s> %s%s",
+        str = mputprintf(str, "Lazy_Fuzzy_Expr< %s > %s%s",
           type->get_genname_value(my_scope).c_str(), p_prefix, name_str);
         if (gen_init) {
           str = mputprintf(str, "(%s)", eval == LAZY_EVAL ? "FALSE" : "TRUE");
@@ -11036,7 +11036,7 @@ namespace Ttcn {
       break;
     case A_PAR_TEMPL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Expr<%s> %s%s",
+        str = mputprintf(str, "Lazy_Fuzzy_Expr< %s > %s%s",
           type->get_genname_template(my_scope).c_str(), p_prefix, name_str);
         if (gen_init) {
           str = mputprintf(str, "(%s)", eval == LAZY_EVAL ? "FALSE" : "TRUE");

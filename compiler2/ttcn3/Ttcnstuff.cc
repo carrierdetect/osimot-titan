@@ -4461,11 +4461,11 @@ namespace Ttcn {
           par_type->get_genname_value(this);
 
         local_struct->header.class_defs = mputprintf(local_struct->header.class_defs,
-          "class %s : public DEFPAR_WRAPPER<%s> {\n" // 1
+          "class %s : public DEFPAR_WRAPPER< %s > {\n" // 1
           "public:\n"
-          "%s(): DEFPAR_WRAPPER<%s>() { }\n" // 2
-          "%s(const %s& par): DEFPAR_WRAPPER<%s>(par) { }\n" // 3
-          "%s(const %s& par): DEFPAR_WRAPPER<%s>(par) { }\n" // 4
+          "%s(): DEFPAR_WRAPPER< %s >() { }\n" // 2
+          "%s(const %s& par): DEFPAR_WRAPPER< %s >(par) { }\n" // 3
+          "%s(const %s& par): DEFPAR_WRAPPER< %s >(par) { }\n" // 4
           "const %s& operator()(%s* p_class);\n" // 5
           "};\n\n", defpar_list.get_nth_elem(i), par_type_str.c_str(), // 1
           defpar_list.get_nth_elem(i), par_type_str.c_str(), // 2
