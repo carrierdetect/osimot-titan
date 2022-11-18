@@ -1058,6 +1058,10 @@ Option `EmergencyLoggingMask` determines which events will be saved in the emerg
 
 Option `EmergencyLoggingForFailVerdict` controls whether `setverdict(fail)` operations trigger emergency logging or not. The possible values are `Yes` or `No`. The default is `No`, which means that emergency logging would not be triggered when the component’s verdict is set to `fail`. Emergency logging is always triggered when a dynamic test case error is reached, regardless of this option.
 
+=== `LogSensitiveData`
+
+Option `LogSensitiveData` controls whether values and templates marked as sensitive data (i.e. whose types have the `sensitive_data` extension attribute) are redacted or not while logging. The possible values are `Yes` or `No`. The default is `No`, which means sensitive data is redacted. If set to `Yes`, then sensitive data is displayed normally.
+
 === BNF productions for this section
 [source]
 ----
@@ -1070,7 +1074,7 @@ LoggingParam ::= (LogFile | FileMask | ConsoleMask | AppendFile
 	| LogFileSize | LogFileNumber | DiskFullAction | MatchingHints
 	| PluginSpecificParameter
 	| EmergencyLogging | EmergencyLoggingBehaviour | EmergencyLoggingMask
-	| EmergencyLoggingForFailVerdict) [SemiColon]
+	| EmergencyLoggingForFailVerdict | LogSensitiveData) [SemiColon]
 LoggerPluginList ::= LoggerPluginSetting ["," LoggerPluginSetting ]
 LoggerPluginSetting ::= Identifier AssignmentChar PluginLocation | Identifier
 PluginId ::= Identifier | "*"
@@ -1102,6 +1106,7 @@ EmergencyLoggingBehaviour ::= "EmergencyLoggingBehaviour" AssignmentChar
 	( "BufferAll" | "BufferMasked" )
 EmergencyLoggingMask ::= "EmergencyLoggingMask" AssignmentChar LoggingBitMask
 EmergencyLoggingForFailVerdict ::= "EmergencyLoggingForFailVerdict" AssignmentChar ("Yes" | "No")
+LogSensitiveData ::= "LogSensitiveData" AssignmentChar ("Yes" | "No")
 ----
 
 === *_Example 1_*

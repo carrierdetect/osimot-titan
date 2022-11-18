@@ -9494,3 +9494,42 @@ log(match(3, integer: (1..3) implies integer: 3));
 log(match(3, integer: integer: (1..3) implies integer: 3));
 // causes a parsing error
 ----
+
+== Logging sensitive data
+
+There is a feature in TITAN for hiding sensitive data in the console output and log files. If a TTCN-3 type has the extension attribute `sensitive_data`, then the logs of all values and templates of this type will be replaced by the string "<redacted>".
+
+This also affects the `log2str` function, but does not affect the `ttcn2string` function and the TTCN-3 debugger (both of which also use the logging feature to convert TTCN-3 values and templates into strings).
+
+The run-time configuration file option `LogSensitiveData` in the `[LOGGING]` section can be used to enable or disable this feature. It's set to `No` by default, which means all data marked as sensitive is redacted. If set to `Yes`, then all data marked as sensitive is logged normally.
+
+Example:
+
+TTCN-3:
+[source]
+----
+type record UserData {
+  charstring   username,
+  octetstring  secret_key
+}
+with {
+  extension (secret_key) "sensitive_data"
+}
+
+...
+
+var UserData x := { username := "User1", secret_key='11223344'O }
+log(x);
+----
+
+Logging result, if `LogSensitiveData` is set to `No` or is unset:
+[source]
+----
+{ username := "User1", secret_key := <redacted> }
+----
+
+Logging result, if `LogSensitiveData` is set to `Yes`:
+[source]
+----
+{ username := "User1", secret_key := '11223344'O }
+----
