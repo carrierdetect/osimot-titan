@@ -371,6 +371,9 @@ void LoggerPluginManager::send_parameter_to_plugin(LoggerPlugin *plugin,
   case LP_EMERGENCYFORFAIL:
     TTCN_Logger::set_emergency_logging_for_fail_verdict(logparam.logparam.bool_val);
     break;
+  case LP_LOGSENSITIVEDATA:
+    TTCN_Logger::set_log_sensitive_data(logparam.logparam.bool_val);
+    break;
   default:
     break;
   }

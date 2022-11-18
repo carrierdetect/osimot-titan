@@ -24,7 +24,7 @@ type record Rec2 { //^In type definition//
 }
 with {
   encode "XML";
-  variant "name as uncapitalizeded"; //in variant attribute, at or before token `uncapitalizeded'\: syntax error, unexpected XIdentifier//
+  variant "name as uncapitalizeded"; //in variant attribute, at or before token `uncapitalizeded'\: syntax error//
 }
 
 type record Rec3 { //^In type definition//

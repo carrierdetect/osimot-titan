@@ -110,6 +110,8 @@ expstring_t Logging_Bits::describe() const
 
 /********************** "Well-known" values **********************/
 
+//todo: update these with newly added severities
+
 const Logging_Bits Logging_Bits::log_nothing = { {0} };
 
 const Logging_Bits Logging_Bits::log_all = {

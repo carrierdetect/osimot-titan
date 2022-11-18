@@ -151,6 +151,9 @@ NUMBER 0|[1-9][0-9]*
   requiresTITAN RETURN(ReqTitanKeyword);
 
   transparent   RETURN(TransparentKeyword);
+  sensitive_data RETURN(SensitiveDataKeyword);
+  optimize:memalloc {}
+  done {}
 }
 
   /* TTCN-3 keywords are valid in all (non-exclusive) states */

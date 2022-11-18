@@ -5752,7 +5752,7 @@ END
 (?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
-(?im)error.+?syntax.+?error.+?unexpected.+?\:
+(?im)error.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:

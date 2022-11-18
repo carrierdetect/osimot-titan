@@ -61,6 +61,8 @@
 // implemented in coding_attrib_p.y
 extern Ttcn::ExtensionAttributes * parse_extattributes(
   Ttcn::WithAttribPath *w_attrib_path);
+extern Ttcn::ExtensionAttributes * parse_extattributes_qualified(
+  Ttcn::WithAttribPath *w_attrib_path);
 
 // implemented in compiler.y
 extern Common::Value* ttcn3_parse_json_default(
@@ -431,6 +433,8 @@ namespace Common {
     if (coding_table.size() != 0 || coders_to_generate.size() != 0) {
       FATAL_ERROR("Type::Type()");
     }
+    sensitive_data = p.sensitive_data;
+    attribute_parsing_error = p.attribute_parsing_error;
     switch(typetype) {
     case T_ERROR:
     case T_NULL:
@@ -635,6 +639,8 @@ namespace Common {
     default_decoding.type = CODING_UNSET;
     checked_incorrect_field = false;
     encode_attrib_mod_conflict = false;
+    sensitive_data = false;
+    attribute_parsing_error = false;
   }
 
   void Type::clean_up()
@@ -5675,6 +5681,49 @@ namespace Common {
     }
   }
   
+  void Type::chk_extension_attributes()
+  {
+    if (w_attrib_path == NULL || attribute_parsing_error) {
+      return;
+    }
+
+    Ttcn::ExtensionAttributes * extatrs = parse_extattributes_qualified(w_attrib_path);
+    if (extatrs != NULL) { // NULL means parsing error
+      for (size_t k = 0; k < extatrs->size(); ++k) {
+        Ttcn::ExtensionAttribute &ea = extatrs->get(k);
+        switch (ea.get_type()) {
+        case Ttcn::ExtensionAttribute::SENSITIVE_DATA: {
+          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
+          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
+            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
+              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
+              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
+              if (field_type != NULL) {
+                if (field_type->my_scope != my_scope) {
+                  qual->warning("Extension attribute 'sensitive_data' is ignored, because it refers "
+                    "to a type from a different type definition");
+                }
+                else {
+                  field_type->sensitive_data = true;
+                }
+              }
+            }
+          }
+          else {
+            sensitive_data = true;
+          }
+          break; }
+        default:
+          break; // type mapping attributes are handled in 'chk_coding', 'anytype' is handled by Def_Type
+        }
+      }
+      delete extatrs;
+    }
+    else {
+      attribute_parsing_error = true;
+    }
+  }
+
   void Type::set_legacy_coding_function(bool encode, Assignment* function_def)
   {
     if (!legacy_codec_handling || function_def == NULL) {
@@ -5799,6 +5848,10 @@ namespace Common {
         return;
       }
 
+      if (!attribute_parsing_error) {
+        return;
+      }
+
       // Checking extension attributes
       Ttcn::ExtensionAttributes * extatrs = parse_extattributes(w_attrib_path);
       if (extatrs != 0) { // NULL means parsing error
@@ -5848,19 +5901,14 @@ namespace Common {
             }
             break;
 
-          case Ttcn::ExtensionAttribute::ANYTYPELIST:
-            break; // ignore (may be inherited from the module)
-
-          case Ttcn::ExtensionAttribute::NONE:
-            break; // ignore erroneous attribute
-
           default:
-            ea.error("A type can only have type mapping extension attribute: "
-              "in(...) or out(...)");
-            break;
+            break; // other extension attributes are handled in 'chk_extension_attributes'
           }
         }
         delete extatrs;
+      }
+      else {
+        attribute_parsing_error = true;
       }
 
       if (coding.type != CODING_UNSET)
@@ -8889,9 +8937,11 @@ namespace Common {
   bool Type::is_pregenerated()
   {
     // records/sets of base types are already pre-generated, only a type alias will be generated
-    // exception: record of universal charstring with the XER coding instruction "anyElement"
+    // exceptions: record of universal charstring with the XER coding instruction "anyElement",
+    // or if the element type is marked as sensitive data
     if (!force_gen_seof && (T_SEQOF == get_type_refd_last()->typetype ||
         T_SETOF == get_type_refd_last()->typetype) &&
+        !get_ofType()->is_sensitive_data() &&
         (NULL == xerattrib || /* check for "anyElement" at the record of type */
         NamespaceRestriction::UNUSED == xerattrib->anyElement_.type_) &&
         (NULL == u.seof.ofType->xerattrib || /* check for "anyElement" at the element type */
@@ -8956,6 +9006,38 @@ namespace Common {
     default:
       return false;
     }
+  }
+
+  bool Type::is_sensitive_data()
+  {
+    if (sensitive_data) {
+      return true;
+    }
+    if (is_ref()) {
+      return get_type_refd()->is_sensitive_data();
+    }
+    if (typetype == T_SIGNATURE) {
+      // currently all parts of the signature are redacted if any part is sensitive
+      if (u.signature.parameters != NULL) {
+        for (size_t i = 0; i < u.signature.parameters->get_nof_params(); ++i) {
+          if (u.signature.parameters->get_param_byIndex(i)->get_type()->is_sensitive_data()) {
+            return true;
+          }
+        }
+      }
+      if (u.signature.return_type != NULL &&
+          u.signature.return_type->is_sensitive_data()) {
+        return true;
+      }
+      if (u.signature.exceptions != NULL) {
+        for (size_t i = 0; i < u.signature.exceptions->get_nof_types(); ++i) {
+          if (u.signature.exceptions->get_type_byIndex(i)->is_sensitive_data()) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
 } // namespace Common

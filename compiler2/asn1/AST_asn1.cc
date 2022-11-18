@@ -621,6 +621,7 @@ namespace Asn {
     }
     if (print_str != NULL) {
       // don't generate an empty printing function
+      // (no need to call 'ignore_sensitive_data', since ASN.1 types cannot have extension attributes
       output->header.class_defs = mputprintf(output->header.class_defs,
         "/* Debugger printing and overwriting functions for types declared in this module */\n\n"
         "extern CHARSTRING print_var_%s(const TTCN3_Debugger::variable_t& p_var);\n"

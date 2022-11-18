@@ -62,7 +62,7 @@ extern Ttcn::ErroneousAttributeSpec* ttcn3_parse_erroneous_attr_spec_string(
 extern void init_coding_attrib_lex(const Ttcn::AttributeSpec& attrib);
 extern int coding_attrib_parse();
 extern void cleanup_coding_attrib_lex();
-extern Ttcn::ExtensionAttributes *extatrs;
+extern Ttcn::ExtensionAttributes *current_attribs;
 
 /** Create a field name in the anytype
  *
@@ -1012,14 +1012,17 @@ namespace Ttcn {
             case FieldOrArrayRef::FIELD_REF:
             case FieldOrArrayRef::FUNCTION_REF:
               if (type->get_typetype() == Common::Type::T_CLASS) {
-                ass = type->get_class_type_body()->
-                  get_local_ass_byId(*subref->get_id());
-                type = ass->get_Type();
-                if (i < subrefs.get_nof_refs() - 1 && ass->is_property() && (ref_side & LHS_REF)) {
-                  error("Left-hand-side reference to property `%s' cannot have index or dot notation "
-                    "applied to it", ass->get_fullname().c_str());
-                  ref_side = REF_SIDE_ERROR;
-                  return NULL;
+                // todo: handle object methods
+                if (ClassTypeBody::get_object_method_fplist(subref->get_id()->get_name()) == NULL) {
+                  ass = type->get_class_type_body()->
+                    get_local_ass_byId(*subref->get_id());
+                  type = ass->get_Type();
+                  if (i < subrefs.get_nof_refs() - 1 && ass->is_property() && (ref_side & LHS_REF)) {
+                    error("Left-hand-side reference to property `%s' cannot have index or dot notation "
+                      "applied to it", ass->get_fullname().c_str());
+                    ref_side = REF_SIDE_ERROR;
+                    return NULL;
+                  }
                 }
               }
               else {
@@ -3298,19 +3301,19 @@ namespace Ttcn {
         // We circumvent parse_extattributes() in coding_attrib_p.y because
         // it processes all attributes in the "with" statement and
         // doesn't allow the removal on a case-by-case basis.
-        extatrs = 0;
+        current_attribs = 0;
         init_coding_attrib_lex(single->get_attribSpec());
         int result = coding_attrib_parse();// 0=OK, 1=error, 2=out of memory
         cleanup_coding_attrib_lex();
         if (result != 0) {
-          delete extatrs;
-          extatrs = 0;
+          delete current_attribs;
+          current_attribs = 0;
           continue;
         }
 
-        const size_t num_parsed = extatrs->size();
+        const size_t num_parsed = current_attribs->size();
         for (size_t a = 0; a < num_parsed; ++a) {
-          Ttcn::ExtensionAttribute& ex = extatrs->get(0);
+          Ttcn::ExtensionAttribute& ex = current_attribs->get(0);
 
           switch (ex.get_type()) {
           case Ttcn::ExtensionAttribute::VERSION_TEMPLATE:
@@ -3513,7 +3516,7 @@ namespace Ttcn {
             break;
           } // switch
         } // next a
-        delete extatrs;
+        delete current_attribs;
       } // next i
     }
     chk_friends();
@@ -3891,6 +3894,7 @@ namespace Ttcn {
         "{\n"
         "  const void* ptr = p_var.set_function != NULL ? p_var.value : p_var.cvalue;\n"
         "  TTCN_Logger::begin_event_log2str();\n"
+        "  TTCN_Logger::ignore_sensitive_data();\n"
         "%s"
         "  else {\n"
         "    TTCN_Logger::log_event_str(\"<unrecognized value or template>\");\n"
@@ -4165,14 +4169,16 @@ namespace Ttcn {
     }
 
     while (w_attrib_path) { // not a loop, but we can _break_ out of it
-      w_attrib_path->chk_global_attrib();
       w_attrib_path->chk_no_qualif();
-      if (type->get_typetype() != Type::T_ANYTYPE) break;
+      if (type->get_typetype() != Type::T_ANYTYPE || type->has_attribute_parsing_error()) break;
       // This is the anytype; it must be empty (we're about to add the fields)
       if (type->get_nof_comps() > 0) FATAL_ERROR("Def_Type::chk");
 
       Ttcn::ExtensionAttributes *extattrs = parse_extattributes(w_attrib_path);
-      if (extattrs == 0) break; // NULL means parsing error
+      if (extattrs == 0) { // NULL means parsing error
+        type->set_attribute_parsing_error();
+        break;
+      }
 
       size_t num_atrs = extattrs->size();
       for (size_t k = 0; k < num_atrs; ++k) {
@@ -5499,7 +5505,7 @@ namespace Ttcn {
       if (debugger_active) {
         function_body = mputstr(function_body,
           "ttcn3_debugger.set_return_value((TTCN_Logger::begin_event_log2str(), "
-          "ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
+          "TTCN_Logger::ignore_sensitive_data(), ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
       }
       if (ErroneousDescriptors::can_have_err_attribs(type)) {
         // these are always generated, not just if the template has erroneous
@@ -7906,8 +7912,16 @@ namespace Ttcn {
         for (size_t i = 0; i < nof_fps; i++) {
           if (i > 0) body = mputstr(body,
              "TTCN_Logger::log_event_str(\", \");\n");
+          FormalPar* fp = fp_list->get_fp_byIndex(i);
+          bool sensitive_data = fp->get_Type()->is_sensitive_data();
+          if (sensitive_data) {
+            body = mputstr(body, "TTCN_Logger::begin_sensitive_data();\n");
+          }
           body = mputprintf(body, "%s.log();\n",
-            fp_list->get_fp_byIndex(i)->get_reference_name(my_scope).c_str());
+            fp->get_reference_name(my_scope).c_str());
+          if (sensitive_data) {
+            body = mputstr(body, "TTCN_Logger::end_sensitive_data();\n");
+          }
         }
         body = mputprintf(body,
           "TTCN_Logger::log_event_str(\") on component \");\n"
@@ -7945,8 +7959,16 @@ namespace Ttcn {
         for (size_t i = 0; i < nof_fps; i++) {
           if (i > 0) body = mputstr(body,
              "TTCN_Logger::log_event_str(\", \");\n");
+          FormalPar* fp = fp_list->get_fp_byIndex(i);
+          bool sensitive_data = fp->get_Type()->is_sensitive_data();
+          if (sensitive_data) {
+            body = mputstr(body, "TTCN_Logger::begin_sensitive_data();\n");
+          }
           body = mputprintf(body, "%s.log();\n",
-            fp_list->get_fp_byIndex(i)->get_reference_name(my_scope).c_str());
+            fp->get_reference_name(my_scope).c_str());
+          if (sensitive_data) {
+            body = mputstr(body, "TTCN_Logger::begin_sensitive_data();\n");
+          }
         }
         body = mputstr(body, "TTCN_Logger::log_event_str(\").\");\n"
           "TTCN_Logger::end_event();\n");
@@ -7974,16 +7996,22 @@ namespace Ttcn {
       if (return_value_kept) {
         const string& return_type_dispname = return_type->get_typename();
         const char *return_type_dispname_str = return_type_dispname.c_str();
+        bool sensitive_data = return_type->is_sensitive_data();
         body = mputprintf(body, "%s ret_val(%s(%s));\n"
           "TTCN_Logger::begin_event(TTCN_PARALLEL);\n"
           "TTCN_Logger::log_event_str(\"Function %s returned %s : \");\n"
+          "%s"
           "ret_val.log();\n"
+          "%s"
           "Text_Buf text_buf;\n"
           "TTCN_Runtime::prepare_function_finished(\"%s\", text_buf);\n"
           "ret_val.encode_text(text_buf);\n"
           "TTCN_Runtime::send_function_finished(text_buf);\n",
           return_type_str, genname_str, actual_par_list, dispname_str,
-          return_type_dispname_str, return_type_dispname_str);
+          return_type_dispname_str,
+          sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+          sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
+          return_type_dispname_str);
       } else {
         body = mputprintf(body, "%s(%s);\n"
           "TTCN_Runtime::function_finished(\"%s\");\n",
@@ -8498,6 +8526,7 @@ namespace Ttcn {
     const char *function_name = id->get_dispname().c_str();
     const char *first_par_name =
       fp_list->get_fp_byIndex(0)->get_id().get_name().c_str();
+    bool sensitive_input = input_type->is_sensitive_data();
     // producing debug printout of the input PDU
     str = mputprintf(str,
 #ifndef NDEBUG
@@ -8506,13 +8535,17 @@ namespace Ttcn {
       "if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_ENCDEC)) {\n"
       "TTCN_Logger::begin_event(TTCN_Logger::DEBUG_ENCDEC);\n"
       "TTCN_Logger::log_event_str(\"%s(): Encoding %s: \");\n"
+      "%s"
       "%s.log();\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
       "}\n"
 #ifndef NDEBUG
       , __FUNCTION__, __LINE__
 #endif
-      , function_name, input_type->get_typename().c_str(), first_par_name);
+      , function_name, input_type->get_typename().c_str(),
+      sensitive_input ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      first_par_name, sensitive_input ? "TTCN_Logger::end_sensitive_data();\n" : "");
     // setting error behavior
     if (eb_list) str = eb_list->generate_code(str);
     else str = mputstr(str, "TTCN_EncDec::set_error_behavior("
@@ -8579,19 +8612,23 @@ namespace Ttcn {
     else {
       str = mputprintf(str, "ttcn_buffer.get_string(%s);\n", result_name);
     }
+    bool sensitive_output = output_type->is_sensitive_data();
     str = mputprintf(str,
       "if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_ENCDEC)) {\n"
       "TTCN_Logger::begin_event(TTCN_Logger::DEBUG_ENCDEC);\n"
       "TTCN_Logger::log_event_str(\"%s(): Stream after encoding: \");\n"
+      "%s"
       "%s.log();\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
-      "}\n", function_name, result_name);
+      "}\n", function_name, sensitive_output ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      result_name, sensitive_output ? "TTCN_Logger::end_sensitive_data();\n" : "");
     // returning the result stream if necessary
     if (prototype == PROTOTYPE_CONVERT) {
       if (debugger_active) {
         str = mputstr(str,
           "ttcn3_debugger.set_return_value((TTCN_Logger::begin_event_log2str(), "
-          "ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
+          "TTCN_Logger::ignore_sensitive_data(), ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
       }
       str = mputstr(str, "return ret_val;\n");
     }
@@ -8603,6 +8640,7 @@ namespace Ttcn {
     const char *function_name = id->get_dispname().c_str();
     const char *first_par_name =
       fp_list->get_fp_byIndex(0)->get_id().get_name().c_str();
+    bool sensitive_input = input_type->is_sensitive_data();
     // producing debug printout of the input stream
     str = mputprintf(str,
 #ifndef NDEBUG
@@ -8611,13 +8649,16 @@ namespace Ttcn {
       "if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_ENCDEC)) {\n"
       "TTCN_Logger::begin_event(TTCN_Logger::DEBUG_ENCDEC);\n"
       "TTCN_Logger::log_event_str(\"%s(): Stream before decoding: \");\n"
+      "%s"
       "%s.log();\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
       "}\n"
 #ifndef NDEBUG
       , __FUNCTION__, __LINE__
 #endif
-      , function_name, first_par_name);
+      , function_name, sensitive_input ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      first_par_name, sensitive_input ? "TTCN_Logger::end_sensitive_data();\n" : "");
     // setting error behavior
     if (eb_list) str = eb_list->generate_code(str);
     else if (prototype == PROTOTYPE_BACKTRACK || prototype == PROTOTYPE_SLIDING) {
@@ -8658,14 +8699,19 @@ namespace Ttcn {
     if (encoding_options) str = mputprintf(str, ", %s",
       encoding_options->c_str());
     str = mputstr(str, ");\n");
+    bool sensitive_output = output_type->is_sensitive_data();
     // producing debug printout of the result PDU
     str = mputprintf(str,
       "if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_ENCDEC)) {\n"
       "TTCN_Logger::begin_event(TTCN_Logger::DEBUG_ENCDEC);\n"
       "TTCN_Logger::log_event_str(\"%s(): Decoded %s: \");\n"
+      "%s"
       "%s.log();\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
-      "}\n", function_name, output_type->get_typename().c_str(), result_name);
+      "}\n", function_name, output_type->get_typename().c_str(),
+      sensitive_output ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      result_name, sensitive_output ? "TTCN_Logger::end_sensitive_data();\n" : "");
     if (prototype != PROTOTYPE_SLIDING) {
       // checking for remaining data in the buffer if decoding was successful
       str = mputprintf(str, "if (TTCN_EncDec::get_last_error_type() == "
@@ -8675,14 +8721,18 @@ namespace Ttcn {
         "OCTETSTRING tmp_os;\n"
         "ttcn_buffer.get_string(tmp_os);\n"
         "TTCN_Logger::begin_event_log2str();\n"
+        "%s"
         "%s.log();\n"
+        "%s"
         "CHARSTRING remaining_stream = TTCN_Logger::end_event_log2str();\n"
         "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_EXTRA_DATA, "
         "\"%s(): Data remained at the end of the stream after successful "
         "decoding: %%s\", (const char*) remaining_stream);\n"
         "}\n",
+        sensitive_input ? "TTCN_Logger::begin_sensitive_data();\n" : "",
         (input_type->get_type_refd_last()->get_typetype_ttcn3() ==
-        Common::Type::T_BSTR) ? "oct2bit(tmp_os)" : "tmp_os", function_name);
+        Common::Type::T_BSTR) ? "oct2bit(tmp_os)" : "tmp_os",
+        sensitive_input ? "TTCN_Logger::end_sensitive_data();\n" : "", function_name);
       // closing the block and returning the appropriate result or status code
       if (prototype == PROTOTYPE_BACKTRACK) {
         if (debugger_active) {
@@ -8703,7 +8753,7 @@ namespace Ttcn {
           if (debugger_active) {
             str = mputstr(str,
               "ttcn3_debugger.set_return_value((TTCN_Logger::begin_event_log2str(), "
-              "ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
+              "TTCN_Logger::ignore_sensitive_data(), ret_val.log(), TTCN_Logger::end_event_log2str()));\n");
           }
           str = mputstr(str, "return ret_val;\n");
         }
@@ -8728,7 +8778,9 @@ namespace Ttcn {
         "if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_ENCDEC)) {\n"
         "TTCN_Logger::begin_event(TTCN_Logger::DEBUG_ENCDEC);\n"
         "TTCN_Logger::log_event_str(\"%s(): Stream after decoding: \");\n"
+        "%s"
         "%s.log();\n"
+        "%s"
         "TTCN_Logger::end_event();\n"
         "}\n"
         "%sreturn 0; }\n"
@@ -8737,7 +8789,10 @@ namespace Ttcn {
         "%sreturn 2;\n"
         "default:\n"
         "%sreturn 1;\n"
-        "}\n", function_name, first_par_name,
+        "}\n", function_name,
+        sensitive_input ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        first_par_name,
+        sensitive_input ? "TTCN_Logger::end_sensitive_data();\n" : "",
         debugger_active ? "ttcn3_debugger.set_return_value(\"0\");\n" : "",
         debugger_active ? "ttcn3_debugger.set_return_value(\"2\");\n" : "",
         debugger_active ? "ttcn3_debugger.set_return_value(\"1\");\n" : "");

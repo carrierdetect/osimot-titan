@@ -347,6 +347,8 @@ public:
   /** create an instance of the element class */
   virtual Base_Template* create_elem() const = 0;
 
+  virtual boolean is_elem_sensitive() const { return FALSE; }
+
   // used for both set of and record of types
   static boolean match_function_specific(
     const Base_Type *value_ptr, int value_index,
@@ -476,6 +478,8 @@ public:
   /** create an instance of the element class */
   virtual Base_Template* create_elem() const = 0;
 
+  virtual boolean is_elem_sensitive() const { return FALSE; }
+
   // used for both set of and record of types
   static boolean match_function_specific(
     const Base_Type *value_ptr, int value_index,
@@ -552,6 +556,8 @@ protected:
   virtual Record_Template* create() const = 0;
 
   virtual const char* fld_name(int /*field_index*/) const { return ""; }
+
+  virtual boolean fld_sensitive(int /*field_index*/) const { return FALSE; }
 
 public:
   Base_Template* clone() const;

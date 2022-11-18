@@ -642,6 +642,8 @@ system		return SystemKeyword;
 
 [Ll]ogger[Pp]lugins return LoggerPlugins;
 
+[Ll]og[Ss]ensitive[Dd]ata       return LogSensitiveData;
+
     /* Lexer's handling of logging keywords:
     *
     *  For sub-categories and categories with only one member,

@@ -511,6 +511,8 @@ system	RETURN(SystemKeyword);
 
 [Ll]ogger[Pp]lugins RETURN(LoggerPlugins);
 
+[Ll]og[Ss]ensitive[Dd]ata       RETURN(LogSensitiveData);
+
 LOG_NOTHING RETURN(LoggingBit);
 
 (TTCN_)?ACTION |

@@ -28,6 +28,7 @@ typedef struct port_msg_type_tag {
   const char *name;
   const char *dispname;
   const char* name_w_no_prefix;
+  boolean sensitive_data;
 } port_msg_type;
 
 typedef struct port_msg_type_list_tag {
@@ -44,6 +45,7 @@ typedef enum function_prototype_t { PT_CONVERT, PT_FAST, PT_BACKTRACK,
 typedef struct port_msg_type_mapping_target_tag {
   const char *target_name;
   const char *target_dispname;
+  boolean sensitive_data;
   size_t target_index;
   msg_mapping_type_t mapping_type;
   union {
@@ -64,6 +66,7 @@ typedef struct port_msg_type_mapping_target_tag {
 typedef struct port_msg_mapped_type_tag {
   const char *name;
   const char *dispname;
+  boolean sensitive_data;
   size_t nTargets;
   port_msg_type_mapping_target *targets;
 } port_msg_mapped_type;
@@ -79,6 +82,7 @@ typedef struct port_proc_signature_tag {
   boolean is_noblock;
   boolean has_exceptions;
   boolean has_return_value;
+  boolean sensitive_data;
 } port_proc_signature;
 
 typedef struct port_proc_signature_list_tag {
@@ -109,6 +113,7 @@ typedef struct port_def_tag {
   const char *module_name;
   const char *module_dispname;
   const char *address_name;
+  boolean sensitive_address;
   port_msg_type_list msg_in;         /* from PortTypeBody::in_msgs  */
   port_msg_mapped_type_list msg_out; /* from PortTypeBody::out_msgs */
   port_proc_signature_list proc_in;  /* from PortTypeBody::in_sigs  */

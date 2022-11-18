@@ -236,6 +236,8 @@ void Type::chk()
   
   chk_oer();
   
+  chk_extension_attributes();
+
   chk_finished = true;
 }
 

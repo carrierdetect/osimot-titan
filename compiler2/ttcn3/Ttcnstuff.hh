@@ -30,6 +30,7 @@ namespace Ttcn {
 
 class Reference;
 class TemplateBody;
+class Qualifiers;
 
 /**
  * Class to represent an error behavior setting in the codec API of the
@@ -496,7 +497,7 @@ public:
   enum extension_t { NONE, PROTOTYPE, ENCODE, DECODE, PORT_API, // 0-4
     PORT_TYPE_USER, PORT_TYPE_PROVIDER, ERRORBEHAVIOR, ANYTYPELIST, // 5-8
     ENCDECVALUE, VERSION, VERSION_TEMPLATE, REQUIRES, REQ_TITAN, // 9-13
-    TRANSPARENT, PRINTING // 14-15
+    TRANSPARENT, PRINTING, SENSITIVE_DATA // 14-16
   };
 
   /// Constructor for the PROTOTYPE type (convert, fast, backtrack, sliding)
@@ -542,13 +543,14 @@ public:
     value_.api_ = api;
   }
 
-  /// Constructor for the PORT_TYPE_PROVIDER and TRANSPARENT type
+  /// Constructor for the PORT_TYPE_PROVIDER, TRANSPARENT and SENSITIVE_DATA types
   ExtensionAttribute(extension_t type)
   : Location(), type_(type), value_()
   {
     switch (type) {
     case PORT_TYPE_PROVIDER:
     case TRANSPARENT:
+    case SENSITIVE_DATA:
       break;
     default:
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
@@ -691,6 +693,9 @@ public:
    */
   Common::Identifier *get_id(char*& product_number, unsigned int& suffix,
       unsigned int& rel, unsigned int& patch, unsigned int& bld, char*& extra, enum version_t& version_type);
+
+  void set_qualifiers(const Qualifiers* p_qualifiers);
+  const Qualifiers* get_qualifiers() const;
   /// @}
 private:
   /// Attribute type.
@@ -728,6 +733,7 @@ private:
     } version_;
     PrintingType *pt_;
   } value_;
+  const Qualifiers* qualifiers;
 
   void check_product_number(const char* ABCClass, int type_number, int sequence);
   void parse_version(Identifier *ver);
@@ -755,6 +761,8 @@ public:
 
   /// Return the number of elements
   size_t size() const { return vector<ExtensionAttribute>::size(); }
+
+  void set_qualifiers(const Qualifiers* p_qualifiers);
 };
 
 

@@ -177,8 +177,10 @@ static char *generate_send_mapping(char *src, const port_def *pdef,
       "TTCN_Logger::PORTEVENT_DUALSEND)) {\n"
       "TTCN_Logger::log_dualport_map(0, \"%s\",\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_DUALSEND, TRUE),"
-      " mapped_par.log(), TTCN_Logger::end_event_log2str()), 0);\n"
-      "}\n", target->target_dispname);
+      " %smapped_par.log(), %sTTCN_Logger::end_event_log2str()), 0);\n"
+      "}\n", target->target_dispname,
+      target->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      target->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (has_address) {
       src = mputprintf(src,
         "outgoing_send(mapped_par, &destination_address%s);\n",
@@ -386,7 +388,7 @@ static char *generate_incoming_mapping(char *src, const port_def *pdef,
       "{\n"
       "TTCN_Logger::log_dualport_map(1, \"%s\",\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_DUALRECV, TRUE),"
-      " mapped_par->log(), TTCN_Logger::end_event_log2str()),\n"
+      " %smapped_par->log(), %sTTCN_Logger::end_event_log2str()),\n"
       "msg_tail_count);\n"
       "}\n"
       "msg_queue_item *new_item = new msg_queue_item;\n"
@@ -398,6 +400,8 @@ static char *generate_incoming_mapping(char *src, const port_def *pdef,
         "TTCN_Runtime::set_translation_mode(FALSE, NULL);\n"
         "if (port_state == TRANSLATED || port_state == PARTIALLY_TRANSLATED) {\n" : "",
       target->target_dispname,
+      target->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      target->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
       (unsigned long) target->target_index,
       (unsigned long) target->target_index,
       pdef->realtime ? "if (timestamp.is_bound()) "
@@ -538,16 +542,22 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_event(\"Matching on port %%s %s: "
       "Sender address of the first message in the queue does not "
       "match the from clause: \", port_name);\n"
+      "%s"
       "sender_template.log_match(*my_head->sender_address);\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::message__,\n"
       "port_name, my_head->sender_component,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::message__does__not__match__template,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_MMUNSUCC, TRUE),"
-      " sender_template.log_match(*my_head->sender_address),\n"
-      " TTCN_Logger::end_event_log2str())"
+      " %ssender_template.log_match(*my_head->sender_address),\n"
+      " %sTTCN_Logger::end_event_log2str())"
       ");\n"
-      "}\n", failed_status, operation_name, failed_str);
+      "}\n", failed_status, operation_name, failed_str,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data();\n" : "",
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputprintf(src, "if (!sender_template.match("
       "my_head->sender_component)) {\n"
@@ -584,9 +594,11 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_msgport_recv(port_name, TitanLoggerApiSimple::Msg__port__recv_operation::%s__op,\n"
       "SYSTEM_COMPREF, CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV, TRUE), "
-      "my_head->sender_address->log(), TTCN_Logger::end_event_log2str()),\n"
+      "%smy_head->sender_address->log(), %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1);\n"
-      "}\n", logger_operation);
+      "}\n", logger_operation,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     size_t msg_idx;
     src = mputstr(src, "TTCN_Logger::log("
@@ -605,9 +617,12 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
         "TTCN_Logger::log_msgport_recv(port_name, TitanLoggerApiSimple::Msg__port__recv_operation::%s__op,\n"
         "my_head->sender_component, CHARSTRING(0, NULL),\n"
         "(TTCN_Logger::begin_event(log_sev,TRUE), TTCN_Logger::log_event_str(\": %s: \"),\n"
-        "my_head->message_%lu->log(), TTCN_Logger::end_event_log2str()), msg_head_count+1);\n"
+        "%smy_head->message_%lu->log(), %sTTCN_Logger::end_event_log2str()), msg_head_count+1);\n"
         "break;\n",
-        (unsigned long)msg_idx, logger_operation, message_type->dispname, (unsigned long)msg_idx);
+        (unsigned long)msg_idx, logger_operation, message_type->dispname,
+        pdef->msg_in.elements[msg_idx].sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        (unsigned long)msg_idx,
+        pdef->msg_in.elements[msg_idx].sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     }
     src = mputstr(src,
       "default:\n"
@@ -702,9 +717,13 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_event(\"Matching on port %%s %s: "
       "Sender address of the first message in the queue does not "
       "match the from clause: \", port_name);\n"
+      "%s"
       "sender_template.log_match(*my_head->sender_address);\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
-      "}\n", failed_status, operation_name, failed_str);
+      "}\n", failed_status, operation_name, failed_str,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data();\n" : "");
   } else {
     src = mputprintf(src, "if (!sender_template.match("
       "my_head->sender_component)) {\n"
@@ -742,16 +761,18 @@ static void generate_receive(char **def_ptr, char **src_ptr,
     "port_name, my_head->sender_component,\n"
     "TitanLoggerApiSimple::MatchingFailureType_reason::message__does__not__match__template,\n"
     "(TTCN_Logger::begin_event(log_sev, TRUE),"
-    " value_template.log_match(*my_head->message_%lu%s),\n"
-    " TTCN_Logger::end_event_log2str())"
+    " %svalue_template.log_match(*my_head->message_%lu%s),\n"
+    " %sTTCN_Logger::end_event_log2str())"
     ");\n"
     "}\n",
     (is_address ?
       "TTCN_Logger::MATCHING_MMUNSUCC" :
       "my_head->sender_component==SYSTEM_COMPREF ? "
       "TTCN_Logger::MATCHING_MMUNSUCC : TTCN_Logger::MATCHING_MCUNSUCC"),
+      message_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
       (unsigned long) message_index,
-      (omit_in_value_list ? ", TRUE" : ""));
+      (omit_in_value_list ? ", TRUE" : ""),
+      message_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   if (is_trigger) src = mputstr(src, "remove_msg_queue_head();\n");
   src = mputprintf(src, "return %s;\n"
     "} else {\n"
@@ -783,22 +804,30 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_matching_success(TitanLoggerApiSimple::PortType::message__,\n"
       "port_name, SYSTEM_COMPREF,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_MMSUCCESS, TRUE),"
-      " value_template.log_match(*my_head->message_%lu%s),\n"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %svalue_template.log_match(*my_head->message_%lu%s),\n"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_MMRECV)) "
       "{\n"
       "TTCN_Logger::log_msgport_recv(port_name, "
       "TitanLoggerApiSimple::Msg__port__recv_operation::%s__op, my_head->sender_component,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV,TRUE),"
-      "my_head->sender_address->log(), TTCN_Logger::end_event_log2str()),\n"
+      "%smy_head->sender_address->log(), %sTTCN_Logger::end_event_log2str()),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV,TRUE),"
       " TTCN_Logger::log_event_str(\": %s : \"),\n"
-      "my_head->message_%lu->log(), TTCN_Logger::end_event_log2str()),\n"
+      "%smy_head->message_%lu->log(), %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1);\n"
-      "}\n", (unsigned long) message_index,
-      (omit_in_value_list ? ", TRUE" : ""), logger_operation,
-      message_type->dispname, (unsigned long) message_index);
+      "}\n",
+      message_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      (unsigned long) message_index, (omit_in_value_list ? ", TRUE" : ""),
+      message_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
+      logger_operation,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "",
+      message_type->dispname,
+      message_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      (unsigned long) message_index,
+      message_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputprintf(src,
       "TTCN_Logger::Severity log_sev = "
@@ -808,8 +837,8 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_matching_success(TitanLoggerApiSimple::PortType::message__,\n"
       "port_name, my_head->sender_component,\n"
       "(TTCN_Logger::begin_event(log_sev, TRUE),"
-      " value_template.log_match(*my_head->message_%lu%s),\n"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %svalue_template.log_match(*my_head->message_%lu%s),\n"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "log_sev = my_head->sender_component==SYSTEM_COMPREF?"
       "TTCN_Logger::PORTEVENT_MMRECV:TTCN_Logger::PORTEVENT_MCRECV;\n"
@@ -818,11 +847,18 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "TitanLoggerApiSimple::Msg__port__recv_operation::%s__op,\n"
       "my_head->sender_component, CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(log_sev,TRUE), TTCN_Logger::log_event_str(\": %s : \"),\n"
-      "my_head->message_%lu->log(), TTCN_Logger::end_event_log2str()),\n"
+      "%smy_head->message_%lu->log(), %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1);\n"
-      "}\n", (unsigned long) message_index,
-      (omit_in_value_list ? ", TRUE" : ""), logger_operation,
-      message_type->dispname, (unsigned long) message_index);
+      "}\n",
+      message_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      (unsigned long) message_index,
+      (omit_in_value_list ? ", TRUE" : ""),
+      message_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
+      logger_operation,
+      message_type->dispname,
+      message_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      (unsigned long) message_index,
+      message_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   }
 
   if (!is_check) src = mputstr(src, "remove_msg_queue_head();\n");
@@ -915,10 +951,12 @@ static void generate_generic_getop(getop_t getop,
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " sender_template.log_match(*proc_queue_head->sender_address), "
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name);
+      "return ALT_NO;\n", operation_name,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputstr(src, "} else if (!sender_template.match("
       "proc_queue_head->sender_component)) {\n"
@@ -1023,7 +1061,7 @@ static void generate_generic_getop(getop_t getop,
  */
 static void generate_proc_incoming_data_logging(char **src_ptr,
   const char *op_str, const char *match_str, boolean is_address,
-  boolean is_check, size_t signature_index)
+  boolean is_check, size_t signature_index, boolean sensitive_data)
 {
   if (is_address) {
     *src_ptr = mputprintf(*src_ptr,
@@ -1032,20 +1070,26 @@ static void generate_proc_incoming_data_logging(char **src_ptr,
       "TTCN_Logger::log_matching_success(TitanLoggerApiSimple::PortType::procedure__,\n"
       "port_name, SYSTEM_COMPREF,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMSUCCESS, TRUE),"
-      " %s(*proc_queue_head->%s_%lu%s),\n"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %s%s(*proc_queue_head->%s_%lu%s),\n"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_PMIN)) "
       "{\n"
       "TTCN_Logger::log_procport_recv(port_name, "
       "TitanLoggerApiSimple::Port__oper::%s__op, proc_queue_head->sender_component, %s,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMIN, TRUE),"
-      " proc_queue_head->%s_%lu->log(),"
-      " TTCN_Logger::end_event_log2str()),\n"
+      " %sproc_queue_head->%s_%lu->log(),"
+      " %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1);\n"
-      "}\n", match_str, op_str, (unsigned long) signature_index,
+      "}\n",
+      sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      match_str, op_str, (unsigned long) signature_index,
       (omit_in_value_list ? ", TRUE" : ""),
-      op_str, (is_check ? "TRUE" : "FALSE"), op_str, (unsigned long) signature_index);
+      sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
+      op_str, (is_check ? "TRUE" : "FALSE"),
+      sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      op_str, (unsigned long) signature_index,
+      sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     *src_ptr = mputprintf(*src_ptr, "TTCN_Logger::Severity log_sev = "
       "proc_queue_head->sender_component==SYSTEM_COMPREF?"
@@ -1054,7 +1098,9 @@ static void generate_proc_incoming_data_logging(char **src_ptr,
       "TTCN_Logger::begin_event(log_sev);\n"
       "TTCN_Logger::log_event(\"Matching on port %%s "
       "succeeded: \", port_name);\n"
+      "%s"
       "%s(*proc_queue_head->%s_%lu);\n"
+      "%s"
       "TTCN_Logger::end_event();\n"
       "}\n"
       "log_sev = proc_queue_head->sender_component==SYSTEM_COMPREF?"
@@ -1063,13 +1109,18 @@ static void generate_proc_incoming_data_logging(char **src_ptr,
       "TTCN_Logger::log_procport_recv(port_name, "
       "TitanLoggerApiSimple::Port__oper::%s__op, proc_queue_head->sender_component, %s,\n"
       "(TTCN_Logger::begin_event(log_sev, TRUE),"
-      " proc_queue_head->%s_%lu->log(),"
-      " TTCN_Logger::end_event_log2str()),\n"
+      " %sproc_queue_head->%s_%lu->log(),"
+      " %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1"
       ");\n"
-      "}\n", match_str, op_str, (unsigned long) signature_index,
+      "}\n",
+      sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      match_str, op_str, (unsigned long) signature_index,
+      sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
       op_str, (is_check ? "TRUE" : "FALSE"),
-      op_str, (unsigned long) signature_index);
+      sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      op_str, (unsigned long) signature_index,
+      sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   }
 }
 
@@ -1127,10 +1178,12 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " sender_template.log_match(*proc_queue_head->sender_address), "
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name);
+      "return ALT_NO;\n", operation_name,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputstr(src, "} else if (!sender_template.match("
       "proc_queue_head->sender_component)) {\n"
@@ -1168,8 +1221,8 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
     "port_name, proc_queue_head->sender_component,\n"
     "TitanLoggerApiSimple::MatchingFailureType_reason::parameters__of__call__do__not__match__template,\n"
     "(TTCN_Logger::begin_event(log_sev, TRUE),"
-    " getcall_template.log_match_call(*proc_queue_head->call_%lu%s),"
-    " TTCN_Logger::end_event_log2str()));\n"
+    " %sgetcall_template.log_match_call(*proc_queue_head->call_%lu%s),"
+    " %sTTCN_Logger::end_event_log2str()));\n"
     "}\n"
     "return ALT_NO;\n"
     "} else {\n"
@@ -1178,8 +1231,10 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
       "TTCN_Logger::MATCHING_PMUNSUCC" :
       "proc_queue_head->sender_component==SYSTEM_COMPREF ? "
       "TTCN_Logger::MATCHING_PMUNSUCC : TTCN_Logger::MATCHING_PCUNSUCC"),
+    signature->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
     (unsigned long) signature_index,
     (omit_in_value_list ? ", TRUE" : ""),
+    signature->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
     (unsigned long) signature_index);
   if (pdef->realtime) {
     src = mputstr(src,
@@ -1192,7 +1247,8 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
   else src = mputstr(src, "proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "call",
-    "getcall_template.log_match_call", is_address, is_check, signature_index);
+    "getcall_template.log_match_call", is_address, is_check, signature_index,
+    signature->sensitive_data);
 
   if (!is_check) src = mputstr(src, "remove_proc_queue_head();\n");
   src = mputstr(src,
@@ -1264,10 +1320,12 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " sender_template.log_match(*proc_queue_head->sender_address), "
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name);
+      "return ALT_NO;\n", operation_name,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputstr(src, "} else if (!sender_template.match("
       "proc_queue_head->sender_component)) {\n"
@@ -1305,8 +1363,8 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
     "port_name, proc_queue_head->sender_component,\n"
     "TitanLoggerApiSimple::MatchingFailureType_reason::parameters__of__reply__do__not__match__template,\n"
     "(TTCN_Logger::begin_event(log_sev, TRUE),"
-    " getreply_template.log_match_reply(*proc_queue_head->reply_%lu%s), "
-    " TTCN_Logger::end_event_log2str()));\n"
+    " %sgetreply_template.log_match_reply(*proc_queue_head->reply_%lu%s),"
+    " %sTTCN_Logger::end_event_log2str()));\n"
     "}\n"
     "return ALT_NO;\n"
     "} else {\n"
@@ -1315,9 +1373,11 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
       "TTCN_Logger::MATCHING_PMUNSUCC" :
       "proc_queue_head->sender_component==SYSTEM_COMPREF ? "
       "TTCN_Logger::MATCHING_PMUNSUCC : TTCN_Logger::MATCHING_PCUNSUCC"),
-      (unsigned long) signature_index,
-      (omit_in_value_list ? ", TRUE" : ""),
-      (unsigned long) signature_index);
+    signature->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+    (unsigned long) signature_index,
+    (omit_in_value_list ? ", TRUE" : ""),
+    signature->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
+    (unsigned long) signature_index);
   if (pdef->realtime) {
     src = mputstr(src,
       "if (timestamp_redirect != NULL && proc_queue_head->timestamp.is_bound()) {\n"
@@ -1329,7 +1389,8 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
   else src = mputstr(src, "proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "reply",
-    "getreply_template.log_match_reply", is_address, is_check, signature_index);
+    "getreply_template.log_match_reply", is_address, is_check, signature_index,
+    signature->sensitive_data);
 
   if (!is_check) src = mputstr(src, "remove_proc_queue_head();\n");
   src = mputstr(src,
@@ -1395,10 +1456,12 @@ static void generate_catch(char **def_ptr, char **src_ptr,
       "port_name, proc_queue_head->sender_component,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),\n"
-      " sender_template.log_match(*proc_queue_head->sender_address),\n"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %ssender_template.log_match(*proc_queue_head->sender_address),\n"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name);
+      "return ALT_NO;\n", operation_name,
+      pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
     src = mputstr(src, "} else if (!sender_template.match("
       "proc_queue_head->sender_component)) {\n"
@@ -1442,15 +1505,17 @@ static void generate_catch(char **def_ptr, char **src_ptr,
     "port_name, proc_queue_head->sender_component,\n"
     "TitanLoggerApiSimple::MatchingFailureType_reason::exception__does__not__match__template,\n"
     "(TTCN_Logger::begin_event(%s, TRUE),\n"
-    " catch_template.log_match(*proc_queue_head->exception_%lu%s),\n"
-    " TTCN_Logger::end_event_log2str()));\n"
+    " %scatch_template.log_match(*proc_queue_head->exception_%lu%s),\n"
+    " %sTTCN_Logger::end_event_log2str()));\n"
     "}\n"
     "return ALT_NO;\n"
     "} else {\n"
     "catch_template.set_value(*proc_queue_head->exception_%lu);\n",
     (is_address ? "TTCN_Logger::MATCHING_PMUNSUCC" : "log_sev"),
+    signature->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
     (unsigned long) signature_index,
     (omit_in_value_list ? ", TRUE" : ""),
+    signature->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
     (unsigned long) signature_index);
   if (pdef->realtime) {
     src = mputstr(src,
@@ -1463,7 +1528,8 @@ static void generate_catch(char **def_ptr, char **src_ptr,
   else src = mputstr(src, "proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "exception",
-    "catch_template.log_match", is_address, is_check, signature_index);
+    "catch_template.log_match", is_address, is_check, signature_index,
+    signature->sensitive_data);
 
   if (!is_check) src = mputstr(src, "remove_proc_queue_head();\n");
   src = mputstr(src,
@@ -1825,8 +1891,10 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "if (TTCN_Logger::log_this_event(log_sev)) {\n"
       "TTCN_Logger::log_msgport_send(port_name, destination_component,\n"
       "(TTCN_Logger::begin_event(log_sev, TRUE), TTCN_Logger::log_event_str(\" %s : \"),\n"
-      "send_par.log(), TTCN_Logger::end_event_log2str()));\n"
-      "}\n", class_name, msg->name, msg->dispname);
+      "%ssend_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n", class_name, msg->name, msg->dispname,
+      msg->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      msg->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (pdef->port_type != USER || (msg->nTargets == 1 &&
       msg->targets[0].mapping_type == M_SIMPLE) || (pdef->port_type == USER && !pdef->legacy)) {
       // If not in translation mode then send message as normally would.
@@ -1886,11 +1954,15 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "TTCN_Logger::log_msgport_send(port_name, SYSTEM_COMPREF,\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMSEND, TRUE),"
         " TTCN_Logger::log_event_str(\"(\"),"
-        " destination_address.log(),"
-        " TTCN_Logger::log_event_str(\") %s : \"),"
-        " send_par.log(),"
-        " TTCN_Logger::end_event_log2str()));\n"
-        "}\n", class_name, msg->name, pdef->address_name, msg->dispname);
+        " %sdestination_address.log(),"
+        " %sTTCN_Logger::log_event_str(\") %s : \"),"
+        " %ssend_par.log(),"
+        " %sTTCN_Logger::end_event_log2str()));\n"
+        "}\n", class_name, msg->name, pdef->address_name,
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "",
+        msg->dispname, msg->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        msg->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
       // To generate DTE-s if not mapped or connected.
       src = mputstr(src, "(void)get_default_destination();\n");
       if (pdef->port_type != USER || (msg->nTargets == 1 &&
@@ -1967,11 +2039,13 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "TitanLoggerApiSimple::Port__oper::call__op, destination_component,\n"
       "CHARSTRING(0,NULL),"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-      " call_tmp.log(),"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %scall_tmp.log(),"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "if (destination_component == SYSTEM_COMPREF) ",
-      class_name, sig->name, sig->name);
+      class_name, sig->name, sig->name,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (pdef->testport_type == INTERNAL) {
       src = mputstr(src, "TTCN_error(\"Internal port %s cannot send "
         "call to system.\", port_name);\n");
@@ -2005,15 +2079,19 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "TTCN_Logger::log_procport_send(port_name, "
         "TitanLoggerApiSimple::Port__oper::call__op, SYSTEM_COMPREF,\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " destination_address.log(),"
-        " TTCN_Logger::end_event_log2str()),\n"
+        " %sdestination_address.log(),"
+        " %sTTCN_Logger::end_event_log2str()),\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " call_tmp.log(),"
-        " TTCN_Logger::end_event_log2str()));\n"
+        " %scall_tmp.log(),"
+        " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
         "outgoing_call(call_tmp, &destination_address%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name, sig->name,
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
     }
 
@@ -2052,11 +2130,13 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "TitanLoggerApiSimple::Port__oper::reply__op, destination_component,\n"
       " CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-      " reply_tmp.log(),"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %sreply_tmp.log(),"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "if (destination_component == SYSTEM_COMPREF) ",
-      class_name, sig->name, sig->name);
+      class_name, sig->name, sig->name,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (pdef->testport_type == INTERNAL) {
       src = mputstr(src, "TTCN_error(\"Internal port %s cannot send "
         "reply to system.\", port_name);\n");
@@ -2090,15 +2170,19 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "TTCN_Logger::log_procport_send(port_name, "
         "TitanLoggerApiSimple::Port__oper::reply__op, SYSTEM_COMPREF,\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " destination_address.log(),"
-        " TTCN_Logger::end_event_log2str()),\n"
+        " %sdestination_address.log(),"
+        " %sTTCN_Logger::end_event_log2str()),\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " reply_tmp.log(),"
-        " TTCN_Logger::end_event_log2str()));\n"
+        " %sreply_tmp.log(),"
+        " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
         "outgoing_reply(reply_tmp, &destination_address%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name, sig->name,
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
     }
 
@@ -2136,11 +2220,13 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "TitanLoggerApiSimple::Port__oper::exception__op, destination_component,\n"
       " CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-      " raise_exception.log(),"
-      " TTCN_Logger::end_event_log2str()));\n"
+      " %sraise_exception.log(),"
+      " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "if (destination_component == SYSTEM_COMPREF) ",
-      class_name, sig->name);
+      class_name, sig->name,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (pdef->testport_type == INTERNAL) {
       src = mputstr(src, "TTCN_error(\"Internal port %s cannot raise an "
         "exception to system.\", port_name);\n");
@@ -2173,15 +2259,19 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "TTCN_Logger::log_procport_send(port_name, "
         "TitanLoggerApiSimple::Port__oper::exception__op, SYSTEM_COMPREF,\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " destination_address.log(),"
-        " TTCN_Logger::end_event_log2str()),\n"
+        " %sdestination_address.log(),"
+        " %sTTCN_Logger::end_event_log2str()),\n"
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PMOUT, TRUE),"
-        " raise_exception.log(),"
-        " TTCN_Logger::end_event_log2str()));\n"
+        " %sraise_exception.log(),"
+        " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
         "outgoing_raise(raise_exception, &destination_address%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name,
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
     }
 
@@ -2795,13 +2885,14 @@ void defPortClass(const port_def* pdef, output_struct* output)
       is_simple?"":"+1"
       );
     if (pdef->testport_type == ADDRESS) {
-      src = mputstr(src,
+      src = mputprintf(src,
         "sender_address ?"
         /* Use the comma operator to get an expression of type CHARSTRING */
         " (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MQUEUE, TRUE),"
-        " TTCN_Logger::log_char('('), sender_address->log(),"
-        " TTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : "
-        );
+        " TTCN_Logger::log_char('('), %ssender_address->log(),"
+        " %sTTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ",
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
     }
     src = mputprintf(src,
       /* This empty string may be an operand to a conditional operator from above */
@@ -2810,8 +2901,10 @@ void defPortClass(const port_def* pdef, output_struct* output)
        * function argument separators. */
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MQUEUE, TRUE),"
       " TTCN_Logger::log_event_str(\" %s : \"),"
-      " incoming_par.log(), TTCN_Logger::end_event_log2str()));\n"
-      "}\n", mapped_type->dispname);
+      " %sincoming_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n", mapped_type->dispname,
+      mapped_type->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      mapped_type->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
       // Print the simple mapping after the not simple mappings
       if (!is_simple || !pdef->legacy) {
         if (!pdef->legacy && mapped_type->nTargets > (is_simple ? 1 : 0)) {
@@ -2940,13 +3033,14 @@ void defPortClass(const port_def* pdef, output_struct* output)
         " port_name, sender_component, msg_tail_count,\n"
         );
       if (pdef->testport_type == ADDRESS) {
-        src = mputstr(src,
+        src = mputprintf(src,
           "sender_address ?"
           /* Use the comma operator to get an expression of type CHARSTRING */
           " (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MQUEUE, TRUE),"
-          " TTCN_Logger::log_char('('), sender_address->log(),"
-          " TTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : "
-          );
+          " TTCN_Logger::log_char('('), %ssender_address->log(),"
+          " %sTTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ",
+          pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+          pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
       }
       src = mputprintf(src,
         /* This empty string may be an operand to a conditional operator from above */
@@ -2955,7 +3049,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
          * function argument separators. */
         "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MQUEUE, TRUE),"
         " TTCN_Logger::log_event_str(\" %s : \"),"
-        " incoming_par.log(), TTCN_Logger::end_event_log2str()));\n"
+        " %sincoming_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
         "msg_queue_item *new_item = new msg_queue_item;\n"
         "new_item->item_selection = MESSAGE_%lu;\n"
@@ -2963,6 +3057,8 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "new_item->sender_component = sender_component;\n"
         "%s",
         pdef->msg_in.elements[i].dispname,
+        pdef->msg_in.elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->msg_in.elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         (unsigned long) i, (unsigned long) i,
         pdef->msg_in.elements[i].name,
         pdef->realtime ? "if (timestamp.is_bound()) "
@@ -3024,13 +3120,14 @@ void defPortClass(const port_def* pdef, output_struct* output)
       " port_name, sender_component, proc_tail_count,\n"
       );
     if (pdef->testport_type == ADDRESS) {
-      src = mputstr(src,
+      src = mputprintf(src,
         "sender_address ?"
         /* Use the comma operator to get an expression of type CHARSTRING */
         " (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
-        " TTCN_Logger::log_char('('), sender_address->log(),"
-        " TTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : "
-        );
+        " TTCN_Logger::log_char('('), %ssender_address->log(),"
+        " %sTTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ",
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
     }
     src = mputprintf(src,
       /* This empty string may be an operand to a conditional operator from above */
@@ -3039,13 +3136,15 @@ void defPortClass(const port_def* pdef, output_struct* output)
        * function argument separators. */
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
       " TTCN_Logger::log_char(' '),"
-      " incoming_par.log(), TTCN_Logger::end_event_log2str()));\n"
+      " %sincoming_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "proc_queue_item *new_item = new proc_queue_item;\n"
       "new_item->item_selection = CALL_%lu;\n"
       "new_item->call_%lu = new %s_call(incoming_par);\n"
       "new_item->sender_component = sender_component;\n"
       "%s",
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
       (unsigned long) i, (unsigned long) i, sig->name,
       pdef->realtime ? "if (timestamp.is_bound()) "
         "new_item->timestamp = timestamp;\n" : "");
@@ -3101,25 +3200,29 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "TTCN_Logger::log_port_queue(TitanLoggerApiSimple::Port__Queue_operation::enqueue__reply,"
       " port_name, sender_component, proc_tail_count,\n");
     if (pdef->testport_type == ADDRESS) {
-      src = mputstr(src,
+      src = mputprintf(src,
         "sender_address ?"
         /* Use the comma operator to get an expression of type CHARSTRING */
         " (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
-        " TTCN_Logger::log_char('('), sender_address->log(),"
-        " TTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ");
+        " TTCN_Logger::log_char('('), %ssender_address->log(),"
+        " %sTTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ",
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
     }
     src = mputprintf(src,
       /* This empty string may be an operand to a conditional operator from above */
       "CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
       " TTCN_Logger::log_char(' '),"
-      " incoming_par.log(), TTCN_Logger::end_event_log2str()));\n"
+      " %sincoming_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "proc_queue_item *new_item = new proc_queue_item;\n"
       "new_item->item_selection = REPLY_%lu;\n"
       "new_item->reply_%lu = new %s_reply(incoming_par);\n"
       "new_item->sender_component = sender_component;\n"
       "%s",
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
       (unsigned long) i, (unsigned long) i, sig->name,
       pdef->realtime ? "if (timestamp.is_bound()) "
         "new_item->timestamp = timestamp;\n" : "");
@@ -3177,26 +3280,29 @@ void defPortClass(const port_def* pdef, output_struct* output)
       " port_name, sender_component, proc_tail_count,\n"
       );
     if (pdef->testport_type == ADDRESS) {
-      src = mputstr(src,
+      src = mputprintf(src,
         "sender_address ?"
         /* Use the comma operator to get an expression of type CHARSTRING */
         " (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
-        " TTCN_Logger::log_char('('), sender_address->log(),"
-        " TTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : "
-      );
+        " TTCN_Logger::log_char('('), %ssender_address->log(),"
+        " %sTTCN_Logger::log_char(')'), TTCN_Logger::end_event_log2str()) : ",
+        pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
+        pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
     }
     src = mputprintf(src,
       /* This empty string may be an operand to a conditional operator from above */
       "CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PQUEUE, TRUE),"
       " TTCN_Logger::log_char(' '),"
-      " incoming_par.log(), TTCN_Logger::end_event_log2str()));\n"
+      " %sincoming_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
       "proc_queue_item *new_item = new proc_queue_item;\n"
       "new_item->item_selection = EXCEPTION_%lu;\n"
       "new_item->exception_%lu = new %s_exception(incoming_par);\n"
       "new_item->sender_component = sender_component;\n"
       "%s",
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
       (unsigned long) i, (unsigned long) i, sig->name,
       pdef->realtime ? "if (timestamp.is_bound()) "
         "new_item->timestamp = timestamp;\n" : "");

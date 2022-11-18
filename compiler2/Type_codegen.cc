@@ -1499,6 +1499,7 @@ void Type::generate_code_Choice(output_struct *target)
     if (cftype->jsonattrib) {
       sdef.elements[i].jsonAlias = cftype->jsonattrib->alias;
     }
+    sdef.elements[i].sensitive_data = cftype->is_sensitive_data();
   }
   if(sdef.hasRaw) {
     bool dummy_raw = rawattrib == NULL;
@@ -1987,6 +1988,7 @@ void Type::generate_code_Se(output_struct *target)
         sdef.elements[i].jsonChosen = NULL;
       }
     } // if jsonattrib
+    sdef.elements[i].sensitive_data = type->is_sensitive_data();
   } // next element
 
   if (last_field_type)
@@ -2446,6 +2448,7 @@ void Type::generate_code_SeOf(output_struct *target)
   }
 
   sofdef.containsClass = contains_class();
+  sofdef.sensitive_data = u.seof.ofType->is_sensitive_data();
 
   if (optimized_memalloc) {
     defRecordOfClassMemAllocOptimized(&sofdef, target);
@@ -2870,7 +2873,9 @@ void Type::generate_code_done(output_struct *target)
      "TTCN_Logger::log_event_str(\"PTC with component reference \");\n"
      "component_reference.log();\n"
      "TTCN_Logger::log_event_str(\" is done. Return value: %s : \");\n"
+     "%s"
      "return_value.log();\n"
+     "%s"
      "TTCN_Logger::end_event();\n"
      "return ALT_YES;\n"
      "} else {\n"
@@ -2881,14 +2886,22 @@ void Type::generate_code_done(output_struct *target)
      "component_reference.log();\n"
      "TTCN_Logger::log_event_str(\" failed: Return value does not match "
      "the template: \");\n"
+     "%s"
      "value_template.log_match(return_value%s);\n"
+     "%s"
      "TTCN_Logger::end_event();\n"
      "}\n"
      "return ALT_NO;\n"
      "}\n"
      "} else return ret_val;\n"
      "}\n\n",
-     dispname_str, dispname_str, omit_in_value_list ? ", TRUE" : "");
+     dispname_str,
+     is_sensitive_data() ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+     is_sensitive_data() ? "TTCN_Logger::end_sensitive_data();\n" : "",
+     dispname_str,
+     is_sensitive_data() ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+     omit_in_value_list ? ", TRUE" : "",
+     is_sensitive_data() ? "TTCN_Logger::end_sensitive_data();\n" : "");
   if (needs_any_from_done) {
     // 'done' function for component arrays
     // this needs to be generated in the header, because it has template parameters

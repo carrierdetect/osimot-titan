@@ -827,7 +827,13 @@ void Record_Of_Type::log() const
     TTCN_Logger::log_event_str("{ ");
     for (int elem_count = 0; elem_count < get_nof_elements(); elem_count++) {
       if (elem_count > 0) TTCN_Logger::log_event_str(", ");
+      if (is_elem_sensitive()) {
+        TTCN_Logger::begin_sensitive_data();
+      }
       get_at(elem_count)->log();
+      if (is_elem_sensitive()) {
+        TTCN_Logger::end_sensitive_data();
+      }
     }
     TTCN_Logger::log_event_str(" }");
   }
@@ -2850,7 +2856,13 @@ void Record_Type::log() const
     if (field_idx) TTCN_Logger::log_event_str(", ");
     TTCN_Logger::log_event_str(fld_name(field_idx));
     TTCN_Logger::log_event_str(" := ");
+    if (fld_sensitive(field_idx)) {
+      TTCN_Logger::begin_sensitive_data();
+    }
     get_at(field_idx)->log();
+    if (fld_sensitive(field_idx)) {
+      TTCN_Logger::end_sensitive_data();
+    }
   }
   TTCN_Logger::log_event_str(" }");
   if (err_descr) err_descr->log();

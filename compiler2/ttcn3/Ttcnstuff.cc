@@ -574,9 +574,11 @@ namespace Ttcn {
     if (target_type) {
       target->target_name = pool.add(target_type->get_genname_value(p_scope));
       target->target_dispname = pool.add(target_type->get_typename());
+      target->sensitive_data = target_type->is_sensitive_data();
     } else {
       target->target_name = NULL;
       target->target_dispname = NULL;
+      target->sensitive_data = false;
     }
     switch (mapping_type) {
     case TM_SIMPLE:
@@ -1824,7 +1826,7 @@ namespace Ttcn {
   {
     if (!w_attrib_path || !checked || !my_type)
       FATAL_ERROR("PortTypeBody::chk_attributes()");
-    if (attributes_checked) {
+    if (attributes_checked || my_type->has_attribute_parsing_error()) {
       return;
     }
     attributes_checked = true;
@@ -1935,6 +1937,9 @@ namespace Ttcn {
     } // next attribute
     delete extarts;
     } // if not null
+    else {
+      my_type->set_attribute_parsing_error();
+    }
 
     if (port_type == PT_USER) chk_user_attribute();
     else if (testport_type == TP_ADDRESS) {
@@ -2180,7 +2185,11 @@ namespace Ttcn {
       Type *t_address = get_address_type();
       if (!t_address) FATAL_ERROR("PortTypeBody::generate_code()");
       pdef.address_name = pool.add(t_address->get_genname_value(my_scope));
-    } else pdef.address_name = NULL;
+      pdef.sensitive_address = t_address->is_sensitive_data();
+    } else {
+      pdef.address_name = NULL;
+      pdef.sensitive_address = FALSE;
+    }
 
     if (in_msgs) {
       pdef.msg_in.nElements = in_msgs->get_nof_types();
@@ -2191,6 +2200,7 @@ namespace Ttcn {
         pdef.msg_in.elements[i].name =
           pool.add(type->get_genname_value(my_scope));
         pdef.msg_in.elements[i].dispname = pool.add(type->get_typename());
+        pdef.msg_in.elements[i].sensitive_data = type->is_sensitive_data();
         pdef.msg_in.elements[i].name_w_no_prefix = pool.add(type->get_genname_value(
           type->get_type_refd_last()->get_my_scope()));
       }
@@ -2207,6 +2217,7 @@ namespace Ttcn {
         port_msg_mapped_type *mapped_type = pdef.msg_out.elements + i;
         mapped_type->name = pool.add(type->get_genname_value(my_scope));
         mapped_type->dispname = pool.add(type->get_typename());
+        mapped_type->sensitive_data = type->is_sensitive_data();
         // When legacy behaviour is used and out_mappings is null then error later
         if (port_type == PT_USER && (legacy || out_mappings)) {
           if (!out_mappings) FATAL_ERROR("PortTypeBody::generate_code()");
@@ -2226,6 +2237,7 @@ namespace Ttcn {
                   Malloc(mapped_type->nTargets * sizeof(*mapped_type->targets));
             mapped_type->targets[0].target_name = pool.add(type->get_genname_value(my_scope));
             mapped_type->targets[0].target_dispname = pool.add(type->get_typename());
+            mapped_type->targets[0].sensitive_data = type->is_sensitive_data();
             mapped_type->targets[0].mapping_type = M_SIMPLE;
           }
         } else {
@@ -2248,6 +2260,7 @@ namespace Ttcn {
           pool.add(signature->get_genname_value(my_scope));
         pdef.proc_in.elements[i].dispname =
           pool.add(signature->get_typename());
+        pdef.proc_in.elements[i].sensitive_data = signature->is_sensitive_data();
         pdef.proc_in.elements[i].is_noblock =
           signature->is_nonblocking_signature();
         pdef.proc_in.elements[i].has_exceptions =
@@ -2268,6 +2281,7 @@ namespace Ttcn {
           pool.add(signature->get_genname_value(my_scope));
         pdef.proc_out.elements[i].dispname =
           pool.add(signature->get_typename());
+        pdef.proc_out.elements[i].sensitive_data = signature->is_sensitive_data();
         pdef.proc_out.elements[i].is_noblock =
           signature->is_nonblocking_signature();
         pdef.proc_out.elements[i].has_exceptions =
@@ -2319,6 +2333,7 @@ namespace Ttcn {
             port_msg_mapped_type *mapped_type = pdef.provider_msg_in.elements + i;
             mapped_type->name = pool.add(type->get_genname_value(my_scope));
             mapped_type->dispname = pool.add(type->get_typename());
+            mapped_type->sensitive_data = type->is_sensitive_data();
             TypeMapping *mapping = in_mappings->get_mapping_byType(type);
             mapped_type->nTargets = mapping->get_nof_targets();
             mapped_type->targets = (port_msg_type_mapping_target*)
@@ -2380,11 +2395,13 @@ namespace Ttcn {
             port_msg_mapped_type* mapped_type = pdef.provider_msg_in.elements + (pdef.provider_msg_in.nElements - 1);
             mapped_type->name = pool.add(type->get_genname_value(my_scope));
             mapped_type->dispname = pool.add(type->get_typename());
+            mapped_type->sensitive_data = type->is_sensitive_data();
             mapped_type->nTargets = 1;
             mapped_type->targets = (port_msg_type_mapping_target*)
               Malloc(mapped_type->nTargets * sizeof(*mapped_type->targets));
             mapped_type->targets[0].target_name = pool.add(type->get_genname_value(my_scope));
             mapped_type->targets[0].target_dispname = pool.add(type->get_typename());
+            mapped_type->targets[0].sensitive_data = type->is_sensitive_data();
             mapped_type->targets[0].mapping_type = M_SIMPLE;
             mapped_type->targets[0].target_index =
               in_msgs->get_index_byType(type);
@@ -2416,6 +2433,7 @@ namespace Ttcn {
                 mapped_type = pdef.provider_msg_in.elements + (pdef.provider_msg_in.nElements - 1);
                 mapped_type->name = pool.add(mapping_target->get_target_type()->get_genname_value(my_scope));
                 mapped_type->dispname = pool.add(mapping_target->get_target_type()->get_typename());
+                mapped_type->sensitive_data = mapping_target->get_target_type()->is_sensitive_data();
                 mapped_type->nTargets = 0;
                 mapped_type->targets = NULL;
               }
@@ -2437,6 +2455,7 @@ namespace Ttcn {
                 pool.add(mapping->get_source_type()->get_genname_value(my_scope));
               mapped_type->targets[ind].target_dispname =
                 pool.add(mapping->get_source_type()->get_typename());
+              mapped_type->targets[ind].sensitive_data = mapping->get_source_type()->is_sensitive_data();
               
               if (in_msgs->has_type(mapping->get_source_type())) {
                 mapped_type->targets[ind].target_index =
@@ -2933,6 +2952,7 @@ namespace Ttcn {
       Free(value_.version_.extra_);
       break;
     case TRANSPARENT:
+    case SENSITIVE_DATA:
       break;
     case PRINTING:
       delete value_.pt_;
@@ -3040,6 +3060,16 @@ namespace Ttcn {
     return  value_.version_.module_;
   }
 
+  void ExtensionAttribute::set_qualifiers(const Qualifiers* p_qualifiers)
+  {
+    qualifiers = p_qualifiers;
+  }
+
+  const Qualifiers* ExtensionAttribute::get_qualifiers() const
+  {
+    return qualifiers;
+  }
+
   // =================================
   // ===== ExtensionAttributes
   // =================================
@@ -3066,6 +3096,14 @@ namespace Ttcn {
     other->clear();
   }
   
+  void ExtensionAttributes::set_qualifiers(const Qualifiers* p_qualifiers)
+  {
+    size_t n = size();
+    for (size_t i = 0; i < n; ++i) {
+      get(i).set_qualifiers(p_qualifiers);
+    }
+  }
+
   // =================================
   // ===== ClassTypeBody
   // =================================
@@ -5376,12 +5414,17 @@ namespace Ttcn {
     }
     for (size_t i = 0; i < nof_props; ++i) {
       const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      bool sensitive_data = property_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
         "case single_value_struct::%s:\n"
         "TTCN_Logger::log_event_str(\"%s := \");\n"
+        "%s"
         "single_value->assignment_list[i].%s->log();\n"
+        "%s"
         "break;\n",
-        prop_name, property_types.get_nth_key(i).get_dispname().c_str(), prop_name);
+        prop_name, property_types.get_nth_key(i).get_dispname().c_str(),
+        sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        prop_name, sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     for (size_t i = 0; i < nof_funcs; ++i) {
       const char* func_name = function_types.get_nth_key(i).get_name().c_str();
@@ -5392,16 +5435,27 @@ namespace Ttcn {
         func_name, function_types.get_nth_key(i).get_dispname().c_str());
       for (size_t j = 0; j < nof_pars; ++j) {
         FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+        bool sensitive_par = fp->get_Type()->is_sensitive_data();
         src = mputprintf(src,
           "TTCN_Logger::log_event_str(\"%s%s := \");\n"
-          "single_value->assignment_list[i].%s.%s->log();\n",
+          "%s"
+          "single_value->assignment_list[i].%s.%s->log();\n"
+          "%s",
           j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
-          func_name, fp->get_id().get_name().c_str());
+          sensitive_par ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+          func_name, fp->get_id().get_name().c_str(),
+          sensitive_par ? "TTCN_Logger::end_sensitive_data();\n" : "");
       }
+      bool sensitive_ret_val = function_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
         "TTCN_Logger::log_event_str(\") := \");\n"
+        "%s"
         "single_value->assignment_list[i].%s%s->log();\n"
-        "break;\n", func_name, nof_pars > 0 ? ".ret_temp" : "");
+        "%s"
+        "break;\n",
+        sensitive_ret_val ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        func_name, nof_pars > 0 ? ".ret_temp" : "",
+        sensitive_ret_val ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     src = mputprintf(src,
       "default:\n"
@@ -5470,17 +5524,22 @@ namespace Ttcn {
     }
     for (size_t i = 0; i < nof_props; ++i) {
       const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      bool sensitive_data = property_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
         "case single_value_struct::%s: {\n"
         "%s match_property(match_value->get_%s());\n"
         "if (!single_value->assignment_list[i].%s->match(match_property, legacy)) {\n"
         "TTCN_Logger::log_logmatch_info(\".%s\");\n"
+        "%s"
         "single_value->assignment_list[i].%s->log_match(match_property, legacy);\n"
+        "%s"
         "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
         "}\n"
         "break; }\n",
         prop_name, property_types.get_nth_elem(i)->get_genname_value(this).c_str(), prop_name,
-        prop_name, property_types.get_nth_key(i).get_dispname().c_str(), prop_name);
+        prop_name, property_types.get_nth_key(i).get_dispname().c_str(),
+        sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        prop_name, sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     for (size_t i = 0; i < nof_funcs; ++i) {
       const char* func_name = function_types.get_nth_key(i).get_name().c_str();
@@ -5511,21 +5570,32 @@ namespace Ttcn {
           function_types.get_nth_key(i).get_dispname().c_str());
         for (size_t j = 0; j < nof_pars; ++j) {
           FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+          bool sensitive_par = fp->get_Type()->is_sensitive_data();
           src = mputprintf(src,
             "TTCN_Logger::log_event_str(\"%s%s = \");\n"
-            "single_value->assignment_list[i].%s.%s->log();\n",
+            "%s"
+            "single_value->assignment_list[i].%s.%s->log();\n"
+            "%s",
             j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
-            func_name, fp->get_id().get_name().c_str());
+            sensitive_par ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+            func_name, fp->get_id().get_name().c_str(),
+            sensitive_par ? "TTCN_Logger::end_sensitive_data();\n" : "");
         }
         src = mputstr(src,
           "TTCN_Logger::log_event_str(\")\");\n"
           "TTCN_Logger::log_logmatch_info(\"%s\", (const char*) TTCN_Logger::end_event_log2str());\n");
       }
+      bool sensitive_ret_val = function_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
+        "%s"
         "single_value->assignment_list[i].%s%s->log_match(match_ret_val, legacy);\n"
+        "%s"
         "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
         "}\n"
-        "break; }\n", func_name, nof_pars > 0 ? ".ret_temp" : "");
+        "break; }\n",
+        sensitive_ret_val ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        func_name, nof_pars > 0 ? ".ret_temp" : "",
+        sensitive_ret_val ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     src = mputprintf(src,
       "default:\n"
@@ -5557,13 +5627,17 @@ namespace Ttcn {
     }
     for (size_t i = 0; i < nof_props; ++i) {
       const char* prop_name = property_types.get_nth_key(i).get_name().c_str();
+      bool sensitive_data = property_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
         "case single_value_struct::%s:\n"
         "TTCN_Logger::log_event_str(\"%s := \");\n"
+        "%s"
         "single_value->assignment_list[i].%s->log_match(match_value->get_%s(), legacy);\n"
+        "%s"
         "break;\n",
         prop_name, property_types.get_nth_key(i).get_dispname().c_str(),
-        prop_name, prop_name);
+        sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        prop_name, prop_name, sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     for (size_t i = 0; i < nof_funcs; ++i) {
       const char* func_name = function_types.get_nth_key(i).get_name().c_str();
@@ -5574,15 +5648,23 @@ namespace Ttcn {
         func_name, function_types.get_nth_key(i).get_dispname().c_str());
       for (size_t j = 0; j < nof_pars; ++j) {
         FormalPar* fp = function_pars[i]->get_fp_byIndex(j);
+        bool sensitive_par = fp->get_Type()->is_sensitive_data();
         src = mputprintf(src,
           "TTCN_Logger::log_event_str(\"%s%s = \");\n"
-          "single_value->assignment_list[i].%s.%s->log();\n",
+          "%s"
+          "single_value->assignment_list[i].%s.%s->log();\n"
+          "%s",
           j > 0 ? ", " : "", fp->get_id().get_dispname().c_str(),
-          func_name, fp->get_id().get_name().c_str());
+          sensitive_par ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+          func_name, fp->get_id().get_name().c_str(),
+          sensitive_par ? "TTCN_Logger::end_sensitive_data();\n" : "");
       }
+      bool sensitive_ret_val = function_types.get_nth_elem(i)->is_sensitive_data();
       src = mputprintf(src,
         "TTCN_Logger::log_event_str(\") := \");\n"
+        "%s"
         "single_value->assignment_list[i].%s%s->log_match(match_value->%s(",
+        sensitive_ret_val ? "TTCN_Logger::begin_sensitive_data();\n" : "",
         func_name, nof_pars > 0 ? ".ret_temp" : "", func_name);
       for (size_t j = 0; j < nof_pars; ++j) {
         src = mputprintf(src,
@@ -5590,9 +5672,10 @@ namespace Ttcn {
           j > 0 ? ", " : "", func_name,
           function_pars[i]->get_fp_byIndex(j)->get_id().get_name().c_str());
       }
-      src = mputstr(src,
+      src = mputprintf(src,
         "), legacy);\n"
-        "break;\n");
+        "%s"
+        "break;\n", sensitive_ret_val ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     src = mputprintf(src,
       "default:\n"

@@ -99,7 +99,7 @@ finally {
 Keyword 'class' is treated as an identifier. Activate compiler option '-k' to use object-oriented features.
 <END_RESULT>
 <RESULT>
-at or before token `var': syntax error, unexpected VarKeyword, expecting '\{'
+at or before token `var': syntax error
 <END_RESULT>
 <RESULT>
 Keyword 'finally' is treated as an identifier. Activate compiler option '-k' to use object-oriented features.

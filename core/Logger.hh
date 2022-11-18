@@ -255,6 +255,19 @@ private:
   /// freed by the caller.
   static char *get_logger_settings_str();
 
+  /** Indicates the current state of logging sensitive data.
+   *  Values:
+   *    -2 : 'LogSensitiveData' is set in the configuration file;
+   *         sensitive data is never redacted
+   *    -1 : the current logging event is a 'ttcn2string' or a 'log2str' initiated
+   *         by the debugger;
+   *         sensitive data is not redacted until the end of the event
+   *    0  : currently logging normally (non-sensitive data)
+   *    1+ : currently redacting sensitive data, until this value returns to 0
+   *         (if data marked sensitive are embedded into each other, then this
+   *          value will be greater than 1) */
+  static int sensitive_data;
+
 public:
   /** @brief Initialize the logger.
 
@@ -367,6 +380,7 @@ public:
     { return log_event_types; }
   static void set_append_file(boolean new_append_file);
   static void set_log_entity_name(boolean new_log_entity_name);
+  static void set_log_sensitive_data(boolean new_log_sensitive_data);
   /** @} */
 
   static CHARSTRING get_timestamp_str(timestamp_format_t p_timestamp_format);
@@ -518,6 +532,12 @@ public:
   static void end_event();
 
   static CHARSTRING end_event_log2str();
+
+  static void begin_sensitive_data();
+
+  static void end_sensitive_data();
+
+  static void ignore_sensitive_data();
 
   /** @brief Finish event.
 

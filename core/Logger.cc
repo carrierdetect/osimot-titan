@@ -124,13 +124,13 @@ const TTCN_Logger::Severity TTCN_Logger::sev_categories[] =
   TTCN_Logger::PARALLEL_UNQUALIFIED, // 18
   TTCN_Logger::TESTCASE_UNQUALIFIED, // 21
   TTCN_Logger::PORTEVENT_UNQUALIFIED, // 35
-  TTCN_Logger::STATISTICS_UNQUALIFIED, // 37
-  TTCN_Logger::TIMEROP_UNQUALIFIED, // 43
-  TTCN_Logger::USER_UNQUALIFIED, // 44
-  TTCN_Logger::VERDICTOP_UNQUALIFIED, // 48
-  TTCN_Logger::WARNING_UNQUALIFIED, // 49
-  TTCN_Logger::MATCHING_UNQUALIFIED, // 61
-  TTCN_Logger::DEBUG_UNQUALIFIED, // 66
+  TTCN_Logger::STATISTICS_UNQUALIFIED, // 38
+  TTCN_Logger::TIMEROP_UNQUALIFIED, // 44
+  TTCN_Logger::USER_UNQUALIFIED, // 45
+  TTCN_Logger::VERDICTOP_UNQUALIFIED, // 49
+  TTCN_Logger::WARNING_UNQUALIFIED, // 50
+  TTCN_Logger::MATCHING_UNQUALIFIED, // 62
+  TTCN_Logger::DEBUG_UNQUALIFIED // 67
 };
 
 const char* TTCN_Logger::severity_category_names[] =
@@ -150,7 +150,7 @@ const char* TTCN_Logger::severity_category_names[] =
   "VERDICTOP",
   "WARNING",
   "MATCHING",
-  "DEBUG",
+  "DEBUG"
 };
 
 
@@ -246,6 +246,7 @@ char* TTCN_Logger::logmatch_buffer = NULL;
 size_t TTCN_Logger::logmatch_buffer_len = 0;
 size_t TTCN_Logger::logmatch_buffer_size = 0;
 boolean TTCN_Logger::logmatch_printed = FALSE;
+int TTCN_Logger::sensitive_data = 0;
 
 // TODO: Matching related stuff stays here for now.  It just appends the
 // string to the end of the current (active) event.
@@ -583,6 +584,7 @@ void TTCN_Logger::reset_configuration()
   source_info_format = SINFO_NONE;
   log_event_types = LOGEVENTTYPES_NO;
   log_entity_name = FALSE;
+  sensitive_data = 0;
 
   get_logger_plugin_manager()->reset();
 }
@@ -788,13 +790,16 @@ char *TTCN_Logger::get_logger_settings_str()
   // Global options, common stuff for all plug-ins.
   expstring_t new_log_message = mprintf("TTCN Logger v%d.%d options: "
     "TimeStampFormat:=%s; LogEntityName:=%s; LogEventTypes:=%s; "
-    "SourceInfoFormat:=%s; %s.FileMask:=%s; %s.ConsoleMask:=%s;",
+    "SourceInfoFormat:=%s; LogSensitiveData:=%s; "
+    "%s.FileMask:=%s; %s.ConsoleMask:=%s;",
     TTCN_Logger::major_version, TTCN_Logger::minor_version,
     timestamp_format_names[timestamp_format],
     logeventtype_names[log_entity_name],
     logeventtype_names[log_event_types],
-    source_info_format_names[source_info_format], filemask_origin,
-    filemask_description, consolemask_origin, consolemask_description);
+    source_info_format_names[source_info_format],
+    logeventtype_names[sensitive_data == -2 ? 1 : 0],
+    filemask_origin, filemask_description,
+    consolemask_origin, consolemask_description);
 
   Free(filemask_origin);
   Free(consolemask_origin);
@@ -865,6 +870,11 @@ void TTCN_Logger::set_append_file(boolean new_append_file)
 void TTCN_Logger::set_log_entity_name(boolean new_log_entity_name)
 {
   log_entity_name = new_log_entity_name;
+}
+
+void TTCN_Logger::set_log_sensitive_data(boolean new_log_sensitive_data)
+{
+  sensitive_data = new_log_sensitive_data ? -2 : 0;
 }
 
 void TTCN_Logger::open_file()
@@ -964,18 +974,52 @@ void TTCN_Logger::end_event()
   get_logger_plugin_manager()->end_event();
   // TODO: Find another place for these...
   logmatch_printed = FALSE;
+  if (sensitive_data != -2) {
+    sensitive_data = 0;
+  }
 }
 
 CHARSTRING TTCN_Logger::end_event_log2str()
 {
   CHARSTRING ret_val = get_logger_plugin_manager()->end_event_log2str();
   logmatch_printed = FALSE;
+  if (sensitive_data != -2) {
+    sensitive_data = 0;
+  }
   return ret_val;
+}
+
+void TTCN_Logger::begin_sensitive_data()
+{
+  if (sensitive_data < 0) {
+    return;
+  }
+  if (sensitive_data == 0) {
+    get_logger_plugin_manager()->log_event_str("<redacted>");
+  }
+  ++sensitive_data;
+}
+
+void TTCN_Logger::end_sensitive_data()
+{
+  if (sensitive_data > 0) {
+    --sensitive_data;
+  }
+}
+
+void TTCN_Logger::ignore_sensitive_data()
+{
+  if (sensitive_data != -2) {
+    sensitive_data = -1;
+  }
 }
 
 void TTCN_Logger::finish_event()
 {
   get_logger_plugin_manager()->finish_event();
+  if (sensitive_data != -2) {
+    sensitive_data = 0;
+  }
 }
 
 void TTCN_Logger::log_event(const char *fmt_str, ...)
@@ -988,12 +1032,18 @@ void TTCN_Logger::log_event(const char *fmt_str, ...)
 
 void TTCN_Logger::log_event_str(const char *str_ptr)
 {
+  if (sensitive_data > 0) {
+    return;
+  }
   get_logger_plugin_manager()->log_event_str(str_ptr);
   logmatch_printed = FALSE;
 }
 
 void TTCN_Logger::log_event_va_list(const char *fmt_str, va_list p_var)
 {
+  if (sensitive_data > 0) {
+    return;
+  }
   get_logger_plugin_manager()->log_event_va_list(fmt_str, p_var);
   logmatch_printed = FALSE;
 }
@@ -1042,6 +1092,9 @@ void TTCN_Logger::log_event_enum(const char* enum_name_str, int enum_value)
 
 void TTCN_Logger::log_char(char c)
 {
+  if (sensitive_data > 0) {
+    return;
+  }
   get_logger_plugin_manager()->log_char(c);
   logmatch_printed = FALSE;
 }

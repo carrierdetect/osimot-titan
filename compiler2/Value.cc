@@ -4306,6 +4306,14 @@ namespace Common {
     return u.invoke.v->get_expr_governor(exp_val);
   }
 
+  Type* Value::get_match_governor()
+  {
+    if (valuetype != V_EXPR || u.expr.v_optype != OPTYPE_MATCH) {
+      FATAL_ERROR("Value::get_match_governor()");
+    }
+    return u.expr.v1->get_my_governor();
+  }
+
   const char* Value::get_opname() const
   {
     if(valuetype!=V_EXPR) FATAL_ERROR("Value::get_opname()");

@@ -346,10 +346,15 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   for (i = 0; i < sdef->nElements; i++) {
     src = mputprintf(src, "case %s_%s:\n"
       "TTCN_Logger::log_event_str(\"{ %s := \");\n"
+      "%s"
       "field_%s->log();\n"
+      "%s"
       "TTCN_Logger::log_event_str(\" }\");\n"
       "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].dispname, sdef->elements[i].name);
+      sdef->elements[i].dispname,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->elements[i].name,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src, "default:\n"
     "TTCN_Logger::log_event_unbound();\n"
@@ -3263,10 +3268,15 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
   for (i = 0; i < sdef->nElements; i++) {
     src = mputprintf(src, "case %s_%s:\n"
       "TTCN_Logger::log_event_str(\"{ %s := \");\n"
+      "%s"
       "single_value.field_%s->log();\n"
+      "%s"
       "TTCN_Logger::log_event_str(\" }\");\n"
       "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].dispname, sdef->elements[i].name);
+      sdef->elements[i].dispname,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->elements[i].name,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src, "default:\n"
     "TTCN_Logger::log_event_str(\"<invalid selector>\");\n"
@@ -3325,18 +3335,26 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     src = mputprintf(src, "case %s_%s:\n"
     "if(TTCN_Logger::VERBOSITY_COMPACT == TTCN_Logger::get_matching_verbosity()){\n"
     "TTCN_Logger::log_logmatch_info(\".%s\");\n"
+    "%s"
     "single_value.field_%s->log_match(match_value.%s%s(), legacy);\n"
+    "%s"
     "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
     "} else {\n"
       "TTCN_Logger::log_event_str(\"{ %s := \");\n"
+      "%s"
       "single_value.field_%s->log_match(match_value.%s%s(), legacy);\n"
+      "%s"
     "TTCN_Logger::log_event_str(\" }\");\n"
     "}\n"
     "break;\n", selection_prefix, sdef->elements[i].name,
       sdef->elements[i].dispname,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
       sdef->elements[i].name, at_field, sdef->elements[i].name,
-      sdef->elements[i].dispname, sdef->elements[i].name,
-      at_field, sdef->elements[i].name);
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
+      sdef->elements[i].dispname,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->elements[i].name, at_field, sdef->elements[i].name,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src, "default:\n"
     "TTCN_Logger::print_logmatch_buffer();\n"

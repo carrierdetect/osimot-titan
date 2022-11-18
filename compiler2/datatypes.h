@@ -93,6 +93,7 @@ typedef struct {
   boolean optimizedMemAlloc;
   XSD_types xsd_type;
   boolean xerUseUnion;
+  boolean sensitive_data;
 } struct_field;
 
 /** Structure (record, set, union, anytype) descriptor for code generation */
@@ -165,6 +166,7 @@ typedef struct {
   size_t nFollowers; /**< number of optional fields following the record-of */
   struct_field *followers; /**< information about following optional siblings */
   boolean containsClass;
+  boolean sensitive_data; /**< Element type is marked as sensitive data */
 } struct_of_def;
 
 /* for processing enumerated type definitions */

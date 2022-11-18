@@ -3388,11 +3388,8 @@ control
 
 }
 <END_MODULE>
-<RESULT COUNT 4>
-syntax error, unexpected '\)'
-<END_RESULT>
-<RESULT COUNT 4>
-syntax error, unexpected ';', expecting '\)' or ','
+<RESULT COUNT 8>
+syntax error
 <END_RESULT>
 <RESULT COUNT 8>
 (?is)\berror:
@@ -3895,7 +3892,7 @@ module LargeIntUni
 (?is)\berror: The first number of quadruple \(group\) must be within the range 0 .. 127 instead of 11111111111111111111111111111111
 <END_RESULT>
 <RESULT COUNT 2>
-(?is)\berror: at or before token `-': syntax error, unexpected '-', expecting Number
+(?is)\berror: at or before token `-': syntax error
 <END_RESULT>
 <RESULT COUNT 1>
 (?is)\berror: The second number of quadruple \(plane\) must be within the range 0 .. 255 instead of 12345678910111213141516171819202
@@ -4380,10 +4377,10 @@ control {
 }
 <END_MODULE>
 <RESULT COUNT 2>
-(?is)\berror: at or before token `12': syntax error, unexpected Number
+(?is)\berror: at or before token `12': syntax error
 <END_RESULT>
 <RESULT COUNT 2>
-(?is)\berror: at or before token `refers': syntax error, unexpected RefersKeyword
+(?is)\berror: at or before token `refers': syntax error
 <END_RESULT>
 <RESULT COUNT 6>
 (?is)\berror: Invalid reference expression

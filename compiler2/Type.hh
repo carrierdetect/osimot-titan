@@ -396,6 +396,8 @@ namespace Common {
      *  the type of a variable declaration/module par/const, etc. */
     TypeOwner_t ownertype;
     Node *owner;
+    bool sensitive_data;
+    bool attribute_parsing_error;
 
     union {
       struct {
@@ -669,6 +671,14 @@ namespace Common {
     virtual void set_fullname(const string& p_fullname);
     /** Sets the internal pointer my_scope to \a p_scope. */
     virtual void set_my_scope(Scope *p_scope);
+
+    void set_sensitive_data() { sensitive_data = true; }
+
+    void set_attribute_parsing_error() { attribute_parsing_error = true; }
+    bool has_attribute_parsing_error() { return attribute_parsing_error; }
+
+    bool is_sensitive_data();
+
     /** Checks the type (including tags). */
     virtual void chk();
     
@@ -830,6 +840,8 @@ namespace Common {
 
     /** Returns true if this is a list type (string, rec.of, set.of or array */
     bool is_list_type(bool allow_array);
+
+    void chk_extension_attributes();
 
     /** Sets the encoding or decoding function for the type (in case of custom
       * or PER encoding). Only used with legacy codec handling. */

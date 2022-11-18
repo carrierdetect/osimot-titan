@@ -3931,8 +3931,13 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     if (i == 0) src = mputc(src, '{');
     else src = mputc(src, ',');
     src = mputprintf(src, " %s := \");\n"
-      "field_%s.log();\n",
-      sdef->elements[i].dispname, sdef->elements[i].name);
+      "%s"
+      "field_%s.log();\n"
+      "%s",
+      sdef->elements[i].dispname,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->elements[i].name,
+      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src, "TTCN_Logger::log_event_str(\" }\");\n}\n\n");
 
@@ -6391,8 +6396,13 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
 	if (i == 0) src = mputc(src, '{');
 	else src = mputc(src, ',');
 	src = mputprintf(src, " %s := \");\n"
-	    "single_value->field_%s.log();\n",
-	    sdef->elements[i].dispname, sdef->elements[i].name);
+	    "%s"
+	    "single_value->field_%s.log();\n"
+	    "%s",
+	    sdef->elements[i].dispname,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+	    sdef->elements[i].name,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     src = mputstr(src,
 	"TTCN_Logger::log_event_str(\" }\");\n"
@@ -6447,32 +6457,44 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
         "if (match_value.%s().ispresent()){\n"
         "if(!single_value->field_%s.match(match_value.%s(), legacy)){\n"
         "TTCN_Logger::log_logmatch_info(\".%s\");\n"
+        "%s"
         "single_value->field_%s.log_match(match_value.%s(), legacy);\n"
+        "%s"
         "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
         "}\n"
         "} else {\n"
         "if (!single_value->field_%s.match_omit(legacy)){\n "
         "TTCN_Logger::log_logmatch_info(\".%s := omit with \");\n"
         "TTCN_Logger::print_logmatch_buffer();\n"
+        "%s"
         "single_value->field_%s.log();\n"
+        "%s"
         "TTCN_Logger::log_event_str(\" unmatched\");\n"
         "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
         "}\n"
         "}\n"
         ,  sdef->elements[i].name, sdef->elements[i].name,
         sdef->elements[i].name, sdef->elements[i].dispname,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
         sdef->elements[i].name, sdef->elements[i].name,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
         sdef->elements[i].name, sdef->elements[i].dispname,
-        sdef->elements[i].name);
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        sdef->elements[i].name,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
       }else{
         src = mputprintf(src,
         "if(!single_value->field_%s.match(match_value.%s(), legacy)){\n"
         "TTCN_Logger::log_logmatch_info(\".%s\");\n"
+        "%s"
         "single_value->field_%s.log_match(match_value.%s(), legacy);\n"
+        "%s"
         "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
         "}\n",sdef->elements[i].name, sdef->elements[i].name,
-        sdef->elements[i].dispname, sdef->elements[i].name,
-        sdef->elements[i].name);
+        sdef->elements[i].dispname,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        sdef->elements[i].name, sdef->elements[i].name,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
       }
     }
 
@@ -6493,21 +6515,34 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
 	else src = mputc(src, ',');
 	src = mputprintf(src, " %s := \");\n", sdef->elements[i].dispname);
 	if (sdef->elements[i].isOptional) src = mputprintf(src,
-	    "if (match_value.%s().ispresent()) "
+	    "if (match_value.%s().ispresent()) {\n"
+	    "%s"
 	    "single_value->field_%s.log_match(match_value.%s(), legacy);\n"
-	    "else {\n"
+	    "%s"
+	    "} else {\n"
 	    "TTCN_Logger::log_event_str(\"omit with \");\n"
+	    "%s"
 	    "single_value->field_%s.log();\n"
+	    "%s"
             "if (single_value->field_%s.match_omit(legacy)) "
               "TTCN_Logger::log_event_str(\" matched\");\n"
             "else TTCN_Logger::log_event_str(\" unmatched\");\n"
 	    "}\n",
+	    sdef->elements[i].name,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
 	    sdef->elements[i].name, sdef->elements[i].name,
-	    sdef->elements[i].name, sdef->elements[i].name,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+	    sdef->elements[i].name,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
 	    sdef->elements[i].name);
 	else src = mputprintf(src,
-	    "single_value->field_%s.log_match(match_value.%s(), legacy);\n",
-	    sdef->elements[i].name, sdef->elements[i].name);
+	    "%s"
+	    "single_value->field_%s.log_match(match_value.%s(), legacy);\n"
+	    "%s",
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+	    sdef->elements[i].name, sdef->elements[i].name,
+	    sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
     }
     src = mputstr(src,
 	"TTCN_Logger::log_event_str(\" }\");\n"
@@ -7719,6 +7754,7 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
   boolean json_needed = sdef->hasJson && enable_json();
   boolean has_optional = FALSE;
   boolean has_default  = FALSE;
+  boolean has_sensitive = FALSE;
 
   const char* base_class = (sdef->nElements==0) ? "Empty_Record_Type" : "Record_Type";
 
@@ -7908,6 +7944,14 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
         break;
       }
     }
+
+    for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].sensitive_data) {
+        has_sensitive = TRUE;
+        break;
+      }
+    }
+
     def = mputstr(def,
       "static const TTCN_Typedescriptor_t* fld_descriptors[];\n"
       "const TTCN_Typedescriptor_t* fld_descr(int p_index) const;\n\n"
@@ -7966,6 +8010,21 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
       src = mputprintf(src,
         "const Record_Type::default_struct* %s::get_default_indexes() const "
           "{ return default_indexes; }\n", name);
+    }
+
+    if (has_sensitive) {
+      def = mputstr(def,
+        "static const boolean sensitive_fields[];\n"
+        "boolean fld_sensitive(int field_index) const;\n\n");
+      src = mputprintf(src, "const boolean %s::sensitive_fields[] = ", name);
+      for (i = 0; i < sdef->nElements; i++) {
+        src = mputprintf(src, "%c %s",
+          (i > 0 ? ',' : '{'), sdef->elements[i].sensitive_data ? "TRUE" : "FALSE");
+      }
+      src = mputstr(src, " };\n");
+      src = mputprintf(src,
+        "boolean %s::fld_sensitive(int field_index) const "
+        "{ return sensitive_fields[field_index]; }\n\n", name);
     }
 
     if (raw_needed) {
@@ -8151,6 +8210,14 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
     char *def = NULL, *src = NULL;
 
     const char* base_class = (sdef->nElements==0) ? "Empty_Record_Template" : "Record_Template";
+
+    boolean has_sensitive = FALSE;
+    for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].sensitive_data) {
+        has_sensitive = TRUE;
+        break;
+      }
+    }
 
     /* class declaration */
     output->header.class_decls = mputprintf(output->header.class_decls,
@@ -8369,6 +8436,21 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
       src = mputprintf(src,
         "const char* %s_template::fld_name(int p_index) const { return %s::fld_names[p_index]; }\n",
         name, name);
+    }
+
+    if (has_sensitive) {
+      def = mputstr(def,
+        "static const boolean sensitive_fields[];\n"
+        "boolean fld_sensitive(int field_index) const;\n\n");
+      src = mputprintf(src, "const boolean %s_template::sensitive_fields[] = ", name);
+      for (i = 0; i < sdef->nElements; i++) {
+        src = mputprintf(src, "%c %s",
+          (i > 0 ? ',' : '{'), sdef->elements[i].sensitive_data ? "TRUE" : "FALSE");
+      }
+      src = mputstr(src, " };\n");
+      src = mputprintf(src,
+        "boolean %s_template::fld_sensitive(int field_index) const "
+        "{ return sensitive_fields[field_index]; }\n\n", name);
     }
 
     def = mputstr(def, "};\n\n");

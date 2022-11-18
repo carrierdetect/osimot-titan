@@ -424,7 +424,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?connect
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -464,7 +464,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?disconnect
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -504,7 +504,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?map
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -544,7 +544,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?unmap
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -746,7 +746,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?done
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -783,7 +783,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?send
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -820,7 +820,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?receive
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -857,7 +857,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?trigger
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -896,7 +896,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?call
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -935,7 +935,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?getcall
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -974,7 +974,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?reply
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1013,7 +1013,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?getreply
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1052,7 +1052,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?raise
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1091,7 +1091,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?catch
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1130,7 +1130,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?check
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1167,7 +1167,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?clear
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1272,7 +1272,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?setverdict
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -1906,8 +1906,8 @@ module ModuleA {
    }
 }
 <END_MODULE>
-<RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+<RESULT IF_FAIL COUNT 2>
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -1930,7 +1930,7 @@ module ModuleA {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -1952,8 +1952,8 @@ module ModuleA {
   } with {extension "internal"}
 }
 <END_MODULE>
-<RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+<RESULT IF_FAIL COUNT 2>
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -1977,7 +1977,7 @@ module ModuleA {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -2001,7 +2001,7 @@ module ModuleA {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -2030,8 +2030,8 @@ module ModuleA {
   }
 }
 <END_MODULE>
-<RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+syntax error, unexpected GroupKeyword
+<RESULT IF_FAIL COUNT 2>
+(?im)\berror\b.+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.

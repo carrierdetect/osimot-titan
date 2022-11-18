@@ -109,7 +109,8 @@ static boolean file_name_set = FALSE,
 	log_disk_full_action_set = TRUE,
 	matching_verbosity_set = FALSE,
 	logger_plugins_set = FALSE,
-	plugin_specific_set = FALSE;
+	plugin_specific_set = FALSE,
+	log_sensitive_data_set = FALSE;
 
 int execute_list_len = 0;
 execute_list_item *execute_list = NULL;
@@ -209,6 +210,7 @@ string_map_t *config_defines;
 %token AppendFile
 %token LogEventTypes
 %token LogEntityName
+%token LogSensitiveData
 %token BeginControlPart
 %token EndControlPart
 %token BeginTestCase
@@ -1463,6 +1465,9 @@ LoggingParamList:
         // It would be an overkill to check for the infinite number of custom parameters...
         check_duplicate_option("LOGGING", "PluginSpecific", plugin_specific_set);
         break;
+      case LP_LOGSENSITIVEDATA:
+        check_duplicate_option("LOGGING", "LogSensitiveData", log_sensitive_data_set);
+        break;
       default:
         break;
       }
@@ -1652,6 +1657,11 @@ LoggingParam:
     $$.log_param_selection = LP_PLUGIN_SPECIFIC;
     $$.param_name = $1;
     $$.str_val = $3;
+  }
+  | LogSensitiveData AssignmentChar YesNoOrBoolean
+  {
+    $$.log_param_selection = LP_LOGSENSITIVEDATA;
+    $$.bool_val = $3;
   }
 ;
 
@@ -2295,6 +2305,7 @@ static void reset_configuration_options()
     append_file_set = FALSE;
     log_event_types_set = FALSE;
     log_entity_name_set = FALSE;
+    log_sensitive_data_set = FALSE;
     /* Section [TESTPORT_PARAMETERS] */
     PORT::clear_parameters();
     /* Section [EXTERNAL_COMMANDS] */

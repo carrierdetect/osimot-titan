@@ -1406,7 +1406,13 @@ void Record_Of_Template::log() const
       for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
         if (elem_count > 0) TTCN_Logger::log_event_str(", ");
         if (permutation_starts_at(elem_count)) TTCN_Logger::log_event_str("permutation(");
+        if (is_elem_sensitive()) {
+          TTCN_Logger::begin_sensitive_data();
+        }
         single_value.value_elements[elem_count]->log();
+        if (is_elem_sensitive()) {
+          TTCN_Logger::end_sensitive_data();
+        }
         if (permutation_ends_at(elem_count)) TTCN_Logger::log_char(')');
       }
       TTCN_Logger::log_event_str(" }");
@@ -1460,7 +1466,13 @@ void Record_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy
         for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
           if(!single_value.value_elements[elem_count]->matchv(recof_value->get_at(elem_count), legacy)){
             TTCN_Logger::log_logmatch_info("[%d]", elem_count);
+            if (is_elem_sensitive()) {
+              TTCN_Logger::begin_sensitive_data();
+            }
             single_value.value_elements[elem_count]->log_matchv(recof_value->get_at(elem_count), legacy);
+            if (is_elem_sensitive()) {
+              TTCN_Logger::end_sensitive_data();
+            }
             TTCN_Logger::set_logmatch_buffer_len(previous_size);
           }
         }
@@ -1481,7 +1493,13 @@ void Record_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy
       TTCN_Logger::log_event_str("{ ");
       for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
         if (elem_count > 0) TTCN_Logger::log_event_str(", ");
+        if (is_elem_sensitive()) {
+          TTCN_Logger::begin_sensitive_data();
+        }
         single_value.value_elements[elem_count]->log_matchv(recof_value->get_at(elem_count), legacy);
+        if (is_elem_sensitive()) {
+          TTCN_Logger::end_sensitive_data();
+        }
       }
       TTCN_Logger::log_event_str(" }");
       log_match_length(single_value.n_elements);
@@ -2356,12 +2374,33 @@ void Set_Of_Template::log_function(
 {
   const Set_Of_Template* set_tmpl_ptr = static_cast<const Set_Of_Template*>(template_ptr);
   const Record_Of_Type* recof_ptr = static_cast<const Record_Of_Type*>(value_ptr);
-  if (value_ptr != NULL && template_ptr != NULL)
+  if (value_ptr != NULL && template_ptr != NULL) {
+    if (set_tmpl_ptr->is_elem_sensitive()) {
+      TTCN_Logger::begin_sensitive_data();
+    }
     set_tmpl_ptr->single_value.value_elements[index_template]->log_matchv(recof_ptr->get_at(index_value), legacy);
-  else if (value_ptr != NULL)
+    if (set_tmpl_ptr->is_elem_sensitive()) {
+      TTCN_Logger::end_sensitive_data();
+    }
+  }
+  else if (value_ptr != NULL) {
+    if (recof_ptr->is_elem_sensitive()) {
+      TTCN_Logger::begin_sensitive_data();
+    }
     recof_ptr->get_at(index_value)->log();
-  else if (template_ptr != NULL)
+    if (recof_ptr->is_elem_sensitive()) {
+      TTCN_Logger::end_sensitive_data();
+    }
+  }
+  else if (template_ptr != NULL) {
+    if (set_tmpl_ptr->is_elem_sensitive()) {
+      TTCN_Logger::begin_sensitive_data();
+    }
     set_tmpl_ptr->single_value.value_elements[index_template]->log();
+    if (set_tmpl_ptr->is_elem_sensitive()) {
+      TTCN_Logger::end_sensitive_data();
+    }
+  }
 }
 
 boolean Set_Of_Template::matchv(const Base_Type* other_value,
@@ -2498,7 +2537,13 @@ void Set_Of_Template::log() const
       TTCN_Logger::log_event_str("{ ");
       for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
         if (elem_count > 0) TTCN_Logger::log_event_str(", ");
+        if (is_elem_sensitive()) {
+          TTCN_Logger::begin_sensitive_data();
+        }
         single_value.value_elements[elem_count]->log();
+        if (is_elem_sensitive()) {
+          TTCN_Logger::end_sensitive_data();
+        }
       }
       TTCN_Logger::log_event_str(" }");
     } else TTCN_Logger::log_event_str("{ }");
@@ -2525,7 +2570,13 @@ void Set_Of_Template::log() const
       template_selection == SUPERSET_MATCH ? "superset" : "subset");
     for (int set_count = 0; set_count < single_value.n_elements; set_count++) {
       if (set_count > 0) TTCN_Logger::log_event_str(", ");
+      if (is_elem_sensitive()) {
+        TTCN_Logger::begin_sensitive_data();
+      }
       single_value.value_elements[set_count]->log();
+      if (is_elem_sensitive()) {
+        TTCN_Logger::end_sensitive_data();
+      }
     }
     TTCN_Logger::log_char(')');
     break;
@@ -3180,7 +3231,13 @@ void Record_Template::log() const
         if (elem_count > 0) TTCN_Logger::log_event_str(", ");
         TTCN_Logger::log_event_str(fld_name(elem_count));
         TTCN_Logger::log_event_str(" := ");
+        if (fld_sensitive(elem_count)) {
+          TTCN_Logger::begin_sensitive_data();
+        }
         single_value.value_elements[elem_count]->log();
+        if (fld_sensitive(elem_count)) {
+          TTCN_Logger::end_sensitive_data();
+        }
       }
       TTCN_Logger::log_event_str(" }");
     } else TTCN_Logger::log_event_str("{ }");
@@ -3284,14 +3341,26 @@ void Record_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
             if (elem_value->ispresent()) {
               if (!elem_tmpl->matchv(elem_value->get_opt_value(), legacy)) {
                 TTCN_Logger::log_logmatch_info(".%s", fld_name(elem_count));
+                if (fld_sensitive(elem_count)) {
+                  TTCN_Logger::begin_sensitive_data();
+                }
                 elem_tmpl->log_matchv(elem_value->get_opt_value(), legacy);
+                if (fld_sensitive(elem_count)) {
+                  TTCN_Logger::end_sensitive_data();
+                }
                 TTCN_Logger::set_logmatch_buffer_len(previous_size);
               }
             } else {
               if (!elem_tmpl->match_omit(legacy)) {
                 TTCN_Logger::log_logmatch_info(".%s := omit with ", fld_name(elem_count));
                 TTCN_Logger::print_logmatch_buffer();
+                if (fld_sensitive(elem_count)) {
+                  TTCN_Logger::begin_sensitive_data();
+                }
                 elem_tmpl->log();
+                if (fld_sensitive(elem_count)) {
+                  TTCN_Logger::end_sensitive_data();
+                }
                 TTCN_Logger::log_event_str(" unmatched");
                 TTCN_Logger::set_logmatch_buffer_len(previous_size);
               }
@@ -3299,7 +3368,13 @@ void Record_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
           } else {//mandatory
             if (!elem_tmpl->matchv(elem_value, legacy)) {
               TTCN_Logger::log_logmatch_info(".%s", fld_name(elem_count));
+              if (fld_sensitive(elem_count)) {
+                TTCN_Logger::begin_sensitive_data();
+              }
               elem_tmpl->log_matchv(elem_value, legacy);
+              if (fld_sensitive(elem_count)) {
+                TTCN_Logger::end_sensitive_data();
+              }
               TTCN_Logger::set_logmatch_buffer_len(previous_size);
             }
           }//if
@@ -3327,15 +3402,35 @@ void Record_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
         TTCN_Logger::log_event_str(fld_name(elem_count));
         TTCN_Logger::log_event_str(" := ");
         if (is_optional) {
-          if (elem_value->ispresent()) elem_tmpl->log_matchv(elem_value->get_opt_value(), legacy);
+          if (elem_value->ispresent()) {
+            if (fld_sensitive(elem_count)) {
+              TTCN_Logger::begin_sensitive_data();
+            }
+            elem_tmpl->log_matchv(elem_value->get_opt_value(), legacy);
+            if (fld_sensitive(elem_count)) {
+              TTCN_Logger::end_sensitive_data();
+            }
+          }
           else {
             TTCN_Logger::log_event_str("omit with ");
+            if (fld_sensitive(elem_count)) {
+              TTCN_Logger::begin_sensitive_data();
+            }
             elem_tmpl->log();
+            if (fld_sensitive(elem_count)) {
+              TTCN_Logger::end_sensitive_data();
+            }
             if (elem_tmpl->match_omit(legacy)) TTCN_Logger::log_event_str(" matched");
             else TTCN_Logger::log_event_str(" unmatched");
           }
         } else {
+          if (fld_sensitive(elem_count)) {
+            TTCN_Logger::begin_sensitive_data();
+          }
           elem_tmpl->log_matchv(elem_value, legacy);
+          if (fld_sensitive(elem_count)) {
+            TTCN_Logger::end_sensitive_data();
+          }
         }
         if (is_optional) next_optional_idx++;
       }

@@ -596,11 +596,15 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
      "for (int elem_count = 0; elem_count < val_ptr->n_elements; "
      "elem_count++) {\n"
      "if (elem_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+     "%s"
      "(*this)[elem_count].log();\n"
+     "%s"
      "}\n"
      "TTCN_Logger::log_event_str(\" }\");\n"
      "}\n"
-     "}\n\n", name);
+     "}\n\n", name,
+     sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+     sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
 
   if (!sdef->containsClass) {
     /* set_param function */
@@ -2205,11 +2209,15 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
     "TTCN_Logger::log_event_str(\"{ \");\n"
     "for (int elem_count = 0; elem_count < n_elements; elem_count++) {\n"
     "if (elem_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+    "%s"
     "value_elements[elem_count].log();\n"
+    "%s"
     "}\n"
     "TTCN_Logger::log_event_str(\" }\");\n"
     "}\n"
-    "}\n\n", name);
+    "}\n\n", name,
+    sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+    sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
 
   /* set_param function */ /* this is an exact copy of the previous one in this source file, if we didn't forget... */
   def = mputstr(def, "void set_param(Module_Param& param);\n");
@@ -3456,6 +3464,10 @@ void defRecordOfClass2(const struct_of_def *sdef, output_struct *output)
     name,
     name, name);
 
+  if (sdef->sensitive_data) {
+    def = mputstr(def, "boolean is_elem_sensitive() const { return TRUE; }\n");
+  }
+
   /* helper functions called by enc/dec members of the ancestor class */
   if (raw_needed) {
     def = mputprintf(def, "int rawdec_ebv() const { return %d; }\n",
@@ -3717,17 +3729,29 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "{\n"
       "if (value_ptr == NULL) {\n"
         "if (template_ptr != NULL) {\n"
+          "%s"
           "((const %s_template*)template_ptr)"
           "->single_value.value_elements[index_template]->log();\n"
+          "%s"
         "}\n"
       "} else if (template_ptr == NULL) {\n"
+        "%s"
         "(*(const %s*)value_ptr)[index_value].log();\n"
+        "%s"
       "} else {\n"
+        "%s"
         "((const %s_template*)template_ptr)"
         "->single_value.value_elements[index_template]"
         "->log_match((*(const %s*)value_ptr)[index_value], legacy);\n"
+        "%s"
       "}\n"
-      "}\n\n", name, name, name, name, name);
+      "}\n\n", name,
+      sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      name, sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
+      sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      name, sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
+      sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      name, name, sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   
   /* public member functions */
@@ -4554,7 +4578,11 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "if (permutation_starts_at(elem_count)) "
 	"TTCN_Logger::log_event_str(\"permutation(\");\n");
   }
-  src = mputstr(src, "single_value.value_elements[elem_count]->log();\n");
+  src = mputprintf(src,
+    "%s"
+    "single_value.value_elements[elem_count]->log();\n"
+    "%s", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+    sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   if (sdef->kind == RECORD_OF) {
     src = mputstr(src,
       "if (permutation_ends_at(elem_count)) TTCN_Logger::log_char(')');\n");
@@ -4580,18 +4608,21 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "TTCN_Logger::log_char(')');\n"
     "break;\n");
   if (sdef->kind == SET_OF) {
-    src = mputstr(src,
+    src = mputprintf(src,
       "case SUPERSET_MATCH:\n"
       "case SUBSET_MATCH:\n"
-      "TTCN_Logger::log_event(\"%s(\", template_selection == SUPERSET_MATCH "
+      "TTCN_Logger::log_event(\"%%s(\", template_selection == SUPERSET_MATCH "
 	"? \"superset\" : \"subset\");\n"
       "for (unsigned int set_count = 0; set_count < value_set.n_items; "
 	"set_count++) {\n"
       "if (set_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "%s"
       "value_set.set_items[set_count].log();\n"
+      "%s"
       "}\n"
       "TTCN_Logger::log_char(')');\n"
-      "break;\n");
+      "break;\n", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src,
      "case IMPLICATION_MATCH:\n"
@@ -4621,7 +4652,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}else{\n", name, name);
 
   if (sdef->kind == RECORD_OF) {
-    src = mputstr(src,
+    src = mputprintf(src,
     "if (template_selection == SPECIFIC_VALUE && "
     "single_value.n_elements > 0 && get_number_of_permutations() == 0 && "
     "single_value.n_elements == match_value.size_of()) {\n"
@@ -4629,8 +4660,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "for (int elem_count = 0; elem_count < single_value.n_elements; "
     "elem_count++) {\n"
     "if(!single_value.value_elements[elem_count]->match(match_value[elem_count], legacy)){\n"
-    "TTCN_Logger::log_logmatch_info(\"[%d]\", elem_count);\n"
+    "TTCN_Logger::log_logmatch_info(\"[%%d]\", elem_count);\n"
+    "%s"
     "single_value.value_elements[elem_count]->log_match(match_value[elem_count], legacy);\n"
+    "%s"
     "TTCN_Logger::set_logmatch_buffer_len(previous_size);\n"
     "}\n"
     "}\n"
@@ -4641,7 +4674,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "TTCN_Logger::log_event_str(\" with \");\n"
     "log();\n"
     "TTCN_Logger::log_event_str(\" unmatched\");\n"
-    "}\n");
+    "}\n", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+    sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   if (sdef->kind == SET_OF) {
     src = mputstr(src,
@@ -4668,7 +4702,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}\n");
   if (sdef->kind == RECORD_OF) {
     /* logging by element is meaningful for 'record of' only */
-    src = mputstr(src,
+    src = mputprintf(src,
       "if (template_selection == SPECIFIC_VALUE && "
       "single_value.n_elements > 0 && get_number_of_permutations() == 0 && "
       "single_value.n_elements == match_value.size_of()) {\n"
@@ -4676,12 +4710,15 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "for (int elem_count = 0; elem_count < single_value.n_elements; "
 	"elem_count++) {\n"
       "if (elem_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "%s"
       "single_value.value_elements[elem_count]->log_match"
       "(match_value[elem_count], legacy);\n"
+      "%s"
       "}\n"
       "TTCN_Logger::log_event_str(\" }\");\n"
       "log_match_length(single_value.n_elements);\n"
-      "} else {\n");
+      "} else {\n", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
   src = mputstr(src,
     "match_value.log();\n"
@@ -5336,6 +5373,10 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "const TTCN_Typedescriptor_t* %s_template::get_descriptor() const { return &%s_descr_; }\n",
     name, type,
     name, name);
+
+  if (sdef->sensitive_data) {
+    def = mputstr(def, "boolean is_elem_sensitive() const { return TRUE; };\n");
+  }
 
   /* end of class */
   def = mputstr(def, "};\n\n");

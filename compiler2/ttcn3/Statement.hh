@@ -1345,7 +1345,7 @@ namespace Ttcn {
     char *generate_code_log(char *str);
     void chk_recursions(ReferenceChain& refch);
     bool has_single_expr();
-    void generate_code_expr(expression_struct *expr);
+    void generate_code_expr(expression_struct *expr, bool in_log2str);
   };
 
   /**

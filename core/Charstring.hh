@@ -560,6 +560,7 @@ template<typename TTCN_TYPE>
 CHARSTRING ttcn_to_string(const TTCN_TYPE& ttcn_data) {
   Logger_Format_Scope logger_format(TTCN_Logger::LF_TTCN);
   TTCN_Logger::begin_event_log2str();
+  TTCN_Logger::ignore_sensitive_data();
   ttcn_data.log();
   return TTCN_Logger::end_event_log2str();
 }

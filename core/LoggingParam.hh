@@ -39,7 +39,8 @@ typedef enum
   LP_EMERGENCY,
   LP_EMERGENCYBEHAVIOR,
   LP_EMERGENCYMASK,
-  LP_EMERGENCYFORFAIL
+  LP_EMERGENCYFORFAIL,
+  LP_LOGSENSITIVEDATA
 } logging_param_type;
 
 struct logging_param_t

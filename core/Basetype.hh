@@ -892,6 +892,8 @@ public:
   /** Constant unbound element - return this instead of NULL in constant functions */
   virtual const Base_Type* get_unbound_elem() const = 0;
 
+  virtual boolean is_elem_sensitive() const { return FALSE; }
+
   virtual char ** collect_ns(const XERdescriptor_t& p_td, size_t& num, bool& def_ns, unsigned int flavor) const;
   virtual boolean can_start_v(const char *name, const char *prefix,
     XERdescriptor_t const& xd, unsigned int flavor, unsigned int flavor2) = 0;
@@ -964,6 +966,9 @@ public:
   /** default values and indexes, if no default fields then returns NULL,
       the last default_struct.index is -1 */
   virtual const default_struct* get_default_indexes() const { return NULL; }
+
+  /** return whether a field is considered sensitive data for logging */
+  virtual boolean fld_sensitive(int field_index) const { return FALSE; }
 
   /** override if it's TRUE for the specific type (if sdef->opentype_outermost) */
   virtual boolean is_opentype_outermost() const { return FALSE; }

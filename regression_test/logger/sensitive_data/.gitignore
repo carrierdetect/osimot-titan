@@ -1,0 +1,8 @@
+sensitive_data
+sensitive_data.exe
+sensitive_data*.cc
+sensitive_data*.hh
+*.d
+*.o
+*.log
+compile

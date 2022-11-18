@@ -50,6 +50,7 @@ extern void init_coding_attrib_lex(const AttributeSpec& attrib);
 extern void cleanup_coding_attrib_lex();
 
 ExtensionAttributes *extatrs = 0;
+ExtensionAttributes* current_attribs;
 
 static void yyerror(const char *str);
 
@@ -161,6 +162,7 @@ static void yyerror(const char *str);
 %token UserKeyword          "user"
 %token TransparentKeyword   "transparent"
 %token PrintingKeyword      "printing"
+%token SensitiveDataKeyword "sensitive_data"
 
 %token CompactKeyword       "compact"
 %token PrettyKeyword        "pretty"
@@ -200,6 +202,7 @@ static void yyerror(const char *str);
 %type <extattr> ExtensionAttribute ExternalFunctionAttribute
  PortTypeAttribute AnyTypeAttribute EncDecValueAttribute
  VersionAttribute RequiresAttribute TransparentAttribute
+ SensitiveDataAttribute
 
 %type <extattrs> ExtensionAttributes
 
@@ -236,6 +239,7 @@ RequiresAttribute
 PrintingAttribute
 PrintingType
 CustomEncoding
+SensitiveDataAttribute
 
 %destructor { delete $$.encoding_options; }
 DecodeAttribute
@@ -274,11 +278,7 @@ UserAttribute
 GrammarRoot:
   ExtensionAttributes
   {
-    if (extatrs == 0) extatrs = $1;
-    else {
-      extatrs->import($1);
-      delete $1;
-    }
+    current_attribs = $1;
   }
 ;
 
@@ -302,6 +302,7 @@ ExtensionAttribute:
 | VersionAttribute
 | RequiresAttribute
 | TransparentAttribute
+| SensitiveDataAttribute
 ;
 
 VersionAttribute:
@@ -537,6 +538,14 @@ RequiresKeyword IDentifier IDentifier
 TransparentAttribute: TransparentKeyword
 {
   $$ = new ExtensionAttribute(ExtensionAttribute::TRANSPARENT);
+  $$->set_location(coding_attrib_infile, @$);
+}
+;
+
+SensitiveDataAttribute:
+  SensitiveDataKeyword
+{
+  $$ = new ExtensionAttribute(ExtensionAttribute::SENSITIVE_DATA);
   $$->set_location(coding_attrib_infile, @$);
 }
 ;
@@ -973,11 +982,52 @@ ExtensionAttributes * parse_extattributes(WithAttribPath *w_attrib_path)
         Error_Context cntxt(attrib, "In `extension' attribute");
         init_coding_attrib_lex(attrib->get_attribSpec());
         int result = yyparse(); /* 0=ok, 1=error, 2=out of memory */
-        (void)result;
         cleanup_coding_attrib_lex();
+        if (result == 0) {
+          if (extatrs == 0) {
+            extatrs = current_attribs;
+          }
+          else {
+            extatrs->import(current_attribs);
+            delete current_attribs;
+          }
+        }
       } // if no qualifiers
     } // if AT_EXTENSION
   } // for
+
+  return extatrs;
+}
+
+ExtensionAttributes * parse_extattributes_qualified(WithAttribPath *w_attrib_path)
+{
+#ifdef PARSER_DEBUG
+  yydebug = 1;
+#endif
+  extatrs = 0;
+  if (!w_attrib_path) FATAL_ERROR("parse_extattributes_qualified(): NULL pointer");
+  MultiWithAttrib* mwa = w_attrib_path->get_with_attr();
+  if (mwa != NULL) {
+    for (size_t i = 0; i < mwa->get_nof_elements(); ++i) {
+      const SingleWithAttrib* swa = mwa->get_element(i);
+      if (swa->get_attribKeyword() == SingleWithAttrib::AT_EXTENSION) {
+        Error_Context cntxt(swa, "In `extension' attribute");
+        init_coding_attrib_lex(swa->get_attribSpec());
+        int result = yyparse(); /* 0=ok, 1=error, 2=out of memory */
+        cleanup_coding_attrib_lex();
+        if (result == 0) {
+          current_attribs->set_qualifiers(swa->get_attribQualifiers());
+          if (extatrs == 0) {
+            extatrs = current_attribs;
+          }
+          else {
+            extatrs->import(current_attribs);
+            delete current_attribs;
+          }
+        }
+      } // if AT_EXTENSION
+    } // for
+  } // if MultiWithAttrib
 
   return extatrs;
 }

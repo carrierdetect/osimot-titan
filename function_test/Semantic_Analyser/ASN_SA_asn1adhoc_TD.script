@@ -166,7 +166,7 @@ END
 (?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?embedded
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:

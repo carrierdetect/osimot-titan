@@ -7571,7 +7571,8 @@ error:
 	    str = mputprintf(str, "TTCN_Logger::log_str(TTCN_USER, %s);\n",
 	      t_val->get_single_expr().c_str());
 	    buffered_mode = false;
-	  } }
+	  }
+	  break; }
 	default:
 	  break;
 	}
@@ -8862,8 +8863,13 @@ error:
     expr.expr = mputstr(expr.expr, ", ");
     if (setstate_op.ti != NULL) {
       expr.expr = mputstr(expr.expr, "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_SETSTATE, TRUE), ");
+      bool sensitive_data = setstate_op.ti->get_Template()->get_my_governor()->is_sensitive_data();
+      if (sensitive_data) {
+        expr.expr = mputstr(expr.expr, "TTCN_Logger::begin_sensitive_data(), ");
+      }
       setstate_op.ti->generate_code(&expr);
-      expr.expr = mputstr(expr.expr, ".log(), TTCN_Logger::end_event_log2str()), FALSE);\n");
+      expr.expr = mputprintf(expr.expr, ".log(), %sTTCN_Logger::end_event_log2str()), FALSE);\n",
+        sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     } else {
       expr.expr = mputstr(expr.expr, "\"\", FALSE);\n");
     }
@@ -12508,7 +12514,7 @@ error:
   {
     expression_struct expr;
     Code::init_expr(&expr);
-    generate_code_expr(&expr);
+    generate_code_expr(&expr, false);
     str = Code::merge_free_expr(str, &expr);
     return str;
   }
@@ -12567,8 +12573,43 @@ error:
     return true;
   }
 
-  void LogArgument::generate_code_expr(expression_struct *expr)
+  void LogArgument::generate_code_expr(expression_struct *expr, bool in_log2str)
   {
+    bool sensitive_data = false;
+    switch(logargtype) {
+    case L_TI:
+      sensitive_data = ti->get_Template()->get_my_governor()->is_sensitive_data();
+      break;
+    case L_VAL:
+    case L_MACRO:
+      sensitive_data = val->get_my_governor()->is_sensitive_data();
+      break;
+    case L_REF: {
+      Common::Assignment* ass = ref->get_refd_assignment_last();
+      switch(ass->get_asstype()) {
+      case Common::Assignment::A_TIMER:
+      case Common::Assignment::A_PAR_TIMER:
+        break; // remain 'false'
+      default:
+        sensitive_data = ass->get_Type()->is_sensitive_data();
+        break;
+      }
+      break; }
+    case L_MATCH:
+      sensitive_data = val->get_match_governor()->is_sensitive_data();
+      break;
+    default:
+      break;
+    }
+    if (sensitive_data) {
+      if (in_log2str) {
+        expr->expr = mputstr(expr->expr, "TTCN_Logger::begin_sensitive_data(),");
+      }
+      else {
+        expr->preamble = mputstr(expr->preamble, "TTCN_Logger::begin_sensitive_data();\n");
+        expr->postamble = mputstr(expr->postamble, "TTCN_Logger::end_sensitive_data();\n");
+      }
+    }
     switch(logargtype) {
     case L_TI: {
       if (ti->is_only_specific_value()) {
@@ -12617,6 +12658,9 @@ error:
     default:
       FATAL_ERROR("LogArgument::generate_code_expr()");
     } // switch
+    if (sensitive_data && in_log2str) {
+      expr->expr = mputstr(expr->expr, ",TTCN_Logger::end_sensitive_data()");
+    }
   }
 
   // =================================
@@ -12742,7 +12786,7 @@ error:
   {
     expr->expr = mputstr(expr->expr, "(TTCN_Logger::begin_event_log2str(),");
     for(size_t i=0; i<logargs.size(); i++) {
-      logargs[i]->generate_code_expr(expr);
+      logargs[i]->generate_code_expr(expr, true);
       expr->expr = mputc(expr->expr, ','); // comma operator
     }
     expr->expr = mputstr(expr->expr, "TTCN_Logger::end_event_log2str())");

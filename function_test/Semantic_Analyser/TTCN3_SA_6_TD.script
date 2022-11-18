@@ -967,7 +967,7 @@ function MyFunc() {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?:=
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -997,7 +997,7 @@ function MyFunc() {
 
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?:=
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -3623,7 +3623,7 @@ module x {
 }
 <END_MODULE>
 <RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?\+
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
 (?is)\berror:
@@ -3650,8 +3650,8 @@ function MyFunc() {
 }
 }
 <END_MODULE>
-<RESULT IF_FAIL COUNT 1>
-(?im)\berror\b.+?syntax.+?error.+?unexpected.+?identifier
+<RESULT IF_FAIL COUNT 2>
+(?im)\berror\b.+?syntax.+?error
 <END_RESULT>
 <RESULT IF_FAIL COUNT 2>
 (?is)\berror:

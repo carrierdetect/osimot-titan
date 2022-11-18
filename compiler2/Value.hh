@@ -572,6 +572,7 @@ namespace Common {
     Type* get_expr_governor_last();
     /** get the type invoked */
     Type *get_invoked_type(Type::expected_value_t exp_val);
+    Type* get_match_governor();
   private:
     const char* get_opname() const;
     /** Used to determine whether the reference points to value or

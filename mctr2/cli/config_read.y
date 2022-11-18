@@ -141,6 +141,7 @@ static void yyprint(FILE *file, int type, const YYSTYPE& value);
 %token LogEntityName
 %token MatchingHints
 %token LoggerPlugins
+%token LogSensitiveData
 
 %token BeginControlPart
 %token EndControlPart
@@ -635,6 +636,7 @@ LoggingParam:
 	| LogEntityName AssignmentChar YesNoOrBoolean
 	| MatchingHints AssignmentChar MatchVerbosityValue
 	| Identifier AssignmentChar StringValue { Free($1); Free($3); }
+	| LogSensitiveData AssignmentChar YesNoOrBoolean
 ;
 
 LoggerPluginList:

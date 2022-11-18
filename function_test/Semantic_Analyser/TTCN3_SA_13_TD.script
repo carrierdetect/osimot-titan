@@ -1117,7 +1117,7 @@ template RoI t_i10 :=  permutation((all from t_RoI2),100);
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: at or before token `permutation': syntax error, unexpected PermutationKeyword
+error: at or before token `permutation': syntax error
 <END_RESULT> 
 
 <END_TC>

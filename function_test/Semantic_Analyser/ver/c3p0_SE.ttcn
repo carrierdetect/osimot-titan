@@ -22,7 +22,7 @@ with {
   extension "version r2D2"; //^error: Incorrect version data//
 
   /* Negative number ? Surely not */
-  extension "version R-1Z"; //^error: Incorrect version data// //^error: at or before token `-': syntax error, unexpected '-', expecting \$end//
+  extension "version R-1Z"; //^error: Incorrect version data// //^error: at or before token `-': syntax error//
   /*   above parses "R" as the identifier, then stumbles on the '-' */
 
   extension "version RAWR"; //^error: Incorrect version data//
@@ -31,15 +31,15 @@ with {
   extension "version R2ZZZ1"; //^error: Incorrect version data//
   extension "version R0FLMAOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOooooooooooooooooooooooooooooooooooooooooooooooooooooooo"; //^error: Incorrect version data//
 
-  extension "version R2Z-1"; //^error: at or before token `-': syntax error, unexpected '-', expecting \$end//
+  extension "version R2Z-1"; //^error: at or before token `-': syntax error//
   /* It was going so well until the - */
 
 
   /* template (between <>) must be precisely RnXnn */
-  extension "version <>"; //^error: at or before token `>': syntax error, unexpected '>', expecting Identifier//
+  extension "version <>"; //^error: at or before token `>': syntax error//
   extension "version <R2D>"; //^error: Incorrect version template//
   extension "version <R2D2>"; //^error: Incorrect version template//
-  extension "version <RnXnn;"; //^error: at or before token `;': syntax error, unexpected ';', expecting '>'//
+  extension "version <RnXnn;"; //^error: at or before token `;': syntax error//
   extension "version <RmXnn>"; /* almost... */  //^error: Incorrect version template//
 
   /* test "forbidden" letters */
