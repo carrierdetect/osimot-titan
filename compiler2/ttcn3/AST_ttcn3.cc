@@ -12045,6 +12045,8 @@ namespace Ttcn {
         break;
       case AP_TEMPLATE:
         break;
+      case AP_ERROR:
+        break;
       default:
         FATAL_ERROR("ActualPar::set_my_scope()");
       }
