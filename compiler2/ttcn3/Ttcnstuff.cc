@@ -3100,6 +3100,24 @@ namespace Ttcn {
     }
   }
 
+  string ExtensionAttribute::get_attribute_name()
+  {
+    switch (type_) {
+    case SENSITIVE_DATA:
+      return string("sensitive_data");
+    case DONE:
+      return string("done");
+    case ENCDECVALUE:
+      return string("in (...) out (...)");
+    case OPTIMIZE_MEMALLOC:
+      return string("optimize:memalloc");
+    case SOURCEFILE:
+      return string("sourcefile:") + *value_.str_;
+    default:
+      return string(); // the rest are not used
+    }
+  }
+
   // =================================
   // ===== ClassTypeBody
   // =================================

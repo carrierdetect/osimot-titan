@@ -1883,7 +1883,7 @@ void Type::generate_code_Se(output_struct *target)
     cur.dispname = id.get_ttcnname().c_str();
     cur.isOptional = cf->get_is_optional();
     cur.isDefault = cf->has_default();
-    cur.optimizedMemAlloc = cur.of_type && type->has_optimized_memalloc();
+    cur.optimizedMemAlloc = cur.of_type && type->optimized_memalloc;
     if (cur.isDefault) {
       Value *defval = cf->get_defval();
       const_def cdef;
@@ -2315,7 +2315,6 @@ void Type::generate_code_SeOf(output_struct *target)
 {
   const Type *oftypelast = u.seof.ofType->get_type_refd_last();
   const string& oftypename = u.seof.ofType->get_genname_value(my_scope);
-  boolean optimized_memalloc = !use_runtime_2 && has_optimized_memalloc();
   
   if (is_pregenerated()) {
     switch(oftypelast->typetype) {

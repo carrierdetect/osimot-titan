@@ -82,6 +82,7 @@ namespace Ttcn {
   class Def_Type;
   class ClassTypeBody;
   class TypeMappings;
+  class ExtensionAttribute;
   
   /** Stores the modifier of an attribute */
   enum attribute_modifier_t {
@@ -845,6 +846,7 @@ namespace Common {
     bool is_list_type(bool allow_array);
 
     void chk_extension_attributes();
+    void set_extension_attribute(Ttcn::ExtensionAttribute& ea);
 
     /** Sets the encoding or decoding function for the type (in case of custom
       * or PER encoding). Only used with legacy codec handling. */
@@ -1367,11 +1369,6 @@ namespace Common {
       Ttcn::FieldOrArrayRefs *subrefs, Common::Module* module,
       const string& global_id, const string& external_id,
       bool is_template, const namedbool optype, const char* field);
-
-    /** Extension attribute for optimized code generation of record of/set of types:
-     *    with { extension "optimize:memalloc" }
-     */
-    bool has_optimized_memalloc() { return optimized_memalloc; }
 
     bool has_done_attribute() { return done_attribute; }
     /** Generates the declaration and definition of a C++ value or template

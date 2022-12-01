@@ -469,6 +469,7 @@ namespace Common {
     optimized_memalloc = p.optimized_memalloc;
     in_mappings = p.in_mappings; // just copy the pointers to the ExtensionAttribute's members
     out_mappings = p.out_mappings;
+    sourcefile = p.sourcefile;
     switch(typetype) {
     case T_ERROR:
     case T_NULL:
@@ -5033,7 +5034,7 @@ namespace Common {
              is_pregenerated() && p_type->is_pregenerated() &&
              get_ofType()->get_type_refd_last()->typetype ==
              p_type->get_ofType()->get_type_refd_last()->typetype &&
-             (use_runtime_2 || has_optimized_memalloc() == p_type->has_optimized_memalloc())) {
+             (use_runtime_2 || optimized_memalloc == p_type->optimized_memalloc)) {
       // Pre-generated record-ofs of the same element type are compatible with 
       // each other (in RT1 optimized record-ofs are not compatible with non-optimized ones)
       if (!is_subtype_length_compatible(p_type)) {
@@ -5414,7 +5415,7 @@ namespace Common {
              is_pregenerated() && p_type->is_pregenerated() &&
              get_ofType()->get_type_refd_last()->typetype ==
              p_type->get_ofType()->get_type_refd_last()->typetype &&
-             (use_runtime_2 || has_optimized_memalloc() == p_type->has_optimized_memalloc())) {
+             (use_runtime_2 || optimized_memalloc == p_type->optimized_memalloc)) {
       // Pre-generated set-ofs of the same element type are compatible with 
       // each other (in RT1 optimized set-ofs are not compatible with non-optimized ones)
       if (!is_subtype_length_compatible(p_type)) {
@@ -5729,27 +5730,6 @@ namespace Common {
       for (size_t k = 0; k < extatrs->size(); ++k) {
         Ttcn::ExtensionAttribute& ea = extatrs->get(k);
         switch (ea.get_type()) {
-        case Ttcn::ExtensionAttribute::SENSITIVE_DATA: {
-          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
-          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
-            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
-              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
-              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
-              if (field_type != NULL) {
-                if (field_type->my_scope != my_scope) {
-                  qual->warning("Extension attribute 'sensitive_data' is ignored, because it refers "
-                    "to a type from a different type definition");
-                }
-                else {
-                  field_type->sensitive_data = true;
-                }
-              }
-            }
-          }
-          else {
-            sensitive_data = true;
-          }
-          break; }
 
         case Ttcn::ExtensionAttribute::ANYTYPELIST: {
           if (typetype != T_ANYTYPE ||
@@ -5824,81 +5804,29 @@ namespace Common {
           u.port->chk_extension_attribute(ea);
           break; }
 
-        case Ttcn::ExtensionAttribute::DONE: {
-          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
-          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
-            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
-              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
-              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
-              if (field_type != NULL) {
-                if (field_type->my_scope != my_scope) {
-                  qual->warning("Extension attribute 'done' is ignored, because it refers "
-                    "to a type from a different type definition");
-                }
-                else {
-                  field_type->done_attribute = true;
-                }
-              }
-            }
-          }
-          else {
-            done_attribute = true;
-          }
-          break; }
-
+        case Ttcn::ExtensionAttribute::SENSITIVE_DATA:
+        case Ttcn::ExtensionAttribute::DONE:
         case Ttcn::ExtensionAttribute::ENCDECVALUE:
-          if (!legacy_codec_handling ||
-              (ea.get_qualifiers() != NULL && ea.get_qualifiers()->get_nof_qualifiers() != 0)) {
-            break;
-          }
-          ea.get_encdecvalue_mappings(in_mappings, out_mappings);
-          break; // these are checked in 'chk_coding' if the type is used for encoding or decoding
-
-        case Ttcn::ExtensionAttribute::OPTIMIZE_MEMALLOC: {
-          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
-          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
-            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
-              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
-              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
-              if (field_type != NULL) {
-                if (field_type->my_scope != my_scope) {
-                  qual->warning("Extension attribute 'optimize:memalloc' is ignored, because it refers "
-                    "to a type from a different type definition");
-                }
-                else {
-                  field_type->optimized_memalloc = true;
-                }
-              }
-            }
-          }
-          else {
-            optimized_memalloc = true;
-          }
-          break; }
-
+        case Ttcn::ExtensionAttribute::OPTIMIZE_MEMALLOC:
         case Ttcn::ExtensionAttribute::SOURCEFILE: {
           const Ttcn::Qualifiers* quals = ea.get_qualifiers();
-          string* str = ea.get_str();
-          if (str == NULL) {
-            FATAL_ERROR("Type::chk_extension_attributes()");
-          }
           if (quals != NULL && quals->get_nof_qualifiers() != 0) {
             for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
               Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
               Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
               if (field_type != NULL) {
                 if (field_type->my_scope != my_scope) {
-                  qual->warning("Extension attribute 'sourcefile:%s' is ignored, because it refers "
-                    "to a type from a different type definition", str->c_str());
+                  qual->warning("Extension attribute '%s' is ignored, because it refers "
+                    "to a type from a different type definition", ea.get_attribute_name().c_str());
                 }
                 else {
-                  field_type->sourcefile = *str;
+                  field_type->set_extension_attribute(ea);
                 }
               }
             }
           }
           else {
-            sourcefile = *str;
+            set_extension_attribute(ea);
           }
           break; }
 
@@ -5911,6 +5839,35 @@ namespace Common {
 
     if (typetype == T_PORT) {
       u.port->chk_attributes();
+    }
+  }
+
+  void Type::set_extension_attribute(Ttcn::ExtensionAttribute& ea)
+  {
+    switch (ea.get_type()) {
+    case Ttcn::ExtensionAttribute::SENSITIVE_DATA:
+      sensitive_data = true;
+      break;
+    case Ttcn::ExtensionAttribute::ENCDECVALUE:
+      if (!legacy_codec_handling) {
+        break;
+      }
+      ea.get_encdecvalue_mappings(in_mappings, out_mappings);
+      break; // these are checked in 'chk_coding' if the type is used for encoding or decoding
+    case Ttcn::ExtensionAttribute::DONE:
+      done_attribute = true;
+      break;
+    case Ttcn::ExtensionAttribute::OPTIMIZE_MEMALLOC:
+      if (use_runtime_2) {
+        break;
+      }
+      optimized_memalloc = true;
+      break;
+    case Ttcn::ExtensionAttribute::SOURCEFILE:
+      sourcefile = *ea.get_str();
+      break;
+    default:
+      break;
     }
   }
 

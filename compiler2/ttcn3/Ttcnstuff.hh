@@ -717,6 +717,7 @@ public:
 
   void set_qualifiers(const Qualifiers* p_qualifiers);
   const Qualifiers* get_qualifiers() const;
+  string get_attribute_name();
   /// @}
 private:
   /// Attribute type.
