@@ -192,70 +192,70 @@ function test(boolean redacted) runs on CT {
   x1_ttcn2string := "{ username := \"User1\", secret_key := '11223344'O }";
   
   if (log2str(x1) != x1_log) {
-    setverdict(fail, "x1: ");
+    setverdict(fail, "x1: ", x1);
   }
   if (log2str(x2) != x2_log) {
-    setverdict(fail, "x2: ");
+    setverdict(fail, "x2: ", x2);
   }
   if (log2str(x3) != x3_log) {
-    setverdict(fail, "x3: ");
+    setverdict(fail, "x3: ", x3);
   }
   if (log2str(x4) != x4_log) {
-    setverdict(fail, "x4: ");
+    setverdict(fail, "x4: ", x4);
   }
   if (log2str(x5) != x5_log) {
-    setverdict(fail, "x5: ");
+    setverdict(fail, "x5: ", x5);
   }
   if (log2str(t1) != t1_log) {
-    setverdict(fail, "t1: ");
+    setverdict(fail, "t1: ", t1);
   }
   if (log2str(t2) != t2_log) {
-    setverdict(fail, "t2: ");
+    setverdict(fail, "t2: ", t2);
   }
   if (log2str(t3) != t3_log) {
-    setverdict(fail, "t3: ");
+    setverdict(fail, "t3: ", t3);
   }
   if (log2str(t4) != t4_log) {
-    setverdict(fail, "t4: ");
+    setverdict(fail, "t4: ", t4);
   }
   if (log2str(t5) != t5_log) {
-    setverdict(fail, "t5: ");
+    setverdict(fail, "t5: ", t5);
   }
   if (log2str(t5s) != t5s_log) {
-    setverdict(fail, "t5s: ");
+    setverdict(fail, "t5s: ", t5s);
   }
   if (log2str(match(x1, t1)) != t1_log_match) {
-    setverdict(fail, "match(x1, t1): ");
+    setverdict(fail, "match(x1, t1): ", match(x1, t1));
   }
   if (log2str(match(x2, t2)) != t2_log_match) {
-    setverdict(fail, "match(x2, t2): ");
+    setverdict(fail, "match(x2, t2): ", match(x2, t2));
   }
   if (log2str(match(x3, t3)) != t3_log_match) {
-    setverdict(fail, "match(x3, t3): ");
+    setverdict(fail, "match(x3, t3): ", match(x3, t3));
   }
   if (log2str(match(x4, t4)) != t4_log_match) {
-    setverdict(fail, "match(x4, t4): ");
+    setverdict(fail, "match(x4, t4): ", match(x4, t4));
   }
   if (log2str(match(x5, t5)) != t5_log_match) {
-    setverdict(fail, "match(x5, t5): ");
+    setverdict(fail, "match(x5, t5): ", match(x5, t5));
   }
   if (log2str(match(x5, t5s)) != t5s_log_match) {
-    setverdict(fail, "match(x5, t5s): ");
+    setverdict(fail, "match(x5, t5s): ", match(x5, t5s));
   }
   if (log2str(msg) != msg_log) {
-    setverdict(fail, "msg: ");
+    setverdict(fail, "msg: ", msg);
   }
   if (log2str(call_par) != call_par_log) {
-    setverdict(fail, "call_par: ");
+    setverdict(fail, "call_par: ", call_par);
   }
   if (log2str(reply_par) != reply_par_log) {
-    setverdict(fail, "reply_par: ");
+    setverdict(fail, "reply_par: ", reply_par);
   }
   if (log2str(ret_val) != ret_val_log) {
-    setverdict(fail, "ret_val: ");
+    setverdict(fail, "ret_val: ", ret_val);
   }
   if (log2str(exc) != exc_log) {
-    setverdict(fail, "exc: ");
+    setverdict(fail, "exc: ", exc);
   }
   if (ttcn2string(x1) != x1_ttcn2string) {
     setverdict(fail, "ttcn2string: ", ttcn2string(x1));

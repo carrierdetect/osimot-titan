@@ -191,7 +191,7 @@ Temp.control
 (?im)Parse error while pre-processing configuration file (.)*No macro or environmental variable defined with name `not_existing'
 <END_RESULT>
 <RESULT COUNT 1>
-syntax error, unexpected \{, expecting \$end
+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -448,7 +448,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -473,7 +473,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -498,7 +498,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -522,7 +522,7 @@ NEG_18:="a"   "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -547,7 +547,7 @@ NEG_19:="a" $NEG_VALID
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -572,16 +572,16 @@ NEG_19:="a"       $NEG_VALID
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
 
 .*---------------------------------------------------------------------*
-:h3. Syntax error: String and macro reference with spaces as right value
+:h3. Syntax error: Two macro references with spaces as right value
 .*---------------------------------------------------------------------*
 :xmp tab=0.
-<TC - Syntax error: String and macro reference with spaces as right value>
+<TC - Syntax error: Two macro references with spaces as right value>
 <EXECUTE>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -598,7 +598,7 @@ NEG_19:=${NEG_VALID}       ${NEG_VALID}
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -658,7 +658,7 @@ Temp.control
 (?im)Parse error while pre-processing configuration file (.)*No macro or environmental variable defined with name `not_existing'
 <END_RESULT>
 <RESULT COUNT 1>
-syntax error, unexpected \{, expecting \$end
+syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -891,7 +891,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -916,7 +916,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -941,7 +941,7 @@ NEG_18:="a" "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -965,7 +965,7 @@ NEG_18:="a"   "b"
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected charstring value, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -990,7 +990,7 @@ NEG_19:="a" $NEG_VALID
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -1015,16 +1015,16 @@ NEG_19:="a"       $NEG_VALID
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
 
 .*---------------------------------------------------------------------*
-:h3. Syntax error: String and macro reference with spaces as right value, parallel mode
+:h3. Syntax error: Two macro references with spaces as right value, parallel mode
 .*---------------------------------------------------------------------*
 :xmp tab=0.
-<TC - Syntax error: String and macro reference with spaces as right value, parallel mode>
+<TC - Syntax error: Two macro references with spaces as right value, parallel mode>
 <EXECUTE_PARALLEL>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -1041,7 +1041,7 @@ NEG_19:=${NEG_VALID}       ${NEG_VALID}
 Temp.control
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error, unexpected MacroReference, expecting \$end
+(?im)Parse error while pre-processing configuration file (.)*in line [0-9]*: syntax error
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -1429,7 +1429,7 @@ DEF_1:={ f3:= ${DEF_1_f} }
   tsp_1 := ${DEF_1}
 <END_MODULE>
 <RESULT IF_PASS COUNT 1>
-at or before token `}': syntax error, unexpected '}'
+at or before token `}': syntax error
 <END_RESULT>
  
 <END_TC>
@@ -1807,7 +1807,7 @@ DEF_1:={ f3:= ${DEF_1_f} }
   tsp_1 := ${DEF_1}
 <END_MODULE>
 <RESULT IF_PASS COUNT 1>
-Parse error .*at or before token `}': syntax error, unexpected '}'
+Parse error .*at or before token `}': syntax error
 <END_RESULT>
  
 <END_TC>

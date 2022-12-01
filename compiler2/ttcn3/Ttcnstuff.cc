@@ -1822,125 +1822,12 @@ namespace Ttcn {
     }
   }
 
-  void PortTypeBody::chk_attributes(Ttcn::WithAttribPath *w_attrib_path)
+  void PortTypeBody::chk_attributes()
   {
-    if (!w_attrib_path || !checked || !my_type)
-      FATAL_ERROR("PortTypeBody::chk_attributes()");
-    if (attributes_checked || my_type->has_attribute_parsing_error()) {
+    if (attributes_checked) {
       return;
     }
     attributes_checked = true;
-
-    Ttcn::ExtensionAttributes * extarts = parse_extattributes(w_attrib_path);
-    if (extarts != 0) { // NULL means parsing error
-    size_t num_atrs = extarts->size();
-    for (size_t k = 0; k < num_atrs; ++k) {
-      ExtensionAttribute &ea = extarts->get(k);
-      switch (ea.get_type()) {
-      case ExtensionAttribute::PORT_API: { // internal or address
-        const PortTypeBody::TestPortAPI_t api = ea.get_api();
-        if (api == PortTypeBody::TP_INTERNAL) {
-          switch (testport_type) {
-          case PortTypeBody::TP_REGULAR:
-            break;
-          case PortTypeBody::TP_INTERNAL: {
-            ea.warning("Duplicate attribute `internal'");
-            break; }
-          case PortTypeBody::TP_ADDRESS: {
-            ea.error("Attributes `address' and `internal' "
-              "cannot be used at the same time");
-            break; }
-          default:
-            FATAL_ERROR("coding_attrib_parse(): invalid testport type");
-          }
-          set_testport_type(PortTypeBody::TP_INTERNAL);
-        }
-        else if (api == PortTypeBody::TP_ADDRESS) {
-          switch (testport_type) {
-          case PortTypeBody::TP_REGULAR:
-            break;
-          case PortTypeBody::TP_INTERNAL: {
-            ea.error("Attributes `internal' and `address' "
-              "cannot be used at the same time");
-            break; }
-          case PortTypeBody::TP_ADDRESS: {
-            ea.warning("Duplicate attribute `address'");
-            break; }
-          default:
-            FATAL_ERROR("coding_attrib_parse(): invalid testport type");
-          }
-          set_testport_type(PortTypeBody::TP_ADDRESS);
-        }
-        break; }
-
-      case ExtensionAttribute::PORT_TYPE_PROVIDER:
-        switch (port_type) {
-        case PortTypeBody::PT_REGULAR:
-          break;
-        case PortTypeBody::PT_PROVIDER: {
-          ea.warning("Duplicate attribute `provider'");
-          break; }
-        case PortTypeBody::PT_USER: {
-          if (legacy) {
-          ea.error("Attributes `user' and `provider' "
-            "cannot be used at the same time");
-          } else {
-            ea.error("The `provider' attribute "
-            "cannot be used on translation ports");
-          }
-          break; }
-        default:
-          FATAL_ERROR("coding_attrib_parse(): invalid testport type");
-        }
-        add_provider_attribute();
-        break;
-
-      case ExtensionAttribute::PORT_TYPE_USER: {
-        switch (port_type) {
-        case PortTypeBody::PT_REGULAR:
-          break;
-        case PortTypeBody::PT_PROVIDER: {
-          ea.error("Attributes `provider' and `user' "
-            "cannot be used at the same time");
-          break; }
-        case PortTypeBody::PT_USER: {
-          if (legacy) {
-            ea.error("Duplicate attribute `user'");
-          } else {
-            ea.error("Attribute `user' cannot be used on translation ports.");
-          }
-          break; }
-        default:
-          FATAL_ERROR("coding_attrib_parse(): invalid testport type");
-        }
-        Reference *ref;
-        TypeMappings *in;
-        TypeMappings *out;
-        ea.get_user(ref, in, out);
-        Reference **refs = (Reference**)Malloc(sizeof(Reference*));
-        refs[0] = ref;
-        add_user_attribute(refs, 1, in, out);
-        Free(refs);
-        break; }
-
-      case ExtensionAttribute::ANYTYPELIST:
-        break; // ignore it
-
-      case ExtensionAttribute::NONE:
-        break; // ignore, do not issue "wrong type" error
-
-      default:
-        ea.error("Port can only have the following extension attributes: "
-          "'provider', 'user', 'internal' or 'address'");
-        break;
-      } // switch
-    } // next attribute
-    delete extarts;
-    } // if not null
-    else {
-      my_type->set_attribute_parsing_error();
-    }
-
     if (port_type == PT_USER) chk_user_attribute();
     else if (testport_type == TP_ADDRESS) {
       Error_Context cntxt(this, "In extension attribute `address'");
@@ -1949,6 +1836,102 @@ namespace Ttcn {
         error("Type `address' is not defined in module `%s'",
           my_mod->get_modid().get_dispname().c_str());
     }
+  }
+
+  void PortTypeBody::chk_extension_attribute(ExtensionAttribute& ea)
+  {
+    if (!checked || my_type == NULL) {
+      FATAL_ERROR("PortTypeBody::chk_extension_attribute()");
+    }
+    switch (ea.get_type()) {
+    case ExtensionAttribute::PORT_API: { // internal or address
+      const PortTypeBody::TestPortAPI_t api = ea.get_api();
+      if (api == PortTypeBody::TP_INTERNAL) {
+        switch (testport_type) {
+        case PortTypeBody::TP_REGULAR:
+          break;
+        case PortTypeBody::TP_INTERNAL: {
+          ea.warning("Duplicate attribute `internal'");
+          break; }
+        case PortTypeBody::TP_ADDRESS: {
+          ea.error("Attributes `address' and `internal' "
+            "cannot be used at the same time");
+          break; }
+        default:
+          FATAL_ERROR("coding_attrib_parse(): invalid testport type");
+        }
+        set_testport_type(PortTypeBody::TP_INTERNAL);
+      }
+      else if (api == PortTypeBody::TP_ADDRESS) {
+        switch (testport_type) {
+        case PortTypeBody::TP_REGULAR:
+          break;
+        case PortTypeBody::TP_INTERNAL: {
+          ea.error("Attributes `internal' and `address' "
+            "cannot be used at the same time");
+          break; }
+        case PortTypeBody::TP_ADDRESS: {
+          ea.warning("Duplicate attribute `address'");
+          break; }
+        default:
+          FATAL_ERROR("coding_attrib_parse(): invalid testport type");
+        }
+        set_testport_type(PortTypeBody::TP_ADDRESS);
+      }
+      break; }
+
+    case ExtensionAttribute::PORT_TYPE_PROVIDER:
+      switch (port_type) {
+      case PortTypeBody::PT_REGULAR:
+        break;
+      case PortTypeBody::PT_PROVIDER: {
+        ea.warning("Duplicate attribute `provider'");
+        break; }
+      case PortTypeBody::PT_USER: {
+        if (legacy) {
+        ea.error("Attributes `user' and `provider' "
+          "cannot be used at the same time");
+        } else {
+          ea.error("The `provider' attribute "
+          "cannot be used on translation ports");
+        }
+        break; }
+      default:
+        FATAL_ERROR("coding_attrib_parse(): invalid testport type");
+      }
+      add_provider_attribute();
+      break;
+
+    case ExtensionAttribute::PORT_TYPE_USER: {
+      switch (port_type) {
+      case PortTypeBody::PT_REGULAR:
+        break;
+      case PortTypeBody::PT_PROVIDER: {
+        ea.error("Attributes `provider' and `user' "
+          "cannot be used at the same time");
+        break; }
+      case PortTypeBody::PT_USER: {
+        if (legacy) {
+          ea.error("Duplicate attribute `user'");
+        } else {
+          ea.error("Attribute `user' cannot be used on translation ports.");
+        }
+        break; }
+      default:
+        FATAL_ERROR("coding_attrib_parse(): invalid testport type");
+      }
+      Reference *ref;
+      TypeMappings *in;
+      TypeMappings *out;
+      ea.get_user(ref, in, out);
+      Reference **refs = (Reference**)Malloc(sizeof(Reference*));
+      refs[0] = ref;
+      add_user_attribute(refs, 1, in, out);
+      Free(refs);
+      break; }
+    default:
+      FATAL_ERROR("PortTypeBody::chk_extension_attribute()");
+    } // switch
   }
 
   bool PortTypeBody::is_connectable(PortTypeBody *p_other) const
@@ -2953,9 +2936,14 @@ namespace Ttcn {
       break;
     case TRANSPARENT:
     case SENSITIVE_DATA:
+    case DONE:
+    case OPTIMIZE_MEMALLOC:
       break;
     case PRINTING:
       delete value_.pt_;
+      break;
+    case SOURCEFILE:
+      delete value_.str_;
       break;
     default: // can't happen
       FATAL_ERROR("ExtensionAttribute::~ExtensionAttribute(%X)", type_);
@@ -3058,6 +3046,14 @@ namespace Ttcn {
     extra = value_.version_.extra_;
     version_type = value_.version_.version_type_;
     return  value_.version_.module_;
+  }
+
+  string* ExtensionAttribute::get_str()
+  {
+    if (type_ != SOURCEFILE) {
+      FATAL_ERROR("ExtensionAttribute::get_str()");
+    }
+    return value_.str_;
   }
 
   void ExtensionAttribute::set_qualifiers(const Qualifiers* p_qualifiers)

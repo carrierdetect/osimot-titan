@@ -30,7 +30,7 @@ module Syn_270101_ScopeOfAttributes_004 {
     }
     with {
      	display "colour red";
-     	//extension "MyRule"
+     	extension "MyRule"
     }
 
    const MyRecord c_record := {0,{1,true}}

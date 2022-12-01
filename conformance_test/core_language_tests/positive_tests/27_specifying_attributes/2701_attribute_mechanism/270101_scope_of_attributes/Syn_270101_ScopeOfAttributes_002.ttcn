@@ -30,7 +30,7 @@ module Syn_270101_ScopeOfAttributes_002 {
     }
     with {
      	display "colour red";
-     	//extension "MyRule"
+     	extension "MyRule"
     }
 
 	type component GeneralComp {}

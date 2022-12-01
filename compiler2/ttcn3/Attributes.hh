@@ -334,17 +334,22 @@ namespace Ttcn {
     bool had_global_variants;
     bool attributes_checked;
     bool global_attrib_checked;
-    bool cached;
+    bool qualifierless_cached;
+    bool qualified_cached;
     bool s_o_encode;
     WithAttribPath* parent;
     MultiWithAttrib* m_w_attrib;
-    vector<SingleWithAttrib> cache;
+    vector<SingleWithAttrib> qualifierless_cache;
+    vector<SingleWithAttrib> qualified_cache;
 
+    void attrib_finder(vector<SingleWithAttrib>& p_result,
+      bool& stepped_over_encode, bool qualifiers_allowed);
     void qualifierless_attrib_finder(vector<SingleWithAttrib>& p_result,
       bool& stepped_over_encode);
   public:
     WithAttribPath() : Node(), had_global_variants(false),
-      attributes_checked(false), global_attrib_checked(false), cached(false),
+      attributes_checked(false), global_attrib_checked(false),
+      qualifierless_cached(false), qualified_cached(false),
       s_o_encode(false), parent(0), m_w_attrib(0) { }
     ~WithAttribPath();
     virtual WithAttribPath* clone() const;
@@ -369,6 +374,7 @@ namespace Ttcn {
      * @return a reference to the cached list of qualifier-less attributes.
      */
     const vector<SingleWithAttrib>& get_real_attrib();
+    const vector<SingleWithAttrib>& get_real_attrib_qualified();
     const MultiWithAttrib* get_local_attrib() const { return m_w_attrib; }
     bool has_attribs();
     virtual void dump(unsigned int level) const;

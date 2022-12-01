@@ -31,6 +31,7 @@ namespace Ttcn {
 class Reference;
 class TemplateBody;
 class Qualifiers;
+class ExtensionAttribute;
 
 /**
  * Class to represent an error behavior setting in the codec API of the
@@ -455,7 +456,8 @@ public:
   void chk();
   void chk_map_translation();
   void chk_connect_translation();
-  void chk_attributes(Ttcn::WithAttribPath *w_attrib_path);
+  void chk_attributes();
+  void chk_extension_attribute(ExtensionAttribute& ea);
   /** Returns whether the outgoing messages and signatures of \a this are
    * on the incoming lists of \a p_other. */
   bool is_connectable(PortTypeBody *p_other) const;
@@ -497,12 +499,13 @@ public:
   enum extension_t { NONE, PROTOTYPE, ENCODE, DECODE, PORT_API, // 0-4
     PORT_TYPE_USER, PORT_TYPE_PROVIDER, ERRORBEHAVIOR, ANYTYPELIST, // 5-8
     ENCDECVALUE, VERSION, VERSION_TEMPLATE, REQUIRES, REQ_TITAN, // 9-13
-    TRANSPARENT, PRINTING, SENSITIVE_DATA // 14-16
+    TRANSPARENT, PRINTING, SENSITIVE_DATA, DONE, OPTIMIZE_MEMALLOC, // 14-18
+    SOURCEFILE // 19
   };
 
   /// Constructor for the PROTOTYPE type (convert, fast, backtrack, sliding)
   ExtensionAttribute(Def_Function_Base::prototype_t p)
-  : Location(), type_(PROTOTYPE), value_()
+  : Location(), type_(PROTOTYPE), value_(), qualifiers(NULL)
   {
     value_.proto_ = p;
   }
@@ -510,7 +513,7 @@ public:
   /// Constructor for the ENCODE/DECODE type
   ExtensionAttribute(extension_t t, Type::MessageEncodingType_t met,
     string *enc_opt)
-  : Location(), type_(t), value_()
+  : Location(), type_(t), value_(), qualifiers(NULL)
   {
     if (type_ != ENCODE && type_ != DECODE)
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
@@ -520,7 +523,7 @@ public:
 
   /// Constructor for the ERRORBEHAVIOR type
   ExtensionAttribute(ErrorBehaviorList *ebl)
-  : Location(), type_(ERRORBEHAVIOR), value_()
+  : Location(), type_(ERRORBEHAVIOR), value_(), qualifiers(NULL)
   {
     if (ebl == NULL) FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
     value_.ebl_ = ebl;
@@ -528,7 +531,7 @@ public:
   
   /// Constructor for the PRINTING type
   ExtensionAttribute(PrintingType *pt)
-  : Location(), type_(PRINTING), value_()
+  : Location(), type_(PRINTING), value_(), qualifiers(NULL)
   {
     if (NULL == pt) {
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
@@ -538,19 +541,22 @@ public:
 
   /// Constructor for the PORT_API type (internal or address)
   ExtensionAttribute(PortTypeBody::TestPortAPI_t api)
-  : Location(), type_(PORT_API), value_()
+  : Location(), type_(PORT_API), value_(), qualifiers(NULL)
   {
     value_.api_ = api;
   }
 
-  /// Constructor for the PORT_TYPE_PROVIDER, TRANSPARENT and SENSITIVE_DATA types
+  /** Constructor for the PORT_TYPE_PROVIDER, TRANSPARENT, SENSITIVE_DATA, DONE and
+    * OPTIMIZE_MEMALLOC types */
   ExtensionAttribute(extension_t type)
-  : Location(), type_(type), value_()
+  : Location(), type_(type), value_(), qualifiers(NULL)
   {
     switch (type) {
     case PORT_TYPE_PROVIDER:
     case TRANSPARENT:
     case SENSITIVE_DATA:
+    case DONE:
+    case OPTIMIZE_MEMALLOC:
       break;
     default:
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
@@ -559,7 +565,7 @@ public:
 
   /// Constructor for the USER type
   ExtensionAttribute(Reference *ref, TypeMappings *in, TypeMappings *out)
-  : Location(), type_(PORT_TYPE_USER), value_()
+  : Location(), type_(PORT_TYPE_USER), value_(), qualifiers(NULL)
   {
     if (in == NULL && out == NULL) // one may be null but not both
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
@@ -570,7 +576,7 @@ public:
 
   /// Constructor for the ANYTYPELIST type
   ExtensionAttribute(Types *t)
-  : Location(), type_(ANYTYPELIST), value_()
+  : Location(), type_(ANYTYPELIST), value_(), qualifiers(NULL)
   {
     if (t == NULL) FATAL_ERROR("ExtensionAttribute::ExtensionAttribute()");
     value_.anytypes_ = t;
@@ -583,12 +589,25 @@ public:
    * @note at most one out of \a in and \a out may be NULL
    */
   ExtensionAttribute(TypeMappings *in, TypeMappings *out)
-  : Location(), type_(ENCDECVALUE), value_()
+  : Location(), type_(ENCDECVALUE), value_(), qualifiers(NULL)
   {
     if (in == NULL && out == NULL)
       FATAL_ERROR("ExtensionAttribute::ExtensionAttribute");
     value_.encdecvalue_.inmaps_ = in;
     value_.encdecvalue_.outmaps_ = out;
+  }
+
+  /** Constructor for the SOURCEFILE type
+   *
+   * @param str  "in"  base file name
+   */
+  ExtensionAttribute(string* str)
+  : Location(), type_(SOURCEFILE), value_(), qualifiers(NULL)
+  {
+    if (str == NULL) {
+      FATAL_ERROR("ExtensionAttribute::ExtensionAttribute");
+    }
+    value_.str_ = str;
   }
 
   /** Constructor for the VERSION type
@@ -694,6 +713,8 @@ public:
   Common::Identifier *get_id(char*& product_number, unsigned int& suffix,
       unsigned int& rel, unsigned int& patch, unsigned int& bld, char*& extra, enum version_t& version_type);
 
+  string* get_str();
+
   void set_qualifiers(const Qualifiers* p_qualifiers);
   const Qualifiers* get_qualifiers() const;
   /// @}
@@ -732,6 +753,7 @@ private:
       enum version_t version_type_; ///< possible values: UNKNOWN_VERSION_TYPE, LEGACY_CRL, LEGACY_CAX and DOT_SEPARATED for the current version
     } version_;
     PrintingType *pt_;
+    string* str_; ///< SOURCEFILE
   } value_;
   const Qualifiers* qualifiers;
 

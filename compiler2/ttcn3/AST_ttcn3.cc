@@ -64,37 +64,6 @@ extern int coding_attrib_parse();
 extern void cleanup_coding_attrib_lex();
 extern Ttcn::ExtensionAttributes *current_attribs;
 
-/** Create a field name in the anytype
- *
- * The output of this function will be used to create an identifier
- * to be used as the field name in the anytype.
- * The type_name may be a built-in type (e.g. "integer") or a user-defined
- * type.
- *
- * If the name has multiple components (a fullname?), it keeps just the last
- * component without any dots. *
- * Also, the space in "universal charstring" needs to be replaced
- * with an underscore to make it an identifier.
- *
- * Note: Prefixing with "AT_" is not done here, but in defUnionClass().
- *
- * @param type_name string
- * @return string to be used as the identifier.
- */
-string anytype_field(const string& type_name)
-{
-  string retval(type_name);
-
-  // keep just the last part of the name
-  // TODO check if there's a way to get just the last component (note that fetching the string is done outside of this function)
-  size_t dot = retval.rfind('.');
-  if (dot >= retval.size()) dot = 0;
-  else ++dot;
-  retval.replace(0, dot, "");
-
-  return retval;
-}
-
 extern Common::Modules *modules; // in main.cc
 
 namespace {
@@ -4166,88 +4135,6 @@ namespace Ttcn {
     if (!semantic_check_only && type->get_typetype() == Type::T_COMPONENT) {
       // the prefix of embedded definitions must be set before the checking
       type->get_CompBody()->set_genname(get_genname() + "_component_");
-    }
-
-    while (w_attrib_path) { // not a loop, but we can _break_ out of it
-      w_attrib_path->chk_no_qualif();
-      if (type->get_typetype() != Type::T_ANYTYPE || type->has_attribute_parsing_error()) break;
-      // This is the anytype; it must be empty (we're about to add the fields)
-      if (type->get_nof_comps() > 0) FATAL_ERROR("Def_Type::chk");
-
-      Ttcn::ExtensionAttributes *extattrs = parse_extattributes(w_attrib_path);
-      if (extattrs == 0) { // NULL means parsing error
-        type->set_attribute_parsing_error();
-        break;
-      }
-
-      size_t num_atrs = extattrs->size();
-      for (size_t k = 0; k < num_atrs; ++k) {
-        ExtensionAttribute &ea = extattrs->get(k);
-        switch (ea.get_type()) {
-        case ExtensionAttribute::ANYTYPELIST: {
-          Types *anytypes = ea.get_types();
-          // List of types to be converted into fields for the anytype.
-          // Make sure scope is set on all types in the list.
-          anytypes->set_my_scope(get_my_scope());
-
-          // Convert the list of types into field names for the anytype
-          for (size_t i=0; i < anytypes->get_nof_types(); ++i) {
-            Type *t = anytypes->extract_type_byIndex(i);
-            // we are now the owner of the Type.
-            if (t->get_typetype()==Type::T_ERROR) { // should we give up?
-              delete t;
-              continue;
-            }
-
-            string field_name;
-            const char* btn = Type::get_typename_builtin(t->get_typetype());
-            if (btn) {
-              field_name = btn;
-            }
-            else if (t->get_typetype() == Type::T_REFD) {
-              // Extract the identifier
-              Common::Reference *ref = t->get_Reference();
-              Ttcn::Reference *tref = dynamic_cast<Ttcn::Reference*>(ref);
-              if (!tref) FATAL_ERROR("Def_Type::chk, wrong kind of reference");
-              const Common::Identifier *modid = tref->get_modid();
-              if (modid) {
-                ea.error("Qualified name '%s' cannot be added to the anytype",
-                  tref->get_dispname().c_str());
-                delete t;
-                continue;
-              }
-              field_name = tref->get_id()->get_ttcnname();
-              bool is_object = field_name == string("object");
-              if (oop_features && (is_object ||
-        	  t->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS)) {
-                ea.error("Class type `%s' cannot be added to the anytype",
-		  is_object ? "object" : t->get_typename().c_str());
-                delete t;
-                continue;
-              }
-            }
-            else {
-              // Can't happen here
-              FATAL_ERROR("Unexpected type %d", t->get_typetype());
-            }
-
-            const string& at_field = anytype_field(field_name);
-            Identifier *field_id = new Identifier(Identifier::ID_TTCN, at_field);
-            CompField  *cf = new CompField(field_id, t, false, 0);
-            cf->set_location(ea);
-            cf->set_fullname(get_fullname());
-            type->add_comp(cf);
-          } // next i
-          delete anytypes;
-          break; }
-        default:
-          w_attrib_path->get_with_attr()->error("Type def can only have anytype");
-          break;
-        } // switch
-      } // next attribute
-
-      delete extattrs;
-      break; // do not loop
     }
 
     // Now we can check the type

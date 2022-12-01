@@ -24,7 +24,7 @@ module Syn_270101_ScopeOfAttributes_003 {
     type record of integer IntegerList 
     with {
      	display "colour red";
-     	//extension "MyRule"
+     	extension "MyRule"
     }
 
    const IntegerList c_MyIntegers1 := {0,1,2,3}

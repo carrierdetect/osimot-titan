@@ -1068,8 +1068,8 @@ namespace Ttcn {
 
   WithAttribPath::WithAttribPath(const WithAttribPath& p)
     : Node(p), had_global_variants(false), attributes_checked(false),
-      global_attrib_checked(false), cached(false), s_o_encode(false),
-      parent(p.parent)
+      global_attrib_checked(false), qualifierless_cached(false),
+      qualified_cached(false), s_o_encode(false), parent(p.parent)
   {
     m_w_attrib = p.m_w_attrib ? p.m_w_attrib->clone() : 0;
   }
@@ -1077,7 +1077,8 @@ namespace Ttcn {
   WithAttribPath::~WithAttribPath()
   {
     delete m_w_attrib;
-    cache.clear();
+    qualifierless_cache.clear();
+    qualified_cache.clear();
   }
 
   WithAttribPath* WithAttribPath::clone() const
@@ -1322,18 +1323,26 @@ namespace Ttcn {
     vector<SingleWithAttrib>& p_result,
     bool& stepped_over_encode)
   {
-    if(cached)
+    attrib_finder(p_result, stepped_over_encode, false);
+  }
+
+  void WithAttribPath::attrib_finder(vector<SingleWithAttrib>& p_result,
+    bool& stepped_over_encode, bool qualifiers_allowed)
+  {
+    if ((!qualifiers_allowed && qualifierless_cached) ||
+        (qualifiers_allowed && qualified_cached))
     {
-      for(size_t i = 0; i < cache.size(); i++)
+      size_t cache_size = qualifiers_allowed ? qualified_cache.size() : qualifierless_cache.size();
+      for(size_t i = 0; i < cache_size; i++)
       {
-        p_result.add(cache[i]);
+        p_result.add(qualifiers_allowed ? qualified_cache[i] : qualifierless_cache[i]);
       }
       stepped_over_encode = s_o_encode;
       return;
     }
 
     if(parent)
-      parent->qualifierless_attrib_finder(p_result,stepped_over_encode);
+      parent->attrib_finder(p_result, stepped_over_encode, qualifiers_allowed);
     else
       stepped_over_encode = false;
 
@@ -1365,7 +1374,7 @@ namespace Ttcn {
         act_qualifiers = act_single->get_attribQualifiers();
 
         //global attribute
-        if(!act_qualifiers || act_qualifiers->get_nof_qualifiers() == 0)
+        if(qualifiers_allowed || !act_qualifiers || act_qualifiers->get_nof_qualifiers() == 0)
         {
           switch(act_single->get_attribKeyword())
           {
@@ -1484,7 +1493,7 @@ namespace Ttcn {
       {
         act_single = m_w_attrib->get_element(i);
         act_qualifiers = act_single->get_attribQualifiers();
-        if(!act_qualifiers || act_qualifiers->get_nof_qualifiers() == 0)
+        if(qualifiers_allowed || !act_qualifiers || act_qualifiers->get_nof_qualifiers() == 0)
         {
           switch(act_single->get_attribKeyword())
           {
@@ -1542,11 +1551,21 @@ namespace Ttcn {
  */
   const vector<SingleWithAttrib>& WithAttribPath::get_real_attrib()
   {
-    if (!cached) {
-      qualifierless_attrib_finder(cache,s_o_encode);
-      cached = true;
+    if (!qualifierless_cached) {
+      qualifierless_attrib_finder(qualifierless_cache, s_o_encode);
+      qualifierless_cached = true;
     }
-    return cache;
+    return qualifierless_cache;
+  }
+
+
+  const vector<SingleWithAttrib>& WithAttribPath::get_real_attrib_qualified()
+  {
+    if (!qualified_cached) {
+      attrib_finder(qualified_cache, s_o_encode, true);
+      qualified_cached = true;
+    }
+    return qualified_cache;
   }
 
   bool WithAttribPath::has_attribs()

@@ -9518,7 +9518,7 @@ with {
 
 ...
 
-var UserData x := { username := "User1", secret_key='11223344'O }
+var UserData x := { username := "User1", secret_key := '11223344'O }
 log(x);
 ----
 
@@ -9533,3 +9533,7 @@ Logging result, if `LogSensitiveData` is set to `Yes`:
 ----
 { username := "User1", secret_key := '11223344'O }
 ----
+
+NOTE: Redacting sensitive data doesn't always happen automatically when logging from user {cpp} code, such as test port and external function implementations. See section "Logging sensitive data" in <<13-references.adoc#_16, [16]>> for more details)
+
+NOTE: Sensitive data is not redacted from the result of encoding a value of a type that is at least partially sensitive (with any codec). If an `external function` is used for the encoding process, then the output string type can be replaced with a user-defined type that has the `sensitive_data` extension attribute, causing the entire encoding result to be redacted.

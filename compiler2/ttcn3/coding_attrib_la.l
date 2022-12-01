@@ -152,8 +152,10 @@ NUMBER 0|[1-9][0-9]*
 
   transparent   RETURN(TransparentKeyword);
   sensitive_data RETURN(SensitiveDataKeyword);
-  optimize:memalloc {}
-  done {}
+  optimize      RETURN(OptimizeKeyword);
+  memalloc      RETURN(MemAllocKeyword);
+  done          RETURN(DoneKeyword);
+  sourcefile    RETURN(SourcefileKeyword);
 }
 
   /* TTCN-3 keywords are valid in all (non-exclusive) states */

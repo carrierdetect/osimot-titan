@@ -69,7 +69,9 @@ using Ttcn::Qualifiers;
 
 void Type::chk()
 {
-  if(w_attrib_path) w_attrib_path->chk_global_attrib();
+  if (w_attrib_path != NULL) {
+    w_attrib_path->chk_global_attrib();
+  }
   if (legacy_codec_handling) {
     parse_attributes();
   }
@@ -78,6 +80,9 @@ void Type::chk()
     if(tags) tags->chk();
   }
   if (checked) return;
+  if (typetype == T_ANYTYPE) {
+    chk_extension_attributes();
+  }
   switch(typetype) {
   case T_ERROR:
   case T_NULL:
@@ -174,7 +179,6 @@ void Type::chk()
     if (unmap_params != NULL) {
       unmap_params->set_genname(get_genname_own());
     }
-    if (w_attrib_path) u.port->chk_attributes(w_attrib_path);
     break; }
   case T_SIGNATURE:
     chk_Signature();
@@ -235,8 +239,10 @@ void Type::chk()
   }
   
   chk_oer();
-  
-  chk_extension_attributes();
+
+  if (typetype != T_ANYTYPE) {
+    chk_extension_attributes();
+  }
 
   chk_finished = true;
 }

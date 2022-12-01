@@ -62,7 +62,6 @@ void Type::generate_code(output_struct *target)
   if (code_generated) return;
   code_generated = TRUE;
   generate_code_typedescriptor(target);
-  string sourcefile = get_sourcefile_attribute();
   if (!sourcefile.empty()) {
     generate_code_include(sourcefile, target);
   } else {
@@ -1884,7 +1883,7 @@ void Type::generate_code_Se(output_struct *target)
     cur.dispname = id.get_ttcnname().c_str();
     cur.isOptional = cf->get_is_optional();
     cur.isDefault = cf->has_default();
-    cur.optimizedMemAlloc = cur.of_type && (type->get_optimize_attribute() == "memalloc");
+    cur.optimizedMemAlloc = cur.of_type && type->has_optimized_memalloc();
     if (cur.isDefault) {
       Value *defval = cf->get_defval();
       const_def cdef;
@@ -2316,7 +2315,7 @@ void Type::generate_code_SeOf(output_struct *target)
 {
   const Type *oftypelast = u.seof.ofType->get_type_refd_last();
   const string& oftypename = u.seof.ofType->get_genname_value(my_scope);
-  boolean optimized_memalloc = !use_runtime_2 && get_optimize_attribute() == "memalloc";
+  boolean optimized_memalloc = !use_runtime_2 && has_optimized_memalloc();
   
   if (is_pregenerated()) {
     switch(oftypelast->typetype) {
@@ -3464,84 +3463,6 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
     Free(tmp_generalid_str);
     expr->expr = mputstr(expr->expr, closing_brackets);
     Free(closing_brackets);
-}
-
-string Type::get_optimize_attribute()
-{
-  if(w_attrib_path)
-  {
-    vector<SingleWithAttrib> const &real_attribs
-      = w_attrib_path->get_real_attrib();
-    for (size_t i = 0; i < real_attribs.size(); i++) {
-      SingleWithAttrib * temp_single = real_attribs[i];
-      if (temp_single->get_attribKeyword()
-            == SingleWithAttrib::AT_EXTENSION
-         && (!temp_single->get_attribQualifiers()
-            || (temp_single->get_attribQualifiers()
-                  ->get_nof_qualifiers() == 0)))
-      {
-        const string& spec = temp_single->get_attribSpec().get_spec();
-        // TODO: use a real parser to allow whitespaces, etc.
-        if (spec.find("optimize:")==0 && spec.size()>9)
-        {
-          string spec_optimize_for_what = spec.substr(9);
-          return spec_optimize_for_what;
-        }
-      }
-    }
-  }
-  return string();
-}
-
-string Type::get_sourcefile_attribute()
-{
-  if(w_attrib_path)
-  {
-    vector<SingleWithAttrib> const &real_attribs
-      = w_attrib_path->get_real_attrib();
-
-    for (size_t i = 0; i < real_attribs.size(); i++) {
-      SingleWithAttrib * temp_single = real_attribs[i];
-      if (temp_single->get_attribKeyword()
-            == SingleWithAttrib::AT_EXTENSION
-         && (!temp_single->get_attribQualifiers()
-            || (temp_single->get_attribQualifiers()
-                  ->get_nof_qualifiers() == 0)))
-      {
-        const string& spec = temp_single->get_attribSpec().get_spec();
-        if (spec.find("sourcefile:")==0 && spec.size()>11)
-        {
-          string spec_filename = spec.substr(11);
-          // TODO: check if string can be a valid filename
-          return spec_filename;
-        }
-      }
-    }
-  }
-  return string();
-}
-
-bool Type::has_done_attribute()
-{
-  if(w_attrib_path)
-  {
-    vector<SingleWithAttrib> const &real_attribs
-      = w_attrib_path->get_real_attrib();
-
-    for (size_t i = 0; i < real_attribs.size(); i++) {
-      SingleWithAttrib * temp_single = real_attribs[i];
-      if (temp_single->get_attribKeyword()
-            == SingleWithAttrib::AT_EXTENSION
-         && (!temp_single->get_attribQualifiers()
-            || (temp_single->get_attribQualifiers()
-                  ->get_nof_qualifiers() == 0))
-         && temp_single->get_attribSpec().get_spec() == "done")
-      {
-            return TRUE;
-      }
-    }
-  }
-  return FALSE;
 }
 
 void Type::generate_code_object(const_def *cdef, Scope *p_scope,

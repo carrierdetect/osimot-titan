@@ -163,6 +163,10 @@ static void yyerror(const char *str);
 %token TransparentKeyword   "transparent"
 %token PrintingKeyword      "printing"
 %token SensitiveDataKeyword "sensitive_data"
+%token DoneKeyword          "done"
+%token OptimizeKeyword      "optimize"
+%token MemAllocKeyword      "memalloc"
+%token SourcefileKeyword    "sourcefile"
 
 %token CompactKeyword       "compact"
 %token PrettyKeyword        "pretty"
@@ -202,7 +206,8 @@ static void yyerror(const char *str);
 %type <extattr> ExtensionAttribute ExternalFunctionAttribute
  PortTypeAttribute AnyTypeAttribute EncDecValueAttribute
  VersionAttribute RequiresAttribute TransparentAttribute
- SensitiveDataAttribute
+ SensitiveDataAttribute DoneAttribute OptimizeAttribute
+ SourcefileAttribute
 
 %type <extattrs> ExtensionAttributes
 
@@ -240,6 +245,9 @@ PrintingAttribute
 PrintingType
 CustomEncoding
 SensitiveDataAttribute
+DoneAttribute
+OptimizeAttribute
+SourcefileAttribute
 
 %destructor { delete $$.encoding_options; }
 DecodeAttribute
@@ -303,6 +311,9 @@ ExtensionAttribute:
 | RequiresAttribute
 | TransparentAttribute
 | SensitiveDataAttribute
+| DoneAttribute
+| OptimizeAttribute
+| SourcefileAttribute
 ;
 
 VersionAttribute:
@@ -547,6 +558,31 @@ SensitiveDataAttribute:
 {
   $$ = new ExtensionAttribute(ExtensionAttribute::SENSITIVE_DATA);
   $$->set_location(coding_attrib_infile, @$);
+}
+;
+
+DoneAttribute:
+  DoneKeyword
+{
+  $$ = new ExtensionAttribute(ExtensionAttribute::DONE);
+  $$->set_location(coding_attrib_infile, @$);
+}
+;
+
+OptimizeAttribute:
+  OptimizeKeyword ':' MemAllocKeyword
+{
+  $$ = new ExtensionAttribute(ExtensionAttribute::OPTIMIZE_MEMALLOC);
+  $$->set_location(coding_attrib_infile, @$);
+}
+;
+
+SourcefileAttribute:
+  SourcefileKeyword ':' IDentifier
+{
+  $$ = new ExtensionAttribute(new string($3->get_dispname()));
+  $$->set_location(coding_attrib_infile, @$);
+  delete $3;
 }
 ;
 
@@ -999,6 +1035,35 @@ ExtensionAttributes * parse_extattributes(WithAttribPath *w_attrib_path)
   return extatrs;
 }
 
+boolean starts_with_known_keyword(const AttributeSpec& attrib)
+{
+  // list of starting keywords for all extension attributes TTCN-3 types can have
+  static const char* keywords[] = { "sensitive_data", "done", "optimize", "anytype", "in", "out",
+    "internal", "address", "user", "provider", "sourcefile" };
+  static size_t nof_keywords = sizeof(keywords) / sizeof(const char*);
+  const string& spec = attrib.get_spec();
+  if (spec.size() < 4) {
+    return false;
+  }
+  for (size_t i = 0; i < nof_keywords; ++i) {
+    size_t pos = spec.find(keywords[i]);
+    if (pos != spec.size()) {
+      boolean only_whitespaces_before = TRUE;
+      for (size_t j = 0; j < pos; ++j) {
+        if (!string::is_whitespace(spec[j])) {
+          only_whitespaces_before = FALSE;
+          break;
+        }
+      }
+      if (only_whitespaces_before) {
+        return TRUE;
+      }
+    }
+  }
+  return FALSE;
+}
+
+
 ExtensionAttributes * parse_extattributes_qualified(WithAttribPath *w_attrib_path)
 {
 #ifdef PARSER_DEBUG
@@ -1006,28 +1071,30 @@ ExtensionAttributes * parse_extattributes_qualified(WithAttribPath *w_attrib_pat
 #endif
   extatrs = 0;
   if (!w_attrib_path) FATAL_ERROR("parse_extattributes_qualified(): NULL pointer");
-  MultiWithAttrib* mwa = w_attrib_path->get_with_attr();
-  if (mwa != NULL) {
-    for (size_t i = 0; i < mwa->get_nof_elements(); ++i) {
-      const SingleWithAttrib* swa = mwa->get_element(i);
-      if (swa->get_attribKeyword() == SingleWithAttrib::AT_EXTENSION) {
-        Error_Context cntxt(swa, "In `extension' attribute");
-        init_coding_attrib_lex(swa->get_attribSpec());
-        int result = yyparse(); /* 0=ok, 1=error, 2=out of memory */
-        cleanup_coding_attrib_lex();
-        if (result == 0) {
-          current_attribs->set_qualifiers(swa->get_attribQualifiers());
-          if (extatrs == 0) {
-            extatrs = current_attribs;
-          }
-          else {
-            extatrs->import(current_attribs);
-            delete current_attribs;
-          }
+  vector<SingleWithAttrib> const& real_attribs =
+    w_attrib_path->get_real_attrib_qualified();
+  const size_t nof_attribs = real_attribs.size();
+
+  for (size_t i = 0; i < nof_attribs; i++) {
+    SingleWithAttrib* attrib = real_attribs[i];
+    if (attrib->get_attribKeyword() == SingleWithAttrib::AT_EXTENSION &&
+        starts_with_known_keyword(attrib->get_attribSpec())) {
+      Error_Context cntxt(attrib, "In `extension' attribute");
+      init_coding_attrib_lex(attrib->get_attribSpec());
+      int result = yyparse(); /* 0=ok, 1=error, 2=out of memory */
+      cleanup_coding_attrib_lex();
+      if (result == 0) {
+        current_attribs->set_qualifiers(attrib->get_attribQualifiers());
+        if (extatrs == 0) {
+          extatrs = current_attribs;
         }
-      } // if AT_EXTENSION
-    } // for
-  } // if MultiWithAttrib
+        else {
+          extatrs->import(current_attribs);
+          delete current_attribs;
+        }
+      }
+    } // if AT_EXTENSION
+  } // for
 
   return extatrs;
 }

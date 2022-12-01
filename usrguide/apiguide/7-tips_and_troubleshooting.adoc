@@ -216,6 +216,18 @@ A helper class to use a format until the end of the scope, when used as local va
 ----
 It is recommended to use this helper class because using directly the format setting functions of `TTCN_Logger` is more error prone, if the globally used logging format is not restored properly then log files might contain values/templates in a mixed/unexpected format.
 
+=== Logging sensitive data
+
+Values and templates of top level types marked as sensitive data (i.e. types with the `sensitive_data` extension attribute) are not automatically redacted, when they are logged from user {cpp} code.
+
+They can be redacted manually using the `TTCN_Logger::begin_sensitive_data` and `TTCN_Logger::end_sensitive_data` functions. The `.log` function of the value or template should be preceded by `TTCN_Logger::begin_sensitive_data` and should be followed by `TTCN_Logger::end_sensitive_data`.
+
+Alternatively these two `TTCN_Logger` functions can be used to redact any part of a log the user deems to be sensitive.
+
+Record fields and array elements marked as sensitive data are automatically redacted by their structure's generated {cpp} classes.
+
+The redacting of sensitive data can be turned off with the `TTCN_Logger::ignore_sensitive_data` function. This has no ending counterpart, and lasts until the end of the current logging event.
+
 === Examples
 
 The example below demonstrates the combined usage of buffered and unbuffered modes as well as the working mechanism of the event stack:
@@ -253,6 +265,18 @@ try {
   TTCN_Logger::end_event();
   throw;
 }
+----
+
+Example for redacting a sensitive integer variable:
+[source]
+----
+TTCN_Logger::begin_event(TTCN_USER);
+TTCN_Logger::log_event_str("my_int_var := ");
+TTCN_Logger::begin_sensitive_data();
+my_int_var.log();
+TTCN_Logger::end_sensitive_data();
+// maybe log other stuff aswell
+TTCN_Logger::end_event();
 ----
 
 == Error Recovery during Test Execution

@@ -68,6 +68,37 @@ extern Ttcn::ExtensionAttributes * parse_extattributes_qualified(
 extern Common::Value* ttcn3_parse_json_default(
   const char* p_str, const Common::Location& str_loc);
 
+/** Create a field name in the anytype
+ *
+ * The output of this function will be used to create an identifier
+ * to be used as the field name in the anytype.
+ * The type_name may be a built-in type (e.g. "integer") or a user-defined
+ * type.
+ *
+ * If the name has multiple components (a fullname?), it keeps just the last
+ * component without any dots. *
+ * Also, the space in "universal charstring" needs to be replaced
+ * with an underscore to make it an identifier.
+ *
+ * Note: Prefixing with "AT_" is not done here, but in defUnionClass().
+ *
+ * @param type_name string
+ * @return string to be used as the identifier.
+ */
+string anytype_field(const string& type_name)
+{
+  string retval(type_name);
+
+  // keep just the last part of the name
+  // TODO check if there's a way to get just the last component (note that fetching the string is done outside of this function)
+  size_t dot = retval.rfind('.');
+  if (dot >= retval.size()) dot = 0;
+  else ++dot;
+  retval.replace(0, dot, "");
+
+  return retval;
+}
+
 namespace Common {
   
   map<Type*, void> Type::RecursionTracker::types;
@@ -434,7 +465,10 @@ namespace Common {
       FATAL_ERROR("Type::Type()");
     }
     sensitive_data = p.sensitive_data;
-    attribute_parsing_error = p.attribute_parsing_error;
+    done_attribute = p.done_attribute;
+    optimized_memalloc = p.optimized_memalloc;
+    in_mappings = p.in_mappings; // just copy the pointers to the ExtensionAttribute's members
+    out_mappings = p.out_mappings;
     switch(typetype) {
     case T_ERROR:
     case T_NULL:
@@ -640,7 +674,10 @@ namespace Common {
     checked_incorrect_field = false;
     encode_attrib_mod_conflict = false;
     sensitive_data = false;
-    attribute_parsing_error = false;
+    done_attribute = false;
+    in_mappings = NULL;
+    out_mappings = NULL;
+    optimized_memalloc = false;
   }
 
   void Type::clean_up()
@@ -4996,7 +5033,7 @@ namespace Common {
              is_pregenerated() && p_type->is_pregenerated() &&
              get_ofType()->get_type_refd_last()->typetype ==
              p_type->get_ofType()->get_type_refd_last()->typetype &&
-             (use_runtime_2 || get_optimize_attribute() == p_type->get_optimize_attribute())) {
+             (use_runtime_2 || has_optimized_memalloc() == p_type->has_optimized_memalloc())) {
       // Pre-generated record-ofs of the same element type are compatible with 
       // each other (in RT1 optimized record-ofs are not compatible with non-optimized ones)
       if (!is_subtype_length_compatible(p_type)) {
@@ -5377,7 +5414,7 @@ namespace Common {
              is_pregenerated() && p_type->is_pregenerated() &&
              get_ofType()->get_type_refd_last()->typetype ==
              p_type->get_ofType()->get_type_refd_last()->typetype &&
-             (use_runtime_2 || get_optimize_attribute() == p_type->get_optimize_attribute())) {
+             (use_runtime_2 || has_optimized_memalloc() == p_type->has_optimized_memalloc())) {
       // Pre-generated set-ofs of the same element type are compatible with 
       // each other (in RT1 optimized set-ofs are not compatible with non-optimized ones)
       if (!is_subtype_length_compatible(p_type)) {
@@ -5683,14 +5720,14 @@ namespace Common {
   
   void Type::chk_extension_attributes()
   {
-    if (w_attrib_path == NULL || attribute_parsing_error) {
+    if (w_attrib_path == NULL) {
       return;
     }
 
     Ttcn::ExtensionAttributes * extatrs = parse_extattributes_qualified(w_attrib_path);
     if (extatrs != NULL) { // NULL means parsing error
       for (size_t k = 0; k < extatrs->size(); ++k) {
-        Ttcn::ExtensionAttribute &ea = extatrs->get(k);
+        Ttcn::ExtensionAttribute& ea = extatrs->get(k);
         switch (ea.get_type()) {
         case Ttcn::ExtensionAttribute::SENSITIVE_DATA: {
           const Ttcn::Qualifiers* quals = ea.get_qualifiers();
@@ -5713,14 +5750,167 @@ namespace Common {
             sensitive_data = true;
           }
           break; }
+
+        case Ttcn::ExtensionAttribute::ANYTYPELIST: {
+          if (typetype != T_ANYTYPE ||
+              (ea.get_qualifiers() != NULL && ea.get_qualifiers()->get_nof_qualifiers() != 0)) {
+            break;
+          }
+          Ttcn::Types* anytypes = ea.get_types();
+          // List of types to be converted into fields for the anytype.
+          // Make sure scope is set on all types in the list.
+          anytypes->set_my_scope(get_my_scope());
+
+          // Convert the list of types into field names for the anytype
+          for (size_t i = 0; i < anytypes->get_nof_types(); ++i) {
+            Type* t = anytypes->extract_type_byIndex(i);
+            // we are now the owner of the Type.
+            if (t->get_typetype() == T_ERROR) { // should we give up?
+              delete t;
+              continue;
+            }
+
+            string field_name;
+            const char* btn = get_typename_builtin(t->get_typetype());
+            if (btn != NULL) {
+              field_name = btn;
+            }
+            else if (t->get_typetype() == T_REFD) {
+              // Extract the identifier
+              Common::Reference *ref = t->get_Reference();
+              Ttcn::Reference *tref = dynamic_cast<Ttcn::Reference*>(ref);
+              if (tref == NULL) {
+                FATAL_ERROR("Type::chk_extension_attributes, wrong kind of reference");
+              }
+              const Common::Identifier *modid = tref->get_modid();
+              if (modid != NULL) {
+                ea.error("Qualified name '%s' cannot be added to the anytype",
+                  tref->get_dispname().c_str());
+                delete t;
+                continue;
+              }
+              field_name = tref->get_id()->get_ttcnname();
+              bool is_object = field_name == string("object");
+              if (oop_features && (is_object ||
+                  t->get_type_refd_last()->get_typetype() == T_CLASS)) {
+                ea.error("Class type `%s' cannot be added to the anytype",
+                         is_object ? "object" : t->get_typename().c_str());
+                delete t;
+                continue;
+              }
+            }
+            else {
+              // Can't happen here
+              FATAL_ERROR("Unexpected type %d", t->get_typetype());
+            }
+
+            const string& at_field = anytype_field(field_name);
+            Identifier* field_id = new Identifier(Identifier::ID_TTCN, at_field);
+            CompField* cf = new CompField(field_id, t, false, 0);
+            cf->set_location(ea);
+            cf->set_fullname(get_fullname());
+            add_comp(cf);
+          } // next i
+          delete anytypes;
+          break; }
+
+        case Ttcn::ExtensionAttribute::PORT_API:  // internal or address
+        case Ttcn::ExtensionAttribute::PORT_TYPE_PROVIDER:
+        case Ttcn::ExtensionAttribute::PORT_TYPE_USER: {
+          if (typetype != T_PORT ||
+              (ea.get_qualifiers() != NULL && ea.get_qualifiers()->get_nof_qualifiers() != 0)) {
+            break;
+          }
+          u.port->chk_extension_attribute(ea);
+          break; }
+
+        case Ttcn::ExtensionAttribute::DONE: {
+          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
+          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
+            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
+              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
+              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
+              if (field_type != NULL) {
+                if (field_type->my_scope != my_scope) {
+                  qual->warning("Extension attribute 'done' is ignored, because it refers "
+                    "to a type from a different type definition");
+                }
+                else {
+                  field_type->done_attribute = true;
+                }
+              }
+            }
+          }
+          else {
+            done_attribute = true;
+          }
+          break; }
+
+        case Ttcn::ExtensionAttribute::ENCDECVALUE:
+          if (!legacy_codec_handling ||
+              (ea.get_qualifiers() != NULL && ea.get_qualifiers()->get_nof_qualifiers() != 0)) {
+            break;
+          }
+          ea.get_encdecvalue_mappings(in_mappings, out_mappings);
+          break; // these are checked in 'chk_coding' if the type is used for encoding or decoding
+
+        case Ttcn::ExtensionAttribute::OPTIMIZE_MEMALLOC: {
+          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
+          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
+            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
+              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
+              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
+              if (field_type != NULL) {
+                if (field_type->my_scope != my_scope) {
+                  qual->warning("Extension attribute 'optimize:memalloc' is ignored, because it refers "
+                    "to a type from a different type definition");
+                }
+                else {
+                  field_type->optimized_memalloc = true;
+                }
+              }
+            }
+          }
+          else {
+            optimized_memalloc = true;
+          }
+          break; }
+
+        case Ttcn::ExtensionAttribute::SOURCEFILE: {
+          const Ttcn::Qualifiers* quals = ea.get_qualifiers();
+          string* str = ea.get_str();
+          if (str == NULL) {
+            FATAL_ERROR("Type::chk_extension_attributes()");
+          }
+          if (quals != NULL && quals->get_nof_qualifiers() != 0) {
+            for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
+              Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
+              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT);
+              if (field_type != NULL) {
+                if (field_type->my_scope != my_scope) {
+                  qual->warning("Extension attribute 'sourcefile:%s' is ignored, because it refers "
+                    "to a type from a different type definition", str->c_str());
+                }
+                else {
+                  field_type->sourcefile = *str;
+                }
+              }
+            }
+          }
+          else {
+            sourcefile = *str;
+          }
+          break; }
+
         default:
-          break; // type mapping attributes are handled in 'chk_coding', 'anytype' is handled by Def_Type
+          break;
         }
       }
       delete extatrs;
     }
-    else {
-      attribute_parsing_error = true;
+
+    if (typetype == T_PORT) {
+      u.port->chk_attributes();
     }
   }
 
@@ -5847,68 +6037,46 @@ namespace Common {
         error("No coding rule specified for type '%s'", get_typename().c_str());
         return;
       }
-
-      if (!attribute_parsing_error) {
-        return;
-      }
-
-      // Checking extension attributes
-      Ttcn::ExtensionAttributes * extatrs = parse_extattributes(w_attrib_path);
-      if (extatrs != 0) { // NULL means parsing error
-        for (size_t k = 0; k < extatrs->size(); ++k) {
-          Ttcn::ExtensionAttribute &ea = extatrs->get(k);
-          Ttcn::TypeMappings *inmaps = 0, *maps = 0;
-          Ttcn::TypeMapping* mapping = 0;
-          Ttcn::TypeMappingTarget* target = 0;
-          Type* t = 0;
-          switch (ea.get_type()) {
-          case Ttcn::ExtensionAttribute::ENCDECVALUE:
-            ea.get_encdecvalue_mappings(inmaps, maps);
-            maps = encode ? maps : inmaps;
-            maps->set_my_scope(this->get_my_scope());
-            // The first param should be true, the other is not important if the first is true
-            maps->chk(this, true, false);
-            // look for coding settings
-            t = encode ? this : Type::get_pooltype(T_BSTR);
-            mapping = maps->get_mapping_byType(t);
-            if (mapping->get_nof_targets() == 0)
-              goto end_ext;
-            else {
-              for (size_t ind = 0; ind < mapping->get_nof_targets(); ind++) {
-                target = mapping->get_target_byIndex(ind);
-                t = target->get_target_type();
-                if ((encode && (t->get_typetype() == T_BSTR)) ||
-                  (!encode && (t->get_typename() == this->get_typename())))
-                {
-                  if (target->get_mapping_type() ==
-                    Ttcn::TypeMappingTarget::TM_FUNCTION) {
-                    if (coding.type != CODING_UNSET) {
-                      target->error("Multiple definition of this target");
-                    }
-                    else {
-                      coding.type = CODING_BY_FUNCTION;
-                      coding.function_def = target->get_function();
-                    }
-                  } else {
-                    target->error("Only function is supported to do this mapping");
-                  }
+      Ttcn::TypeMappings* maps = 0;
+      Ttcn::TypeMapping* mapping = 0;
+      Ttcn::TypeMappingTarget* target = 0;
+      Type* t = 0;
+      maps = encode ? out_mappings : in_mappings;
+      if (maps != NULL) {
+        maps->set_my_scope(this->get_my_scope());
+        // The first param should be true, the other is not important if the first is true
+        maps->chk(this, true, false);
+        // look for coding settings
+        t = encode ? this : Type::get_pooltype(T_BSTR);
+        mapping = maps->get_mapping_byType(t);
+        if (mapping->get_nof_targets() == 0)
+          goto end_ext;
+        else {
+          for (size_t ind = 0; ind < mapping->get_nof_targets(); ind++) {
+            target = mapping->get_target_byIndex(ind);
+            t = target->get_target_type();
+            if ((encode && (t->get_typetype() == T_BSTR)) ||
+              (!encode && (t->get_typename() == this->get_typename())))
+            {
+              if (target->get_mapping_type() ==
+                Ttcn::TypeMappingTarget::TM_FUNCTION) {
+                if (coding.type != CODING_UNSET) {
+                  target->error("Multiple definition of this target");
                 }
-              }
-              if (coding.type == CODING_UNSET) {
-                ea.warning("Extension attribute is found for %s but without "
-                "typemappings", encode ? "encvalue" : "decvalue");
+                else {
+                  coding.type = CODING_BY_FUNCTION;
+                  coding.function_def = target->get_function();
+                }
+              } else {
+                target->error("Only function is supported to do this mapping");
               }
             }
-            break;
-
-          default:
-            break; // other extension attributes are handled in 'chk_extension_attributes'
+          }
+          if (coding.type == CODING_UNSET) {
+            warning("Extension attribute is found for %s but without "
+            "typemappings", encode ? "encvalue" : "decvalue");
           }
         }
-        delete extatrs;
-      }
-      else {
-        attribute_parsing_error = true;
       }
 
       if (coding.type != CODING_UNSET)

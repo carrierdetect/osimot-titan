@@ -81,6 +81,7 @@ namespace Ttcn {
   class PortTypeBody;
   class Def_Type;
   class ClassTypeBody;
+  class TypeMappings;
   
   /** Stores the modifier of an attribute */
   enum attribute_modifier_t {
@@ -385,6 +386,9 @@ namespace Common {
     legacy_coding_t default_encoding; ///< default settings for encoding values of this type (when using legacy codec handling)
     legacy_coding_t default_decoding; ///< default settings for decoding values of this type (when using legacy codec handling)
     
+    Ttcn::TypeMappings* in_mappings; ///< 'in' type mappings set in extension attributes (for legacy codec handling, not owned)
+    Ttcn::TypeMappings* out_mappings; ///< 'out' type mappings set in extension attributes (for legacy codec handling, not owned)
+
     /** Stores the list of encodings this type supports (when using new codec
      * handling). */
     vector<coding_t> coding_table;
@@ -396,8 +400,10 @@ namespace Common {
      *  the type of a variable declaration/module par/const, etc. */
     TypeOwner_t ownertype;
     Node *owner;
-    bool sensitive_data;
-    bool attribute_parsing_error;
+    bool sensitive_data; ///< 'sensitive_data' extension attribute
+    bool done_attribute; ///< 'done' extension attribute
+    bool optimized_memalloc; ///< 'optimize:memalloc' extension attribute
+    string sourcefile; ///< 'sourcefile:' extension attribute
 
     union {
       struct {
@@ -673,9 +679,6 @@ namespace Common {
     virtual void set_my_scope(Scope *p_scope);
 
     void set_sensitive_data() { sensitive_data = true; }
-
-    void set_attribute_parsing_error() { attribute_parsing_error = true; }
-    bool has_attribute_parsing_error() { return attribute_parsing_error; }
 
     bool is_sensitive_data();
 
@@ -1365,19 +1368,12 @@ namespace Common {
       const string& global_id, const string& external_id,
       bool is_template, const namedbool optype, const char* field);
 
-    /** Extension attribute for optimized code generation of structured types:
-     *    with { extension "optimize:xxx" }
-     * xxx tells what to optimize for (e.g.: memory, performance, etc.)
-     * returns empty if none given
+    /** Extension attribute for optimized code generation of record of/set of types:
+     *    with { extension "optimize:memalloc" }
      */
-    string get_optimize_attribute();
-    /** Extension attribute for hand written TTCN-3 types:
-     *    with { extension "sourcefile:xxx" }
-     * filename is xxx, source files: xxx.hh and xxx.cc
-     * returns empty if none given
-     */
-    string get_sourcefile_attribute();
-    bool has_done_attribute();
+    bool has_optimized_memalloc() { return optimized_memalloc; }
+
+    bool has_done_attribute() { return done_attribute; }
     /** Generates the declaration and definition of a C++ value or template
      * object governed by \a this into \a cdef. Argument \a p_scope points to
      * the scope of the object to be generated. Argument \a name contains the
