@@ -33,8 +33,51 @@ testcase tc_object_template_concat() runs on CT {
   setverdict(pass);
 }
 
+type record Rec {
+  integer num,
+  charstring str optional
+}
+with {
+  encode "JSON";
+}
+
+type record of integer IntList
+with {
+  encode "JSON";
+}
+  
+external function f_enc_r(in Rec x) return octetstring
+  with { extension "prototype(convert) encode(JSON)" }
+
+external function f_enc_il(in IntList x) return octetstring
+  with { extension "prototype(convert) encode(JSON)" }
+
+type class ClsErrAttr {
+  private const Rec c := { num := 10, str := "hello" } with { erroneous(num) "before := true" };
+  private template IntList t := { 0, 1, 2, 3 } with { erroneous([2]) "before := omit all" };
+  public function get_rec() return Rec { return c; }
+  public function get_list() return template IntList { return t; }
+}
+
+testcase tc_erroneous_attributes() runs on CT {
+  var ClsErrAttr x := ClsErrAttr.create;
+  var octetstring res := f_enc_r(x.get_rec());
+  var octetstring exp := char2oct("{\"BOOLEAN\":true,\"num\":10,\"str\":\"hello\"}");
+  if (res != exp) {
+    setverdict(fail, "Got: ", res, ", expected: ", exp);
+  }
+  
+  res := f_enc_il(valueof(x.get_list()));
+  exp := char2oct("[2,3]");
+  if (res != exp) {
+    setverdict(fail, "Got: ", res, ", expected: ", exp);
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_object_template_concat());
+  execute(tc_erroneous_attributes());
 }
 
 }

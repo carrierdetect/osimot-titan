@@ -100,9 +100,10 @@ extern "C" {
   typedef struct const_def_t {
     char *decl;
     char *def;
-    /* char *cdef; */
     char *init;
     char *post;
+    char* err_descr_decl;
+    char* err_descr_def;
   } const_def;
 
   /* Commonly used functions and variables */

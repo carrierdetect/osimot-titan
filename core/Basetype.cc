@@ -1244,4 +1244,3 @@ const TTCN_Typedescriptor_t UniversalString_descr_={"UniversalString",
 const TTCN_Typedescriptor_t BMPString_descr_={"BMPString", &BMPString_ber_,
   NULL, NULL, &BMPString_xer_, &BMPString_json_, &BMPString_oer_, NULL, TTCN_Typedescriptor_t::BMPSTRING};
 
-

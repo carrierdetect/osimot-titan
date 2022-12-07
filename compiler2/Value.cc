@@ -13862,11 +13862,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     return false;
   }
 
-  char *Value::generate_code_init(char *str, const char *name)
+  char *Value::generate_code_init(char *str, const char *name, string err_descr_prefix)
   {
     if (get_code_generated()) return str;
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
-      str = err_descrs->generate_code_init_str(NULL, str, string(name));
+      str = err_descrs->generate_code_init_str(NULL, str, err_descr_prefix + name);
     }
     switch (valuetype) {
     case V_NULL:
@@ -13945,8 +13945,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       FATAL_ERROR("Value::generate_code_init()");
     }
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
-      str = mputprintf(str, "%s.set_err_descr(&%s_%lu_err_descr);\n", name,
-        name, (unsigned long) err_descrs->get_descr_index(NULL));
+      str = mputprintf(str, "%s.set_err_descr(&%s%s_%lu_err_descr);\n", name,
+        err_descr_prefix.c_str(), name, (unsigned long) err_descrs->get_descr_index(NULL));
     }
     set_code_generated();
     return str;

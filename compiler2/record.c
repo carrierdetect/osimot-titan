@@ -3941,6 +3941,23 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
   }
   src = mputstr(src, "TTCN_Logger::log_event_str(\" }\");\n}\n\n");
 
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src, "void %s::set_implicit_omit()\n{\n", name);
+  for (i = 0; i < sdef->nElements; i++) {
+    if (sdef->elements[i].isOptional) {
+      src = mputprintf(src,
+        "if (!%s().is_bound()) %s() = OMIT_VALUE;\n"
+        "else %s().set_implicit_omit();\n",
+        sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
+    } else {
+      src = mputprintf(src,
+        "if (%s().is_bound()) %s().set_implicit_omit();\n",
+        sdef->elements[i].name, sdef->elements[i].name);
+    }
+  }
+  src = mputstr(src, "}\n\n");
+
   if (!sdef->containsClass) {
     /* set param function */
     def = mputstr(def, "  void set_param(Module_Param& param);\n");
@@ -3989,23 +4006,6 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
 	"    param.type_error(\"%s value\", \"%s\");\n"
 	"  }\n"
 	"}\n\n", dispname, kind_str, dispname);
-
-    /* set implicit omit function, recursive */
-    def = mputstr(def, "  void set_implicit_omit();\n");
-    src = mputprintf(src, "void %s::set_implicit_omit()\n{\n", name);
-    for (i = 0; i < sdef->nElements; i++) {
-      if (sdef->elements[i].isOptional) {
-	src = mputprintf(src,
-	  "if (!%s().is_bound()) %s() = OMIT_VALUE;\n"
-	  "else %s().set_implicit_omit();\n",
-	  sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
-      } else {
-	src = mputprintf(src,
-	  "if (%s().is_bound()) %s().set_implicit_omit();\n",
-	  sdef->elements[i].name, sdef->elements[i].name);
-      }
-    }
-    src = mputstr(src, "}\n\n");
 
     /* text encoder function */
     def = mputstr(def, "  void encode_text(Text_Buf& text_buf) const;\n");

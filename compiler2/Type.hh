@@ -1385,8 +1385,8 @@ namespace Common {
     /** Generates the declaration and definition of a C++ value or template
      * object governed by \a this into \a cdef based on the attributes of
      * \a p_setting. */
-    void generate_code_object(const_def *cdef, GovernedSimple *p_setting, bool in_class,
-      const char* defpar_type_name = NULL);
+    void generate_code_object(const_def *cdef, GovernedSimple *p_setting,
+      Identifier* class_id, const char* defpar_type_name = NULL);
   private:
     virtual string create_stringRepr();
   public:

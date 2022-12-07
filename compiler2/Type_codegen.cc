@@ -588,7 +588,7 @@ void Type::generate_code_xerdescriptor(output_struct* target)
       dfe_str = xerattrib->defaultValue_->get_genname_own().c_str();
       const_def cdef;
       Code::init_cdef(&cdef);
-      t->generate_code_object(&cdef, xerattrib->defaultValue_, false);
+      t->generate_code_object(&cdef, xerattrib->defaultValue_, NULL);
       // Generate the initialization of the dfe values in the post init function
       // because the module params are not initialized in the pre init function
       target->functions.post_init = xerattrib->defaultValue_->generate_code_init
@@ -1133,7 +1133,7 @@ void Type::generate_code_jsondescriptor(output_struct *target)
       Value* v = jsonattrib->default_value.val;
       const_def cdef;
       Code::init_cdef(&cdef);
-      generate_code_object(&cdef, v, false);
+      generate_code_object(&cdef, v, NULL);
       // Generate the initialization of the default values in the post init function
       // because the module parameters are not initialized in the pre init function
       target->functions.post_init = v->generate_code_init(target->functions.post_init, v->get_lhs_name().c_str());
@@ -1888,7 +1888,7 @@ void Type::generate_code_Se(output_struct *target)
       Value *defval = cf->get_defval();
       const_def cdef;
       Code::init_cdef(&cdef);
-      type->generate_code_object(&cdef, defval, false);
+      type->generate_code_object(&cdef, defval, NULL);
       cdef.init = defval->generate_code_init
         (cdef.init, defval->get_lhs_name().c_str());
       Code::merge_cdef(target, &cdef);
@@ -3506,7 +3506,7 @@ void Type::generate_code_object(const_def *cdef, Scope *p_scope,
 }
 
 void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
-                                bool in_class, const char* defpar_type_name)
+                                Identifier* class_id, const char* defpar_type_name)
 {
   bool is_template = FALSE;
   switch (p_setting->get_st()) {
@@ -3520,8 +3520,10 @@ void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
   }
   if (p_setting->get_err_descr() != NULL &&
       p_setting->get_err_descr()->has_descr(NULL)) {
-    cdef->def = p_setting->get_err_descr()->generate_code_str(NULL, cdef->def,
-      cdef->decl, p_setting->get_genname_prefix() + p_setting->get_genname_own());
+    cdef->err_descr_def = p_setting->get_err_descr()->generate_code_str(NULL,
+      cdef->err_descr_def, cdef->err_descr_decl,
+      (class_id != NULL ? (class_id->get_name() + "_") : string()) +
+      p_setting->get_genname_prefix() + p_setting->get_genname_own());
   }
   // allways pass 'true' to the 'has_err_descr' parameter while in Runtime2, not
   // just if the value/template has erroneous descriptors, so adding an '@update'
@@ -3529,7 +3531,7 @@ void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
   // regenerated
   generate_code_object(cdef, p_setting->get_my_scope(),
     p_setting->get_genname_own(), p_setting->get_genname_prefix(),
-    is_template, use_runtime_2, in_class, defpar_type_name);
+    is_template, use_runtime_2, class_id != NULL, defpar_type_name);
 }
 
 void Type::generate_json_schema(JSON_Tokenizer& json, bool embedded, bool as_value)

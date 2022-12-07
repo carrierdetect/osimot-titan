@@ -3805,9 +3805,12 @@ ClassMemberList:
     for (size_t i = 0; i < $2.nElements; ++i) {
       $2.elements[i]->set_visibility($1.visibility);
       $$->add_ass($2.elements[i]);
+      if ($3 != NULL) {
+        if (i == 0) $2.elements[i]->set_with_attr($3);
+        else $2.elements[i]->set_with_attr($3->clone());
+      }
     }
     Free($2.elements);
-    // TODO: 'with' attributes
   }
 | ClassMemberList optVisibility ClassMember optWithStatementAndSemiColon
   {
@@ -3815,9 +3818,12 @@ ClassMemberList:
     for (size_t i = 0; i < $3.nElements; ++i) {
       $3.elements[i]->set_visibility($2.visibility);
       $$->add_ass($3.elements[i]);
+      if ($4 != NULL) {
+        if (i == 0) $3.elements[i]->set_with_attr($4);
+        else $3.elements[i]->set_with_attr($4->clone());
+      }
     }
     Free($3.elements);
-    // TODO: 'with' attributes
   }
 ;
 

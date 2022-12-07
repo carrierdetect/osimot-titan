@@ -9169,7 +9169,6 @@ var Node v_node := v_obj => Node;
 var integer v_int2 := v_node.get_data(); // OK
 ----
 
-* The `with` attributes of class members and methods are currently ignored.
 * The result of logging an instance of a class contains the class name and the logging results of the superclass (if there is one) and supertraits (if there are any) in round brackets, separated by commas.
 
 Logging example:

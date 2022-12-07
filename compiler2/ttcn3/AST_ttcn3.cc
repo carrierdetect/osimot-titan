@@ -4402,15 +4402,23 @@ namespace Ttcn {
     Code::init_cdef(&cdef);
     bool in_class = my_scope->is_class_scope();
     if (value != NULL) {
-      type->generate_code_object(&cdef, value, in_class);
+      type->generate_code_object(&cdef, value,
+        in_class ? my_scope->get_scope_class()->get_id() : NULL);
       if (value->is_unfoldable()) {
-      cdef.post = update_location_object(cdef.post);
-      cdef.post = value->generate_code_init(cdef.post,
-        value->get_lhs_name().c_str());
+        cdef.post = update_location_object(cdef.post);
+        cdef.post = value->generate_code_init(cdef.post,
+          value->get_lhs_name().c_str());
+        if (my_scope->is_class_scope() && has_implicit_omit_attr()) {
+          cdef.post = mputprintf(cdef.post, "const_%s.set_implicit_omit();\n", get_genname().c_str());
+        }
       } else {
-      cdef.init = update_location_object(cdef.init);
-      cdef.init = value->generate_code_init(cdef.init,
-        value->get_lhs_name().c_str());
+        string err_descr_prefix;
+        if (in_class) {
+          err_descr_prefix = my_scope->get_scope_class()->get_id()->get_name() + "_";
+        }
+        cdef.init = update_location_object(cdef.init);
+        cdef.init = value->generate_code_init(cdef.init,
+          value->get_lhs_name().c_str(), err_descr_prefix);
       }
     }
     else {
@@ -5342,9 +5350,11 @@ namespace Ttcn {
   void Def_Template::generate_code(output_struct *target, bool)
   {
     type->generate_code(target);
+    bool in_class = my_scope->is_class_scope();
+    string err_descr_prefix = in_class ? (my_scope->get_scope_class()->get_id()->get_name() + "_") : string();
     if (body != NULL && body->get_err_descr() != NULL && body->get_err_descr()->has_descr(NULL)) {
-        target->functions.post_init = body->get_err_descr()->generate_code_init_str(
-          NULL, target->functions.post_init, body->get_lhs_name());
+      target->functions.post_init = body->get_err_descr()->generate_code_init_str(
+        NULL, target->functions.post_init, err_descr_prefix + body->get_lhs_name());
     }
     if (fp_list) {
       // Parameterized template. Generate code for a function which returns
@@ -5438,9 +5448,9 @@ namespace Ttcn {
       // non-parameterized template
       const_def cdef;
       Code::init_cdef(&cdef);
-      bool in_class = my_scope->is_class_scope();
       if (body != NULL) {
-        type->generate_code_object(&cdef, body, in_class);
+        type->generate_code_object(&cdef, body,
+          in_class ? my_scope->get_scope_class()->get_id() : NULL);
         cdef.init = update_location_object(cdef.init);
         if (base_template) {
           // modified template
@@ -5487,8 +5497,8 @@ namespace Ttcn {
           cdef.init = Template::generate_restriction_check_code(cdef.init,
             body->get_lhs_name().c_str(), template_restriction);
         if (body->get_err_descr() != NULL && body->get_err_descr()->has_descr(NULL)) {
-          cdef.init = mputprintf(cdef.init, "%s.set_err_descr(&%s_%lu_err_descr);\n",
-            body->get_lhs_name().c_str(), body->get_lhs_name().c_str(),
+          cdef.init = mputprintf(cdef.init, "%s.set_err_descr(&%s%s_%lu_err_descr);\n",
+            body->get_lhs_name().c_str(), err_descr_prefix.c_str(), body->get_lhs_name().c_str(),
             static_cast<unsigned long>( body->get_err_descr()->get_descr_index(NULL) ));
         }
       }
@@ -5497,8 +5507,10 @@ namespace Ttcn {
       }
       char*& header = in_class ? target->header.class_defs : target->header.global_vars;
       header = mputstr(header, cdef.decl);
+      target->header.global_vars = mputstr(target->header.global_vars, cdef.err_descr_decl);
       char*& source = in_class ? target->temp.constructor_init : target->source.global_vars;
       source = mputstr(source, cdef.def);
+      target->source.global_vars = mputstr(target->source.global_vars, cdef.err_descr_def);
       char*& init = in_class ? target->temp.constructor_preamble : target->functions.post_init;
       init = mputstr(init, cdef.init);
       Code::free_cdef(&cdef);
@@ -5719,7 +5731,7 @@ namespace Ttcn {
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
         type->chk_this_value(initial_value, this, is_local() ?
           Type::EXPECTED_DYNAMIC_VALUE : Type::EXPECTED_STATIC_VALUE,
-          INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT,
+          INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr(),
           NOT_STR_ELEM, class_member_init);
         if (!semantic_check_only) {
           initial_value->set_genname_recursive(get_genname());
@@ -10837,7 +10849,7 @@ namespace Ttcn {
       Value *val = defval.ap->get_Value();
       const_def cdef;
       Code::init_cdef(&cdef);
-      type->generate_code_object(&cdef, val, false,
+      type->generate_code_object(&cdef, val, NULL,
         defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : NULL);
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);
@@ -10850,7 +10862,7 @@ namespace Ttcn {
       Template *temp = ti->get_Template();
       const_def cdef;
       Code::init_cdef(&cdef);
-      type->generate_code_object(&cdef, temp, false,
+      type->generate_code_object(&cdef, temp, NULL,
         defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : NULL);
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);

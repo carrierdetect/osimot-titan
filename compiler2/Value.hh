@@ -892,7 +892,7 @@ namespace Common {
      *  object named \a name with the contents of the value. The code
      *  sequence is appended to argument \a str and the resulting
      *  string is returned. */
-    char *generate_code_init(char *str, const char *name);
+    char *generate_code_init(char *str, const char *name, string err_descr_prefix = string());
     /** Appends the initialization sequence of all referred
      *  non-parameterized templates to \a str and returns the
      *  resulting string. Such templates may appear in the actual

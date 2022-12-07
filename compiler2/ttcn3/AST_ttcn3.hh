@@ -949,6 +949,7 @@ namespace Ttcn {
         w_attrib_path(0), erroneous_attrs(0), local_scope(false)
       { }
 
+  public:
     namedbool has_implicit_omit_attr() const;
   private:
     /// %Assignment disabled

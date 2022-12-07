@@ -10096,6 +10096,17 @@ error:
       if (rhs_copied) {
         str = mputstr(str, "}\n");
       }
+      if (in_constructor) {
+        Definition* refd_def = dynamic_cast<Definition*>(refd_ass);
+        if (refd_def == NULL) {
+          FATAL_ERROR("Ttcn::Assignment::generate_code()");
+        }
+        if (refd_def->has_implicit_omit_attr()) {
+          str = mputprintf(str, "%s%s.set_implicit_omit();\n",
+            refd_def->get_asstype() == Definition::A_CONST ? "const_" : "",
+            refd_def->get_genname().c_str());
+        }
+      }
       break; }
     case ASS_TEMPLATE: {
       const string& rhs_copy = templ->get_temporary_id();

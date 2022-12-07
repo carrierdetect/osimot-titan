@@ -193,6 +193,8 @@ public:
     return new OBJECT_REF<T2>(new_ptr);
   }
 
+  void set_implicit_omit() { }
+
 #ifdef TITAN_RUNTIME_2
 
   boolean is_equal(const Base_Type*) const {

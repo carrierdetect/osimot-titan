@@ -189,17 +189,20 @@ namespace Common {
   {
     cdef->decl = NULL;
     cdef->def = NULL;
-    //cdef->cdef = NULL;
     cdef->init = NULL;
     cdef->post = NULL;
+    cdef->err_descr_decl = NULL;
+    cdef->err_descr_def = NULL;
   }
 
   void Code::merge_cdef(output_struct *dest, const_def *cdef, boolean in_class)
   {
     char*& header = in_class ? dest->header.class_defs : dest->header.global_vars;
     header = mputstr(header, cdef->decl);
+    dest->header.global_vars = mputstr(dest->header.global_vars, cdef->err_descr_decl);
     char*& source = in_class ? dest->temp.constructor_init : dest->source.global_vars;
     source = mputstr(source, cdef->def);
+    dest->source.global_vars = mputstr(dest->source.global_vars, cdef->err_descr_def);
     char*& pre_init = in_class ? dest->temp.constructor_preamble : dest->functions.pre_init;
     pre_init = mputstr(pre_init, cdef->init);
     char*& post_init = in_class ? dest->temp.constructor_preamble : dest->functions.post_init;
@@ -210,9 +213,10 @@ namespace Common {
   {
     Free(cdef->decl);
     Free(cdef->def);
-    //Free(cdef->cdef);
     Free(cdef->init);
     Free(cdef->post);
+    Free(cdef->err_descr_decl);
+    Free(cdef->err_descr_def);
   }
 
   void Code::init_expr(expression_struct *expr)

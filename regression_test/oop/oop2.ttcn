@@ -686,6 +686,66 @@ testcase tc_property_redirects() runs on CT2 {
   setverdict(pass);
 }
 
+type record RecOpt {
+  integer num,
+  charstring str optional
+}
+
+type record RecClassOpt {
+  integer num,
+  C2 cls optional
+}
+
+type class C16 {
+  private const RecOpt c1 := { num := 5 } with { optional "implicit omit" }
+  private const RecOpt c2 with { optional "implicit omit" }
+  private template RecOpt t1 := { num := 5 } with { optional "implicit omit" }
+  private var RecOpt v1 := { num := 5 } with { optional "implicit omit" }
+  private var RecOpt v2 with { optional "implicit omit" }
+  private var template RecOpt vt1 := { num := 5 } with { optional "implicit omit" }
+  private var RecClassOpt v3 := { num := 5 } with { optional "implicit omit" }
+  private var RecClassOpt v4 with { optional "implicit omit" }
+  create() {
+    c2 := { num := 5 }
+    v2 := { num := 5 }
+    v4 := { num := 5 }
+  }
+  public function check_implicit_omit() {
+    var RecOpt exp := { num := 5, str := omit }
+    var template RecOpt exp_t := exp;
+    if (c1 != exp) {
+      setverdict(fail, "c1 = ", c1);
+    }
+    if (c2 != exp) {
+      setverdict(fail, "c2 = ", c2);
+    }
+    if (log2str(t1) != log2str(exp_t)) {
+      setverdict(fail, "t1 = ", t1);
+    }
+    if (v1 != exp) {
+      setverdict(fail, "v1 = ", v1);
+    }
+    if (v2 != exp) {
+      setverdict(fail, "v2 = ", v2);
+    }
+    if (log2str(vt1) != log2str(exp_t)) {
+      setverdict(fail, "vt1 = ", vt1);
+    }
+    if (v3 != { num := 5, cls := omit }) {
+      setverdict(fail, "v3 = ", v3);
+    }
+    if (v4 != { num := 5, cls := omit }) {
+      setverdict(fail, "v4 = ", v4);
+    }
+  }
+}
+
+testcase tc_with_attributes() runs on CT {
+  var C16 x := C16.create;
+  x.check_implicit_omit();
+  setverdict(pass);
+}
+
 
 control {
   execute(tc_constructor_default());
@@ -702,6 +762,7 @@ control {
   execute(tc_property_inheritance());
   execute(tc_property_special());
   execute(tc_property_redirects());
+  execute(tc_with_attributes());
 }
 
 }
