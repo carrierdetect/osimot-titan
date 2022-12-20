@@ -120,6 +120,8 @@ static const string anyname("anytype");
 
 %}
 
+%define parse.error verbose
+
 /* Bison declarations */
 
 /*********************************************************************

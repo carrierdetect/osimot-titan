@@ -53,6 +53,8 @@ int yylex();
 
 %}
 
+%define parse.error verbose
+
 /* Bison declarations */
 
 /* Terminal symbols of TTCN-3 */
