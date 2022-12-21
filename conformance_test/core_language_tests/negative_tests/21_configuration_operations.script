@@ -4038,7 +4038,7 @@ module NegSyn_210307_done_operation_002 {
 error: at or before token `->': syntax error, unexpected ->, expecting '\{'
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4094,7 +4094,7 @@ module NegSyn_210307_done_operation_003 {
 error: at or before token `->': syntax error, unexpected ->, expecting '\{'
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4643,7 +4643,7 @@ module NegSyn_210308_killed_operation_001 {
 error: at or before token `->': syntax error, unexpected ->, expecting '\{'
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4699,7 +4699,7 @@ module NegSyn_210308_killed_operation_002 {
 error: at or before token `->': syntax error, unexpected ->, expecting '\{'
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4755,7 +4755,7 @@ module NegSyn_210308_killed_operation_003 {
 error: at or before token `->': syntax error, unexpected ->, expecting '\{'
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>

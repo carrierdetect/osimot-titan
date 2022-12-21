@@ -4196,7 +4196,7 @@ module NegSyn_220301_CallOperation_001 {
 error: at or before token `else': syntax error, unexpected ElseKeyword
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4262,7 +4262,7 @@ module NegSyn_220301_CallOperation_002 {
 error: at or before token `\{': syntax error, unexpected '\{', expecting DotCatchOpKeyword or DotGetReplyOpKeyword
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `control': syntax error, unexpected ControlKeyword, expecting \$end
+error: at or before token `control': syntax error, unexpected ControlKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
@@ -4464,7 +4464,7 @@ module NegSem_220302_GetcallOperation_002 {
 error: at or before token `value': syntax error, unexpected ValueKeyword, expecting ParamKeyword or SenderKeyword
 <END_RESULT>
 <RESULT COUNT 1>
-error: at or before token `testcase': syntax error, unexpected TestcaseKeyword, expecting \$end
+error: at or before token `testcase': syntax error, unexpected TestcaseKeyword, expecting (\$end|end of file)
 <END_RESULT>
 
 <END_TC>
