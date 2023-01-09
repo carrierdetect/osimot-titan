@@ -429,12 +429,15 @@ testcase tc_references() runs on CT {
   if (not ispresent(v_base.get_var_temp())) {
     setverdict(fail, "#7");
   }
-  if (ischosen(v_final.get_uni().cs)) {
+  // issue #680:
+  // these only worked before, because the compiler treated them as variables,
+  // and 'ischosen' is not allowed for the return values of functions at all in TITAN
+  /*if (ischosen(v_final.get_uni().cs)) {
     setverdict(fail, "#8");
   }
   if (not ischosen(v_final.get_uni_temp().cs)) {
     setverdict(fail, "#9");
-  }
+  }*/
   if (v_final.f2(3).list[1] + v_final.f(-6) != v_base.f(3) * float2int(valueof(v_sub.get_var_temp()))) {
     setverdict(fail, "#10, ", v_final.f2(3).list[1] + v_final.f(-6), " != ", v_base.f(3) * float2int(valueof(v_sub.get_var_temp())));
   }
@@ -490,9 +493,9 @@ testcase tc_references() runs on CT {
   if (isvalue(v_node.get_next().f())) {
     setverdict(fail, "#27");
   }
-  if (ischosen(v_null2.get_uni().cs)) {
+  /*if (ischosen(v_null2.get_uni().cs)) {
     setverdict(fail, "#28");
-  }
+  }*/
   setverdict(pass);
 }
 
@@ -540,12 +543,12 @@ testcase tc_references_in_structures() runs on CT {
   if (not ispresent(v_cls_list[0].base.get_var_temp())) {
     setverdict(fail, "#7");
   }
-  if (ischosen(v_cls_list[2].final.get_uni().cs)) {
+  /*if (ischosen(v_cls_list[2].final.get_uni().cs)) {
     setverdict(fail, "#8");
   }
   if (not ischosen(v_cls_arr[2].final.get_uni_temp().cs)) {
     setverdict(fail, "#9");
-  }
+  }*/
   if (v_cls_list[2].final.f2(3).list[1] + v_cls_arr[2].final.f(-6) != v_cls_list[0].base.f(3) * float2int(valueof(v_cls_arr[1].sub.get_var_temp()))) {
     setverdict(fail, "#10, ", v_cls_list[2].final.f2(3).list[1] + v_cls_arr[2].final.f(-6) != v_cls_list[0].base.f(3) * float2int(valueof(v_cls_arr[1].sub.get_var_temp())));
   }
@@ -601,9 +604,9 @@ testcase tc_references_in_structures() runs on CT {
   if (isvalue(v_uni_node.node.get_next().f())) {
     setverdict(fail, "#27");
   }
-  if (ischosen(v_cls_list[3].final.get_uni().cs)) {
+  /*if (ischosen(v_cls_list[3].final.get_uni().cs)) {
     setverdict(fail, "#28");
-  }
+  }*/
   setverdict(pass);
 }
 

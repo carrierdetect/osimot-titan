@@ -4579,7 +4579,7 @@ namespace Common {
   {
     Error_Context cntxt(this, "In the operand of operation `%s'", get_opname());
     Ttcn::Reference *tmpref=u.expr.r1;
-    Assignment *ass=tmpref->get_refd_assignment();
+    Assignment *ass=tmpref->get_refd_assignment_last();
     if (!ass) {
       set_valuetype(V_ERROR);
       return;
@@ -10313,7 +10313,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // use the cache if available
       if (u.ref.refd_last) return u.ref.refd_last;
       else {
-        Assignment *ass = u.ref.ref->get_refd_assignment();
+        Assignment *ass = u.ref.ref->get_refd_assignment_last();
         if (!ass) {
           // the referred definition is not found
           set_valuetype(V_ERROR);
