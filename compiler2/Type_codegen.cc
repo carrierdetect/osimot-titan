@@ -63,7 +63,7 @@ void Type::generate_code(output_struct *target)
   code_generated = TRUE;
   generate_code_typedescriptor(target);
   if (!sourcefile.empty()) {
-    generate_code_include(sourcefile, target);
+    generate_code_include(target);
   } else {
     switch(typetype) {
     case T_ENUM_A:
@@ -121,7 +121,7 @@ void Type::generate_code(output_struct *target)
   }
 }
 
-void Type::generate_code_include(const string& sourcefile, output_struct *target)
+void Type::generate_code_include(output_struct *target)
 {
   const char* name = get_genname_own().c_str();
   const char* dispname = get_fullname().c_str();

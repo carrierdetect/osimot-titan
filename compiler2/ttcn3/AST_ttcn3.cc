@@ -3290,8 +3290,8 @@ namespace Ttcn {
             char* act_product_number;
             unsigned int act_suffix, act_rel, act_patch, act_build;
             char* extra_junk;
-            enum version_t version_type;
-            (void)ex.get_id(act_product_number, act_suffix, act_rel, act_patch, act_build, extra_junk, version_type);
+            enum version_t attr_version_type;
+            (void)ex.get_id(act_product_number, act_suffix, act_rel, act_patch, act_build, extra_junk, attr_version_type);
 
             if (release != UINT_MAX) {
               ex.error("Duplicate 'version' attribute");
@@ -3303,7 +3303,7 @@ namespace Ttcn {
               patch   = act_patch;
               build   = act_build;
               extra = mcopystr(extra_junk);
-              this->version_type = version_type;
+              version_type = attr_version_type;
             }
             // Avoid propagating the attribute needlessly
             multi->delete_element(i--);
@@ -3315,9 +3315,9 @@ namespace Ttcn {
             char* exp_product_number;
             unsigned int exp_suffix, exp_rel, exp_patch, exp_build;
             char* exp_extra;
-            enum version_t version_type;
+            enum version_t attr_version_type;
             Common::Identifier *req_id = ex.get_id(exp_product_number,
-                exp_suffix, exp_rel, exp_patch, exp_build, exp_extra, version_type);
+                exp_suffix, exp_rel, exp_patch, exp_build, exp_extra, attr_version_type);
             // We own req_id
             if (imp->has_impmod_withId(*req_id)) {
               Common::Module* m = modules->get_mod_byId(*req_id);
@@ -3337,37 +3337,37 @@ namespace Ttcn {
                     req_id->get_dispname().c_str(), m->product_number);
               } else if (m->product_number != NULL && exp_product_number != NULL) {
                 bool prod_match = false;
-                if (version_type == m->version_type) {
+                if (attr_version_type == m->version_type) {
                   prod_match = (0 == strcmp(m->product_number, exp_product_number));
                 }
-                else if (version_type == LEGACY_CRL && m->version_type == LEGACY_CAX) {
+                else if (attr_version_type == LEGACY_CRL && m->version_type == LEGACY_CAX) {
                   prod_match = (0 == strcmp(exp_product_number, LEGACY_CRL_PRODNR_EXECUTOR) &&
                       0 == strcmp(m->product_number, LEGACY_CAX_PRODNR_EXECUTOR));
                 }
-                else if (version_type == LEGACY_CAX && m->version_type == LEGACY_CRL) {
+                else if (attr_version_type == LEGACY_CAX && m->version_type == LEGACY_CRL) {
                   prod_match = (0 == strcmp(exp_product_number, LEGACY_CAX_PRODNR_EXECUTOR) &&
                       0 == strcmp(m->product_number, LEGACY_CRL_PRODNR_EXECUTOR));
                 }
-                else if (version_type == LEGACY_CRL && m->version_type == DOT_SEPARATED) {
+                else if (attr_version_type == LEGACY_CRL && m->version_type == DOT_SEPARATED) {
                 	prod_match = (0 == strcmp(exp_product_number, LEGACY_CRL_PRODNR_EXECUTOR) &&
 					  0 == strlen(m->product_number));
                 }
-                else if (version_type == DOT_SEPARATED && m->version_type == LEGACY_CRL) {
+                else if (attr_version_type == DOT_SEPARATED && m->version_type == LEGACY_CRL) {
                 	prod_match = (0 == strlen(exp_product_number) &&
 					  0 == strcmp(m->product_number, LEGACY_CRL_PRODNR_EXECUTOR));
 				}
-                else if (version_type == LEGACY_CAX && m->version_type == DOT_SEPARATED) {
+                else if (attr_version_type == LEGACY_CAX && m->version_type == DOT_SEPARATED) {
                 	prod_match = (0 == strcmp(exp_product_number, LEGACY_CAX_PRODNR_EXECUTOR) &&
 					  0 == strlen(m->product_number));
                 }
-                else if (version_type == DOT_SEPARATED && m->version_type == LEGACY_CAX) {
+                else if (attr_version_type == DOT_SEPARATED && m->version_type == LEGACY_CAX) {
                 	prod_match = (0 == strlen(exp_product_number) &&
 					  0 == strcmp(m->product_number, LEGACY_CAX_PRODNR_EXECUTOR));
                 }
                 if (!prod_match) {
                   char *req_product_identifier =
                       get_product_identifier(exp_product_number,
-                      exp_suffix, exp_rel, exp_patch, exp_build, NULL, version_type);
+                      exp_suffix, exp_rel, exp_patch, exp_build, NULL, attr_version_type);
                   char *mod_product_identifier =
                       get_product_identifier(m->product_number,
                       m->suffix, m->release, m->patch, m->build, NULL, m->version_type);
@@ -3387,7 +3387,7 @@ namespace Ttcn {
               // unless the special version number is used
               if (m->suffix != exp_suffix && (m->suffix != UINT_MAX)) {
                 char *req_product_identifier =
-                    get_product_identifier(exp_product_number,exp_suffix, exp_rel, exp_patch, exp_build, NULL, version_type);
+                    get_product_identifier(exp_product_number,exp_suffix, exp_rel, exp_patch, exp_build, NULL, attr_version_type);
                 char *mod_product_identifier =
                     get_product_identifier(m->product_number,
                     m->suffix, m->release, m->patch, m->build, NULL, m->version_type);
@@ -3430,11 +3430,11 @@ namespace Ttcn {
             char* exp_product_number;
             unsigned int exp_suffix, exp_minor, exp_patch, exp_build;
             char* exp_extra;
-            enum version_t version_type;
-            (void)ex.get_id(exp_product_number, exp_suffix, exp_minor, exp_patch, exp_build, exp_extra, version_type);
-            if (exp_product_number != NULL && ((version_type == LEGACY_CAX && strcmp(exp_product_number, LEGACY_CAX_PRODNR_EXECUTOR) != 0) ||
-                (version_type == LEGACY_CRL && strcmp(exp_product_number, LEGACY_CRL_PRODNR_EXECUTOR) != 0) ||
-				(version_type == DOT_SEPARATED && strlen(exp_product_number) != 0))) {
+            enum version_t attr_version_type;
+            (void)ex.get_id(exp_product_number, exp_suffix, exp_minor, exp_patch, exp_build, exp_extra, attr_version_type);
+            if (exp_product_number != NULL && ((attr_version_type == LEGACY_CAX && strcmp(exp_product_number, LEGACY_CAX_PRODNR_EXECUTOR) != 0) ||
+                (attr_version_type == LEGACY_CRL && strcmp(exp_product_number, LEGACY_CRL_PRODNR_EXECUTOR) != 0) ||
+				(attr_version_type == DOT_SEPARATED && strlen(exp_product_number) != 0))) {
               ex.error("This module needs to be compiled with TITAN, but "
                 " product number %s is not TITAN"
                 , exp_product_number);
@@ -3448,8 +3448,8 @@ namespace Ttcn {
             if (expected_version > TTCN3_VERSION_MONOTONE) {
               char *exp_product_identifier =
                     get_product_identifier(exp_product_number, exp_suffix, exp_minor, exp_patch, exp_build, NULL, version_type);
-              char *tmp = "UNKNOWN";
-              switch(version_type) {
+              const char *tmp = "UNKNOWN";
+              switch(attr_version_type) {
               case LEGACY_CRL:
             	  tmp = LEGACY_CRL_PRODUCT_NUMBER;
             	  break;

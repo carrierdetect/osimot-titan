@@ -3963,7 +3963,7 @@ boolean Empty_Record_Template::matchv(const Base_Type* other_value,
       if (value_list.list_value[list_count]->matchv(other_value, legacy)) return template_selection == VALUE_LIST;
     return template_selection == COMPLEMENTED_LIST;
   case CONJUNCTION_MATCH:
-    for (unsigned int i = 0; i < value_list.n_values; i++) {
+    for (int i = 0; i < value_list.n_values; i++) {
       if (!value_list.list_value[i]->matchv(other_value, legacy)) {
         return FALSE;
       }

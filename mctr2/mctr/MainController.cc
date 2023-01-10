@@ -856,7 +856,7 @@ boolean MainController::check_version(unknown_connection *conn)
       }
       if (memcmp(module_checksum, modules[found_index].module_checksum,
           checksum_length)) {
-          for (unsigned int j = 0; j < checksum_length; j++) {
+          for (int j = 0; j < checksum_length; j++) {
             if (module_checksum[j] != modules[found_index].module_checksum[j]) {
               send_error(conn->fd, "At index %d the checksum of module %s in this ETS "
                 "is different (%d) than that of the firstly connected ETS (%d).",

@@ -1300,7 +1300,7 @@ namespace Common {
      /** Generates code for the case when the C++ classes are implemented by
       * hand, includes the header file with name sourcefile and extension hh
       */
-     void generate_code_include(const string& sourcefile, output_struct *target);
+     void generate_code_include(output_struct *target);
      /** Generates code for the embedded types the C++ classes of which must be
      * placed before the classes of this type (e.g. the types of mandatory
      * record/set fields). */
