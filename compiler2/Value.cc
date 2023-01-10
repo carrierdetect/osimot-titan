@@ -8572,6 +8572,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         chk_expr_operandtype_binstr(tt1, left, opname, v1);
         chk_expr_eval_value(v1, t_chk, refch, exp_val);
+        if (v1->is_ref() && v1->u.ref.ref->get_subrefs() != NULL &&
+            v1->u.ref.ref->get_subrefs()->refers_to_string_element()) {
+          v1->warning("Shifting an element of a string");
+        }
       }
       v2=u.expr.v2;
       {
@@ -8602,6 +8606,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         chk_expr_operandtype_str(tt1, left, opname, v1);
         chk_expr_eval_value(v1, t_chk, refch, exp_val);
+        if (v1->is_ref() && v1->u.ref.ref->get_subrefs() != NULL &&
+            v1->u.ref.ref->get_subrefs()->refers_to_string_element()) {
+          v1->warning("Rotating an element of a string");
+        }
       } else { // other list types
         v1->get_value_refd_last();
         Type* v1_gov = v1->get_expr_governor(exp_val);

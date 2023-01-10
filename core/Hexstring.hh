@@ -194,6 +194,15 @@ public:
   HEXSTRING operator^(const HEXSTRING& other_value) const;
   HEXSTRING operator^(const HEXSTRING_ELEMENT& other_value) const;
 
+  HEXSTRING operator<<(int shift_count) const;
+  HEXSTRING operator<<(const INTEGER& shift_count) const;
+  HEXSTRING operator>>(int shift_count) const;
+  HEXSTRING operator>>(const INTEGER& shift_count) const;
+  HEXSTRING operator<<=(int rotate_count) const;
+  HEXSTRING operator<<=(const INTEGER& rotate_count) const;
+  HEXSTRING operator>>=(int rotate_count) const;
+  HEXSTRING operator>>=(const INTEGER& rotate_count) const;
+
   inline boolean is_bound() const { return bound_flag; }
   inline boolean is_present() const { return bound_flag; }
   inline boolean is_value() const { return bound_flag; }

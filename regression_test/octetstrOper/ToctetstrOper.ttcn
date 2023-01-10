@@ -622,6 +622,29 @@ testcase tc__match_os_idx() runs on CT {
 	if( match(vl_cs1[0],vlt_cs)) {setverdict(pass)} else { setverdict(fail)}
 }
 
+testcase tc_element_shift_rotate() runs on CT {
+  var octetstring x := '112233445566'O;
+  if (x[3] << 4 != '00'O) {
+    setverdict(fail, "#1: ", x[3] << 4);
+  }
+  if (x[3] << 0 != x[3]) {
+    setverdict(fail, "#2: ", x[3] << 0);
+  }
+  if (x[3] >> 2 != '00'O) {
+    setverdict(fail, "#3: ", x[3] >> 2);
+  }
+  if (x[3] >> 0 != x[3]) {
+    setverdict(fail, "#4: ", x[3] >> 0);
+  }
+  if (x[3] <@ 2 != x[3]) {
+    setverdict(fail, "#5: ", x[3] <@ 2);
+  }
+  if (x[3] @> 3 != x[3]) {
+    setverdict(fail, "#6: ", x[3] @> 3);
+  }
+  setverdict(pass);
+}
+
 control {
   const octetstring cl_1:='AA11'O;
   var octetstring vl_1;
@@ -678,5 +701,6 @@ control {
   execute(tc_altstep_os_template());
   execute(tc__value_list_os());
   execute(tc__match_os_idx());
+  execute(tc_element_shift_rotate());
 }
 }

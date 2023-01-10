@@ -1622,6 +1622,70 @@ OCTETSTRING OCTETSTRING_ELEMENT::operator^
   return OCTETSTRING(1, &result);
 }
 
+OCTETSTRING OCTETSTRING_ELEMENT::operator<<(int shift_count) const
+{
+  must_bound("Unbound octetstring element operand of shift left operator.");
+  if (shift_count == 0) {
+    return OCTETSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return OCTETSTRING(1, &zero);
+  }
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator<<(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of octetstring element shift left "
+    "operator.");
+  return *this << (int)shift_count;
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator>>(int shift_count) const
+{
+  must_bound("Unbound octetstring element operand of shift right operator.");
+  if (shift_count == 0) {
+    return OCTETSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return OCTETSTRING(1, &zero);
+  }
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator>>(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of octetstring element shift right "
+    "operator.");
+  return *this >> (int)shift_count;
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator<<=(int rotate_count) const
+{
+  must_bound("Unbound octetstring element operand of rotate left operator.");
+  return OCTETSTRING(*this);
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator<<=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of octetstring element rotate left "
+    "operator.");
+  return OCTETSTRING(*this);
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator>>=(int rotate_count) const
+{
+  must_bound("Unbound octetstring element operand of rotate right operator.");
+  return OCTETSTRING(*this);
+}
+
+OCTETSTRING OCTETSTRING_ELEMENT::operator>>=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of octetstring element rotate right "
+    "operator.");
+  return OCTETSTRING(*this);
+}
+
 unsigned char OCTETSTRING_ELEMENT::get_octet() const
 {
   return str_val.val_ptr->octets_ptr[octet_pos];

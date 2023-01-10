@@ -3632,6 +3632,38 @@ UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::operator+
   }
 }
 
+UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::operator<<=
+  (int rotate_count) const
+{
+  must_bound("The left operand of rotate left operator is an unbound "
+    "universal charstring element.");
+  return UNIVERSAL_CHARSTRING(*this);
+}
+
+UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::operator<<=
+  (const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("The right operand of rotate left operator is an "
+    "unbound integer value.");
+  return UNIVERSAL_CHARSTRING(*this);
+}
+
+UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::operator>>=
+  (int rotate_count) const
+{
+  must_bound("The left operand of rotate right operator is an unbound "
+    "universal charstring element.");
+  return UNIVERSAL_CHARSTRING(*this);
+}
+
+UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::operator>>=
+  (const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("The right operand of rotate right operator is an "
+    "unbound integer value.");
+  return UNIVERSAL_CHARSTRING(*this);
+}
+
 const universal_char& UNIVERSAL_CHARSTRING_ELEMENT::get_uchar() const
 {
   if (str_val.charstring)

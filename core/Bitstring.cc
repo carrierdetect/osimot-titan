@@ -1502,6 +1502,70 @@ BITSTRING BITSTRING_ELEMENT::operator^
   return BITSTRING(1, &result);
 }
 
+BITSTRING BITSTRING_ELEMENT::operator<<(int shift_count) const
+{
+  must_bound("Unbound bitstring element operand of shift left operator.");
+  if (shift_count == 0) {
+    return BITSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return BITSTRING(1, &zero);
+  }
+}
+
+BITSTRING BITSTRING_ELEMENT::operator<<(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of bitstring element shift left "
+    "operator.");
+  return *this << (int)shift_count;
+}
+
+BITSTRING BITSTRING_ELEMENT::operator>>(int shift_count) const
+{
+  must_bound("Unbound bitstring element operand of shift right operator.");
+  if (shift_count == 0) {
+    return BITSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return BITSTRING(1, &zero);
+  }
+}
+
+BITSTRING BITSTRING_ELEMENT::operator>>(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of bitstring element shift right "
+    "operator.");
+  return *this >> (int)shift_count;
+}
+
+BITSTRING BITSTRING_ELEMENT::operator<<=(int rotate_count) const
+{
+  must_bound("Unbound bitstring element operand of rotate left operator.");
+  return BITSTRING(*this);
+}
+
+BITSTRING BITSTRING_ELEMENT::operator<<=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of bitstring element rotate left "
+    "operator.");
+  return BITSTRING(*this);
+}
+
+BITSTRING BITSTRING_ELEMENT::operator>>=(int rotate_count) const
+{
+  must_bound("Unbound bitstring element operand of rotate right operator.");
+  return BITSTRING(*this);
+}
+
+BITSTRING BITSTRING_ELEMENT::operator>>=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of bitstring element rotate right "
+    "operator.");
+  return BITSTRING(*this);
+}
+
 boolean BITSTRING_ELEMENT::get_bit() const
 {
   return str_val.get_bit(bit_pos);

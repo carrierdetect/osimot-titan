@@ -1306,6 +1306,70 @@ HEXSTRING HEXSTRING_ELEMENT::operator^(const HEXSTRING_ELEMENT& other_value) con
   return HEXSTRING(1, &result);
 }
 
+HEXSTRING HEXSTRING_ELEMENT::operator<<(int shift_count) const
+{
+  must_bound("Unbound hexstring element operand of shift left operator.");
+  if (shift_count == 0) {
+    return HEXSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return HEXSTRING(1, &zero);
+  }
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator<<(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of hexstring element shift left "
+    "operator.");
+  return *this << (int) shift_count;
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator>>(int shift_count) const
+{
+  must_bound("Unbound operand of hexstring element shift right operator.");
+  if (shift_count == 0) {
+    return HEXSTRING(*this);
+  }
+  else {
+    unsigned char zero = 0;
+    return HEXSTRING(1, &zero);
+  }
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator>>(const INTEGER& shift_count) const
+{
+  shift_count.must_bound("Unbound right operand of hexstring element shift right "
+    "operator.");
+  return *this >> (int) shift_count;
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator<<=(int rotate_count) const
+{
+  must_bound("Unbound hexstring element operand of rotate left operator.");
+  return HEXSTRING(*this);
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator<<=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of hexstring element rotate left "
+    "operator.");
+  return HEXSTRING(*this);
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator>>=(int rotate_count) const
+{
+  must_bound("Unbound hexstring element operand of rotate right operator.");
+  return HEXSTRING(*this);
+}
+
+HEXSTRING HEXSTRING_ELEMENT::operator>>=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound right operand of hexstring element rotate right "
+    "operator.");
+  return HEXSTRING(*this);
+}
+
 unsigned char HEXSTRING_ELEMENT::get_nibble() const
 {
   return str_val.get_nibble(nibble_pos);

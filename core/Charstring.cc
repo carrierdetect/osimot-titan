@@ -2076,6 +2076,32 @@ UNIVERSAL_CHARSTRING CHARSTRING_ELEMENT::operator+
   return UNIVERSAL_CHARSTRING(2, result);
 }
 
+CHARSTRING CHARSTRING_ELEMENT::operator<<=(int rotate_count) const
+{
+  must_bound("Unbound charstring element operand of rotate left operator.");
+  return CHARSTRING(*this);
+}
+
+CHARSTRING CHARSTRING_ELEMENT::operator<<=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound integer operand of rotate left "
+                          "operator.");
+  return CHARSTRING(*this);
+}
+
+CHARSTRING CHARSTRING_ELEMENT::operator>>=(int rotate_count) const
+{
+  must_bound("Unbound charstring element operand of rotate right operator.");
+  return CHARSTRING(*this);
+}
+
+CHARSTRING CHARSTRING_ELEMENT::operator>>=(const INTEGER& rotate_count) const
+{
+  rotate_count.must_bound("Unbound integer operand of rotate right "
+                          "operator.");
+  return CHARSTRING(*this);
+}
+
 char CHARSTRING_ELEMENT::get_char() const
 {
   return str_val.val_ptr->chars_ptr[char_pos];

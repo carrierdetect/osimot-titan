@@ -236,6 +236,15 @@ public:
   OCTETSTRING operator^(const OCTETSTRING& other_value) const;
   OCTETSTRING operator^(const OCTETSTRING_ELEMENT& other_value) const;
 
+  OCTETSTRING operator<<(int shift_count) const;
+  OCTETSTRING operator<<(const INTEGER& shift_count) const;
+  OCTETSTRING operator>>(int shift_count) const;
+  OCTETSTRING operator>>(const INTEGER& shift_count) const;
+  OCTETSTRING operator<<=(int rotate_count) const;
+  OCTETSTRING operator<<=(const INTEGER& rotate_count) const;
+  OCTETSTRING operator>>=(int rotate_count) const;
+  OCTETSTRING operator>>=(const INTEGER& rotate_count) const;
+
   inline boolean is_bound() const { return bound_flag; }
   inline boolean is_present() const { return bound_flag; }
   inline boolean is_value() const { return bound_flag; }

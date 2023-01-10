@@ -327,6 +327,11 @@ public:
   UNIVERSAL_CHARSTRING operator+
     (const UNIVERSAL_CHARSTRING_ELEMENT& other_value) const;
 
+  CHARSTRING operator<<=(int rotate_count) const;
+  CHARSTRING operator<<=(const INTEGER& rotate_count) const;
+  CHARSTRING operator>>=(int rotate_count) const;
+  CHARSTRING operator>>=(const INTEGER& rotate_count) const;
+
   inline boolean is_bound() const { return bound_flag; }
   inline boolean is_present() const { return bound_flag; }
   inline boolean is_value() const { return bound_flag; }
