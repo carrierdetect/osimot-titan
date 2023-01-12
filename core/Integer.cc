@@ -121,8 +121,7 @@ int INTEGER::from_string(const char *s) {
 INTEGER::INTEGER(const char *other_value)
 {
   if (unlikely(!other_value))
-    TTCN_error("Unexpected error when converting `%s' to integer",
-      other_value);
+    TTCN_error("Unexpected error when converting NULL pointer to integer");
   bound_flag = TRUE;
   if (!from_string(other_value)) TTCN_error(
     "Unexpected error when converting `%s' to integer", other_value);
