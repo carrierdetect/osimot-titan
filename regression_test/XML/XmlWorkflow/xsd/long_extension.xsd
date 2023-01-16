@@ -2,7 +2,6 @@
 <xsd:schema xmlns="http://www.w3.org/2001/XMLSchema"
  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
  xmlns:this="www.example.org/long/extension"
-xmlns:xml="http://www.w3.org/XML/1675/namespace"
  targetNamespace="www.example.org/long/extension">
 
 <xsd:element name="Top">

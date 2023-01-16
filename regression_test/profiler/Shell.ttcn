@@ -203,7 +203,7 @@ runs on Shell_CT
                 log("No Error in the stderr string");
                 pl_success:=true;
               }
-              vl_pattern:="*(Warning|WARNING)*";
+              vl_pattern:="*(Warning|WARNING|warning)*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Warning!")
                 pl_success:=false;
