@@ -53,6 +53,7 @@ type component mtc_CT {}
 const integer c_shell_successWithoutWarningAndError:=0;
 const integer c_shell_success := 0;
 const integer c_shell_successWithWarning:=1; //temp until licence is solved
+const integer c_shell_successWithoutError:=2;
 const integer c_shell_error:=256;
 const integer c_shell_error_noSuchFileOrDirectory:=512;
 
@@ -161,7 +162,8 @@ runs on Shell_CT
 
   var integer vl_expectedCode:=-1;
   if(pl_expected_result==c_shell_successWithoutWarningAndError or
-    pl_expected_result==c_shell_successWithWarning) {
+    pl_expected_result==c_shell_successWithWarning or
+    pl_expected_result==c_shell_successWithoutError) {
     vl_expectedCode:=0
   } else {
     vl_expectedCode:= pl_expected_result;
@@ -183,7 +185,7 @@ runs on Shell_CT
           var charstring vl_pattern:="";
           select(pl_expected_result) {
             case(c_shell_successWithWarning) {
-              vl_pattern:="*(Warning|WARNING|warning)*";
+              vl_pattern:="*(Warning|WARNING|warning)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an expected Warning!")
                 pl_success:=true;
@@ -193,7 +195,7 @@ runs on Shell_CT
               }
             }
             case(c_shell_successWithoutWarningAndError) {
-              vl_pattern:="*(Error|ERROR|error)*";
+              vl_pattern:="*(Error|ERROR|error)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Error!")
                 pl_success:=false;
@@ -201,7 +203,7 @@ runs on Shell_CT
                 log("No Error in the stderr string");
                 pl_success:=true;
               }
-              vl_pattern:="*(Warning|WARNING)*";
+              vl_pattern:="*(Warning|WARNING|warning)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Warning!")
                 pl_success:=false;
@@ -210,6 +212,16 @@ runs on Shell_CT
                 pl_success:=true;
               }
             }//case
+            case(c_shell_successWithoutError) {
+              vl_pattern:="*(Error|ERROR|error)[^a-zA-Z0-9_]*";
+              if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
+                log("That is an unexpected Error!")
+                pl_success:=false;
+              } else {
+                log("No Error in the stderr string");
+                pl_success:=true;
+              }
+            }
             case(c_shell_error) {
               log("Command returned with ERROR as expected");
               pl_success:=true;

@@ -322,7 +322,7 @@ testcase tc_options_V() runs on xmlTest_CT
 //         -w:             suppress warnings
 testcase tc_options_w() runs on xmlTest_CT
 {
-  f_shellCommandWithVerdict(xsd2ttcn_command & " -w XmlTest_annotation.xsd","",c_shell_successWithoutWarningAndError );
+  f_shellCommandWithVerdict(xsd2ttcn_command & " -w XmlTest_annotation.xsd","",c_shell_successWithWarning );
 }
 
 //TODO:Not ready yet

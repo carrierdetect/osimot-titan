@@ -185,7 +185,7 @@ runs on Shell_CT
           var charstring vl_pattern:="";
           select(pl_expected_result) {
             case(c_shell_successWithWarning) {
-              vl_pattern:="*(Warning|WARNING|warning)*";
+              vl_pattern:="*(Warning|WARNING|warning)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an expected Warning!")
                 pl_success:=true;
@@ -195,7 +195,7 @@ runs on Shell_CT
               }
             }
             case(c_shell_successWithoutWarningAndError) {
-              vl_pattern:="*(Error|ERROR|error)*";
+              vl_pattern:="*(Error|ERROR|error)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Error!")
                 pl_success:=false;
@@ -203,7 +203,7 @@ runs on Shell_CT
                 log("No Error in the stderr string");
                 pl_success:=true;
               }
-              vl_pattern:="*(Warning|WARNING|warning)*";
+              vl_pattern:="*(Warning|WARNING|warning)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Warning!")
                 pl_success:=false;
@@ -213,7 +213,7 @@ runs on Shell_CT
               }
             }//case
             case(c_shell_successWithoutError) {
-              vl_pattern:="*(Error|ERROR|error)*";
+              vl_pattern:="*(Error|ERROR|error)[^a-zA-Z0-9_]*";
               if(regexp(v_ASP_PResult.stderr,vl_pattern,0)!=""){
                 log("That is an unexpected Error!")
                 pl_success:=false;

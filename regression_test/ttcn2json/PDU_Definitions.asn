@@ -18,6 +18,8 @@
 PDU-Definitions DEFINITIONS ::=
 BEGIN
 
+IMPORTS ;
+
 Priority        ::= ENUMERATED { low, normal, medium, high, urgent }
 
 Conditionality  ::= ENUMERATED { optional, conditional, mandatory }
