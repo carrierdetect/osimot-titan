@@ -40,16 +40,13 @@ https://www.eclipse.org/downloads/download.php?file=/titan/TTCN3_Course_PartI_Ec
 https://www.eclipse.org/downloads/download.php?file=/titan/TTCN3_Course_PartII_EclipseLicensed.pdf
 
 
-
-
 ## Binaries for a number of Linux platforms can be downloaded from:
-
 
 * https://projects.eclipse.org/projects/tools.titan/downloads
 
-# Contributor workflow:
+# Contributing:
 
-* https://docs.gitlab.com/ee/user/project/merge_requests/
+* https://gitlab.eclipse.org/eclipse/titan/titan.core/-/blob/master/CONTRIBUTING.md
 
 # Related products:
 
@@ -62,6 +59,14 @@ Source code:
 Compressed update site and SHA512 checksum:
 
 * https://projects.eclipse.org/projects/tools.titan/downloads
+
+## VS Code and Theia extension
+
+* https://gitlab.eclipse.org/eclipse/titan/titan.vs-code-extension
+
+## Language Server
+
+* https://gitlab.eclipse.org/eclipse/titan/titan.language-server
 
 ## Test Ports:
 
@@ -89,7 +94,6 @@ Compressed update site and SHA512 checksum:
 * https://gitlab.eclipse.org/eclipse/titan/titan.TestPorts.Serial
 * https://gitlab.eclipse.org/eclipse/titan/titan.TestPorts.SocketCANasp
 * https://gitlab.eclipse.org/eclipse/titan/titan.TestPorts.Thrift_TPG
-
 
 ## Protocol Modules:
 
@@ -183,7 +187,6 @@ Compressed update site and SHA512 checksum:
 * https://gitlab.eclipse.org/eclipse/titan/titan.ProtocolModules.5G_system_TS29594_Nchf_v15
 * https://gitlab.eclipse.org/eclipse/titan/titan.ProtocolModules.5G_system_TS32291_Nchf_v15
 
-
 ## Protocol Emulations
 
 * https://gitlab.eclipse.org/eclipse/titan/titan.ProtocolEmulations.M3UA
@@ -219,8 +222,12 @@ Compressed update site and SHA512 checksum:
 * https://gitlab.eclipse.org/eclipse/titan/titan.Servers.IP_Daemon_Dynamic
 * https://gitlab.eclipse.org/eclipse/titan/titan.Servers.SCTP_Daemon_Dynamic
 
+## Standard collections:
+
+* https://gitlab.eclipse.org/eclipse/titan/titan.ObjectOriented.StandardCollections
+
 ## Miscellaneous projects:
 
 * https://gitlab.eclipse.org/eclipse/titan/titan.misc
-(VSBOT, SIP_ETSI,DIAMETER_Rx_ETSI, CoAP Conformance test cases,  CoAP and MQTT protocol modules for IOT-moved to Eclipse git,  more to come...)
+(VSBOT, SIP_ETSI, DIAMETER_Rx_ETSI, CoAP Conformance test cases, CoAP and MQTT protocol modules for IOT-moved to Eclipse git, more to come...)
 
