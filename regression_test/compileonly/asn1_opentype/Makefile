@@ -17,7 +17,7 @@ include $(TOPDIR)/Makefile.regression
 TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
 TTCN3_MODULES = Test.ttcn
-ASN1_MODULES = Definitions.asn Imported_Definitions.asn
+ASN1_MODULES = Definitions.asn Imported_Definitions.asn SeqOfTest.asn
  
 GENERATED_SOURCES = $(TTCN3_MODULES:.ttcn=.cc) $(ASN1_MODULES:.asn=.cc)
 GENERATED_HEADERS = $(GENERATED_SOURCES:.cc=.hh)

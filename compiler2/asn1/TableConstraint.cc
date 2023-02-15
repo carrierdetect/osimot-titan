@@ -162,7 +162,7 @@ namespace Asn {
       os->chk();
       if(ans) {
         // componentrelationconstraint...
-        // search the outermost textually enclosing seq, set or choice
+        // search for the outermost textually enclosing seq, set or choice
         Type *outermostparent=0;
         Type *t_type=my_type;
         do {
@@ -187,8 +187,17 @@ namespace Asn {
           Type *parent = NULL;
           if(an->get_levels()==0) parent=outermostparent;
           else {
+            // start at the innermost textually enclosing SEQ or SET
             parent=my_type;
-            for(int level=an->get_levels(); level>0; level--) {
+            do {
+              if (parent->get_typetype() == Common::Type::T_SEQ_A ||
+                  parent->get_typetype() == Common::Type::T_SET_A) {
+                break;
+              }
+              parent = parent->get_parent_type();
+            } while (parent != outermostparent);
+            // ... then move up one level in the structure hierarchy for each "." after "@."
+            for(int level=an->get_levels(); level>1; level--) {
               parent=parent->get_parent_type();
               if(!parent) {
                 my_type->error("Too many dots. This component has only"
@@ -203,7 +212,7 @@ namespace Asn {
           FieldName* cids=an->get_cids();
           for(size_t j=0; j<cids->get_nof_fields(); j++) {
             if(!t_type->is_secho()) {
-              my_type->error("Type `%s' is not a SEQUENCE, SET of CHOICE"
+              my_type->error("Type `%s' is not a SEQUENCE, SET or CHOICE"
                              " type.", t_type->get_fullname().c_str());
               return;
             } // ! secho
