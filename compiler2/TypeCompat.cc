@@ -667,7 +667,8 @@ void TypeConv::gen_conv_func_choice_anytype(char **p_bodies, Module *p_mod)
   const char *anytype_prefix = from_tt == Type::T_ANYTYPE ? "AT_" : "";
   *p_bodies = mputprintf(*p_bodies,
     "if (!p_from_v.is_bound()) return FALSE;\n"
-    "switch (p_from_v.get_selection()) {\n");
+    "switch (p_from_v.get_%sselection()) {\n",
+    m_is_temp ? "union_" : "");
   for (size_t i = 0; i < m_from->get_nof_comps(); i++) {
     CompField *cf_from = m_from->get_comp_byIndex(i);
     Type *cf_type_from = cf_from->get_type()->get_type_refd_last();

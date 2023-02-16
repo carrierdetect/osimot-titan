@@ -3148,6 +3148,19 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "value_list.list_value = new %s_template[list_length];\n"
     "}\n\n", name, dispname, name);
 
+  /* union selection access function (currently only used in RT2)*/
+  if (use_runtime_2) {
+    def = mputprintf(def, "%s get_union_selection() const;\n", selection_type);
+    src = mputprintf(src,
+      "%s %s_template::get_union_selection() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) "
+      "TTCN_error(\"Accessing the union selection in a non-specific template of union type %s\");\n"
+      "return single_value.union_selection;\n"
+      "}\n\n",
+      selection_type, name, dispname);
+  }
+
   /* field access functions */
   for (i = 0; i < sdef->nElements; i++) {
     def = mputprintf(def, "%s& %s%s();\n", sdef->elements[i].type_temp,
