@@ -39,6 +39,8 @@ export TTCN3_DIR
 #TTCN3_DIR := $(abspath $(TOPDIR)/../Install)
 endif
 
+export PATH := $(TTCN3_DIR)/bin:$(PATH)
+
 # Command for compiling TTCN-3 and ASN.1 modules
 TTCN3_COMPILER := $(TTCN3_DIR)/bin/compiler
 
