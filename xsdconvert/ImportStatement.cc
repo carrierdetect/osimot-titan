@@ -143,6 +143,7 @@ void ImportStatement::printToFile(FILE * file) {
     {
       for (List<TTCN3Module*>::iterator mod = TTCN3ModuleInventory::getInstance().getModules().begin(); mod; mod = mod->Next) {
         if (mod->Data->getSchemaname() == from_schemaLocation) {
+          mod->Data->generate_TTCN3_import_statements(file);
           mod->Data->generate_TTCN3_types(file);
           break;
         }
