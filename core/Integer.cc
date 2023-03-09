@@ -48,6 +48,7 @@
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
+#include "PER.hh"
 
 #if defined(__GNUC__) && __GNUC__ >= 3
 // To provide prediction information for the compiler.
@@ -805,6 +806,12 @@ void INTEGER::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    PER_encode(p_td, p_buf, FALSE, FALSE); //todo: aligned, canonical
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -905,6 +912,12 @@ void INTEGER::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    PER_decode(p_td, p_buf);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -1964,6 +1977,95 @@ int INTEGER::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, O
   }
   p_buf.increase_pos(num_bytes);
   return 0;
+}
+
+int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, boolean p_aligned, boolean p_canonical) const
+{
+  // todo: handle extension bit
+  INTEGER nof_values = p_td.per->c->get_nof_values();
+  if (nof_values == 1) {
+    return 0; // single value, nothing to do
+  }
+  if (nof_values > 0) {
+    // constrained integer
+    if (p_aligned) {
+
+    }
+    else { // unaligned
+      // bits needed to encode all possible values
+      int bits_needed = nof_values.native_flag ? min_bits(nof_values.val.native) : min_bits(nof_values.val.openssl);
+      // we are actually encoding this number minus the lower bound
+      INTEGER enc_val = *this - p_td.per->c->get_lower_bound();
+      // bits needed to encode the value
+      int enc_val_bits_needed = enc_val.native_flag ? min_bits(enc_val.val.native) : min_bits(enc_val.val.openssl);
+      int bytes_needed = (bits_needed + 7) / 8;
+      unsigned char* raw_data = new unsigned char[bytes_needed];
+      if (enc_val.native_flag) { // int
+        int shift_count = 0;
+        for (int i = bytes_needed - 1; i >= 0; --i) {
+          // the data buffer is filled up in reverse order, because the least significant octet of the 'int' is extracted first
+          if (i == bytes_needed - 1 && (bits_needed % 8 != 0)) {
+            shift_count = bits_needed % 8;
+            raw_data[i] = (enc_val.val.native & BackBitMask[shift_count]) << (8 - shift_count);
+          }
+          else {
+            raw_data[i] = enc_val.val.native & 0xFF;
+            shift_count = 8;
+          }
+          enc_val.val.native >>= shift_count;
+        }
+      }
+      else { // BIGNUM
+        int enc_val_bytes_needed = (enc_val_bits_needed + 7) / 8;
+        unsigned char* bn_data = new unsigned char[enc_val_bytes_needed];
+        BN_bn2bin(enc_val.val.openssl, bn_data);
+        // 'BN_bn2bin' encodes the number into the minimum number of bytes needed, with the LSB being the last bit of the last octet;
+        // these bits need to be shifted to the right or left
+        for (int i = 1; i <= enc_val_bytes_needed; ++i) {
+          int first_half_bits = bits_needed % 8;
+          if (first_half_bits == 0) {
+            first_half_bits = 8;
+          }
+          int second_half_bits = 8 - first_half_bits;
+          raw_data[bytes_needed - i] = (bn_data[enc_val_bytes_needed - i] & BackBitMask[first_half_bits]) << second_half_bits;
+          if (i != 1) {
+            raw_data[bytes_needed - i] |= (bn_data[enc_val_bytes_needed - i + 1] & FrontBitMask[second_half_bits]) >> first_half_bits;
+          }
+        }
+        for (int i = 0; i < bytes_needed - enc_val_bytes_needed; ++i) {
+          if (i == bytes_needed - enc_val_bytes_needed - 1 && ((bits_needed - enc_val_bits_needed) % 8 != 0)) {
+            int zero_bits = (bits_needed - enc_val_bits_needed) % 8;
+            int useful_bits = 8 - zero_bits;
+            int useful_bits_start = enc_val_bytes_needed * 8 - enc_val_bits_needed;
+            if (useful_bits + useful_bits_start <= 8) {
+              raw_data[i] = (bn_data[0] & MiddleBitMask[useful_bits_start][useful_bits]) >> (zero_bits - useful_bits_start);
+            }
+            else { // need bits from the 2nd octet of the number's encoding, too
+              int useful_bits_1 = (useful_bits + useful_bits_start) % 8;
+              int useful_bits_0 = useful_bits - useful_bits_1;
+              raw_data[i] = (bn_data[0] & BackBitMask[useful_bits_0]) << useful_bits_1;
+              raw_data[i] |= (bn_data[1] & FrontBitMask[useful_bits_1]) >> (8 - useful_bits_1);
+            }
+          }
+          else {
+            raw_data[i] = 0;
+          }
+        }
+        delete[] bn_data;
+      }
+      p_buf.put_b(bits_needed, raw_data, PerConstraint::get_RAW_coding_par(), 0);
+      delete[] raw_data;
+      return bytes_needed;
+    }
+  }
+  else {
+    // semi-constrained or unconstrained integer
+  }
+}
+
+int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf)
+{
+
 }
 
 // Global functions.

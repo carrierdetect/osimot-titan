@@ -8100,7 +8100,7 @@ namespace Ttcn {
             }
           }
           if (Common::Type::CT_CUSTOM == encoding_type ||
-              Common::Type::CT_PER == encoding_type) {
+              (legacy_per && Common::Type::CT_PER == encoding_type)) {
             if (PROTOTYPE_CONVERT != prototype) {
               error("Only `prototype(convert)' is allowed for %s encoding functions",
                 Type::get_encoding_name(encoding_type));
@@ -8144,8 +8144,8 @@ namespace Ttcn {
           }
         }
         else if (encoding_type == Common::Type::CT_CUSTOM ||
-                 encoding_type == Common::Type::CT_PER) {
-          // custom and PER encodings only support the bitstring stream type
+                 (legacy_per && encoding_type == Common::Type::CT_PER)) {
+          // custom and legacy PER encodings only support the bitstring stream type
           Type *stream_type = Type::get_stream_type(encoding_type);
           if (!stream_type->is_identical(output_type)) {
             output_type->error("The output type of %s encoding should be `%s' "
@@ -8193,8 +8193,8 @@ namespace Ttcn {
           }
         }
         else if (encoding_type == Common::Type::CT_CUSTOM ||
-                 encoding_type == Common::Type::CT_PER) {
-          // custom and PER encodings only support the bitstring stream type
+                 (legacy_per && encoding_type == Common::Type::CT_PER)) {
+          // custom and legacy PER encodings only support the bitstring stream type
           Type *stream_type = Type::get_stream_type(encoding_type);
           if (!stream_type->is_identical(input_type)) {
             input_type->error("The input type of %s decoding should be `%s' "
@@ -8230,7 +8230,7 @@ namespace Ttcn {
       }
       else {
         if (Common::Type::CT_CUSTOM == encoding_type ||
-            Common::Type::CT_PER == encoding_type) {
+            (legacy_per && Common::Type::CT_PER == encoding_type)) {
           if (PROTOTYPE_SLIDING != prototype) {
             error("Only `prototype(sliding)' is allowed for %s decoding functions",
               Type::get_encoding_name(encoding_type));

@@ -203,6 +203,14 @@ public:
   /** Decodes accordingly to the OER encoding rules.
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, OER_struct& p_oer);
+  
+  /** Encodes accordingly to the PER encoding rules.
+    * Returns the length of the encoded data. */
+  int PER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, boolean p_aligned, boolean p_canonical) const;
+  
+  /** Decodes accordingly to the PER encoding rules.
+    * Returns the length of the decoded data. */
+  int PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf);
 };
 
 extern INTEGER operator+(int int_value, const INTEGER& other_value);

@@ -158,7 +158,7 @@ namespace Common {
     void generate_json_schema(JSON_Tokenizer& json, map<Type*, JSON_Tokenizer>& json_refs);
     
     /** Called if a Type::chk_coding() call could not be resolved (the check for
-      * custom and PER coding requires the checks of all external functions to
+      * custom and legacy PER coding requires the checks of all external functions to
       * be completed).
       * This stores the info needed to call the function again after everything
       * else has been checked. */

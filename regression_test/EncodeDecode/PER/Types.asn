@@ -1,0 +1,26 @@
+--/////////////////////////////////////////////////////////////////////////////
+-- Copyright (c) 2000-2023 Ericsson Telecom AB
+-- All rights reserved. This program and the accompanying materials
+-- are made available under the terms of the Eclipse Public License v2.0
+-- which accompanies this distribution, and is available at
+-- https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+--
+-- Contributors:
+--   Baranyi, Botond – initial implementation
+--
+--/////////////////////////////////////////////////////////////////////////////
+Types
+DEFINITIONS
+AUTOMATIC TAGS ::= BEGIN
+IMPORTS ;
+
+Int1 ::= INTEGER (21)
+Int2 ::= INTEGER (10..20)
+Int3 ::= INTEGER (10..2000)
+Int4 ::= INTEGER (10..2000000)
+Int5 ::= INTEGER (10..18014398509481984)
+Int6 ::= INTEGER (10..35184372088832)
+Int7 ::= INTEGER (10..962072674312)
+Int8 ::= INTEGER (10..281474976710656)
+
+END

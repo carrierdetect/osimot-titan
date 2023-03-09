@@ -52,6 +52,7 @@ struct embed_values_enc_struct_t;
 struct embed_values_dec_struct_t;
 struct OER_struct;
 class RAW_Force_Omit;
+struct ASN_PERdescriptor_t;
 
 /** @brief Type descriptor
  *
@@ -68,6 +69,7 @@ struct TTCN_Typedescriptor_t {
   const XERdescriptor_t * const xer; /**< Information for XER */
   const TTCN_JSONdescriptor_t * const json; /**< Information for JSON coding */
   const TTCN_OERdescriptor_t * const oer; /**< Information for OER coding */
+  const ASN_PERdescriptor_t * const per; /**< Information for PER coding */
   const TTCN_Typedescriptor_t * const oftype_descr; /**< Record-of element's type descriptor */
   /** ASN subtype
    *
@@ -630,6 +632,16 @@ public:
   
    VIRTUAL_IF_RUNTIME_2 void OER_decode_opentypes(
     TTCN_Type_list& /*p_typelist*/, TTCN_Buffer& /*p_buf*/, OER_struct& /*p_oer*/) {}
+
+  /** Encode PER.
+   * @return encoded length
+   * @note Basetype::PER_encode throws an error. */
+  VIRTUAL_IF_RUNTIME_2 int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
+    boolean p_aligned, boolean p_canonical) const;
+  
+  /** Decode PER.
+   * @note Basetype::PER_decode throws an error. */
+  VIRTUAL_IF_RUNTIME_2 int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf);
    
    #ifdef TITAN_RUNTIME_2
   /** Encode with OER encoding negative test.

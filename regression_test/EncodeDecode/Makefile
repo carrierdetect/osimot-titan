@@ -15,7 +15,7 @@ include $(TOPDIR)/Makefile.regression
 unexport ABS_SRC
 unexport SRCDIR
 
-DIRS := BER OER JSON RAW Text_EncDec XER_EncDec
+DIRS := BER OER JSON RAW Text_EncDec XER_EncDec PER
 
 ifndef LEGACY_CODEC_HANDLING
 DIRS += multipleEncodings

@@ -3435,4 +3435,53 @@ void SubType::generate_json_schema_float(JSON_Tokenizer& json)
   }
 }
 
+void SubType::generate_per_constraints(output_struct *target, const char* descr_name) const
+{
+  char*& src = target->source.global_vars;
+  switch (subtype) {
+  case ST_INTEGER:
+    if (integer_st != NULL) {
+      src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
+      if (integer_st->is_lower_limit_infinity()) {
+        if (!integer_st->is_upper_limit_infinity()) {
+          int_val_t max = integer_st->get_maximal().get_value();
+          src = mputprintf(src,
+            "(PerIntegerConstraint::PER_INT_RANGE_MINUS_INFINITY, new INTEGER(%s%s%s))",
+            max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"");
+        }
+        // else don't generate anything to call the default constructor
+      }
+      else {
+        int_val_t min = integer_st->get_minimal().get_value();
+        char* min_str = mprintf("new INTEGER(%s%s%s)",
+          min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
+        if (integer_st->is_upper_limit_infinity()) {
+          src = mputprintf(src,
+            "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s)", min_str);
+        }
+        else {
+          int_val_t max = integer_st->get_maximal().get_value();
+          if (min == max) {
+            src = mputprintf(src,
+              "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s)", min_str);
+          }
+          else {
+            src = mputprintf(src, "(%s, new INTEGER(%s%s%s))", min_str,
+              max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"");
+          }
+        }
+        Free(min_str);
+      }
+      src = mputstr(src, ";\n");
+      break;
+    }
+  // todo: the rest
+  default:
+    //FATAL_ERROR("SubType::generate_per_constraints()");
+    // generate a dummy constraint until the others are implemented
+    src = mputprintf(src, "static PerConstraint %s_per_cons_;\n", descr_name);
+    break;
+  }
+}
+
 } // namespace Common

@@ -60,7 +60,7 @@ $(GENERATED_SOURCES) $(GENERATED_HEADERS): compile
 	@if [ ! -f $@ ]; then $(RM) compile; $(MAKE) compile; fi
 
 compile: $(TTCN3_MODULES) $(ASN1_MODULES)
-	$(filter-out -Nold -E, $(TTCN3_COMPILER)) $(COMPILER_FLAGS) $^ 
+	$(filter-out -Nold -E, $(TTCN3_COMPILER)) -H $(COMPILER_FLAGS) $^ 
 	touch compile
 
 clean distclean:

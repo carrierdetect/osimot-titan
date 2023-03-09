@@ -3894,6 +3894,7 @@ namespace Common {
     case CT_XER:
     case CT_JSON:
     case CT_OER:
+    case CT_PER:
       break; // OK
     default:
       FATAL_ERROR("Type::set_gen_coder_functions");
@@ -3949,7 +3950,7 @@ namespace Common {
       }
     }
 
-    if (built_in_coding != CT_CUSTOM && built_in_coding != CT_PER) {
+    if (built_in_coding != CT_CUSTOM && (!legacy_per || built_in_coding != CT_PER)) {
       switch (get_type_refd_last()->can_have_coding(built_in_coding)) {
       case TTRUE: {
         coding_t* new_coding = new coding_t;
@@ -4142,9 +4143,9 @@ namespace Common {
       return TFALSE;
     }
     
-    // BER encoding is handled by 'has_encoding'
-    if (coding == CT_BER) {
-      return has_encoding(CT_BER) ? TTRUE: TFALSE;
+    // BER and PER encoding are handled by 'has_encoding'
+    if (coding == CT_BER || (!legacy_per && coding == CT_PER)) {
+      return has_encoding(coding) ? TTRUE: TFALSE;
     }
     
     // XER encoding for ASN.1 types can only be enabled by a compiler option 
@@ -7225,8 +7226,12 @@ namespace Common {
     static memoizer json_mem;
     Type *t = this;
     switch (encoding_type) {
-    case CT_BER:
     case CT_PER:
+      if (!legacy_per) {
+        return t->get_type_refd_last()->is_asn1();
+      }
+      // else fall through
+    case CT_BER:
       for ( ; ; ) {
         if (t->is_asn1()) return true;
         else if (t->is_ref()) t = t->get_type_refd();
@@ -8394,6 +8399,17 @@ namespace Common {
     Type *t = this;
     while (true) {
       if (t->has_encoding(CT_OER)) return t->get_genname_own(my_scope);
+      else if (t->is_ref()) t = t->get_type_refd();
+      else break;
+    }
+    return t->get_genname_typename(my_scope);
+  }
+
+  string Type::get_genname_perdescriptor()
+  {
+    Type *t = this;
+    while (true) { // todo: check subtypes
+      if (t->has_encoding(CT_PER)) return t->get_genname_own(my_scope);
       else if (t->is_ref()) t = t->get_type_refd();
       else break;
     }

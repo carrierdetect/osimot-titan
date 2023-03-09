@@ -1,0 +1,7 @@
+PER
+*.cc
+*.hh
+*.o
+*.exe
+*.log
+result.txt

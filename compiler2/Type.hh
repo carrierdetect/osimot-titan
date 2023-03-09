@@ -216,7 +216,8 @@ namespace Common {
     enum MessageEncodingType_t {
       CT_UNDEF, /**< undefined/unused */
       CT_BER,   /**< ASN.1 BER (built-in) */
-      CT_PER,   /**< ASN.1 PER (through user defined coder functions) */
+      CT_PER,   /**< ASN.1 PER (built-in,
+                or through user defined coder functions if legacy behavior is set) */
       CT_OER,   /**< ASN.1 OER (built-in) */
       CT_RAW,   /**< TTCN-3 RAW (built-in) */
       CT_TEXT,  /**< TTCN-3 TEXT (built-in) */
@@ -849,7 +850,7 @@ namespace Common {
     void set_extension_attribute(Ttcn::ExtensionAttribute& ea);
 
     /** Sets the encoding or decoding function for the type (in case of custom
-      * or PER encoding). Only used with legacy codec handling. */
+      * or legacy PER encoding). Only used with legacy codec handling. */
     void set_legacy_coding_function(bool encode, Assignment* function_def);
     
     /** Sets the codec to use when encoding or decoding the ASN.1 type.
@@ -1316,6 +1317,7 @@ namespace Common {
     void generate_code_xerdescriptor(output_struct *target);
     void generate_code_jsondescriptor(output_struct *target);
     void generate_code_oerdescriptor(output_struct *target);
+    void generate_code_perdescriptor(output_struct *target);
     void generate_code_alias(output_struct *target);
     void generate_code_Enum(output_struct *target);
     void generate_code_Choice(output_struct *target);
@@ -1431,6 +1433,7 @@ namespace Common {
     string get_genname_xerdescriptor();
     string get_genname_jsondescriptor();
     string get_genname_oerdescriptor();
+    string get_genname_perdescriptor();
     /** Return the ASN base type to be written into the type descriptor */
     const char* get_genname_typedescr_asnbasetype();
     /** parse subtype information and add parent's subtype information to

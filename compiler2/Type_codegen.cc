@@ -337,6 +337,13 @@ void Type::generate_code_typedescriptor(output_struct *target)
       generate_code_oerdescriptor(target);
     }
 
+    bool generate_per = !legacy_per && enable_per() && (legacy_codec_handling ?
+      has_encoding(CT_PER) : last->get_gen_coder_functions(CT_PER));
+    const string& gennameperdescriptor = get_genname_perdescriptor();
+    if (generate_per && gennameperdescriptor == gennameown) {
+      generate_code_perdescriptor(target);
+    }
+
     // the type descriptor must be always exported.
     // embedded (possibly unnamed) types can be referenced from other modules
     // using field/array sub-references
@@ -436,6 +443,14 @@ void Type::generate_code_typedescriptor(output_struct *target)
     else
       target->source.global_vars = mputprintf(target->source.global_vars,
         "NULL, ");
+
+    if (generate_per) {
+      target->source.global_vars = mputprintf(target->source.global_vars, "&%s_per_, ",
+        get_genname_perdescriptor().c_str());
+    }
+    else {
+      target->source.global_vars = mputstr(target->source.global_vars, "NULL, ");
+    }
     
     if (T_SEQOF == last->typetype || T_SETOF == last->typetype) {
       target->source.global_vars=mputprintf(target->source.global_vars,
@@ -1232,6 +1247,26 @@ void Type::generate_code_oerdescriptor(output_struct *target)
     target->source.global_vars = mputstr(target->source.global_vars, "};\n");
   }
   
+}
+
+void Type::generate_code_perdescriptor(output_struct *target)
+{
+  string descr_name = get_genname_perdescriptor();
+  target->header.global_vars = mputprintf(target->header.global_vars,
+    "extern const ASN_PERdescriptor_t %s_per_;\n", descr_name.c_str());
+  
+  if (sub_type == NULL) {
+    // generate a dummy constraint for now
+    target->header.global_vars = mputprintf(target->header.global_vars,
+      "static PerConstraint %s_per_cons_;\n", descr_name.c_str());
+  }
+  else {
+    sub_type->generate_per_constraints(target, descr_name.c_str());
+  }
+
+  target->source.global_vars = mputprintf(target->source.global_vars,
+    "const ASN_PERdescriptor_t %s_per_ = { &%s_per_cons_ };\n",
+    descr_name.c_str(), descr_name.c_str());
 }
 
 void Type::generate_code_alias(output_struct *target)

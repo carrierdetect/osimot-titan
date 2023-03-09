@@ -813,7 +813,7 @@ namespace Ttcn {
       /** Phantom import for when the 'include' is needed in the generated C++
         * code, but the TTCN-3 'import' statement is optional.
         * Currently this can only happen when using coding values of a type that
-        * has custom or PER coder functions set (the module containing the coder
+        * has custom or legacy PER coder functions set (the module containing the coder
         * function declarations does not have to be imported to the module that
         * contains the coding operation). */
       I_DEPENDENCY

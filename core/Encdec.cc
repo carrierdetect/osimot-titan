@@ -203,6 +203,9 @@ void TTCN_EncDec::get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
   } else if (coding_str == "OER") {
     *coding = CT_OER;
   }
+  else if (coding_str == "PER") {
+    *coding = CT_PER;
+  }
   else if (coding_str.lengthof() == 0) {
     TTCN_error("Missing dynamic encoding string or default encoding string");
   }

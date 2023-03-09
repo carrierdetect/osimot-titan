@@ -89,6 +89,7 @@
 #include "TEXT.hh"
 #include "XER.hh"
 #include "OER.hh"
+#include "PER.hh"
 #include "Error.hh"
 #include "XmlReader.hh"
 #include "Profiler.hh"

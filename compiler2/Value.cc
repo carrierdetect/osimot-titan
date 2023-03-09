@@ -6564,7 +6564,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (!val_error) {
       string s(us);
       Type::MessageEncodingType_t coding = Type::get_enc_type(s);
-      bool built_in = (coding != Type::CT_PER && coding != Type::CT_CUSTOM);
+      bool built_in = ((!legacy_per || coding != Type::CT_PER) && coding != Type::CT_CUSTOM);
       val_error = true;
       const vector<Common::Type::coding_t>& ct = t_ct->get_coding_table();
       for (size_t i = 0; i < ct.size(); ++i) {
