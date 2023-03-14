@@ -205,6 +205,7 @@ TITAN_ID [A-Za-z0-9 \-_]+
 "DEFAULT" {return KW_DEFAULT;}
 "DEFINED" {return KW_DEFINED;}
 "DEFINITIONS" {return KW_DEFINITIONS;}
+"DESCENDANTS" {return KW_DESCENDANTS;}
 "EMBEDDED" {return KW_EMBEDDED;}
 "ENCODED" {return KW_ENCODED;}
 "END" {return KW_END;}
@@ -252,6 +253,7 @@ TITAN_ID [A-Za-z0-9 \-_]+
 "SET" {return KW_SET;}
 "SIZE" {return KW_SIZE;}
 "STRING" {return KW_STRING;}
+"SUCCESSORS" {return KW_SUCCESSORS;}
 "SYNTAX" {return KW_SYNTAX;}
 "T61String" {return KW_T61String;}
 "TAGS" {return KW_TAGS;}

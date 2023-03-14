@@ -224,6 +224,7 @@ namespace Asn {
     case KW_DEFAULT:
     case KW_DEFINED:
     case KW_DEFINITIONS:
+    case KW_DESCENDANTS:
     case KW_ENCODED:
     case KW_EXCEPT:
     case KW_EXPLICIT:
@@ -245,6 +246,7 @@ namespace Asn {
     case KW_PRIVATE:
     case KW_SIZE:
     case KW_STRING:
+    case KW_SUCCESSORS:
     case KW_SYNTAX:
     case KW_TAGS:
     case KW_UNIQUE:
@@ -325,6 +327,7 @@ namespace Asn {
     case KW_DEFAULT: return "DEFAULT";
     case KW_DEFINED: return "DEFINED";
     case KW_DEFINITIONS: return "DEFINITIONS";
+    case KW_DESCENDANTS: return "DESCENDANTS";
     case KW_EMBEDDED: return "EMBEDDED";
     case KW_ENCODED: return "ENCODED";
     case KW_END: return "END";
@@ -371,6 +374,7 @@ namespace Asn {
     case KW_SET: return "SET";
     case KW_SIZE: return "SIZE";
     case KW_STRING: return "STRING";
+    case KW_SUCCESSORS: return "SUCCESSORS";
     case KW_SYNTAX: return "SYNTAX";
     case KW_T61String: return "T61String";
     case KW_TAGS: return "TAGS";

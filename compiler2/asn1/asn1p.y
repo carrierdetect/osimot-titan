@@ -150,6 +150,7 @@ void yynote(const char *s)
 
   Asn::Module *module;
   Asn::TagDefault::tagdef_t tagging;
+  Asn::SelectionOption::selectionOption_t selectionOption;
   struct {
     Asn::Exports *exp;
     Asn::Imports *imp;
@@ -322,6 +323,7 @@ void yynote(const char *s)
   KW_DEFAULT "DEFAULT"
   KW_DEFINED "DEFINED"
   KW_DEFINITIONS "DEFINITIONS"
+  KW_DESCENDANTS "DESCENDANTS"
   KW_EMBEDDED "EMBEDDED"
   KW_ENCODED "ENCODED"
   KW_END "END"
@@ -369,6 +371,7 @@ void yynote(const char *s)
   KW_SET "SET"
   KW_SIZE "SIZE"
   KW_STRING "STRING"
+  KW_SUCCESSORS "SUCCESSORS"
   KW_SYNTAX "SYNTAX"
   KW_T61String "T61String"
   KW_TAGS "TAGS"
@@ -394,6 +397,7 @@ void yynote(const char *s)
 %type <id> ModuleIdentifier
 %type <module> ModuleDefinition
 %type <tagging> TagDefault
+%type <selectionOption> SelectionOption
 %type <b> ExtensionDefault
 %type <modbody> ModuleBody
 %type <id> Symbol
@@ -993,12 +997,18 @@ SymbolsFromModuleList:
 
 /* 12.1 page 23 */
 SymbolsFromModule:
-  SymbolList KW_FROM TOK_UpperIdentifier AssignedIdentifier
+  SymbolList KW_FROM TOK_UpperIdentifier AssignedIdentifier SelectionOption
   {
-    $$=new ImpMod($3, $1);
+    $$=new ImpMod($3, $1, $5);
     $$->set_location(asn1_infile, @1.first_line);
     delete $4;
   }
+;
+
+SelectionOption:
+/* empty */ {$$=SelectionOption::NONE;}
+| KW_WITH KW_SUCCESSORS {$$=SelectionOption::SUCCESSORS;}
+| KW_WITH KW_DESCENDANTS {$$=SelectionOption::DESCENDANTS;}
 ;
 
 /* 12.1 page 23 */

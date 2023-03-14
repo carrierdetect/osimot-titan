@@ -129,8 +129,10 @@ namespace Asn {
   // ===== ImpMod
   // =================================
 
-  ImpMod::ImpMod(Identifier *p_modid, Symbols *p_symlist)
-    : Node(), Location(), my_mod(0), modid(p_modid), mod(0)
+  ImpMod::ImpMod(Identifier *p_modid, Symbols *p_symlist,
+    SelectionOption::selectionOption_t p_selectionOption)
+    : Node(), Location(), my_mod(0), modid(p_modid), mod(0),
+      selectionOption(p_selectionOption)
   {
     if(!p_modid)
       FATAL_ERROR("NULL parameter: Asn::ImpMod::ImpMod()");

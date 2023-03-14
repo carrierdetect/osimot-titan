@@ -85,6 +85,18 @@ namespace Asn {
   };
 
   /**
+   * Struct to represent the SelectionOption,
+   * i.e. WITH SUCCESSORS and WITH DESCENDANTS
+   */
+  struct SelectionOption {
+    enum selectionOption_t {
+      NONE,
+      DESCENDANTS,
+      SUCCESSORS
+    };
+  };
+
+  /**
    * Helper-class for parameterized assignments.
    */
   class Ass_pard : public Node {
@@ -363,6 +375,8 @@ namespace Asn {
     Common::Module *mod;
     /** imported symbols */
     Symbols *symbols;
+    /** successors or descendants, if present */
+    SelectionOption::selectionOption_t selectionOption;
   private:
     /** Copy constructor not implemented. */
     ImpMod(const ImpMod&);
@@ -370,7 +384,9 @@ namespace Asn {
     ImpMod& operator=(const ImpMod&);
   public:
     /** Constructor. */
-    ImpMod(Identifier *p_modid, Symbols *p_symlist);
+    ImpMod(Identifier *p_modid, Symbols *p_symlist,
+      SelectionOption::selectionOption_t p_selectionOption =
+      SelectionOption::NONE);
     /** Destructor. */
     virtual ~ImpMod();
     /** Not implemented. */
@@ -386,6 +402,7 @@ namespace Asn {
      *  messages when needed. */
     void chk_imp(ReferenceChain& refch);
     void generate_code(output_struct *target);
+    SelectionOption::selectionOption_t getSelectionOption() const { return selectionOption; }
   };
 
   /**
