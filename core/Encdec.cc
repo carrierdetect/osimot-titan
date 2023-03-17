@@ -26,6 +26,7 @@
 #include "String_struct.hh"
 #include "RAW.hh"
 #include "XER.hh"
+#include "PER.hh"
 #include "Error.hh"
 #include "Logger.hh"
 #include "string.h"
@@ -1392,6 +1393,42 @@ void TTCN_Buffer::set_last_bit(boolean p_last_bit)
   unsigned char bitmask = 0x01 << last_bit_bitpos;
   if (p_last_bit) *last_bit_ptr |= bitmask;
   else *last_bit_ptr &= ~bitmask;
+}
+
+void TTCN_Buffer::PER_put_bits(size_t len, const unsigned char* s)
+{
+  size_t new_size = ((bit_pos == 0 ? buf_len * 8 : buf_len * 8 - (8 - bit_pos)) + len + 7) / 8;
+  size_t new_bit_pos = (bit_pos + len) % 8;
+  if (new_size > buf_len) {
+    increase_size(new_size - buf_len);
+  }
+  else {
+    copy_memory();
+  }
+  size_t len_octets = (len + 7) / 8;
+  if (bit_pos != 0) {
+    buf_ptr->data_ptr[buf_len - 1] |= (s[0] & FrontBitMask[8 - bit_pos]) >> bit_pos;
+    for (size_t i = 0; i < len_octets - 1; ++i) {
+      buf_ptr->data_ptr[buf_len + i] = 
+        (((s[i] & BackBitMask[bit_pos]) << (8 - bit_pos)) |
+         ((s[i + 1] & FrontBitMask[8 - bit_pos]) >> bit_pos));
+    }
+    if (new_bit_pos != 0) {
+      buf_ptr->data_ptr[buf_len + len_octets - 1] = (s[len_octets - 1] & BackBitMask[new_bit_pos]) << (8 - new_bit_pos);
+    }
+  }
+  else {
+    for (size_t i = 0; i < len_octets; ++i) {
+      buf_ptr->data_ptr[buf_len + i] = s[i];
+    }
+  }
+  buf_len = new_size;
+  bit_pos = new_bit_pos;
+}
+
+void TTCN_Buffer::PER_octet_align()
+{
+  bit_pos = 0;
 }
 
 unsigned char TTCN_Buffer::get_byte_rev(const unsigned char* data,

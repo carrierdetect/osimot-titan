@@ -636,12 +636,11 @@ public:
   /** Encode PER.
    * @return encoded length
    * @note Basetype::PER_encode throws an error. */
-  VIRTUAL_IF_RUNTIME_2 int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-    boolean p_aligned, boolean p_canonical) const;
+  VIRTUAL_IF_RUNTIME_2 int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
   
   /** Decode PER.
    * @note Basetype::PER_decode throws an error. */
-  VIRTUAL_IF_RUNTIME_2 int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf);
+  VIRTUAL_IF_RUNTIME_2 int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
    
    #ifdef TITAN_RUNTIME_2
   /** Encode with OER encoding negative test.

@@ -11,7 +11,6 @@
  ******************************************************************************/
 #include "PER.hh"
 #include "Integer.hh"
-#include "RAW.hh"
 
 const unsigned char FrontBitMask[9] = {
   0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
@@ -29,12 +28,6 @@ const unsigned char MiddleBitMask[8][9] = {
   { 0x00, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
   { 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } };
 
-
-RAW_coding_par PerConstraint::get_RAW_coding_par()
-{
-  static RAW_coding_par ret_val = { ORDER_LSB, ORDER_LSB, ORDER_LSB, ORDER_LSB, false };
-  return ret_val;
-}
 
 INTEGER PerConstraint::get_nof_values() const
 {

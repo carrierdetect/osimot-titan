@@ -6120,6 +6120,8 @@ namespace Common {
       if (!berattrib)
         delete ber;
       return coding_str; }
+    case CT_PER:
+      return string("PER, 0");
     default:
       FATAL_ERROR("Type::get_built_in_coding");
     }

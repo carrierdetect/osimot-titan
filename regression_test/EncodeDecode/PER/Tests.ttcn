@@ -15,16 +15,27 @@ import from Types all;
 
 type component CT {}
 
+// unaligned
 external function enc_int1(in Int1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int2(in Int2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
-external function enc_int3(in Int3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int3(in Int3 x) return bitstring with { extension "prototype(convert) encode(PER:UNALIGNED)" }
 external function enc_int4(in Int4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int5(in Int5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int6(in Int6 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int7(in Int7 x) return bitstring with { extension "prototype(convert) encode(PER)" }
-external function enc_int8(in Int8 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int8(in Int8 x) return bitstring with { extension "prototype(convert) encode(PER:nothing)" }
 
-testcase tc_per_integer() runs on CT {
+// aligned
+external function enc_int1_a(in Int1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int2_a(in Int2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int3_a(in Int3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int4_a(in Int4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int5_a(in Int5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int6_a(in Int6 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int7_a(in Int7 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int8_a(in Int8 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+testcase tc_per_integer_unaligned() runs on CT {
   // single value
   var Int1 x1 := 21;
   var bitstring enc_exp := ''B;
@@ -79,8 +90,64 @@ testcase tc_per_integer() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_integer_aligned() runs on CT {
+  // single value
+  var Int1 x1 := 21;
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_int1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // constrained value range, unaligned
+  var Int2 x2 := 14;
+  enc_exp := '01000000'B;
+  enc := enc_int2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int3 x3 := 17;
+  enc_exp := '0000000000000111'B;
+  enc := enc_int3_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int4 x4 := 3592;
+  enc_exp := '010000000000110111111110'B;
+  enc := enc_int4_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int5 x5 := 123145302310920;
+  enc_exp := '10100000011011111111111111111111111111111111111111111110'B;
+  enc := enc_int5_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int6 x6 := 3848290697224;
+  enc_exp := '10100000000000110111111111111111111111111111111111111110'B;
+  enc := enc_int6_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int7 x7 := 962072674312;
+  enc_exp := '100000001101111111111111111111111111111111111110'B;
+  enc := enc_int7_a(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int8 x8 := 962072674312;
+  enc_exp := '100000001101111111111111111111111111111111111110'B;
+  enc := enc_int8_a(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
 control {
-  execute(tc_per_integer());
+  execute(tc_per_integer_unaligned());
+  execute(tc_per_integer_aligned());
 }
 
 }

@@ -18,7 +18,14 @@
 #include "Vector.hh"
 
 class INTEGER;
-struct RAW_coding_par;
+
+enum PER_OPTIONS {
+  PER_ALIGNED = 0x1,
+  PER_CANONICAL = 0x2
+};
+
+#define PER_OCTET 256
+#define PER_64K 65536
 
 extern const unsigned char FrontBitMask[9];
 extern const unsigned char BackBitMask[9];
@@ -26,7 +33,6 @@ extern const unsigned char MiddleBitMask[8][9];
 
 class PerConstraint {
 public:
-  static RAW_coding_par get_RAW_coding_par();
   virtual INTEGER get_nof_values() const;
   virtual INTEGER get_lower_bound() const;
   virtual ~PerConstraint() { }

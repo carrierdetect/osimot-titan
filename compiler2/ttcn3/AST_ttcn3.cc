@@ -8475,6 +8475,18 @@ namespace Ttcn {
       } else {
         str = mputstr(str, ", 0");
       }
+    } else if (encoding_type == Type::CT_PER) {
+      int options = 0;
+      if (encoding_options != NULL) {
+        if (encoding_options->find("UNALIGNED") == encoding_options->size() &&
+            encoding_options->find("ALIGNED") < encoding_options->size()) {
+          options |= 0x1;
+        }
+        if (encoding_options->find("CANONICAL") < encoding_options->size()) {
+          options |= 0x2;
+        }
+      }
+      str = mputprintf(str, ", %d", options);
     } else {
       if (encoding_options) {
         str = mputprintf(str, ", %s", encoding_options->c_str());
