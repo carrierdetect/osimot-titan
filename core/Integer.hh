@@ -206,16 +206,18 @@ public:
 
   static int PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used);
   static int PER_encode_bignum(TTCN_Buffer& p_buf, BIGNUM* p_value, int p_bits_used);
-  int PER_encode_non_negative_constrained(TTCN_Buffer& p_buf, int p_bits_used);
-  int PER_encode_non_negative_with_length(TTCN_Buffer& p_buf, int p_length_bits);
+  int PER_encode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used) const;
+  int PER_encode_aligned_constrained(TTCN_Buffer& p_buf, int p_range) const;
+  int PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
+    const INTEGER& p_ub, int& p_mul_16k) const;
   
   /** Encodes accordingly to the PER encoding rules.
     * Returns the length of the encoded data. */
-  int PER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int options) const;
+  int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
   
   /** Decodes accordingly to the PER encoding rules.
     * Returns the length of the decoded data. */
-  int PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int p_options);
+  int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
 extern INTEGER operator+(int int_value, const INTEGER& other_value);

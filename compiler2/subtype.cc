@@ -1986,6 +1986,21 @@ void SubType::chk_this_template_generic(Template *templ)
   chk_this_template_length_restriction(templ);
 }
 
+bool SubType::has_per_visible_constraints() const
+{
+  switch (subtype) {
+  case ST_INTEGER:
+    if (integer_st != NULL &&
+        (!integer_st->is_lower_limit_infinity() || !integer_st->is_upper_limit_infinity())) {
+      return true; // todo: extensions... also, '(MIN...a)' seems to work the same way as '(MIN..MAX)'
+    }
+    break;
+  default:
+    break;
+  }
+  return false;
+}
+
 /** \todo revise */
 void SubType::chk_this_template(Template *templ)
 {

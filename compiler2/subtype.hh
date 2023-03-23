@@ -293,6 +293,8 @@ public:
   void chk_this_value(Value *value);
   void chk_this_template_generic(Ttcn::Template *templ);
 
+  bool has_per_visible_constraints() const;
+
   /// No-op.
   void generate_code(output_struct &);
   

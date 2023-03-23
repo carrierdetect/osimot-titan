@@ -41,6 +41,18 @@ INTEGER PerConstraint::get_lower_bound() const
   return INTEGER(0);
 }
 
+INTEGER PerConstraint::get_upper_bound() const
+{
+  TTCN_error("Internal error: PerConstraint::get_upper_bound() called");
+  return INTEGER(0);
+}
+
+boolean PerConstraint::has_lower_bound() const
+{
+  TTCN_error("Internal error: PerConstraint::has_lower_bound() called");
+  return FALSE;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 PerIntegerConstraint::PerIntegerConstraint()
@@ -104,6 +116,32 @@ INTEGER PerIntegerConstraint::get_lower_bound() const
   default:
     TTCN_error("Internal error: Lower bound requested for invalid PER integer "
       "constraint type: %d", (int) setting);
+  }
+}
+
+INTEGER PerIntegerConstraint::get_upper_bound() const
+{
+  switch (setting) {
+  case PER_INT_SINGLE_VALUE:
+  case PER_INT_RANGE_MINUS_INFINITY:
+    return *val_a;
+  case PER_INT_RANGE_FINITE:
+    return *val_b;
+  default:
+    TTCN_error("Internal error: Upper bound requested for invalid PER integer "
+      "constraint type: %d", (int) setting);
+  }
+}
+
+boolean PerIntegerConstraint::has_lower_bound() const
+{
+  switch (setting) {
+  case PER_INT_SINGLE_VALUE:
+  case PER_INT_RANGE_FINITE:
+  case PER_INT_RANGE_PLUS_INFINITY:
+    return TRUE;
+  default:
+    return FALSE;
   }
 }
 

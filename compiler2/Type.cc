@@ -8166,7 +8166,8 @@ namespace Common {
           (!t->is_asn1() && t->hasEncodeAttr(get_encoding_name(CT_JSON))) ||
           (!is_anytype && t->xerattrib && !t->xerattrib->empty() ) ||
           (asn1_xer && t->is_asn1() && t->ownertype != OT_RECORD_OF && t->ownertype != OT_REF_SPEC) ||
-          (t->oerattrib && !t->oerattrib->empty() && t->is_asn1()))
+          (t->oerattrib && !t->oerattrib->empty() && t->is_asn1()) ||
+          (t->is_asn1() && t->get_sub_type() != NULL && t->get_sub_type()->has_per_visible_constraints()))
       {
         return t->get_genname_own(p_scope);
       }

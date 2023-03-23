@@ -25,6 +25,7 @@ enum PER_OPTIONS {
 };
 
 #define PER_OCTET 256
+#define PER_16K 16384
 #define PER_64K 65536
 
 extern const unsigned char FrontBitMask[9];
@@ -35,6 +36,8 @@ class PerConstraint {
 public:
   virtual INTEGER get_nof_values() const;
   virtual INTEGER get_lower_bound() const;
+  virtual INTEGER get_upper_bound() const;
+  virtual boolean has_lower_bound() const;
   virtual ~PerConstraint() { }
 };
 
@@ -46,8 +49,8 @@ public:
     PER_INT_UNCONSTRAINED, // (MIN..MAX)
     PER_INT_SINGLE_VALUE, // (a)
     PER_INT_RANGE_FINITE, // (a..b)
-    PER_INT_RANGE_MINUS_INFINITY, // (a..MAX)
-    PER_INT_RANGE_PLUS_INFINITY   // (MIN..a)
+    PER_INT_RANGE_MINUS_INFINITY, // (MIN..a)
+    PER_INT_RANGE_PLUS_INFINITY   // (a..MAX)
   };
 
 private:
@@ -65,6 +68,8 @@ public:
 
   INTEGER get_nof_values() const;
   INTEGER get_lower_bound() const;
+  INTEGER get_upper_bound() const;
+  boolean has_lower_bound() const;
 };
 
 struct ASN_PERdescriptor_t {
