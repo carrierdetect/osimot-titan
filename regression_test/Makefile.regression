@@ -157,7 +157,6 @@ endif
 ifeq ($(PLATFORM3), x86_64)
     CCFLAGS  += -fPIC
     CXXFLAGS += -fPIC
-    LDFLAGS  += -fPIC
 endif
 
 ifeq ($(PLATFORM),INTERIX)

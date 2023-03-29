@@ -133,6 +133,3 @@ $(TOPDIR)/Makefile.personal:
 	ln -s $(TOPDIR)/../$(@F) $(TOPDIR)/
 
 unexport DIRS
-
-include Makefile.regression
-export PLATFORM
