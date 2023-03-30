@@ -205,7 +205,9 @@ public:
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, OER_struct& p_oer);
 
   /** Calculate the minimum amount of bits needed to represent this number.
-    * 
+    * @param is_range Treat this number as a range
+    * (i.e. return the bits needed to encode an amount of numbers equal to this).
+    * @param is_signed Treat the number as a signed integer (i.e. positive numbers can't start with a '1' bit).
   */
   int PER_min_bits(boolean is_range, boolean is_signed) const;
 

@@ -1983,7 +1983,13 @@ int INTEGER::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, O
 
 int INTEGER::PER_min_bits(boolean is_range, boolean is_signed) const
 {
+  if (*this == 0) {
+    // need at least one bit to encode a '0' in PER
+    return 1;
+  }
   if (is_range) {
+    // we are actually looking for the amount of bits needed to encode all numbers
+    // from 0 to *this - 1, which is equal to the bits needed to encode the largest number (*this - 1)
     return (*this - 1).PER_min_bits(FALSE, is_signed);
   }
   int ret_val = native_flag ? min_bits(val.native) : min_bits(val.openssl);
@@ -2163,7 +2169,7 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   INTEGER enc_val = (!ext_bit && p_td.per->c->has_lower_bound()) ? (*this - p_td.per->c->get_lower_bound()) : *this;
   // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
   int bits_needed = enc_val.PER_min_bits(FALSE, !p_td.per->c->has_lower_bound());
-  INTEGER length = bits_needed == 0 ? 1 : ((bits_needed + 7) / 8);
+  INTEGER length = (bits_needed + 7) / 8;
   int length_lb = range > 0 ? 1 : 0;
   int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
   int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
