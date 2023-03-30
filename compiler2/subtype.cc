@@ -1988,11 +1988,14 @@ void SubType::chk_this_template_generic(Template *templ)
 
 bool SubType::has_per_visible_constraints() const
 {
+  if (extendable) {
+    return true;
+  }
   switch (subtype) {
   case ST_INTEGER:
-    if (integer_st != NULL &&
-        (!integer_st->is_lower_limit_infinity() || !integer_st->is_upper_limit_infinity())) {
-      return true; // todo: extensions... also, '(MIN...a)' seems to work the same way as '(MIN..MAX)'
+    if (root != NULL && root->integer_st != NULL &&
+        (!root->integer_st->is_lower_limit_infinity() || !root->integer_st->is_upper_limit_infinity())) {
+      return true;
     }
     break;
   default:
@@ -3453,36 +3456,42 @@ void SubType::generate_json_schema_float(JSON_Tokenizer& json)
 void SubType::generate_per_constraints(output_struct *target, const char* descr_name) const
 {
   char*& src = target->source.global_vars;
-  switch (subtype) {
+  switch (root->subtype) {
   case ST_INTEGER:
-    if (integer_st != NULL) {
+    if (root != NULL && root->integer_st != NULL) {
       src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
-      if (integer_st->is_lower_limit_infinity()) {
-        if (!integer_st->is_upper_limit_infinity()) {
-          int_val_t max = integer_st->get_maximal().get_value();
+      if (root->integer_st->is_lower_limit_infinity()) {
+        if (!root->integer_st->is_upper_limit_infinity()) {
+          int_val_t max = root->integer_st->get_maximal().get_value();
           src = mputprintf(src,
-            "(PerIntegerConstraint::PER_INT_RANGE_MINUS_INFINITY, new INTEGER(%s%s%s))",
-            max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"");
-        }
-        // else don't generate anything to call the default constructor
-      }
-      else {
-        int_val_t min = integer_st->get_minimal().get_value();
-        char* min_str = mprintf("new INTEGER(%s%s%s)",
-          min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
-        if (integer_st->is_upper_limit_infinity()) {
-          src = mputprintf(src,
-            "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s)", min_str);
+            "(PerIntegerConstraint::PER_INT_RANGE_MINUS_INFINITY, new INTEGER(%s%s%s), %s)",
+            max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
+            extendable ? "TRUE" : "FALSE");
         }
         else {
-          int_val_t max = integer_st->get_maximal().get_value();
+          src = mputprintf(src, "(%s)", extendable ? "TRUE" : "FALSE");
+        }
+      }
+      else {
+        int_val_t min = root->integer_st->get_minimal().get_value();
+        char* min_str = mprintf("new INTEGER(%s%s%s)",
+          min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
+        if (root->integer_st->is_upper_limit_infinity()) {
+          src = mputprintf(src,
+            "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
+            min_str, extendable ? "TRUE" : "FALSE");
+        }
+        else {
+          int_val_t max = root->integer_st->get_maximal().get_value();
           if (min == max) {
             src = mputprintf(src,
-              "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s)", min_str);
+              "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s, %s)",
+              min_str, extendable ? "TRUE" : "FALSE");
           }
           else {
-            src = mputprintf(src, "(%s, new INTEGER(%s%s%s))", min_str,
-              max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"");
+            src = mputprintf(src, "(%s, new INTEGER(%s%s%s), %s)", min_str,
+              max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
+              extendable ? "TRUE" : "FALSE");
           }
         }
         Free(min_str);

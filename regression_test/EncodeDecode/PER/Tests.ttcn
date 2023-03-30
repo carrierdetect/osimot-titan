@@ -27,6 +27,14 @@ external function enc_int8(in Int8 x) return bitstring with { extension "prototy
 external function enc_int9(in Int9 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int10(in Int10 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int11(in Int11 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int12(in Int12 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int13(in Int13 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int14(in Int14 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int15(in Int15 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int16(in Int16 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int17(in Int17 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int18(in Int18 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_int19(in Int19 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
 // aligned
 external function enc_int1_a(in Int1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
@@ -40,6 +48,14 @@ external function enc_int8_a(in Int8 x) return bitstring with { extension "proto
 external function enc_int9_a(in Int9 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_int10_a(in Int10 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_int11_a(in Int11 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int12_a(in Int12 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int13_a(in Int13 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int14_a(in Int14 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int15_a(in Int15 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int16_a(in Int16 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int17_a(in Int17 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int18_a(in Int18 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_int19_a(in Int19 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
 function f_DFE(in integer p_octets) return octetstring {
   // 0DFFFF...FE
@@ -60,7 +76,7 @@ testcase tc_per_integer_unaligned() runs on CT {
     setverdict(fail, "Encoding integer #1 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   
-  // constrained value range, unaligned
+  // constrained value range
   var Int2 x2 := 14;
   enc_exp := '01000000'B;
   enc := enc_int2(x2);
@@ -103,6 +119,8 @@ testcase tc_per_integer_unaligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #8 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  
+  // semi-constrained value range
   var Int9 x9 := 3592;
   enc_exp := '000000100000110111111110'B;
   enc := enc_int9(x9);
@@ -116,6 +134,8 @@ testcase tc_per_integer_unaligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  
+  // unconstrained value range
   var Int10 x11 := -19;
   enc_exp := '0000000111101101'B;
   enc := enc_int10(x11);
@@ -145,6 +165,80 @@ testcase tc_per_integer_unaligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #14 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  
+  // extendable
+  var Int12 x15 := 3592;
+  enc_exp := '000000000011011111111000'B;
+  enc := enc_int12(x15);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #15 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int12 x16 := -314;
+  enc_exp := '10000001011111110110001100000000'B;
+  enc := enc_int12(x16);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #16 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int13 x17 := 3592;
+  enc_exp := '00000001000001101111111100000000'B;
+  enc := enc_int13(x17);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #17 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int13 x18 := -314;
+  enc_exp := '10000001011111110110001100000000'B;
+  enc := enc_int13(x18);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #18 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int14 x19 := 32;
+  enc_exp := '000000001001000000000000'B;
+  enc := enc_int14(x19);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #19 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int14 x20 := 14680062;
+  enc_exp := '100000100000000001101111111111111111111100000000'B;
+  enc := enc_int14(x20);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #20 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int15 x21 := 42;
+  enc_exp := '00000000'B;
+  enc := enc_int15(x21);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #21 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int15 x22 := 11;
+  enc_exp := '100000001000010110000000'B;
+  enc := enc_int15(x22);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #22 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int16 x23 := 11;
+  enc_exp := '000000001000010110000000'B;
+  enc := enc_int16(x23);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #23 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int17 x24 := 11;
+  enc_exp := '00001010'B;
+  enc := enc_int17(x24);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #24 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int18 x25 := 11;
+  enc_exp := '0000010100000000'B;
+  enc := enc_int18(x25);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #25 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int19 x26 := 11;
+  enc_exp := '0000000010100000'B;
+  enc := enc_int19(x26);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #26 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
   setverdict(pass);
 }
 
@@ -157,7 +251,7 @@ testcase tc_per_integer_aligned() runs on CT {
     setverdict(fail, "Encoding integer #1 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   
-  // constrained value range, unaligned
+  // constrained value range
   var Int2 x2 := 14;
   enc_exp := '01000000'B;
   enc := enc_int2_a(x2);
@@ -200,6 +294,8 @@ testcase tc_per_integer_aligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #8 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  
+  // semi-constrained value range
   var Int9 x9 := 3592;
   enc_exp := '000000100000110111111110'B;
   enc := enc_int9_a(x9);
@@ -213,6 +309,8 @@ testcase tc_per_integer_aligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  
+  // unconstrained value range
   var Int10 x11 := -19;
   enc_exp := '0000000111101101'B;
   enc := enc_int10_a(x11);
@@ -243,6 +341,79 @@ testcase tc_per_integer_aligned() runs on CT {
     setverdict(fail, "Encoding integer #14 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   
+  // extendable
+  var Int12 x15 := 3592;
+  enc_exp := '001000000000110111111110'B;
+  enc := enc_int12_a(x15);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #15 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int12 x16 := -314;
+  enc_exp := '10000000000000101111111011000110'B;
+  enc := enc_int12_a(x16);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #16 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int13 x17 := 3592;
+  enc_exp := '00000000000000100000110111111110'B;
+  enc := enc_int13_a(x17);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #17 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int13 x18 := -314;
+  enc_exp := '10000000000000101111111011000110'B;
+  enc := enc_int13_a(x18);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #18 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int14 x19 := 32;
+  enc_exp := '000000000000000100100000'B;
+  enc := enc_int14_a(x19);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #19 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int14 x20 := 14680062;
+  enc_exp := '100000000000010000000000110111111111111111111110'B;
+  enc := enc_int14_a(x20);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #20 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int15 x21 := 42;
+  enc_exp := '00000000'B;
+  enc := enc_int15_a(x21);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #21 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int15 x22 := 11;
+  enc_exp := '100000000000000100001011'B;
+  enc := enc_int15_a(x22);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #22 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int16 x23 := 11;
+  enc_exp := '000000000000000100001011'B;
+  enc := enc_int16_a(x23);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #23 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int17 x24 := 11;
+  enc_exp := '00001010'B;
+  enc := enc_int17_a(x24);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #24 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int18 x25 := 11;
+  enc_exp := '0000000000001010'B;
+  enc := enc_int18_a(x25);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #25 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Int19 x26 := 11;
+  enc_exp := '000000000000000000001010'B;
+  enc := enc_int19_a(x26);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding integer #26 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
   setverdict(pass);
 }
 

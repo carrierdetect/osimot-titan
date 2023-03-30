@@ -53,15 +53,33 @@ boolean PerConstraint::has_lower_bound() const
   return FALSE;
 }
 
+boolean PerConstraint::has_upper_bound() const
+{
+  TTCN_error("Internal error: PerConstraint::has_upper_bound() called");
+  return FALSE;
+}
+
+boolean PerConstraint::has_extension_marker() const
+{
+  TTCN_error("Internal error: PerConstraint::has_extension_marker() called");
+  return FALSE;
+}
+
+boolean PerConstraint::is_within_extension_root(const INTEGER&) const
+{
+  TTCN_error("Internal error: PerConstraint::is_within_extension_root() called");
+  return FALSE;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
-PerIntegerConstraint::PerIntegerConstraint()
-: setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL)
+PerIntegerConstraint::PerIntegerConstraint(boolean p_ext)
+: setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL), extension_marker(p_ext)
 {
 }
 
-PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a)
-: setting(p_setting), val_a(p_a), val_b(NULL)
+PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext)
+: setting(p_setting), val_a(p_a), val_b(NULL), extension_marker(p_ext)
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -71,6 +89,11 @@ PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a
   default:
     TTCN_error("Internal error: Invalid PER integer constraint type: %d", (int) setting);
   }
+}
+
+PerIntegerConstraint::PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext)
+: setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b), extension_marker(p_ext)
+{
 }
 
 PerIntegerConstraint::~PerIntegerConstraint()
@@ -87,11 +110,6 @@ PerIntegerConstraint::~PerIntegerConstraint()
   default:
     break;
   }
-}
-
-PerIntegerConstraint::PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b)
-: setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b)
-{
 }
 
 INTEGER PerIntegerConstraint::get_nof_values() const
@@ -142,6 +160,34 @@ boolean PerIntegerConstraint::has_lower_bound() const
     return TRUE;
   default:
     return FALSE;
+  }
+}
+
+boolean PerIntegerConstraint::has_upper_bound() const
+{
+  switch (setting) {
+  case PER_INT_SINGLE_VALUE:
+  case PER_INT_RANGE_FINITE:
+  case PER_INT_RANGE_MINUS_INFINITY:
+    return TRUE;
+  default:
+    return FALSE;
+  }
+}
+
+boolean PerIntegerConstraint::is_within_extension_root(const INTEGER& x) const
+{
+  switch (setting) {
+  case PER_INT_SINGLE_VALUE:
+    return x == *val_a;
+  case PER_INT_RANGE_FINITE:
+    return x >= *val_a && x <= *val_b;
+  case PER_INT_RANGE_PLUS_INFINITY:
+    return x >= *val_a;
+  case PER_INT_RANGE_MINUS_INFINITY:
+    return x <= *val_a;
+  default:
+    return TRUE;
   }
 }
 

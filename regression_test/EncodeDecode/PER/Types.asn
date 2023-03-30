@@ -25,5 +25,13 @@ Int8 ::= INTEGER (10..281474976710656)
 Int9 ::= INTEGER (10..MAX)
 Int10 ::= INTEGER (MIN..-2)
 Int11 ::= INTEGER (MIN..MAX)
+Int12 ::= INTEGER (10..2000000, ..., -4000000..-100)
+Int13 ::= INTEGER (10..MAX, ..., -400..-300)
+Int14 ::= INTEGER (MIN..41, ..., 200..MAX)
+Int15 ::= INTEGER (42, ..., 11)
+Int16 ::= INTEGER (MIN..MAX, ...)
+Int17 ::= INTEGER (1..100, ...)
+Int18 ::= INTEGER (1..256, ...)
+Int19 ::= INTEGER (1..2000, ...)
 
 END

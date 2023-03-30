@@ -128,6 +128,7 @@ public:
  */
 class SubtypeConstraint
 {
+  friend class SubType;
 public:
   enum subtype_t {
     ST_ERROR,

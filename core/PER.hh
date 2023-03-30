@@ -38,6 +38,9 @@ public:
   virtual INTEGER get_lower_bound() const;
   virtual INTEGER get_upper_bound() const;
   virtual boolean has_lower_bound() const;
+  virtual boolean has_upper_bound() const;
+  virtual boolean has_extension_marker() const;
+  virtual boolean is_within_extension_root(const INTEGER&) const;
   virtual ~PerConstraint() { }
 };
 
@@ -57,19 +60,21 @@ private:
   PerIntSetting setting;
   INTEGER* val_a;
   INTEGER* val_b;
-
-  //todo: extenstions?
+  boolean extension_marker;
 
 public:
-  PerIntegerConstraint();
-  PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a);
-  PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b);
+  PerIntegerConstraint(boolean p_ext = FALSE);
+  PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext);
+  PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext);
   ~PerIntegerConstraint();
 
   INTEGER get_nof_values() const;
   INTEGER get_lower_bound() const;
   INTEGER get_upper_bound() const;
   boolean has_lower_bound() const;
+  boolean has_upper_bound() const;
+  boolean has_extension_marker() const { return extension_marker; }
+  boolean is_within_extension_root(const INTEGER& x) const;
 };
 
 struct ASN_PERdescriptor_t {

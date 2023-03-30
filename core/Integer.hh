@@ -204,10 +204,15 @@ public:
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, OER_struct& p_oer);
 
+  /** Calculate the minimum amount of bits needed to represent this number.
+    * 
+  */
+  int PER_min_bits(boolean is_range, boolean is_signed) const;
+
   static int PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used);
   static int PER_encode_bignum(TTCN_Buffer& p_buf, BIGNUM* p_value, int p_bits_used);
   int PER_encode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used) const;
-  int PER_encode_aligned_constrained(TTCN_Buffer& p_buf, int p_range) const;
+  int PER_encode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range) const;
   int PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
     const INTEGER& p_ub, int& p_mul_16k) const;
   

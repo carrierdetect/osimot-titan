@@ -1981,6 +1981,19 @@ int INTEGER::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, O
   return 0;
 }
 
+int INTEGER::PER_min_bits(boolean is_range, boolean is_signed) const
+{
+  if (is_range) {
+    return (*this - 1).PER_min_bits(FALSE, is_signed);
+  }
+  int ret_val = native_flag ? min_bits(val.native) : min_bits(val.openssl);
+  if (is_signed && *this > 0) {
+    // signed positive numbers can't start with '1', they need at least one leading '0'
+    ++ret_val;
+  }
+  return ret_val;
+}
+
 int INTEGER::PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used)
 {
   int bytes_used = (p_bits_used + 7) / 8;
@@ -2060,17 +2073,19 @@ int INTEGER::PER_encode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_use
   }
 }
 
-int INTEGER::PER_encode_aligned_constrained(TTCN_Buffer& p_buf, int p_range) const
+int INTEGER::PER_encode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range) const
 {
   // only called if p_range < 64k
   if (p_range < PER_OCTET) { // bit-field case
-    return PER_encode_unaligned_constrained(p_buf, min_bits(p_range));
+    return PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
   }
   else if (p_range == PER_OCTET) { // one-octet case
-    return PER_encode_unaligned_constrained(p_buf, 8); // todo: octet-aligned?
+    p_buf.PER_octet_align();
+    return PER_encode_unaligned_constrained(p_buf, 8);
   }
   else { // two-octet case
-    return PER_encode_unaligned_constrained(p_buf, 16); // todo: octet-aligned?
+    p_buf.PER_octet_align();
+    return PER_encode_unaligned_constrained(p_buf, 16);
   }
 }
 
@@ -2088,8 +2103,7 @@ int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
       return enc_val.PER_encode_aligned_constrained(p_buf, p_range.val.native);
     }
     else {
-      int range_bits = p_ub.native_flag ? min_bits(p_range.val.native) : min_bits(p_range.val.openssl);
-      return enc_val.PER_encode_unaligned_constrained(p_buf, range_bits);
+      return enc_val.PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
     }
   }
   // todo: normally small length?
@@ -2119,10 +2133,15 @@ int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
 
 int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
 {
-  // todo: handle extension bit
-  INTEGER range = p_td.per->c->get_nof_values();
+  boolean extendable = p_td.per->c->has_extension_marker();
+  boolean ext_bit = extendable && !p_td.per->c->is_within_extension_root(*this);
+  if (extendable) {
+    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
+    p_buf.PER_put_bits(1, &ext_val);
+  }
+  INTEGER range = ext_bit ? INTEGER(0) : p_td.per->c->get_nof_values();
   // bits needed to encode all possible values
-  int range_bits = range.native_flag ? min_bits(range.val.native) : min_bits(range.val.openssl);
+  int range_bits = range.PER_min_bits(TRUE, FALSE);
   if (range == 1) {
     return 0; // single value, nothing to do
   }
@@ -2141,20 +2160,19 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   }
 
   // semi-constrained or unconstrained integer, or constrained & aligned with range > 64k
-  INTEGER enc_val = p_td.per->c->has_lower_bound() ? (*this - p_td.per->c->get_lower_bound()) : *this;
+  INTEGER enc_val = (!ext_bit && p_td.per->c->has_lower_bound()) ? (*this - p_td.per->c->get_lower_bound()) : *this;
   // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
-  int bits_needed = native_flag ? min_bits(enc_val.val.native) : min_bits(enc_val.val.openssl);
-  if (!p_td.per->c->has_lower_bound() && *this > 0) {
-    // if there is no lower bound, then integers are encoded signed,
-    // so positive numbers can't start with '1', they need at least one leading '0'
-    ++bits_needed;
-  }
+  int bits_needed = enc_val.PER_min_bits(FALSE, !p_td.per->c->has_lower_bound());
   INTEGER length = bits_needed == 0 ? 1 : ((bits_needed + 7) / 8);
   int length_lb = range > 0 ? 1 : 0;
   int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
-  int length_range = range > 0 ? (length_ub - length_lb) : -1;
+  int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
   int result = 0;
   int mul_16k = 0; // out parameter of PER_encode_length
+
+  if (range == 0 && (p_options & PER_ALIGNED)) {
+    p_buf.PER_octet_align();
+  }
 
   do {
     result += length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub, mul_16k);
@@ -2171,7 +2189,7 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
       BN_lshift(erasee_bn, partial_val.val.openssl, (length * 8) - bits_encoded);
       enc_val = enc_val - INTEGER(erasee_bn);
       length = length - bits_encoded / 8;
-      range = -1; // make sure future partial lengths are not encoded as constrained integers
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
     }
     else {
       // encode the remaining value
