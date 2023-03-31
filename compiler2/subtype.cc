@@ -3456,7 +3456,7 @@ void SubType::generate_json_schema_float(JSON_Tokenizer& json)
 void SubType::generate_per_constraints(output_struct *target, const char* descr_name) const
 {
   char*& src = target->source.global_vars;
-  switch (root->subtype) {
+  switch (subtype) {
   case ST_INTEGER:
     if (root != NULL && root->integer_st != NULL) {
       src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
