@@ -8240,7 +8240,7 @@ control {
 }
 <END_MODULE>
 <RESULT IF_PASS COUNT 0>
-(?im)error
+(?im)\berror\b
 <END_RESULT>
 <END_TC>
 :exmp.
