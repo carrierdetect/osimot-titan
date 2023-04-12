@@ -221,6 +221,13 @@ public:
   /** Encodes accordingly to the PER encoding rules.
     * Returns the length of the encoded data. */
   int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+
+  static int PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value);
+  static int PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, BIGNUM*& p_value);
+  int PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed);
+  int PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range, boolean p_signed);
+  int PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
+    const INTEGER& p_ub, int& p_mul_16k);
   
   /** Decodes accordingly to the PER encoding rules.
     * Returns the length of the decoded data. */

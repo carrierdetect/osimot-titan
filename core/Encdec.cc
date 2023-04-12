@@ -1426,9 +1426,68 @@ void TTCN_Buffer::PER_put_bits(size_t len, const unsigned char* s)
   bit_pos = new_bit_pos;
 }
 
-void TTCN_Buffer::PER_octet_align()
+void TTCN_Buffer::PER_octet_align(boolean p_encode)
 {
+  if (!p_encode && bit_pos != 0) {
+    ++buf_pos;
+  }
   bit_pos = 0;
+}
+
+boolean TTCN_Buffer::PER_get_bit()
+{
+  unsigned char bit = buf_ptr->data_ptr[buf_pos] << bit_pos;
+  ++bit_pos;
+  if (bit_pos == 8) {
+    bit_pos = 0;
+    ++buf_pos;
+  }
+  return (bit & 0x80) != 0;
+}
+
+void TTCN_Buffer::PER_get_bits(size_t len, unsigned char* s)
+{
+  size_t new_buf_pos = buf_pos + (bit_pos + len) / 8;
+  size_t new_bit_pos = (bit_pos + len) % 8;
+  if (bit_pos + len <= 8) { // the data is within one octet
+    s[0] = (buf_ptr->data_ptr[buf_pos] << bit_pos) & FrontBitMask[len];
+  }
+  else if (bit_pos == 0 && (len % 8) == 0) { // octet-aligned data
+    for (size_t i = 0; i < (len / 8); ++i) {
+      s[i] = buf_ptr->data_ptr[buf_pos + i];
+    }
+  }
+  else { // unaligned data
+    s[0] = buf_ptr->data_ptr[buf_pos] << bit_pos;
+    size_t rem = len - (8 - bit_pos);
+    size_t full_octets = rem / 8;
+    for (size_t i = 0; i < full_octets; ++i) {
+      unsigned char octet = buf_ptr->data_ptr[buf_pos + i + 1];
+      if (bit_pos != 0) {
+        s[i] |= octet >> (8 - bit_pos);
+        s[i + 1] = octet << bit_pos;
+      }
+      else {
+        s[i + 1] = octet;
+      }
+    }
+    rem -= full_octets * 8;
+    if (rem > 0) {
+      unsigned char last_octet = buf_ptr->data_ptr[buf_pos + full_octets + 1];
+      if (bit_pos == 0) {
+        s[full_octets + 1] = last_octet & FrontBitMask[len % 8];
+      }
+      else if (rem > bit_pos) {
+        s[full_octets] |= last_octet >> (8 - bit_pos);
+        s[full_octets + 1] = (last_octet << bit_pos) & FrontBitMask[len % 8];
+      }
+      else {
+        s[full_octets] |= (last_octet >> (8 - bit_pos)) & MiddleBitMask[8 - bit_pos][rem];
+      }
+    }
+  }
+  bit_pos = new_bit_pos;
+  buf_pos = new_buf_pos;
 }
 
 unsigned char TTCN_Buffer::get_byte_rev(const unsigned char* data,

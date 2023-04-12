@@ -8607,8 +8607,21 @@ namespace Ttcn {
       "TTCN_EncDec::CT_%s", result_name,
       output_type->get_genname_typedescriptor(my_scope).c_str(),
       Type::get_encoding_name(encoding_type));
-    if (encoding_options) str = mputprintf(str, ", %s",
-      encoding_options->c_str());
+    if (encoding_type == Type::CT_PER) {
+      int options = 0;
+      if (encoding_options != NULL) {
+        if (encoding_options->find("UNALIGNED") == encoding_options->size() &&
+            encoding_options->find("ALIGNED") < encoding_options->size()) {
+          options |= 0x1;
+        }
+        if (encoding_options->find("CANONICAL") < encoding_options->size()) {
+          options |= 0x2;
+        }
+      }
+      str = mputprintf(str, ", %d", options);
+    } else if (encoding_options != NULL) {
+      str = mputprintf(str, ", %s", encoding_options->c_str());
+    }
     str = mputstr(str, ");\n");
     bool sensitive_output = output_type->is_sensitive_data();
     // producing debug printout of the result PDU

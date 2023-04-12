@@ -427,7 +427,9 @@ public:
   void set_last_bit(boolean p_last_bit);
   inline boolean get_last_bit() const { return last_bit; }
   void PER_put_bits(size_t len, const unsigned char* s);
-  void PER_octet_align();
+  void PER_octet_align(boolean p_encode);
+  boolean PER_get_bit();
+  void PER_get_bits(size_t len, unsigned char* s);
   
 private:
   static unsigned char get_byte_rev(const unsigned char* data, size_t len,
