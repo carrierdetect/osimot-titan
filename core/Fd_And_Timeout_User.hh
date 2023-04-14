@@ -24,10 +24,23 @@
 // This file is not part of the binary distribution.
 // The member functions are implemented in Snapshot.cc.
 
-
+#include <unordered_map>
+#include <vector>
 #include <sys/types.h>
 #include "poll.h"
 #ifdef USE_EPOLL
+
+
+/************************************************************/
+/*                                                          */
+/*       H I S T O R I C A L       M A R K E R              */
+/*                                                          */
+/* This define is preserved to help to remember the good    */
+/* old times when the gcc 2.95 was the mainstream and the   */
+/* shiny new gcc 3.0.3 represented the bleeding edge        */
+/* of the compiler technology                               */
+/*                                                          */
+/************************************************************/
 
 #if defined(__GNUC__) && (__GNUC__ < 3)
 // __op is the name of one of the parameters of epoll_ctl()
@@ -47,6 +60,8 @@
 #include "Error.hh"
 #include "Event_Handler.hh"
 
+
+
 #if defined(USE_EPOLL) && !defined(__uint32_t)
 typedef unsigned int __uint32_t;
 #endif
@@ -65,53 +80,15 @@ public:
   static inline int getFdLimit() { return capacity; }
 #ifdef USE_EPOLL
   static void initialize(int fdLimit) {
-    nItems = 0; capacity = fdLimit; items2 = 0; epollFd = -1;
-    for (int i = 0; i < ITEM1_CAPACITY; ++i) items1[i].init(); // debugging
+    nItems = 0; capacity = fdLimit;  epollFd = -1;
   }
-  static void terminate() { if (items2 != 0) { delete[] items2; items2=0; } }
 #else
   static void initialize(int fdLimit) {
-    nItems = 0; capacity = fdLimit; items2 = 0; pollFds2 = 0;
+    nItems = 0; capacity = fdLimit; 
     needUpdate = FALSE; nPollFdsFrozen = 0;
-    for (int i = 0; i < ITEM1_CAPACITY; ++i) {
-      items1[i].init(); // for debugging
-      init(pollFds1[i++]); // for debugging
-    }
-  }
-  static void terminate() {
-    if (items2 != 0) { delete[] items2; items2 = 0; }
-    if (pollFds2 != 0) { delete[] pollFds2; pollFds2 = 0; }
   }
   static inline pollfd * getPollFds() {
-    return (pollFds2 == 0) ? pollFds1 : pollFds2;
-  }
-#endif
-  // implementation dependent public interface
-  // only for better performance
-  static inline boolean isItems1Used() { return items2 == 0; }
-#ifdef USE_EPOLL
-  static inline fd_event_type_enum item1atIndex(int i, int * fd,
-    Fd_Event_Handler * * handler) {
-    *fd = items1[i].fd;
-    *handler = items1[i].d.hnd;
-    return epollEventToEvent(items1[i].d.evt);
-  }
-  static inline fd_event_type_enum item2atFd(int fd,
-    Fd_Event_Handler * * handler) {
-    *handler = items2[fd].hnd;
-    return epollEventToEvent(items2[fd].evt);
-  }
-#else
-  static inline fd_event_type_enum item1atIndex(int i, int * fd,
-    Fd_Event_Handler * * handler) {
-    *fd = items1[i].fd;
-    *handler = items1[i].d.hnd;
-    return pollEventToEvent(getPollFds()[items1[i].d.ixPoll].events);
-  }
-  static inline fd_event_type_enum item2atFd(int fd,
-    Fd_Event_Handler * * handler) {
-    *handler = items2[fd].hnd;
-    return pollEventToEvent(getPollFds()[items2[fd].ixPoll].events);
+    return pollFds.data();
   }
 #endif
 private:
@@ -129,64 +106,29 @@ private:
     inline void init() { ixPoll = -1; hnd = 0; }
 #endif
   };
-  struct Item {
-    int     fd;
-    Data    d;
-    inline Item() : fd(-1), d() {}
-    inline void init() { fd = -1; d.init(); }
-  };
   static int  nItems;
   static int  capacity;
-  static inline int findInItems1(int fd) {
-    if (nItems < 2) return (nItems == 1 && fd == items1[0].fd) ? 0 : -1;
-    int i = 0, j = nItems, k;
-    do {
-      k = (i + j) >> 1;
-      if (fd < items1[k].fd) j = k; else i = k;
-    } while (j - i > 1);
-    return (fd == items1[i].fd) ? i : -1;
-  }
-  static inline int findInsPointInItems1(int fd) {
-    if (nItems < 2) return (nItems == 1 && fd > items1[0].fd) ? 1 : 0;
-    int i = 0, j = nItems, k;
-    do {
-      k = (i + j) >> 1;
-      if (fd < items1[k].fd) j = k; else i = k;
-    } while (j - i > 1);
-    return (fd <= items1[i].fd) ? i : j;
-  }
-  static inline boolean findInItems2(int fd) {
-#ifdef USE_EPOLL
-return items2[fd].hnd != 0;
-#else
-  return items2[fd].ixPoll >= 0;
-  //Note: Frozen deleted items has 0 hnd
-#endif
+  static inline boolean findInItems(int fd) {
+    return items.find(fd)!=items.end();
   }
   // not implemented methods
   FdMap();
   FdMap(const FdMap &);
   const FdMap & operator=(const FdMap &);
-  // implementation dependent member variables
-  static const int    ITEM1_CAPACITY = 16;
-  static const int    ITEM1_CAPACITY_LOW = 8;
-  static Item     items1[ITEM1_CAPACITY];
-  static Data     * items2;
 #ifndef USE_EPOLL
-  static pollfd   pollFds1[ITEM1_CAPACITY];
-  static pollfd   * pollFds2;
-  // pollFd2, items2 might be rewritten
+  static std::vector<pollfd> pollFds;
   static inline void init(pollfd & p) { p.fd = -1; p.events = p.revents = 0; }
   static boolean         needUpdate;
   static int          nPollFdsFrozen;
-  static void copyItems2ToItems1();
 #endif
 public:
+  static std::unordered_map<int,Data> items;
+
 #ifdef USE_EPOLL
   static const int    MAX_EPOLL_EVENTS = 64;
   static int          epollFd;
   static epoll_event  epollEvents[MAX_EPOLL_EVENTS];
-  static boolean epollMarkFds(int nEvents);
+  static void epollMarkFds(int nEvents);
   static void epollUnmarkFds(int nEvents);
   static inline __uint32_t eventToEpollEvent(fd_event_type_enum event) {
     __uint32_t epollEvent = 0;

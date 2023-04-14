@@ -31,6 +31,8 @@
 #include <sys/select.h>
 #include <sys/types.h>
 #include <poll.h>
+
+
 #ifdef USE_EPOLL
 #include <sys/epoll.h>
 #endif
@@ -53,11 +55,11 @@ static const int MAX_INT_VAL = static_cast<int>(static_cast<unsigned int>( -2 ) 
 
 int             FdMap::nItems;
 int             FdMap::capacity;
-FdMap::Item     FdMap::items1[ITEM1_CAPACITY];
-FdMap::Data   * FdMap::items2;
+
+std::unordered_map<int,FdMap::Data> FdMap::items;
+
 #ifndef USE_EPOLL
-pollfd          FdMap::pollFds1[ITEM1_CAPACITY];
-pollfd          * FdMap::pollFds2;
+std::vector<pollfd> FdMap::pollFds;
 boolean            FdMap::needUpdate;
 int             FdMap::nPollFdsFrozen;
 #endif
@@ -71,6 +73,7 @@ fd_event_type_enum FdMap::add(int fd, Fd_Event_Handler * handler,
 {
   if (handler == 0)
     TTCN_error("FdMap::add: Internal error"); // debug
+
   if (fd < 0 || fd >= capacity) {
     TTCN_error_begin("Trying to add events of an invalid file descriptor "
       "(%d) to the set of events handled by \"", fd);
@@ -78,6 +81,7 @@ fd_event_type_enum FdMap::add(int fd, Fd_Event_Handler * handler,
     TTCN_Logger::log_event("\".");
     TTCN_error_end();
   }
+
   if ((event & ~(FD_EVENT_RD | FD_EVENT_WR | FD_EVENT_ERR)) != 0) {
     TTCN_error_begin("Trying to add invalid events (%d) of file descriptor "
       "(%d) to the set of events handled by \"", event, fd);
@@ -85,104 +89,46 @@ fd_event_type_enum FdMap::add(int fd, Fd_Event_Handler * handler,
     TTCN_Logger::log_event("\".");
     TTCN_error_end();
   }
+
 #ifndef USE_EPOLL
   short pollEvent = eventToPollEvent(event);
 #endif
-  if (items2 == 0) {
-    int i = findInsPointInItems1(fd);
-    if (i < nItems && fd == items1[i].fd) {
-      // Already exists...
-      if (items1[i].d.hnd != 0 && items1[i].d.hnd != handler) {
-        TTCN_error_begin("Trying to add file descriptor (%d) "
-          "events (%d) to the set of events handled by \"",fd,event);
-        handler->log();
-        TTCN_Logger::log_event("\", but the events of the "
-          "file descriptor already have a different handler: \"");
-        if (items1[i].d.hnd != 0) items1[i].d.hnd->log();
-        TTCN_Logger::log_event("\".");
-        TTCN_error_end();
-      }
-      fd_event_type_enum oldEvent;
+  if (findInItems(fd)) {
+    // Already exists...
+    if (items[fd].hnd != 0 && items[fd].hnd != handler) {
+      TTCN_error_begin("Trying to add file descriptor (%d) "
+        "events (%d) to the set of events handled by \"",fd,event);
+      handler->log();
+      TTCN_Logger::log_event("\", but the events of the "
+        "file descriptor already have a different handler: \"");
+      if (items[fd].hnd != 0) items[fd].hnd->log();
+      TTCN_Logger::log_event("\".");
+      TTCN_error_end();
+    }
+    fd_event_type_enum oldEvent;
 #ifdef USE_EPOLL
-      oldEvent = static_cast<fd_event_type_enum>(items1[i].d.evt);
-      items1[i].d.evt |= static_cast<short>(event);
+    oldEvent = static_cast<fd_event_type_enum>(items[fd].evt);
+    items[fd].evt |= static_cast<short>(event);
 #else
-      items1[i].d.hnd = handler; // in case it is a frozen deleted item
-      oldEvent = pollEventToEvent(pollFds1[items1[i].d.ixPoll].events);
-      pollFds1[items1[i].d.ixPoll].events |= pollEvent;
+    items[fd].hnd = handler; // in case it is a frozen deleted item
+    oldEvent = pollEventToEvent(pollFds[items[fd].ixPoll].events);
+    pollFds[items[fd].ixPoll].events |= pollEvent;
 #endif
-      return oldEvent;
-    }
-    if (nItems < ITEM1_CAPACITY) {
-      // Size of the static array is enough
-      for (int j = nItems - 1; j >= i; --j) items1[j + 1] = items1[j];
-      items1[i].fd = fd;
-#ifdef USE_EPOLL
-      items1[i].d.evt = static_cast<short>(event);
-      items1[i].d.ixE = -1;
-#else
-      pollFds1[nItems].fd = fd;
-      pollFds1[nItems].events = pollEvent;
-      pollFds1[nItems].revents = 0;
-      items1[i].d.ixPoll = nItems;
-#endif
-      items1[i].d.hnd = handler;
-      ++nItems;
-      return static_cast<fd_event_type_enum>(0);
-    }
-    // Copying items to the bigger dynamically allocated array
-    items2 = new Data[capacity]; // items2 is initialized in the constructor
-    for (i = 0; i < nItems; ++i) {
-      items2[items1[i].fd] = items1[i].d;
-      items1[i].init(); // not necessary - for debugging
-    }
-#ifndef USE_EPOLL
-    pollFds2 = new pollfd[capacity];
-    i = 0;
-    while (i < nItems) { pollFds2[i] = pollFds1[i]; init(pollFds1[i++]); }
-    while (i < ITEM1_CAPACITY) { init(pollFds2[i]); init(pollFds1[i++]); }
-    while (i < capacity) init(pollFds2[i++]);
-    //Note: From the above three loops: only the copying is needed
-    //      The initializations are only for debugging
-#endif
-    // adding item...
-  } else {
-    if (findInItems2(fd)) {
-      // Already exists...
-      if (items2[fd].hnd != 0 && items2[fd].hnd != handler) {
-        TTCN_error_begin("Trying to add file descriptor (%d) "
-          "events (%d) to the set of events handled by \"",fd,event);
-        handler->log();
-        TTCN_Logger::log_event("\", but the events of the "
-          "file descriptor already have a different handler: \"");
-        if (items2[fd].hnd != 0) items2[fd].hnd->log();
-        TTCN_Logger::log_event("\".");
-        TTCN_error_end();
-      }
-      fd_event_type_enum oldEvent;
-#ifdef USE_EPOLL
-      oldEvent = static_cast<fd_event_type_enum>(items2[fd].evt);
-      items2[fd].evt |= static_cast<short>(event);
-#else
-      items2[fd].hnd = handler; // in case it is a frozen deleted item
-      oldEvent = pollEventToEvent(pollFds2[items2[fd].ixPoll].events);
-      pollFds2[items2[fd].ixPoll].events |= pollEvent;
-#endif
-      return oldEvent;
-    }
-    // adding item...
+    return oldEvent;
   }
-  // ...adding item
+  // adding item...
 #ifdef USE_EPOLL
-  items2[fd].evt = static_cast<short>(event);
-  items2[fd].ixE = -1;
+  items[fd].evt = static_cast<short>(event);
+  items[fd].ixE = -1;
 #else
-  pollFds2[nItems].fd = fd;
-  pollFds2[nItems].events = pollEvent;
-  pollFds2[nItems].revents = 0;
-  items2[fd].ixPoll = nItems;
+  pollfd new_item;
+  new_item.fd = fd;
+  new_item.events = pollEvent;
+  new_item.revents = 0;
+  pollFds.push_back(new_item);
+  items[fd].ixPoll = nItems;
 #endif
-  items2[fd].hnd = handler;
+  items[fd].hnd = handler;
   ++nItems;
   return static_cast<fd_event_type_enum>(0);
 }
@@ -211,231 +157,86 @@ fd_event_type_enum FdMap::remove(int fd, const Fd_Event_Handler * handler,
 #ifndef USE_EPOLL
   short pollEvent = eventToPollEvent(event);
 #endif
-  if (items2 == 0) {
-    int i = findInItems1(fd);
-    if (i < 0) {
-      TTCN_warning_begin("Trying to remove file descriptor (%d) "
-        "events (%d) from the set of events handled by \"",
-        fd, event);
-      if (handler != 0) handler->log();
-      TTCN_Logger::log_event("\", but events of the file descriptor "
-        "do not have a handler.");
-      TTCN_warning_end();
-      // Ignore errors for HP53582.
-      return FD_EVENT_ERR;
-    }
-    if (handler != items1[i].d.hnd) {
-      TTCN_error_begin("Trying to remove file descriptor (%d) "
-        "events (%d) from the set of events handled by \"", fd, event);
-      if (handler != 0) handler->log();
-      TTCN_Logger::log_event("\", but the events of the "
-        "file descriptor have different handler: \"");
-      if (items1[i].d.hnd != 0) items1[i].d.hnd->log();
-      TTCN_Logger::log_event("\".");
-      TTCN_error_end();
-    }
-#ifdef USE_EPOLL
-    short ixE = items1[i].d.ixE;
-    if (ixE >= 0) epollEvents[ixE].events &= ~eventToEpollEvent(event);
-    oldEvent = static_cast<fd_event_type_enum>(items1[i].d.evt);
-    if ((items1[i].d.evt &= ~static_cast<short>(event)) == 0) {
-      --nItems;
-      while (i < nItems) { items1[i] = items1[i + 1]; ++i; }
-      items1[nItems].init(); // not necessary - for debugging
-    }
-#else
-    int j = items1[i].d.ixPoll;
-    oldEvent = pollEventToEvent(pollFds1[j].events);
-    pollFds1[j].revents &= ~pollEvent;
-    if ((pollFds1[j].events &= ~pollEvent) == 0) {
-      if (j >= nPollFdsFrozen) {
-        if (j < nItems - 1) {
-          pollFds1[j] = pollFds1[nItems - 1];
-          int k = findInItems1(pollFds1[j].fd); // reads nItems
-          items1[k].d.ixPoll = j;
-        }
-        --nItems;
-        while (i < nItems) { items1[i] = items1[i + 1]; ++i; }
-        init(pollFds1[nItems]); // not necessary - for debugging
-        items1[nItems].init(); // not necessary - for debugging
-      } else { // The item is frozen; removal is postponed.
-        items1[i].d.hnd = 0;
-        needUpdate = TRUE;
-      }
-    }
-#endif
-  } else {
-    if (!findInItems2(fd)) {
-      TTCN_error_begin("Trying to remove file descriptor (%d) "
-        "events (%d) from the set of events handled by \"",
-        fd, event);
-      if (handler != 0) handler->log();
-      TTCN_Logger::log_event("\", but events of the file descriptor "
-        "do not have a handler.");
-      TTCN_error_end();
-    }
-    if (items2[fd].hnd != handler) {
-      TTCN_error_begin("Trying to remove file descriptor (%d) "
-        "events (%d) from the set of events handled by \"", fd, event);
-      if (handler != 0) handler->log();
-      TTCN_Logger::log_event("\", but the events of the "
-        "file descriptor have different handler: \"");
-      items2[fd].hnd->log(); TTCN_Logger::log_event("\".");
-      TTCN_error_end();
-    }
-#ifdef USE_EPOLL
-    short ixE = items2[fd].ixE;
-    if (ixE >= 0) epollEvents[ixE].events &= ~eventToEpollEvent(event);
-    oldEvent = static_cast<fd_event_type_enum>(items2[fd].evt);
-    if ((items2[fd].evt &= ~static_cast<short>(event)) == 0) {
-      --nItems;
-      items2[fd].init(); // necessary to indicate an unused item
-      if (nItems <= ITEM1_CAPACITY_LOW) {
-        // could be improved with additional bookkeeping
-        // items1 has to be kept ordered with fd as key
-        for (int i = 0, n = 0; n < nItems && i < capacity; ++i) {
-          if (findInItems2(i)) {
-            items1[n].fd = i;
-            items1[n++].d = items2[i];
-          }
-        }
-        delete[] items2; items2 = 0;
-        //if (n < nItems) => error
-      }
-    }
-#else
-    int i = items2[fd].ixPoll;
-    oldEvent = pollEventToEvent(pollFds2[i].events);
-    pollFds2[i].revents &= ~pollEvent;
-    if ((pollFds2[i].events &= ~pollEvent) == 0) {
-      if (i >= nPollFdsFrozen) {
-        --nItems;
-        if (i < nItems) {
-          pollFds2[i] = pollFds2[nItems];
-          items2[pollFds2[i].fd].ixPoll = i;
-        }
-        init(pollFds2[nItems]); // not necessary - for debugging
-        items2[fd].init(); // necessary to indicate an unused item
-        if (nItems <= ITEM1_CAPACITY_LOW) {
-          // items1 has to be kept ordered with fd as key
-          copyItems2ToItems1();
-          delete[] items2; items2 = 0;
-          delete[] pollFds2; pollFds2 = 0;
-        }
-      } else { // The item is frozen; removal is postponed.
-        items2[fd].hnd = 0;
-        needUpdate = TRUE;
-      }
-    }
-#endif
+  if (!findInItems(fd)) {
+    TTCN_error_begin("Trying to remove file descriptor (%d) "
+      "events (%d) from the set of events handled by \"",
+      fd, event);
+    if (handler != 0) handler->log();
+    TTCN_Logger::log_event("\", but events of the file descriptor "
+      "do not have a handler.");
+    TTCN_error_end();
   }
+  if (items[fd].hnd != handler) {
+    TTCN_error_begin("Trying to remove file descriptor (%d) "
+      "events (%d) from the set of events handled by \"", fd, event);
+    if (handler != 0) handler->log();
+    TTCN_Logger::log_event("\", but the events of the "
+      "file descriptor have different handler: \"");
+    items[fd].hnd->log(); TTCN_Logger::log_event("\".");
+    TTCN_error_end();
+  }
+#ifdef USE_EPOLL
+  short ixE = items[fd].ixE;
+  // If there is an unprocessed active event on this fd, clear it
+  if (ixE >= 0) epollEvents[ixE].events &= ~eventToEpollEvent(event);
+  oldEvent = static_cast<fd_event_type_enum>(items[fd].evt);
+  if ((items[fd].evt &= ~static_cast<short>(event)) == 0) {
+    --nItems;
+    items.erase(fd);
+  }
+#else
+  int i = items[fd].ixPoll;
+  oldEvent = pollEventToEvent(pollFds[i].events);
+  pollFds[i].revents &= ~pollEvent;
+  if ((pollFds[i].events &= ~pollEvent) == 0) {
+    if (i >= nPollFdsFrozen) {
+      --nItems;
+      if (i < nItems) {
+        pollFds[i] = pollFds[nItems];
+        items[pollFds[i].fd].ixPoll = i;
+      }
+      pollFds.pop_back();
+      items.erase(fd);
+    } else { // The item is frozen; removal is postponed.
+      items[fd].hnd = 0;
+      needUpdate = TRUE;
+    }
+  }
+#endif
+  
   return oldEvent;
 }
 
 fd_event_type_enum FdMap::find(int fd, Fd_Event_Handler * * handler)
 {
   Data  * data;
-  if (items2 == 0) {
-    int i = findInItems1(fd);
-    if (i < 0) { *handler = 0; return static_cast<fd_event_type_enum>(0); }
-    data = &items1[i].d;
-  } else {
-    if (!findInItems2(fd)) {
-      *handler = 0; return static_cast<fd_event_type_enum>(0);
-    }
-    data = &items2[fd];
+  if (!findInItems(fd)) {
+    *handler = 0; return static_cast<fd_event_type_enum>(0);
   }
+  data = &items[fd];
   *handler = data->hnd;
 #ifdef USE_EPOLL
   return static_cast<fd_event_type_enum>(data->evt);
 #else
-  return pollEventToEvent(getPollFds()[data->ixPoll].events);
+  return pollEventToEvent(pollFds[data->ixPoll].events);
 #endif
 }
 
-#ifndef USE_EPOLL
-void FdMap::copyItems2ToItems1()
-{
-  if (nItems != ITEM1_CAPACITY_LOW)
-    TTCN_error("FdMap::copyItems2ToItems1: Internal error");
-  if (ITEM1_CAPACITY_LOW == 0) return;
-  int n = nItems;
-  int i = 0;
-  for (int m = n - 1; m != 0; ++i) m >>= 1;
-  Item    * d, itemsTmp[ITEM1_CAPACITY_LOW];
-  boolean f = (i & 1) != 0;
-  d = (i == 0 || f) ? items1 : itemsTmp;
-  for (int j = 0, k = nItems - 1; j < k; j += 2) {
-    pollFds1[j] = pollFds2[j]; pollFds1[j + 1] = pollFds2[j + 1];
-    int fd1 = pollFds1[j].fd, fd2 = pollFds1[j + 1].fd;
-    if (fd1 <= fd2) {
-      d[j].fd = fd1;     d[j].d = items2[fd1];
-      d[j + 1].fd = fd2; d[j + 1].d = items2[fd2];
-    } else {
-      d[j].fd = fd2;     d[j].d = items2[fd2];
-      d[j + 1].fd = fd1; d[j + 1].d = items2[fd1];
-    }
-  }
-  if ((nItems & 1) != 0) {
-    pollFds1[n - 1] = pollFds2[n - 1];
-    int fd1 = pollFds1[n - 1].fd;
-    d[nItems - 1].fd = fd1;
-    d[nItems - 1].d = items2[fd1];
-  }
-  for (int j = 1; j < i; ++j) {
-    Item    * s = f ? items1 : itemsTmp;
-    f = !f;
-    d = f ? items1 : itemsTmp;
-    int step = 1 << j;
-    int step2 = step * 2;
-    int w = 0;
-    for (int k = 0; k < n; k += step2) {
-      int u = k;
-      int v = k + step;
-      int uN = (n >= v) ? step : (n - u);
-      int vN = (n >= v + step) ? step : (n - v);
-      while (uN != 0 && vN > 0) {
-        if (s[u].fd <= s[v].fd) {
-          d[w++] = s[u++]; --uN;
-        } else {
-          d[w++] = s[v++]; --vN;
-        }
-      }
-      while (uN != 0) { d[w++] = s[u++]; --uN; }
-      while (vN > 0) { d[w++] = s[v++]; --vN; }
-    }
-  }
-}
-#endif
 
 #ifdef USE_EPOLL
-boolean FdMap::epollMarkFds(int nEvents)
+void FdMap::epollMarkFds(int nEvents)
 {
-  boolean all_valid = TRUE;
   for (int i = 0; i < nEvents; ++i) {
     int fd = epollEvents[i].data.fd;
-    if (items2 == 0) {
-      int j = findInItems1(fd);
-      if (j >= 0) items1[j].d.ixE = i;
-      else all_valid = FALSE;
-    } else {
-      if (findInItems2(fd)) items2[fd].ixE = i;
-      else all_valid = FALSE;
-    }
+    if (findInItems(fd)) items[fd].ixE = i;
   }
-  return all_valid;
 }
 
 void FdMap::epollUnmarkFds(int nEvents)
 {
   for (int i = 0; i < nEvents; ++i) {
     int fd = epollEvents[i].data.fd;
-    if (items2 == 0) {
-      int j = findInItems1(fd);
-      if (j >= 0) items1[j].d.ixE = -1;
-    } else {
-      if (findInItems2(fd)) items2[fd].ixE = -1;
-    }
+    if (findInItems(fd)) items[fd].ixE = -1;
   }
 }
 #else
@@ -450,7 +251,7 @@ void FdMap::pollUnfreeze()
   int i = 0, j = nPollFdsFrozen;
   nPollFdsFrozen = 0;
   while (i < j) {
-    pollfd  & pollFd = getPollFds()[i];
+    pollfd  & pollFd = pollFds[i];
     if (pollFd.events == 0) {
       remove(pollFd.fd, 0, static_cast<fd_event_type_enum>(
         FD_EVENT_RD | FD_EVENT_WR | FD_EVENT_ERR));
@@ -463,13 +264,8 @@ void FdMap::pollUnfreeze()
 
 fd_event_type_enum FdMap::getPollREvent(int fd)
 {
-  if (items2 == 0) {
-    int i = findInItems1(fd);
-    if (i >= 0)
-      return pollEventToEvent(pollFds1[items1[i].d.ixPoll].revents);
-  } else {
-    if (findInItems2(fd))
-      return pollEventToEvent(pollFds2[items2[fd].ixPoll].revents);
+  if (findInItems(fd)) {
+      return pollEventToEvent(pollFds[items[fd].ixPoll].revents);
   }
   return static_cast<fd_event_type_enum>(0);
 }
@@ -600,9 +396,10 @@ void Fd_And_Timeout_User::add_fd(int fd, Fd_Event_Handler * handler,
   if ( ( (oldEvent == 0) ?
     epoll_ctl(FdMap::epollFd, EPOLL_CTL_ADD, fd, &epollEvent) :
     epoll_ctl(FdMap::epollFd, EPOLL_CTL_MOD, fd, &epollEvent) ) < 0 ) {
+    int saved_errno=errno;
     checkFd(fd);
     TTCN_error("Fd_And_Timeout_User::add_fd: System call epoll_ctl failed "
-      "when adding fd: %d, errno: %d", fd, errno);
+      "when adding fd: %d, errno: %d", fd, saved_errno);
   }
 #else
   checkFd(fd);
@@ -739,69 +536,17 @@ void Fd_And_Timeout_User::set_fds_with_fd_sets(
 
 void Fd_And_Timeout_User::remove_all_fds(Fd_And_Timeout_Event_Handler * handler)
 {
-  if (handler->fdSets != 0 &&
-#ifdef USE_EPOLL
-    !FdMap::isItems1Used()
-#else
-  (unsigned) FdMap::getSize() > FD_SETSIZE / sizeof(long)
-#endif
-  ) {
-    // FdSets is used to enumerate and remove all file descriptor of
-    // the specified handler
-    FdSets * fdSets = handler->fdSets;
-    for (int fd = 0; handler->fdCount != 0; ++fd) {
-      fd = fdSets->getIxSet(fd, FD_SETSIZE);
-      if (fd >= (int)FD_SETSIZE)
-        TTCN_error("Fd_And_Timeout_User::remove_all_fds Internal "
-          "error 1: fdCount: %i", handler->fdCount);//debug
-      Fd_And_Timeout_User::remove_fd(fd, handler, fdSets->getEvent(fd));
-    }
-  } else {
-    // FdMap is used to enumerate and remove all file descriptor of
-    // the specified handler
-    Fd_Event_Handler * hnd = 0;
-    fd_event_type_enum  event = static_cast<fd_event_type_enum>(0);
-    int i;
-    int fd = -1;
-#ifdef USE_EPOLL
-    int fdLimit = FdMap::getFdLimit();
-    while (handler->fdCount != 0 && !FdMap::isItems1Used()) {
-      do {
-        if (++fd >= fdLimit)
-          TTCN_error("Fd_And_Timeout_User::remove_all_fds Internal "
-            "error 2: fdCount: %i", handler->fdCount);//debug
-        event = FdMap::item2atFd(fd, &hnd);
-      } while (event == 0 || hnd != handler);
-      Fd_And_Timeout_User::remove_fd(fd, handler, event);
-    }
-#else
-    i = -1;
-    while (handler->fdCount != 0 && !FdMap::isItems1Used()) {
-      pollfd * pollFds = FdMap::getPollFds();
-      do {
-        ++i;
-        if (i >= FdMap::getSize())
-          TTCN_error("Fd_And_Timeout_User::remove_all_fds Internal "
-            "error 3: fdCount: %i", handler->fdCount);//debug
-        fd = pollFds[i].fd;
-        event = FdMap::item2atFd(fd, &hnd);
-      } while (event == 0 || hnd != handler);
-      Fd_And_Timeout_User::remove_fd(fd, handler, event);
-      --i; // recheck pollfd item at index i
-    }
-#endif
-    i = -1;
-    while (handler->fdCount != 0) {
-      do {
-        if (++i >= FdMap::getSize())
-          TTCN_error("Fd_And_Timeout_User::remove_all_fds Internal "
-            "error 4: fdCount: %i", handler->fdCount);//debug
-        event = FdMap::item1atIndex(i, &fd, &hnd);
-      } while (event == 0 || hnd != handler);
-      Fd_And_Timeout_User::remove_fd(fd, handler, event);
-      --i; // recheck item at index i
+  auto fdmap_iter=FdMap::items.begin();
+  while (handler->fdCount != 0 && fdmap_iter!=FdMap::items.end()) {
+    int fd=fdmap_iter->first;
+    Fd_Event_Handler * hnd = fdmap_iter->second.hnd;
+    fdmap_iter++; // advance the iterator before remove this element
+    if(hnd==handler){
+      Fd_And_Timeout_User::remove_fd(fd, handler, static_cast<fd_event_type_enum>(FD_EVENT_RD | FD_EVENT_WR | FD_EVENT_ERR));
     }
   }
+  
+  
   if (handler->fdSets != 0) {
     delete handler->fdSets; handler->fdSets = 0;
     --nOldHandlers;
@@ -1029,7 +774,6 @@ void TTCN_Snapshot::terminate()
   if (FdMap::epollFd != -1) { close (FdMap::epollFd); FdMap::epollFd = -1; }
 #endif
   Fd_And_Timeout_User::terminate();
-  FdMap::terminate();
 }
 
 void TTCN_Snapshot::else_branch_reached()
