@@ -536,7 +536,7 @@ void Fd_And_Timeout_User::set_fds_with_fd_sets(
 
 void Fd_And_Timeout_User::remove_all_fds(Fd_And_Timeout_Event_Handler * handler)
 {
-  auto fdmap_iter=FdMap::items.begin();
+  my_unordered_type<int,FdMap::Data>::iterator fdmap_iter=FdMap::items.begin();
   while (handler->fdCount != 0 && fdmap_iter!=FdMap::items.end()) {
     int fd=fdmap_iter->first;
     Fd_Event_Handler * hnd = fdmap_iter->second.hnd;

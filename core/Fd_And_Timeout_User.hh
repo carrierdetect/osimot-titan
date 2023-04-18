@@ -100,7 +100,6 @@ public:
     return pollFds.data();
   }
 #endif
-private:
   struct Data {
 #ifdef USE_EPOLL
     short               evt; // fd_event_type_enum with size of short
