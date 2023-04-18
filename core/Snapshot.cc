@@ -56,7 +56,7 @@ static const int MAX_INT_VAL = static_cast<int>(static_cast<unsigned int>( -2 ) 
 int             FdMap::nItems;
 int             FdMap::capacity;
 
-std::unordered_map<int,FdMap::Data> FdMap::items;
+my_unordered_type<int,FdMap::Data> FdMap::items;
 
 #ifndef USE_EPOLL
 std::vector<pollfd> FdMap::pollFds;

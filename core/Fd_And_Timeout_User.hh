@@ -24,7 +24,16 @@
 // This file is not part of the binary distribution.
 // The member functions are implemented in Snapshot.cc.
 
-#include <unordered_map>
+#if __cplusplus < 201103L
+  #include <map>
+  #define my_unordered_type std::map
+
+#else
+  #include <unordered_map>
+  #define my_unordered_type std::unordered_map
+#endif
+
+
 #include <vector>
 #include <sys/types.h>
 #include "poll.h"
@@ -122,7 +131,7 @@ private:
   static int          nPollFdsFrozen;
 #endif
 public:
-  static std::unordered_map<int,Data> items;
+  static my_unordered_type<int,Data> items;
 
 #ifdef USE_EPOLL
   static const int    MAX_EPOLL_EVENTS = 64;
