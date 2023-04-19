@@ -1917,6 +1917,7 @@ void Type::generate_code_Se(output_struct *target)
     cur.name = id.get_name().c_str();
     cur.dispname = id.get_ttcnname().c_str();
     cur.isOptional = cf->get_is_optional();
+    cur.isOptionalAsn = cf->get_is_optional(false);
     cur.isDefault = cf->has_default();
     cur.optimizedMemAlloc = cur.of_type && type->optimized_memalloc;
     if (cur.isDefault) {
@@ -2039,6 +2040,7 @@ void Type::generate_code_Se(output_struct *target)
     cur.name = id.get_name().c_str();
     cur.dispname = id.get_ttcnname().c_str();
     cur.isOptional = cf->get_is_optional();
+    cur.isOptionalAsn = cf->get_is_optional(false);
   }
   se_comps.clear();
 

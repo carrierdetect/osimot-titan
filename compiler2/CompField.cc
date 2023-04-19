@@ -25,8 +25,8 @@ namespace Common {
 CompField::CompField(Identifier *p_name, Type *p_type, bool p_is_optional,
   Value *p_defval, bool p_default_modifier)
   : Node(), Location(), name(p_name), type(p_type),
-    is_optional(p_is_optional), defval(p_defval),
-    default_modifier(p_default_modifier), rawattrib(0)
+    is_optional(p_is_optional), is_extension_addition(false),
+    defval(p_defval), default_modifier(p_default_modifier), rawattrib(0)
 {
   if(!p_name || !p_type)
     FATAL_ERROR("NULL parameter: Common::CompField::CompField()");
@@ -35,6 +35,7 @@ CompField::CompField(Identifier *p_name, Type *p_type, bool p_is_optional,
 
 CompField::CompField(const CompField& p)
   : Node(p), Location(p), is_optional(p.is_optional),
+    is_extension_addition(p.is_extension_addition),
     default_modifier(p.default_modifier), rawattrib(0)
 {
   name=p.name->clone();

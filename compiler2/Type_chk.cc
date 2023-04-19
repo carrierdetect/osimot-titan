@@ -3836,7 +3836,7 @@ void Type::chk_recursions(ReferenceChain& refch)
   case T_SET_T:
     for(size_t i = 0; i < t->get_nof_comps(); i++) {
       CompField *cf = t->get_comp_byIndex(i);
-      if(!cf->get_is_optional()) {
+      if(!cf->get_is_optional(!t->is_asn1())) {
         refch.mark_state();
         cf->get_type()->chk_recursions(refch);
         refch.prev_state();
@@ -5428,7 +5428,7 @@ bool Type::chk_this_value_Seq_A(Value *value, Common::Assignment *lhs, expected_
       CompField *cf2 = 0;
       for ( ; t_i < n_type_comps; t_i++) {
         cf2 = u.secho.ctss->get_comp_byIndex(t_i);
-        if (cf2 == cf || (!cf2->get_is_optional() && !cf2->has_default() &&
+        if (cf2 == cf || (!cf2->get_is_optional(false) && !cf2->has_default() &&
           IMPLICIT_OMIT != implicit_omit))
           break;
       }
@@ -5457,10 +5457,10 @@ bool Type::chk_this_value_Seq_A(Value *value, Common::Assignment *lhs, expected_
     CompField *cf = u.secho.ctss->get_comp_byIndex(i);
     const Identifier& id = cf->get_name();
     if (!comp_map.has_key(id.get_name())) {
-      if (!cf->get_is_optional() && !cf->has_default())
+      if (!cf->get_is_optional(false) && !cf->has_default())
       value->error("Mandatory component `%s' is missing from SEQUENCE value",
                    id.get_dispname().c_str());
-      else if (cf->get_is_optional() && IMPLICIT_OMIT == implicit_omit)
+      else if (cf->get_is_optional(false) && IMPLICIT_OMIT == implicit_omit)
         value->add_se_comp(new NamedValue(new Identifier(id),
           new Value(Value::V_OMIT)));
     }
@@ -5505,10 +5505,10 @@ bool Type::chk_this_value_Set_A(Value *value, Common::Assignment *lhs, expected_
     CompField *cf = u.secho.ctss->get_comp_byIndex(i);
     const Identifier& id = cf->get_name();
     if (!comp_map.has_key(id.get_name())) {
-      if (!cf->get_is_optional() && !cf->has_default())
+      if (!cf->get_is_optional(false) && !cf->has_default())
       value->error("Mandatory component `%s' is missing from SET value",
                    id.get_dispname().c_str());
-      else if (cf->get_is_optional() && IMPLICIT_OMIT == implicit_omit)
+      else if (cf->get_is_optional(false) && IMPLICIT_OMIT == implicit_omit)
         value->add_se_comp(new NamedValue(new Identifier(id),
           new Value(Value::V_OMIT)));
   }

@@ -30,6 +30,7 @@ private:
   /** The type of the field. Owned. */
   Type *type;
   bool is_optional;
+  bool is_extension_addition;
   /** Default value or 0 if no default value. Owned. */
   Value *defval;
   /** @default modifier */
@@ -47,11 +48,15 @@ public:
   virtual CompField *clone() const;
   virtual void set_fullname(const string& p_fullname);
   void set_my_scope(Scope *p_scope);
+  void set_is_extension_addition() { is_extension_addition = true; }
   const Identifier& get_name() const { return *name; }
   Type *get_type() const { return type; }
   RawAST* get_raw_attrib() const { return rawattrib; }
   void set_raw_attrib(RawAST* r_attr);
-  bool get_is_optional() const { return is_optional; }
+  /** Extension additions can be mandatory or optional in ASN.1, but they
+    * automatically become optional when imported into TTCN-3 code. */
+  bool get_is_optional(bool p_from_ttcn = true) const
+    { return is_optional || (p_from_ttcn && is_extension_addition); }
   bool has_default() const { return defval != 0; }
   Value *get_defval() const { return defval; }
   bool has_default_modifier() const { return default_modifier; }

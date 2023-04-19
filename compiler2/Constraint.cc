@@ -1051,7 +1051,7 @@ namespace Common {
         switch (t->get_typetype()) {
         case Type::T_SEQ_A:
         case Type::T_SET_A:
-	  if (!cf->get_is_optional() && (named_con_vec[i]->get_presence_constraint()!=NamedConstraint::PC_NONE)) {
+	  if (!cf->get_is_optional(false) && (named_con_vec[i]->get_presence_constraint()!=NamedConstraint::PC_NONE)) {
 	    named_con_vec[i]->error("Presence constraint `%s' cannot be used on mandatory field `%s'",
 	      named_con_vec[i]->get_presence_constraint_name(), id.get_dispname().c_str());
 	  }

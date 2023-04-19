@@ -355,7 +355,9 @@ namespace Common {
     if (ee) {
       size_t ee_size = ee->get_nof_comps();
       for (size_t i = 0; i < ee_size; i++) {
-	chk_comp_field(ee->get_comp_byIndex(i), type_name, comp_name);
+        CompField* cf = ee->get_comp_byIndex(i);
+        cf->set_is_extension_addition();
+        chk_comp_field(cf, type_name, comp_name);
       }
     }
     size_t cts2_size = cts2->get_nof_comps();
@@ -501,7 +503,7 @@ namespace Common {
     forbidden_tags.set_location(*my_type);
     for (size_t i = 0; i < cts1->get_nof_comps(); i++) {
       CompField *cf = cts1->get_comp_byIndex(i);
-      bool mandatory = !cf->get_is_optional() && !cf->has_default();
+      bool mandatory = !cf->get_is_optional(false) && !cf->has_default();
       chk_tags_seq_comp(forbidden_tags, cf, mandatory);
     }
     size_t j = 0;
@@ -512,7 +514,7 @@ namespace Common {
       forbidden_tags2.setExtensible();
       for ( ; j < cts2->get_nof_comps(); j++) {
         CompField *cf = cts2->get_comp_byIndex(j);
-        bool mandatory = !cf->get_is_optional() && !cf->has_default();
+        bool mandatory = !cf->get_is_optional(false) && !cf->has_default();
 	chk_tags_seq_comp(forbidden_tags, cf, false);
 	chk_tags_seq_comp(forbidden_tags2, cf, false);
 	if (mandatory) {
@@ -522,7 +524,7 @@ namespace Common {
       }
       for (size_t i = 0; i < ee->get_nof_comps(); i++) {
 	CompField *cf = ee->get_comp_byIndex(i);
-        bool mandatory = !cf->get_is_optional() && !cf->has_default();
+        bool mandatory = !cf->get_is_optional(false) && !cf->has_default();
 	chk_tags_seq_comp(forbidden_tags, cf, mandatory);
 	if (mandatory) {
 	  forbidden_tags.clear();
@@ -533,7 +535,7 @@ namespace Common {
     forbidden_tags.clear();
     for ( ; j < cts2->get_nof_comps(); j++) {
       CompField *cf = cts2->get_comp_byIndex(j);
-      bool mandatory = !cf->get_is_optional() && !cf->has_default();
+      bool mandatory = !cf->get_is_optional(false) && !cf->has_default();
       chk_tags_seq_comp(forbidden_tags, cf, mandatory);
     }
   }

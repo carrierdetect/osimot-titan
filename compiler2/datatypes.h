@@ -71,7 +71,8 @@ typedef struct {
   const char *typedescrname; /**< The name of the TTCN_descriptor variable */
   const char *name; /**< The C++ name of the field (without the prefix) */
   const char *dispname; /**< Display name (user-visible name) */
-  boolean isOptional;
+  boolean isOptional; /**< Optional field, or extension addition (which is treated as optional in TTCN-3) */
+  boolean isOptionalAsn; /**< Was originally set as OPTIONAL in ASN.1 */
   boolean isDefault; /**< does it have a default value */
   boolean of_type; /**< true if the field is a sequence-of or set-of */
   boolean hasRaw;

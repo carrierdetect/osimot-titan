@@ -4151,7 +4151,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
              , sdef->elements[i].name, sdef->elements[i].typedescrname
              );
         }
-        else if(sdef->elements[i].isOptional) { /* is OPTIONAL */
+        else if(sdef->elements[i].isOptionalAsn) { /* is OPTIONAL */
           src=mputprintf
             (src,
              "    if(!tlv_present) field_%s=OMIT_VALUE;\n"
@@ -4263,7 +4263,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
              , (unsigned long) i
              , sdef->elements[i].name, sdef->elements[i].defvalname
            );
-        else if(sdef->elements[i].isOptional)
+        else if(sdef->elements[i].isOptionalAsn)
           src=mputprintf
             (src,
              "    case %lu:\n"
@@ -4992,7 +4992,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     size_t opt_elements = 0;
     size_t limit = sdef->oerExtendable ? sdef->oerNrOrRootcomps : sdef->nElements;
     for (i = 0; i < limit; i++) {
-      if (sdef->elements[sdef->oerP[i]].isOptional || sdef->elements[sdef->oerP[i]].isDefault) {
+      if (sdef->elements[sdef->oerP[i]].isOptionalAsn || sdef->elements[sdef->oerP[i]].isDefault) {
         opt_elements++;
       }
     }
@@ -5016,7 +5016,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     
     int ind = 0;
     for (i = 0; i < limit; i++) {
-      if (sdef->elements[sdef->oerP[i]].isOptional || sdef->elements[sdef->oerP[i]].isDefault) {
+      if (sdef->elements[sdef->oerP[i]].isOptionalAsn || sdef->elements[sdef->oerP[i]].isDefault) {
         pos--;
         src = mputprintf(src,
           "  if (field_%s.is_present()", sdef->elements[sdef->oerP[i]].name);
@@ -5046,7 +5046,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       }
     }
     for (i = 0; i < limit; i++) {
-      if (sdef->elements[sdef->oerP[i]].isOptional || sdef->elements[sdef->oerP[i]].isDefault) {
+      if (sdef->elements[sdef->oerP[i]].isOptionalAsn || sdef->elements[sdef->oerP[i]].isDefault) {
         src = mputprintf(src,
           "  if (field_%s.is_present()", sdef->elements[sdef->oerP[i]].name);
         if (sdef->elements[sdef->oerP[i]].isDefault) {
@@ -5092,7 +5092,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           eag_pos++;
           int opt_elems = 0;
           for (int j = i; j < limit + sdef->oerEag[eag_pos]; j++) {
-            if (sdef->elements[sdef->oerP[j]].isOptional || sdef->elements[sdef->oerP[j]].isDefault) {
+            if (sdef->elements[sdef->oerP[j]].isOptionalAsn || sdef->elements[sdef->oerP[j]].isDefault) {
               opt_elems++;
             }
             src = mputprintf(src,
@@ -5114,7 +5114,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
             int pos2 = 8;
             int ind2 = 0;
             for (int j = i; j < limit + sdef->oerEag[eag_pos]; j++) {
-              if (sdef->elements[sdef->oerP[j]].isOptional || sdef->elements[sdef->oerP[j]].isDefault) {
+              if (sdef->elements[sdef->oerP[j]].isOptionalAsn || sdef->elements[sdef->oerP[j]].isDefault) {
                 pos2--;
                 src = mputprintf(src,
                   "      if (field_%s.is_present()",
@@ -5221,19 +5221,19 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       pos--;
     }
     for (i = 0; i < limit; i++) {
-      if (sdef->elements[sdef->oerP[i]].isOptional || sdef->elements[sdef->oerP[i]].isDefault) {
+      if (sdef->elements[sdef->oerP[i]].isOptionalAsn || sdef->elements[sdef->oerP[i]].isDefault) {
         pos--;
           src = mputprintf(src,
             "  if (uc[%i] & %i)\n"
             "    field_%s.OER_decode(%s_descr_, p_buf, p_oer);\n"
             , ind, 1 << pos, sdef->elements[i].name
             , sdef->elements[sdef->oerP[i]].typedescrname);
-          if (sdef->elements[sdef->oerP[i]].isOptional ||
+          if (sdef->elements[sdef->oerP[i]].isOptionalAsn ||
               sdef->elements[sdef->oerP[i]].isDefault) {
             src = mputprintf(src, " else\n"
               "    field_%s = %s;\n"
               , sdef->elements[sdef->oerP[i]].name
-              , sdef->elements[sdef->oerP[i]].isOptional ? "OMIT_VALUE"
+              , sdef->elements[sdef->oerP[i]].isOptionalAsn ? "OMIT_VALUE"
               : sdef->elements[sdef->oerP[i]].defvalname);
           }
         if (pos == 0) {
@@ -5267,25 +5267,25 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
         if (sdef->oerEagNum != 0 && sdef->oerEag[eag_pos] == i - limit) {
           eag_pos++;
           for (int j = i; j < limit + sdef->oerEag[eag_pos]; j++) {
-            if (sdef->elements[sdef->oerP[j]].isOptional ||
+            if (sdef->elements[sdef->oerP[j]].isOptionalAsn ||
                 sdef->elements[sdef->oerP[j]].isDefault) {
               has_optional_in_extension = TRUE;
               src = mputprintf(src,
                 "      field_%s = %s;\n"
                 , sdef->elements[sdef->oerP[j]].name
-                , sdef->elements[sdef->oerP[j]].isOptional ? "OMIT_VALUE"
+                , sdef->elements[sdef->oerP[j]].isOptionalAsn ? "OMIT_VALUE"
                 : sdef->elements[sdef->oerP[j]].defvalname);
             }
           }
           eag_pos--;
         } else {
-          if (sdef->elements[sdef->oerP[i]].isOptional ||
+          if (sdef->elements[sdef->oerP[i]].isOptionalAsn ||
               sdef->elements[sdef->oerP[i]].isDefault) {
             has_optional_in_extension = TRUE;
             src = mputprintf(src,
               "      field_%s = %s;\n"
               , sdef->elements[sdef->oerP[i]].name
-              , sdef->elements[sdef->oerP[i]].isOptional ? "OMIT_VALUE"
+              , sdef->elements[sdef->oerP[i]].isOptionalAsn ? "OMIT_VALUE"
               : sdef->elements[sdef->oerP[i]].defvalname);
           }
         }
@@ -5296,7 +5296,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           eag_pos++;
           int nof_opt = 0;
           for (int j = i; j < limit + sdef->oerEag[eag_pos]; j++) {
-            if (sdef->elements[sdef->oerP[j]].isOptional || sdef->elements[sdef->oerP[j]].isDefault) {
+            if (sdef->elements[sdef->oerP[j]].isOptionalAsn || sdef->elements[sdef->oerP[j]].isDefault) {
               nof_opt++;
             }
           }
@@ -5309,21 +5309,21 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           int pos2 = 8;
           int ind2 = 0;
           for (int j = i; j < limit + sdef->oerEag[eag_pos]; j++) {
-            if (sdef->elements[sdef->oerP[j]].isOptional || sdef->elements[sdef->oerP[j]].isDefault) {
+            if (sdef->elements[sdef->oerP[j]].isOptionalAsn || sdef->elements[sdef->oerP[j]].isDefault) {
               pos2--;
               src = mputprintf(src,
                 "      if (uc2[%i] & %i) {\n"
                 "        field_%s.OER_decode(%s_descr_, p_buf, p_oer);\n"
                 "      }\n"
                 , ind2, 1 << pos2, sdef->elements[sdef->oerP[j]].name, sdef->elements[sdef->oerP[j]].typedescrname);
-              if (sdef->elements[sdef->oerP[j]].isOptional ||
+              if (sdef->elements[sdef->oerP[j]].isOptionalAsn ||
                   sdef->elements[sdef->oerP[j]].isDefault) {
                 src = mputprintf(src,
                   "        else {\n"
                   "          field_%s = %s;\n"
                   "        }\n"
                   , sdef->elements[sdef->oerP[j]].name
-                  , sdef->elements[sdef->oerP[j]].isOptional ? "OMIT_VALUE"
+                  , sdef->elements[sdef->oerP[j]].isOptionalAsn ? "OMIT_VALUE"
                   : sdef->elements[sdef->oerP[j]].defvalname);
               }
               if (pos2 == 0) {
@@ -5354,12 +5354,12 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           "  }\n"
           "  else {\n");
         for (i = limit; i < sdef->nElements; i++) {
-          if (sdef->elements[sdef->oerP[i]].isOptional ||
+          if (sdef->elements[sdef->oerP[i]].isOptionalAsn ||
               sdef->elements[sdef->oerP[i]].isDefault) {
             src = mputprintf(src,
               "    field_%s = %s;\n"
               , sdef->elements[sdef->oerP[i]].name
-              , sdef->elements[sdef->oerP[i]].isOptional ? "OMIT_VALUE"
+              , sdef->elements[sdef->oerP[i]].isOptionalAsn ? "OMIT_VALUE"
               : sdef->elements[sdef->oerP[i]].defvalname);
           }
         }

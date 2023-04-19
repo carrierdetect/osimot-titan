@@ -10881,7 +10881,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return 0;
     } else {
       CompField *cf = t->get_comp_byName(field_id);
-      if (cf->get_is_optional()) {
+      if (cf->get_is_optional(false)) {
 	// creating an explicit omit value
 	Value *v = new Value(V_OMIT);
 	v->set_fullname(get_fullname() + "." + field_id.get_dispname());
@@ -16057,7 +16057,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	      defval->get_genname_own(my_scope).c_str());
 	    continue;
 	  } else {
-            if (!cf->get_is_optional())
+            if (!cf->get_is_optional(false))
 	      FATAL_ERROR("Value::generate_code_init()");
             field_v = 0;
           }
