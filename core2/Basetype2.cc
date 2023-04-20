@@ -3353,7 +3353,7 @@ boolean Record_Type::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
       int next_default_idx = 0;
       int next_optional_idx = 0;
       const default_struct* default_indexes = get_default_indexes();
-      const int* optional_indexes = get_optional_indexes();
+      const int* optional_indexes = get_optional_indexes_asn();
       int field_cnt = get_count();
       for(int i=0; i<field_cnt; i++) {
         boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==i);
@@ -3418,7 +3418,7 @@ boolean Record_Type::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
     int next_default_idx = 0;
     int next_optional_idx = 0;
     const default_struct* default_indexes = get_default_indexes();
-    const int* optional_indexes = get_optional_indexes();
+    const int* optional_indexes = get_optional_indexes_asn();
     for (fld_curr=0; fld_curr<field_cnt; fld_curr++) {
       boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==fld_curr);
       boolean is_optional_field = optional_indexes && (optional_indexes[next_optional_idx]==fld_curr);
@@ -6456,7 +6456,8 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       // If there are extension fields the first bit is 1
       if (i >= p_td.oer->nr_of_root_comps &&
           get_at(p_td.oer->p[i])->is_bound() && get_at(p_td.oer->p[i])->is_present() &&
-          (!is_default_field || !get_at(p_td.oer->p[i])->is_equal(default_value))) {
+          (!is_default_field || (get_at(p_td.oer->p[i])->is_optional() ?
+           !get_at(p_td.oer->p[i])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[i])->is_equal(default_value)))) {
         c = 1 << 7;
         has_extension = true;
         break;
@@ -6466,16 +6467,23 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
     limit = p_td.oer->nr_of_root_comps;
   }
   next_default_idx = 0;
+  int next_optional_idx = 0;
+  const int* optional_indexes = get_optional_indexes_asn();
   for (int i = 0; i < limit; i++) {
     boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[i]);
     const Base_Type* default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
     if (is_default_field) {
       next_default_idx++;
     }
-    if (get_at(p_td.oer->p[i])->is_optional() || is_default_field) {
+    boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+    if (is_optional_field) {
+      next_optional_idx++;
+    }
+    if (is_optional_field || is_default_field) {
       pos--;
       if (get_at(p_td.oer->p[i])->is_present() &&
-          (!is_default_field || !get_at(p_td.oer->p[i])->is_equal(default_value))) {
+          (!is_default_field || (get_at(p_td.oer->p[i])->is_optional() ?
+           !get_at(p_td.oer->p[i])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[i])->is_equal(default_value)))) {
         c += 1 << pos;
       }
       if (pos == 0) {
@@ -6489,19 +6497,26 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
     p_buf.put_c(c);
   }
   next_default_idx = 0;
+  next_optional_idx = 0;
   for (int i = 0; i < limit; ++i) {
     boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[i]);
     const Base_Type* default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
     if (is_default_field) {
       next_default_idx++;
     }
-    if ((!get_at(p_td.oer->p[i])->is_optional() || get_at(p_td.oer->p[i])->is_present()) &&
-        (!is_default_field || !get_at(p_td.oer->p[i])->is_equal(default_value))) {
+    boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+    if (is_optional_field) {
+      next_optional_idx++;
+    }
+    if ((!is_optional_field || get_at(p_td.oer->p[i])->is_present()) &&
+        (!is_default_field || (get_at(p_td.oer->p[i])->is_optional() ?
+         !get_at(p_td.oer->p[i])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[i])->is_equal(default_value)))) {
       get_at(p_td.oer->p[i])->OER_encode(*fld_descr(p_td.oer->p[i]), p_buf);
     }
   }
   
   int ext_default_idx_start = next_default_idx;
+  int ext_optional_idx_start = next_optional_idx;
 
   // If the record is extendable and has real extensions
   if (has_extension) {
@@ -6529,7 +6544,8 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
             }
           }
           if (get_at(p_td.oer->p[j])->is_bound() && get_at(p_td.oer->p[j])->is_present() &&
-              (!is_default_field || !get_at(p_td.oer->p[j])->is_equal(default_value))) {
+              (!is_default_field || (get_at(p_td.oer->p[j])->is_optional() ?
+               !get_at(p_td.oer->p[j])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[j])->is_equal(default_value)))) {
             found = true;
           }
         }
@@ -6542,7 +6558,8 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       } else {
         // extension attribute groups counted as one in the presence bitmap
         if (get_at(p_td.oer->p[i])->is_present() &&
-            (!is_default_field || !get_at(p_td.oer->p[i])->is_equal(default_value))) {
+            (!is_default_field || (get_at(p_td.oer->p[i])->is_optional() ?
+             !get_at(p_td.oer->p[i])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[i])->is_equal(default_value)))) {
           c += 1 << pos;
         }
       }
@@ -6565,12 +6582,17 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
     tmp_buf.clear();
     
     next_default_idx = ext_default_idx_start;
+    next_optional_idx = ext_optional_idx_start;
     eag_pos = p_td.oer->eag_len == 0 ? -1 : 0;
     for (int i = limit; i < field_count; ++i) {
       boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[i]);
       const Base_Type* default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
       if (is_default_field) {
         next_default_idx++;
+      }
+      boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+      if (is_optional_field) {
+        next_optional_idx++;
       }
       if (eag_pos != -1 && p_td.oer->eag[eag_pos] == i - limit) {
         // If it is the start of the ext attribute group then calculate presence bitmap,
@@ -6581,7 +6603,11 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
         if (is_default_field) {
           next_default_idx--;
         }
+        if (is_optional_field) {
+          next_optional_idx--;
+        }
         int current_default_idx = next_default_idx;
+        int current_optional_idx = next_optional_idx;
         bool has_present = false;
         for (int j = i; j < limit + p_td.oer->eag[eag_pos]; j++) {
           is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[j]);
@@ -6589,14 +6615,20 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
           if (is_default_field) {
             next_default_idx++;
           }
+          is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+          if (is_optional_field) {
+            next_optional_idx++;
+          }
           if (get_at(p_td.oer->p[j])->is_present() &&
-              (!is_default_field || !get_at(p_td.oer->p[j])->is_equal(default_value))) {
+              (!is_default_field || (get_at(p_td.oer->p[j])->is_optional() ?
+               !get_at(p_td.oer->p[j])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[j])->is_equal(default_value)))) {
             has_present = true;
           }
-          if (get_at(p_td.oer->p[j])->is_optional() || is_default_field) {
+          if (is_optional_field || is_default_field) {
             pos--;
             if (get_at(p_td.oer->p[j])->is_present() &&
-                (!is_default_field || !get_at(p_td.oer->p[j])->is_equal(default_value))) {
+                (!is_default_field || (get_at(p_td.oer->p[j])->is_optional() ?
+                 !get_at(p_td.oer->p[j])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[j])->is_equal(default_value)))) {
               c += 1 << pos;
             }
             if (pos == 0) {
@@ -6611,14 +6643,20 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
         }
         if (has_present) {
           next_default_idx = current_default_idx;
+          next_optional_idx = current_optional_idx;
           for (int j = i; j < limit + p_td.oer->eag[eag_pos]; j++) {
             is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[j]);
             default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
             if (is_default_field) {
               next_default_idx++;
             }
-            if ((!get_at(p_td.oer->p[j])->is_optional() || get_at(p_td.oer->p[j])->is_present()) &&
-                (!is_default_field || !get_at(p_td.oer->p[j])->is_equal(default_value))) {
+            is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+            if (is_optional_field) {
+              next_optional_idx++;
+            }
+            if ((!is_optional_field || get_at(p_td.oer->p[j])->is_present()) &&
+                (!is_default_field || (get_at(p_td.oer->p[j])->is_optional() ?
+                 !get_at(p_td.oer->p[j])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[j])->is_equal(default_value)))) {
               get_at(p_td.oer->p[j])->OER_encode(*fld_descr(p_td.oer->p[j]), tmp_buf);
             }
           }
@@ -6629,7 +6667,8 @@ int Record_Type::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
         i += p_td.oer->eag[eag_pos] - p_td.oer->eag[eag_pos-1] - 1;
         eag_pos++;
       } else if (get_at(p_td.oer->p[i])->is_bound() && get_at(p_td.oer->p[i])->is_present() &&
-                 (!is_default_field || !get_at(p_td.oer->p[i])->is_equal(default_value))) {
+                 (!is_default_field || (get_at(p_td.oer->p[i])->is_optional() ?
+                  !get_at(p_td.oer->p[i])->get_opt_value()->is_equal(default_value) : !get_at(p_td.oer->p[i])->is_equal(default_value)))) {
         get_at(p_td.oer->p[i])->OER_encode(*fld_descr(p_td.oer->p[i]), tmp_buf);
         encode_oer_length(tmp_buf.get_len(), p_buf, FALSE);
         p_buf.put_buf(tmp_buf);
@@ -6646,6 +6685,8 @@ int Record_Type::OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, c
   int field_count = get_count();
   int next_default_idx = 0;
   const default_struct* default_indexes = get_default_indexes();
+  int next_optional_idx = 0;
+  const int* optional_indexes = get_optional_indexes_asn();
   int pos = 8;
   char c = 0;
   int limit = field_count;
@@ -6674,7 +6715,11 @@ int Record_Type::OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, c
     if (is_default_field) {
       next_default_idx++;
     }
-    if (get_at(p_td.oer->p[i])->is_optional() || is_default_field) {
+    boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+    if (is_optional_field) {
+      next_optional_idx++;
+    }
+    if (is_optional_field || is_default_field) {
       pos--;
       const Erroneous_values_t* err_vals = p_err_descr->next_field_err_values(p_td.oer->p[i], values_idx);
       int present = 1;
@@ -6826,6 +6871,10 @@ int Record_Type::OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, c
       if (is_default_field) {
         next_default_idx++;
       }
+      boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+      if (is_optional_field) {
+        next_optional_idx++;
+      }
       
       if (eag_pos != -1 && p_td.oer->eag[eag_pos] == i - limit) {
         // If it is the start of the ext attribute group then calculate presence bitmap,
@@ -6835,6 +6884,9 @@ int Record_Type::OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, c
         pos = 8;
         if (is_default_field) {
           next_default_idx--;
+        }
+        if (is_optional_field) {
+          next_optional_idx--;
         }
         bool has_present = false;
         for (int j = i; j < limit + p_td.oer->eag[eag_pos]; j++) {
@@ -6854,7 +6906,11 @@ int Record_Type::OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, c
           if (is_default_field) {
             next_default_idx++;
           }
-          if (get_at(p_td.oer->p[j])->is_optional() || is_default_field) {
+          is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+          if (is_optional_field) {
+            next_optional_idx++;
+          }
+          if (is_optional_field || is_default_field) {
             pos--;
             c += (!omit && (get_at(p_td.oer->p[j])->is_present() || present)) << pos;
             if (pos == 0) {
@@ -7031,31 +7087,48 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
   
   int next_default_idx = 0;
   const default_struct* default_indexes = get_default_indexes();
+  int next_optional_idx = 0;
+  const int* optional_indexes = get_optional_indexes_asn();
   for (int i = 0; i < limit; i++) {
     boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[i]);
     if (is_default_field) {
       next_default_idx++;
     }
-    if (get_at(p_td.oer->p[i])->is_optional() || is_default_field) {
+    boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+    if (is_optional_field) {
+      next_optional_idx++;
+    }
+    if (is_optional_field || is_default_field) {
       nof_opt++;
     }
   }
   size_t bytes = nof_opt / 8 + (nof_opt % 8 == 0 ? 0 : 1);
   p_buf.increase_pos(bytes);
   next_default_idx = 0;
+  next_optional_idx = 0;
   for (int i = 0; i < limit; ++i) {
     boolean is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[i]);
     const Base_Type* default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
     if (is_default_field) {
       next_default_idx++;
     }
-    if (get_at(p_td.oer->p[i])->is_optional() || is_default_field) {
+    boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+    if (is_optional_field) {
+      next_optional_idx++;
+    }
+    if (is_optional_field || is_default_field) {
       if (!(uc[0] & 1 << (7-act_pos))) {
-        if (get_at(p_td.oer->p[i])->is_optional()) {
+        if (is_optional_field) {
           get_at(p_td.oer->p[i])->set_to_omit();
         }
         else if (is_default_field) {
-          get_at(p_td.oer->p[i])->set_value(default_value);
+          if (get_at(p_td.oer->p[i])->is_optional()) {
+            get_at(p_td.oer->p[i])->set_to_present();
+            get_at(p_td.oer->p[i])->get_opt_value()->set_value(default_value);
+          }
+          else {
+            get_at(p_td.oer->p[i])->set_value(default_value);
+          }
         }
       } else {
         get_at(p_td.oer->p[i])->OER_decode(*fld_descr(p_td.oer->p[i]), p_buf, p_oer);
@@ -7087,6 +7160,10 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       if (is_default_field) {
         next_default_idx++;
       }
+      boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+      if (is_optional_field) {
+        next_optional_idx++;
+      }
       // If extension field is not present in the presence bitmap
       if (!(uc[0] & 1 << (7-act_pos))) {
         // If its an extension attribute group, handle the group as one
@@ -7099,22 +7176,38 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
               if (is_default_field) {
                 next_default_idx++;
               }
+              is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+              if (is_optional_field) {
+                next_optional_idx++;
+              }
             }
-            if (get_at(p_td.oer->p[j])->is_optional()) {
+            if (is_optional_field) {
               get_at(p_td.oer->p[j])->set_to_omit();
             }
             else if (is_default_field) {
-              get_at(p_td.oer->p[j])->set_value(default_value);
+              if (get_at(p_td.oer->p[j])->is_optional()) {
+                get_at(p_td.oer->p[j])->set_to_present();
+                get_at(p_td.oer->p[j])->get_opt_value()->set_value(default_value);
+              }
+              else {
+                get_at(p_td.oer->p[j])->set_value(default_value);
+              }
             }
           }
           i += p_td.oer->eag[eag_pos] - p_td.oer->eag[eag_pos-1] - 1;
           eag_pos++;
         } else {
-          if (get_at(p_td.oer->p[i])->is_optional()) {
+          if (is_optional_field) {
             get_at(p_td.oer->p[i])->set_to_omit();
           }
           else if (is_default_field) {
-            get_at(p_td.oer->p[i])->set_value(default_value);
+            if (get_at(p_td.oer->p[i])->is_optional()) {
+              get_at(p_td.oer->p[i])->set_to_present();
+              get_at(p_td.oer->p[i])->get_opt_value()->set_value(default_value);
+            }
+            else {
+              get_at(p_td.oer->p[i])->set_value(default_value);
+            }
           }
         }
       } else {
@@ -7127,14 +7220,22 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
           if (is_default_field) {
             next_default_idx--;
           }
+          if (is_optional_field) {
+            next_optional_idx--;
+          }
           int old_next_default_idx = next_default_idx;
+          int old_next_optional_idx = next_optional_idx;
           // Count optional and default fields
           for (int j = i; j < limit + p_td.oer->eag[eag_pos]; j++) {
             is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[j]);
             if (is_default_field) {
               next_default_idx++;
             }
-            if (get_at(p_td.oer->p[j])->is_optional() || is_default_field) {
+            is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+            if (is_optional_field) {
+              next_optional_idx++;
+            }
+            if (is_optional_field || is_default_field) {
               nof_opt++;
             }
           }
@@ -7144,20 +7245,31 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
           bytes = nof_opt / 8 + (nof_opt % 8 == 0 ? 0 : 1);
           p_buf.increase_pos(bytes);
           next_default_idx = old_next_default_idx;
+          next_optional_idx = old_next_optional_idx;
           for (int j = i; j < limit + p_td.oer->eag[eag_pos]; j++) {
             is_default_field = default_indexes && (default_indexes[next_default_idx].index==p_td.oer->p[j]);
             default_value = is_default_field ? default_indexes[next_default_idx].value : NULL;
             if (is_default_field) {
               next_default_idx++;
             }
-            if (get_at(p_td.oer->p[j])->is_optional() || is_default_field) {
+            is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[j]);
+            if (is_optional_field) {
+              next_optional_idx++;
+            }
+            if (is_optional_field || is_default_field) {
               // Field is not present
               if (!(uc2[0] & 1 << (7-act_pos2))) {
-                if (get_at(p_td.oer->p[j])->is_optional()) {
+                if (is_optional_field) {
                   get_at(p_td.oer->p[j])->set_to_omit();
                 }
                 else if (is_default_field) {
-                  get_at(p_td.oer->p[j])->set_value(default_value);
+                  if (get_at(p_td.oer->p[j])->is_optional()) {
+                    get_at(p_td.oer->p[j])->set_to_present();
+                    get_at(p_td.oer->p[j])->get_opt_value()->set_value(default_value);
+                  }
+                  else {
+                    get_at(p_td.oer->p[j])->set_value(default_value);
+                  }
                 }
               } else {
                 // Field is present
@@ -7196,11 +7308,21 @@ int Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       if (is_default_field) {
         next_default_idx++;
       }
-      if (get_at(p_td.oer->p[i])->is_optional()) {
+      boolean is_optional_field = optional_indexes != NULL && (optional_indexes[next_optional_idx] == p_td.oer->p[i]);
+      if (is_optional_field) {
+        next_optional_idx++;
+      }
+      if (is_optional_field) {
         get_at(p_td.oer->p[i])->set_to_omit();
       }
       else if (is_default_field) {
-        get_at(p_td.oer->p[i])->set_value(default_value);
+        if (get_at(p_td.oer->p[i])->is_optional()) {
+          get_at(p_td.oer->p[i])->set_to_present();
+          get_at(p_td.oer->p[i])->get_opt_value()->set_value(default_value);
+        }
+        else {
+          get_at(p_td.oer->p[i])->set_value(default_value);
+        }
       }
     }
   }

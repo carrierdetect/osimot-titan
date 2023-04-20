@@ -974,6 +974,11 @@ public:
       and a -1 value appended to the end, or return NULL if no optional fields,
       generated classes override if there are optional fields */
   virtual const int* get_optional_indexes() const { return NULL; }
+  /** return int array which contains the indexes of optional fields
+      and a -1 value appended to the end, or return NULL if no optional fields,
+      generated classes override if there are optional fields
+      (for ASN.1 SEQUENCE/SET types) */
+  virtual const int* get_optional_indexes_asn() const { return NULL; }
   /** default values and indexes, if no default fields then returns NULL,
       the last default_struct.index is -1 */
   virtual const default_struct* get_default_indexes() const { return NULL; }

@@ -7753,6 +7753,7 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
   boolean raw_needed = sdef->hasRaw && enable_raw();
   boolean json_needed = sdef->hasJson && enable_json();
   boolean has_optional = FALSE;
+  boolean has_optional_asn = FALSE;
   boolean has_default  = FALSE;
   boolean has_sensitive = FALSE;
 
@@ -7939,6 +7940,13 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
     }
 
     for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].isOptionalAsn) {
+        has_optional_asn = TRUE;
+        break;
+      }
+    }
+
+    for (i = 0; i < sdef->nElements; i++) {
       if (sdef->elements[i].isDefault) {
         has_default = TRUE;
         break;
@@ -7993,6 +8001,22 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
       src = mputprintf(src,
         "const int* %s::get_optional_indexes() const "
         "{ return optional_indexes; }\n\n", name);
+    }
+
+    if (has_optional_asn) {
+      def = mputstr(def,
+        "static const int optional_indexes_asn[];\n"
+        "const int* get_optional_indexes_asn() const;\n\n");
+      src = mputprintf(src, "const int %s::optional_indexes_asn[] = { ", name);
+      for (i = 0; i < sdef->nElements; i++) {
+        if (sdef->elements[i].isOptionalAsn) {
+          src = mputprintf(src, "%lu, ", (unsigned long)i);
+        }
+      }
+      src = mputstr(src, "-1 };\n");
+      src = mputprintf(src,
+        "const int* %s::get_optional_indexes_asn() const "
+        "{ return optional_indexes_asn; }\n\n", name);
     }
 
     if (has_default) {
