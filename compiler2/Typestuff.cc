@@ -356,7 +356,10 @@ namespace Common {
       size_t ee_size = ee->get_nof_comps();
       for (size_t i = 0; i < ee_size; i++) {
         CompField* cf = ee->get_comp_byIndex(i);
-        cf->set_is_extension_addition();
+        if (my_type->get_typetype() == Type::T_SEQ_A ||
+            my_type->get_typetype() == Type::T_SET_A) {
+          cf->set_is_extension_addition();
+        }
         chk_comp_field(cf, type_name, comp_name);
       }
     }
