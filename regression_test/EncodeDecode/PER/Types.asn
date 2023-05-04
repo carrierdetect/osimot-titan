@@ -34,4 +34,13 @@ Int17 ::= INTEGER (1..100, ...)
 Int18 ::= INTEGER (1..256, ...)
 Int19 ::= INTEGER (1..2000, ...)
 
+Oct1 ::= OCTET STRING (SIZE(0))
+Oct2 ::= OCTET STRING (SIZE(1))
+Oct3 ::= OCTET STRING (SIZE(2, ...))
+Oct4 ::= OCTET STRING (SIZE(4, ..., 6))
+Oct5 ::= OCTET STRING (SIZE(3..6))
+Oct6 ::= OCTET STRING (SIZE(3..MAX))
+Oct7 ::= OCTET STRING
+Oct8 ::= OCTET STRING (SIZE(65710))
+
 END

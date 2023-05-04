@@ -1,0 +1,424 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module OctetstringTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_oct1(in Oct1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct2(in Oct2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct3(in Oct3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct4(in Oct4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct5(in Oct5 x) return bitstring with { extension "prototype(convert) encode(PER) errorbehavior(ALL:ERROR)" }
+external function enc_oct6(in Oct6 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct7(in Oct7 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_oct8(in Oct8 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_oct1(in bitstring x) return Oct1 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct2(in bitstring x) return Oct2 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct3(in bitstring x) return Oct3 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct4(in bitstring x) return Oct4 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct5(in bitstring x) return Oct5 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct6(in bitstring x) return Oct6 with { extension "prototype(convert) decode(PER) errorbehavior(ALL:ERROR)" }
+external function dec_oct7(in bitstring x) return Oct7 with { extension "prototype(convert) decode(PER)" }
+external function dec_oct8(in bitstring x) return Oct8 with { extension "prototype(convert) decode(PER)" }
+
+// aligned
+external function enc_oct1_a(in Oct1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct2_a(in Oct2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct3_a(in Oct3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct4_a(in Oct4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct5_a(in Oct5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct6_a(in Oct6 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct7_a(in Oct7 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_oct8_a(in Oct8 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_oct1_a(in bitstring x) return Oct1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct2_a(in bitstring x) return Oct2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct3_a(in bitstring x) return Oct3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct4_a(in bitstring x) return Oct4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct5_a(in bitstring x) return Oct5 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct6_a(in bitstring x) return Oct6 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct7_a(in bitstring x) return Oct7 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_oct8_a(in bitstring x) return Oct8 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+testcase tc_per_octetstring_encode_unaligned() runs on CT {
+  // zero length
+  var Oct1 x1 := ''O;
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_oct1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 1 length
+  var Oct2 x2 := '6C'O;
+  enc_exp := '01101100'B;
+  enc := enc_oct2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 2 length, extendable
+  var Oct3 x3 := '1234'O;
+  enc_exp := '000010010001101000000000'B;
+  enc := enc_oct3(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 4 length, extendable
+  var Oct4 x4 := '12345678'O;
+  enc_exp := '0000100100011010001010110011110000000000'B;
+  enc := enc_oct4(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Oct4 x5 := '123456789ABC'O;
+  enc_exp := '1000001100001001000110100010101100111100010011010101111000000000'B;
+  enc := enc_oct4(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // constrained length
+  var Oct5 x6 := '123456789ABC'O;
+  enc_exp := '11000100100011010001010110011110001001101010111100000000'B;
+  enc := enc_oct5(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // semi-constrained length (works the same way as if it were unconstrained)
+  var Oct6 x7 := '123456789ABC'O;
+  enc_exp := '00000110000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct6(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained length
+  var Oct7 x8 := '123456789ABC'O;
+  enc_exp := '00000110000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct7(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // huge length (65710 = 64K + 174)
+  var Oct8 x9 := f_DFE(4 * c_16K + 174, false);
+  enc_exp := '11000100'B & oct2bit(substr(x9, 0, 4 * c_16K)) &
+    '1000000010101110'B & oct2bit(substr(x9, 4 * c_16K, 174));
+  enc := enc_oct8(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #9 failed.");
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_octetstring_encode_aligned() runs on CT {
+  // zero length
+  var Oct1 x1 := ''O;
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_oct1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 1 length
+  var Oct2 x2 := '6C'O;
+  enc_exp := '01101100'B;
+  enc := enc_oct2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 2 length, extendable
+  var Oct3 x3 := '1234'O;
+  enc_exp := '000010010001101000000000'B;
+  enc := enc_oct3_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 4 length, extendable
+  var Oct4 x4 := '12345678'O;
+  enc_exp := '0000000000010010001101000101011001111000'B;
+  enc := enc_oct4_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Oct4 x5 := '123456789ABC'O;
+  enc_exp := '1000000000000110000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct4_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // constrained length
+  var Oct5 x6 := '123456789ABC'O;
+  enc_exp := '11000000000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct5_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // semi-constrained length (works the same way as if it were unconstrained)
+  var Oct6 x7 := '123456789ABC'O;
+  enc_exp := '00000110000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct6_a(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained length
+  var Oct7 x8 := '123456789ABC'O;
+  enc_exp := '00000110000100100011010001010110011110001001101010111100'B;
+  enc := enc_oct7_a(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // huge length (65710 = 64K + 174)
+  var Oct8 x9 := f_DFE(4 * c_16K + 174, false);
+  enc_exp := '11000100'B & oct2bit(substr(x9, 0, 4 * c_16K)) &
+    '1000000010101110'B & oct2bit(substr(x9, 4 * c_16K, 174));
+  enc := enc_oct8_a(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding octetstring #9 failed.");
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_octetstring_decode_unaligned() runs on CT {
+  // zero length
+  var bitstring enc := ''B;
+  var Oct1 x1 := dec_oct1(enc);
+  var Oct1 x1_exp := ''O;
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding octetstring #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // 1 length
+  enc := '01101100'B;
+  var Oct2 x2 := dec_oct2(enc);
+  var Oct2 x2_exp := '6C'O;
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding octetstring #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // 2 length, extendable
+  enc := '000010010001101000000000'B;
+  var Oct3 x3 := dec_oct3(enc);
+  var Oct3 x3_exp := '1234'O;
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding octetstring #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // 4 length, extendable
+  enc := '0000100100011010001010110011110000000000'B;
+  var Oct4 x4 := dec_oct4(enc);
+  var Oct4 x4_exp := '12345678'O;
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding octetstring #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  enc := '1000001100001001000110100010101100111100010011010101111000000000'B;
+  var Oct4 x5 := dec_oct4(enc);
+  var Oct4 x5_exp := '123456789ABC'O;
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding octetstring #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  
+  // constrained length
+  enc := '11000100100011010001010110011110001001101010111100000000'B;
+  var Oct5 x6 := dec_oct5(enc);
+  var Oct5 x6_exp := '123456789ABC'O;
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding octetstring #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  
+  // semi-constrained length (works the same way as if it were unconstrained)
+  enc := '00000110000100100011010001010110011110001001101010111100'B;
+  var Oct6 x7 := dec_oct6(enc);
+  var Oct6 x7_exp := '123456789ABC'O;
+  if (x7 != x7_exp) {
+    setverdict(fail, "Decoding octetstring #7 failed. Got: ", x7, ", expected: ", x7_exp);
+  }
+  
+  // unconstrained length
+  enc := '00000110000100100011010001010110011110001001101010111100'B;
+  var Oct7 x8 := dec_oct7(enc);
+  var Oct7 x8_exp := '123456789ABC'O;
+  if (x8 != x8_exp) {
+    setverdict(fail, "Decoding octetstring #8 failed. Got: ", x8, ", expected: ", x8_exp);
+  }
+  
+  // huge length (65710 = 64K + 174)
+  var Oct8 x9_exp := f_DFE(4 * c_16K + 174, false);
+  enc := '11000100'B & oct2bit(substr(x9_exp, 0, 4 * c_16K)) &
+    '1000000010101110'B & oct2bit(substr(x9_exp, 4 * c_16K, 174));
+  var Oct8 x9 := dec_oct8(enc);
+  if (x9 != x9_exp) {
+    setverdict(fail, "Decoding octetstring #9 failed. Got: ", x9, ", expected: ", x9_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_octetstring_decode_aligned() runs on CT {
+  // zero length
+  var bitstring enc := ''B;
+  var Oct1 x1 := dec_oct1_a(enc);
+  var Oct1 x1_exp := ''O;
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding octetstring #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // 1 length
+  enc := '01101100'B;
+  var Oct2 x2 := dec_oct2_a(enc);
+  var Oct2 x2_exp := '6C'O;
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding octetstring #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // 2 length, extendable
+  enc := '000010010001101000000000'B;
+  var Oct3 x3 := dec_oct3_a(enc);
+  var Oct3 x3_exp := '1234'O;
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding octetstring #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // 4 length, extendable
+  enc := '0000000000010010001101000101011001111000'B;
+  var Oct4 x4 := dec_oct4_a(enc);
+  var Oct4 x4_exp := '12345678'O;
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding octetstring #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  enc := '1000000000000110000100100011010001010110011110001001101010111100'B;
+  var Oct4 x5 := dec_oct4_a(enc);
+  var Oct4 x5_exp := '123456789ABC'O;
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding octetstring #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  
+  // constrained length
+  enc := '11000000000100100011010001010110011110001001101010111100'B;
+  var Oct5 x6 := dec_oct5_a(enc);
+  var Oct5 x6_exp := '123456789ABC'O;
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding octetstring #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  
+  // semi-constrained length (works the same way as if it were unconstrained)
+  enc := '00000110000100100011010001010110011110001001101010111100'B;
+  var Oct6 x7 := dec_oct6_a(enc);
+  var Oct6 x7_exp := '123456789ABC'O;
+  if (x7 != x7_exp) {
+    setverdict(fail, "Decoding octetstring #7 failed. Got: ", x7, ", expected: ", x7_exp);
+  }
+  
+  // unconstrained length
+  enc := '00000110000100100011010001010110011110001001101010111100'B;
+  var Oct7 x8 := dec_oct7_a(enc);
+  var Oct7 x8_exp := '123456789ABC'O;
+  if (x8 != x8_exp) {
+    setverdict(fail, "Decoding octetstring #8 failed. Got: ", x8, ", expected: ", x8_exp);
+  }
+  
+  // huge length (65710 = 64K + 174)
+  var Oct8 x9_exp := f_DFE(4 * c_16K + 174, false);
+  enc := '11000100'B & oct2bit(substr(x9_exp, 0, 4 * c_16K)) &
+    '1000000010101110'B & oct2bit(substr(x9_exp, 4 * c_16K, 174));
+  var Oct8 x9 := dec_oct8_a(enc);
+  if (x9 != x9_exp) {
+    setverdict(fail, "Decoding octetstring #9 failed. Got: ", x9, ", expected: ", x9_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_octetstring_negtest() runs on CT {
+  var octetstring x;
+  var bitstring buf;
+  @try {
+    buf := enc_oct3(x);
+    setverdict(fail, "Octetstring #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound octetstring value.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  x := '1234'O;
+  @try {
+    buf := enc_oct5(x);
+    setverdict(fail, "Octetstring #2 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an invalid octetstring value \(does not match PER-visible constraints\).")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  buf := ''B;
+  @try {
+    x := dec_oct3(buf);
+    setverdict(fail, "Octetstring #3 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  buf := '0010101011110000'B;
+  @try {
+    x := dec_oct3(buf);
+    setverdict(fail, "Octetstring #4 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 16, remaining bits in buffer: 15")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  buf := '0000000100110011'B;
+  @try {
+    x := dec_oct6(buf);
+    setverdict(fail, "Octetstring #5 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded octetstring value does not match PER-visible constraints.")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  buf := '1100100100110011'B;
+  @try {
+    x := dec_oct6(buf);
+    setverdict(fail, "Octetstring #6 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded invalid length multiplier for large lengths.")) {
+      setverdict(fail, "Invalid error message received (#6): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+  
+control {
+  execute(tc_per_octetstring_encode_unaligned());
+  execute(tc_per_octetstring_encode_aligned());
+  execute(tc_per_octetstring_decode_unaligned());
+  execute(tc_per_octetstring_decode_aligned());
+  execute(tc_per_octetstring_negtest());
+}
+
+}

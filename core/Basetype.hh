@@ -1067,6 +1067,14 @@ public:
   
   virtual void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
 
+  /** Encodes accordingly to the PER encoding rules.
+    * Returns the length of the encoded data. */
+  int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules.
+    * Returns the length of the decoded data. */
+  int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
+
   void set_err_descr(Erroneous_descriptor_t* p_err_descr) { err_descr=p_err_descr; }
   Erroneous_descriptor_t* get_err_descr() const { return err_descr; }
 private:

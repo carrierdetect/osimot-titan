@@ -38,6 +38,7 @@
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
+#include "PER.hh"
 #include <string.h>
 #include <ctype.h>
 
@@ -665,6 +666,13 @@ void OCTETSTRING::encode(const TTCN_Typedescriptor_t& p_td,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -767,6 +775,14 @@ void OCTETSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -1459,6 +1475,137 @@ int OCTETSTRING::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
   }
   p_buf.increase_pos(bytes);
   return 0;
+}
+
+int OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound octetstring value.");
+    return -1;
+  }
+  // use integer constraint, since PER-visible constraints can only constrain the length of the octetstring
+  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return -1;
+  }
+  INTEGER length(val_ptr->n_octets);
+  boolean extendable = cons->has_extension_marker();
+  boolean within_ext_root = cons->is_within_extension_root(length);
+  if (!within_ext_root && !extendable) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Encoding an invalid octetstring value (does not match PER-visible constraints).");
+    return -1;
+  }
+  boolean ext_bit = extendable && !within_ext_root;
+  if (extendable) {
+    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
+    p_buf.PER_put_bits(1, &ext_val);
+  }
+  INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
+  if (range == 1 && length < PER_64K) { // length is constrained to a single value
+    if (length == 0) {
+      return 0; // nothing to encode
+    }
+    if (length > 2 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    p_buf.PER_put_bits(length * 8, val_ptr->octets_ptr);
+    return length;
+  }
+
+  if (range == 0 && (p_options & PER_ALIGNED)) {
+    p_buf.PER_octet_align(TRUE);
+  }
+
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  int mul_16k = 0; // out parameter of INTEGER::PER_encode_length
+  int result = 0;
+  int pos = 0;
+  do {
+    result += length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub, mul_16k);
+    if (mul_16k == 0) {
+      if (p_options & PER_ALIGNED) {
+        p_buf.PER_octet_align(TRUE);
+      }
+      p_buf.PER_put_bits(length * 8, val_ptr->octets_ptr + pos);
+      result += length;
+    }
+    else {
+      // encode mul * 16k octets (partial value)
+      int octets_encoded = mul_16k * PER_16K;
+      p_buf.PER_put_bits(octets_encoded * 8, val_ptr->octets_ptr + pos);
+      pos += octets_encoded;
+      length = length - octets_encoded;
+      result += octets_encoded;
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+  }
+  while (mul_16k > 0);
+
+  return result;
+}
+  
+
+int OCTETSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return -1;
+  }
+  clean_up();
+  boolean extendable = cons->has_extension_marker();
+  boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
+  INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
+    if (length_ub > 2 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    init_struct(length_ub);
+    if (length_ub > 0) {
+      p_buf.PER_get_bits(length_ub * 8, val_ptr->octets_ptr);
+    }
+    return length_ub;
+  }
+
+  if (range == 0 && (p_options & PER_ALIGNED)) {
+    p_buf.PER_octet_align(FALSE);
+  }
+
+  int mul_16k = 0; // out parameter of INTEGER::PER_decode_length
+  int result = 0;
+  INTEGER length;
+  do {
+    result += length.PER_decode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub, mul_16k);
+    if (mul_16k != 0) {
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else if (p_options & PER_ALIGNED) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    OCTETSTRING dec_val(length);
+    p_buf.PER_get_bits(length * 8, dec_val.val_ptr->octets_ptr);
+    result += length;
+    if (is_bound()) {
+      *this += dec_val;
+    }
+    else {
+      *this = dec_val;
+    }
+  }
+  while (mul_16k > 0);
+
+  if (!ext_bit && !cons->is_within_extension_root(val_ptr->n_octets)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Decoded octetstring value does not match PER-visible constraints.");
+  }
+
+  return result;
 }
 
 // octetstring element class

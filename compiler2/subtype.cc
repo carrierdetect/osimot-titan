@@ -1998,6 +1998,15 @@ bool SubType::has_per_visible_constraints() const
       return true;
     }
     break;
+  case ST_OCTETSTRING:
+    if (root != NULL && root->octetstring_st != NULL) {
+      size_limit_t sl;
+      if (root->octetstring_st->get_size_limit(false, sl) == TTRUE ||
+          root->octetstring_st->get_size_limit(true, sl) == TTRUE) {
+        return true;
+      }
+    }
+    break;
   default:
     break;
   }
@@ -3496,6 +3505,40 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
         }
         Free(min_str);
       }
+      src = mputstr(src, ";\n");
+      break;
+    }
+  case ST_OCTETSTRING:
+    if (root != NULL && root->octetstring_st != NULL) {
+      // create a PER integer constraint from the length restrictions
+      src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
+      size_limit_t sl;
+      tribool ret = root->octetstring_st->get_size_limit(false, sl);
+      int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
+      ret = root->octetstring_st->get_size_limit(true, sl);
+      int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
+      int_val_t min = min_limit.get_value();
+      char* min_str = mprintf("new INTEGER(%s%s%s)",
+        min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
+      if (max_limit == int_limit_t::maximum) {
+        src = mputprintf(src,
+          "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
+          min_str, extendable ? "TRUE" : "FALSE");
+      }
+      else {
+        int_val_t max = max_limit.get_value();
+        if (min == max) {
+          src = mputprintf(src,
+            "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s, %s)",
+            min_str, extendable ? "TRUE" : "FALSE");
+        }
+        else {
+          src = mputprintf(src, "(%s, new INTEGER(%s%s%s), %s)", min_str,
+            max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
+            extendable ? "TRUE" : "FALSE");
+        }
+      }
+      Free(min_str);
       src = mputstr(src, ";\n");
       break;
     }

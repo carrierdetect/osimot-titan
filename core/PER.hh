@@ -78,7 +78,7 @@ public:
 };
 
 struct ASN_PERdescriptor_t {
-  PerConstraint* c;
+  const PerConstraint* c;
 };
 
 extern const ASN_PERdescriptor_t INTEGER_per_;

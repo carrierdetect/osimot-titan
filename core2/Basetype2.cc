@@ -7348,6 +7348,17 @@ void Record_Type::OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& 
   p_typelist.pop();
 }
 
+int Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+
+}
+  
+
+int Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 Empty_Record_Type::Empty_Record_Type(): bound_flag(FALSE)

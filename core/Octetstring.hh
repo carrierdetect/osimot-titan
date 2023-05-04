@@ -203,6 +203,14 @@ public:
   /** Decodes accordingly to the JSON encoding rules.
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);
+  
+  /** Encodes accordingly to the PER encoding rules.
+    * Returns the length of the encoded data. */
+  int PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules.
+    * Returns the length of the decoded data. */
+  int PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
 

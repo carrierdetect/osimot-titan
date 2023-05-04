@@ -17,7 +17,7 @@ include $(TOPDIR)/Makefile.regression
 
 TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
-TTCN3_MODULES = Tests.ttcn
+TTCN3_MODULES = IntegerTests.ttcn OctetstringTests.ttcn Tools.ttcn
 
 ASN1_MODULES = Types.asn
 

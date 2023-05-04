@@ -197,7 +197,10 @@ const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 const ASN_PERdescriptor_t FLOAT_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t BOOLEAN_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t BITSTRING_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t OCTETSTRING_per_ = { NULL }; // todo
+
+static PerIntegerConstraint default_size_per_cons_(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
+const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
+
 const ASN_PERdescriptor_t GeneralString_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t NumericString_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t UTF8String_per_ = { NULL }; // todo

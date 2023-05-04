@@ -9,16 +9,15 @@
  *   Baranyi, Botond – initial implementation
  *
  ******************************************************************************/
-module Tests {
+module IntegerTests {
 
 import from Types all;
-
-type component CT {}
+import from Tools all;
 
 // unaligned
 external function enc_int1(in Int1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int2(in Int2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
-external function enc_int3(in Int3 x) return bitstring with { extension "prototype(convert) encode(PER:UNALIGNED)" }
+external function enc_int3(in Int3 x) return bitstring with { extension "prototype(convert) encode(PER:UNALIGNED) errorbehavior(ALL:ERROR)" }
 external function enc_int4(in Int4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int5(in Int5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_int6(in Int6 x) return bitstring with { extension "prototype(convert) encode(PER)" }
@@ -38,14 +37,14 @@ external function enc_int19(in Int19 x) return bitstring with { extension "proto
 
 external function dec_int1(in bitstring x) return Int1 with { extension "prototype(convert) decode(PER)" }
 external function dec_int2(in bitstring x) return Int2 with { extension "prototype(convert) decode(PER)" }
-external function dec_int3(in bitstring x) return Int3 with { extension "prototype(convert) decode(PER:UNALIGNED)" }
+external function dec_int3(in bitstring x) return Int3 with { extension "prototype(convert) decode(PER:UNALIGNED) errorbehavior(ALL:ERROR)" }
 external function dec_int4(in bitstring x) return Int4 with { extension "prototype(convert) decode(PER)" }
 external function dec_int5(in bitstring x) return Int5 with { extension "prototype(convert) decode(PER)" }
 external function dec_int6(in bitstring x) return Int6 with { extension "prototype(convert) decode(PER)" }
 external function dec_int7(in bitstring x) return Int7 with { extension "prototype(convert) decode(PER)" }
 external function dec_int8(in bitstring x) return Int8 with { extension "prototype(convert) decode(PER:nothing)" }
 external function dec_int9(in bitstring x) return Int9 with { extension "prototype(convert) decode(PER)" }
-external function dec_int10(in bitstring x) return Int10 with { extension "prototype(convert) decode(PER)" }
+external function dec_int10(in bitstring x) return Int10 with { extension "prototype(convert) decode(PER) errorbehavior(ALL:ERROR)" }
 external function dec_int11(in bitstring x) return Int11 with { extension "prototype(convert) decode(PER)" }
 external function dec_int12(in bitstring x) return Int12 with { extension "prototype(convert) decode(PER)" }
 external function dec_int13(in bitstring x) return Int13 with { extension "prototype(convert) decode(PER)" }
@@ -96,22 +95,6 @@ external function dec_int16_a(in bitstring x) return Int16 with { extension "pro
 external function dec_int17_a(in bitstring x) return Int17 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_int18_a(in bitstring x) return Int18 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_int19_a(in bitstring x) return Int19 with { extension "prototype(convert) decode(PER:ALIGNED)" }
-
-function f_DFE(in integer p_octets, in boolean p_negative) return octetstring {
-  // 0DFFFF...FE or CDFFFF...FE
-  var octetstring x;
-  if (p_negative) {
-    x := 'CD'O;
-  }
-  else {
-    x := '0D'O;
-  }
-  for (var integer i := 1; i < p_octets - 1; i := i + 1) {
-    x[i] := 'FF'O;
-  }
-  x[p_octets - 1] := 'FE'O;
-  return x;
-}
 
 testcase tc_per_integer_encode_unaligned() runs on CT {
   // single value
@@ -200,22 +183,22 @@ testcase tc_per_integer_encode_unaligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #12 failed. Got: ", enc, ", expected: ", enc_exp);
   }
-  var integer v16K := 16384;
-  oct := f_DFE(9 * v16K + 1, false);
+  
+  oct := f_DFE(9 * c_16K + 1, false);
   var Int11 x13 := oct2int(oct);
-  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   enc := enc_int11(x13);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #13 (positive) failed."); // don't log 2 million-length bitstrings
   }
-  oct := f_DFE(9 * v16K + 1, true);
+  oct := f_DFE(9 * c_16K + 1, true);
   var Int11 x13_neg := (oct2int(not4b(oct)) + 1) * -1;
-  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   enc := enc_int11_a(x13_neg);
   if (enc != enc_exp) {
@@ -391,22 +374,21 @@ testcase tc_per_integer_encode_aligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #12 failed. Got: ", enc, ", expected: ", enc_exp);
   }
-  var integer v16K := 16384;
-  oct := f_DFE(9 * v16K + 1, false);
+  oct := f_DFE(9 * c_16K + 1, false);
   var Int11 x13 := oct2int(oct);
-  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   enc := enc_int11_a(x13);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding integer #13 (positive) failed."); // don't log 2 million-length bitstrings
   }
-  oct := f_DFE(9 * v16K + 1, true);
+  oct := f_DFE(9 * c_16K + 1, true);
   var Int11 x13_neg := (oct2int(not4b(oct)) + 1) * -1;
-  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  enc_exp := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   enc := enc_int11_a(x13_neg);
   if (enc != enc_exp) {
@@ -582,21 +564,20 @@ testcase tc_per_integer_decode_unaligned() runs on CT {
   if (x12 != x12_exp) {
     setverdict(fail, "Decoding integer #12 failed. Got: ", x12, ", expected: ", x12_exp);
   }
-  var integer v16K := 16384;
-  oct := f_DFE(9 * v16K + 1, false);
-  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  oct := f_DFE(9 * c_16K + 1, false);
+  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   var Int11 x13_pos := dec_int11_a(enc);
   var Int11 x13_pos_exp := oct2int(oct);
   if (x13_pos != x13_pos_exp) {
     setverdict(fail, "Decoding integer #13 (positive) failed.");
   }
-  oct := f_DFE(9 * v16K + 1, true);
-  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  oct := f_DFE(9 * c_16K + 1, true);
+  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   var Int11 x13_neg := dec_int11_a(enc);
   var Int11 x13_neg_exp := (oct2int(not4b(oct)) + 1) * -1;
@@ -773,21 +754,20 @@ testcase tc_per_integer_decode_aligned() runs on CT {
   if (x12 != x12_exp) {
     setverdict(fail, "Decoding integer #12 failed. Got: ", x12, ", expected: ", x12_exp);
   }
-  var integer v16K := 16384;
-  oct := f_DFE(9 * v16K + 1, false);
-  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  oct := f_DFE(9 * c_16K + 1, false);
+  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   var Int11 x13_pos := dec_int11_a(enc);
   var Int11 x13_pos_exp := oct2int(oct);
   if (x13_pos != x13_pos_exp) {
     setverdict(fail, "Decoding integer #13 (positive) failed.");
   }
-  oct := f_DFE(9 * v16K + 1, true);
-  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * v16K)) &
-    '11000100'B & oct2bit(substr(oct, 4 * v16K, 4 * v16K)) &
-    '11000001'B & oct2bit(substr(oct, 8 * v16K, v16K)) &
+  oct := f_DFE(9 * c_16K + 1, true);
+  enc := '11000100'B & oct2bit(substr(oct, 0, 4 * c_16K)) &
+    '11000100'B & oct2bit(substr(oct, 4 * c_16K, 4 * c_16K)) &
+    '11000001'B & oct2bit(substr(oct, 8 * c_16K, c_16K)) &
     '00000001'B & oct2bit(oct[lengthof(oct) - 1]);
   var Int11 x13_neg := dec_int11_a(enc);
   var Int11 x13_neg_exp := (oct2int(not4b(oct)) + 1) * -1;
@@ -877,11 +857,57 @@ testcase tc_per_integer_decode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_integer_negtest() runs on CT {
+  var integer x;
+  var bitstring buf;
+  @try {
+    buf := enc_int3(x);
+    setverdict(fail, "Integer #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound integer value.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  x := 4000;
+  @try {
+    buf := enc_int3(x);
+    setverdict(fail, "Integer #2 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an invalid integer value \(does not match PER-visible constraints\).")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  buf := '1111111111100000'B;
+  @try {
+    x := dec_int3(buf);
+    setverdict(fail, "Integer #3 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded integer value does not match PER-visible constraints.")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  buf := '0000000100000011'B;
+  @try {
+    x := dec_int10(buf);
+    setverdict(fail, "Integer #4 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded integer value does not match PER-visible constraints.")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_per_integer_encode_unaligned());
   execute(tc_per_integer_encode_aligned());
   execute(tc_per_integer_decode_unaligned());
   execute(tc_per_integer_decode_aligned());
+  execute(tc_per_integer_negtest());
 }
 
 }
