@@ -421,7 +421,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
 	src = mputprintf(src,
 	  "TTCN_warning(\"Alternative '%s' was selected for union of type '%s', "
 	  "but its value is unbound\");\n"
-	  , sdef->elements[i].dispname, sdef->dispname);
+	  , sdef->elements[i].dispname, dispname);
       }
       else {
 	// a union's alternative cannot be unbound
@@ -2260,12 +2260,13 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             , at_field, sdef->elements[i].name, sdef->elements[i].typedescrname);
         }
       }
-      src = mputstr(src,
-        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"number\");\n"
+      src = mputprintf(src,
+        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"number '%s'\");\n"
         "    clean_up();\n"
         "    return JSON_ERROR_FATAL;\n"
         "  }\n"
-        "  case JSON_TOKEN_STRING: {\n");
+        "  case JSON_TOKEN_STRING: {\n"
+        , dispname);
       for (i = 0; i < sdef->nElements; ++i) {
         if (JSON_STRING & sdef->elements[i].jsonValueType) {
           src = mputprintf(src,
@@ -2277,13 +2278,14 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             , at_field, sdef->elements[i].name, sdef->elements[i].typedescrname);
         }
       }
-      src = mputstr(src,
-        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"string\");\n"
+      src = mputprintf(src,
+        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"string '%s'\");\n"
         "    clean_up();\n"
         "    return JSON_ERROR_FATAL;\n"
         "  }\n"
         "  case JSON_TOKEN_LITERAL_TRUE:\n"
-        "  case JSON_TOKEN_LITERAL_FALSE: {\n");
+        "  case JSON_TOKEN_LITERAL_FALSE: {\n"
+        , dispname);
       for (i = 0; i < sdef->nElements; ++i) {
         if (JSON_BOOLEAN & sdef->elements[i].jsonValueType) {
           src = mputprintf(src,
@@ -2321,12 +2323,13 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             , at_field, sdef->elements[i].name, sdef->elements[i].typedescrname);
         }
       }
-      src = mputstr(src,
-        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"array\");\n"
+      src = mputprintf(src,
+        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"array '%s'\");\n"
         "    clean_up();\n"
         "    return JSON_ERROR_FATAL;\n"
         "  }\n"
-        "  case JSON_TOKEN_OBJECT_START: {\n");
+        "  case JSON_TOKEN_OBJECT_START: {\n"
+        , dispname);
       for (i = 0; i < sdef->nElements; ++i) {
         if (JSON_OBJECT & sdef->elements[i].jsonValueType) {
           src = mputprintf(src,
@@ -2338,12 +2341,13 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             , at_field, sdef->elements[i].name, sdef->elements[i].typedescrname);
         }
       }
-      src = mputstr(src,
-        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"object\");\n"
+      src = mputprintf(src,
+        "    JSON_ERROR(TTCN_EncDec::ET_INVAL_MSG, JSON_DEC_AS_VALUE_ERROR, \"object '%s'\");\n"
         "    clean_up();\n"
         "    return JSON_ERROR_FATAL;\n"
         "  }\n"
-        "  case JSON_TOKEN_LITERAL_NULL: {\n");
+        "  case JSON_TOKEN_LITERAL_NULL: {\n"
+        , dispname);
       for (i = 0; i < sdef->nElements; ++i) {
         if (JSON_NULL & sdef->elements[i].jsonValueType) {
           src = mputprintf(src,
