@@ -6120,6 +6120,8 @@ namespace Common {
       if (!berattrib)
         delete ber;
       return coding_str; }
+    case CT_OER:
+      return string("OER");
     case CT_PER:
       return string("PER, 0");
     default:
