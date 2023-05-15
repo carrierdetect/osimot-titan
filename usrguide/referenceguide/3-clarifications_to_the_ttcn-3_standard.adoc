@@ -242,3 +242,8 @@ testcase tc() runs on CT {
 ----
 
 In the above example `altstep` `as` is executed twice. Once, after the first snapshot is taken in the `alt` statement in `testcase` `tc` (when the timer has not timed out yet), and once, when the second snapshot is taken (when the timer has timed out). In both cases the local definition in the `altstep` is initialized, calling `function` `f`. The value of component variable `counter` at the time it is logged is 2.
+
+== ASN.1 extension additions
+
+Extension addition fields in ASN.1 `SEQUENCE` and `SET` types are treated as `optional` fields, after they are imported into TTCN-3.
+The ASN.1-based codecs, `BER` and `OER`, still treat these fields as they are declared in ASN.1.

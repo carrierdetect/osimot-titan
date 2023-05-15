@@ -422,6 +422,15 @@ or4b. (bitwise or)
 |BITSTRING operatorˆ(const BITSTRING&) const | {cpp} equivalent of operator
 xor4b. (bitwise xor)
 |BITSTRING operatorˆ(const BITSTRING_ELEMENT&) const |
+.8+^.^|_Shifting and rotating operators_
+|BITSTRING operator<<(int) const |{cpp} equivalent of operator
+|BITSTRING operator<<(const INTEGER&) const |<<.(shift left)
+|BITSTRING operator>>(int) const |{cpp} equivalent of operator
+|BITSTRING operator>>(const INTEGER&) const |>>. (shift right)
+|BITSTRING operator<<=(int) const |{cpp} equivalent of operator
+|BITSTRING operator<<=(const INTEGER&) const |< @. (rotate left)
+|BITSTRING operator>>=(int) const |{cpp} equivalent of operator
+|BITSTRING operator>>=(const INTEGER&) const |@ >. (rotate right)
 .4+^.^|_Other member functions_
 |`boolean get_bit() const` |Returns the referenced bit.
 |`void log() const` | Puts the value into log.
@@ -533,6 +542,15 @@ or4b. (bitwise or)
 |HEXSTRING operatorˆ(const HEXSTRING&) const |{cpp} equivalent of operator
 xor4b. (bitwise xor)
 |HEXSTRING operatorˆ(const HEXSTRING_ELEMENT&) const |
+.8+^.^|_Shifting and rotating operators_
+|HEXSTRING operator<<(int) const  |{cpp} equivalent of operator
+|HEXSTRING operator<<(const INTEGER&) const  |<<.(shift left)
+|HEXSTRING operator>>(int) const  |{cpp} equivalent of operator
+|HEXSTRING operator>>(const INTEGER&) const  |>>. (shift right)
+|HEXSTRING operator<<=(int) const  |{cpp} equivalent of operator
+|HEXSTRING operator<<=(const INTEGER&) const  |< @. (rotate left)
+|HEXSTRING operator>>=(int) const |{cpp} equivalent of operator
+|HEXSTRING operator>>=(const INTEGER&) const  |@ >. (rotate right)
 .3+^.^|_Other member functions_
 |`unsigned char get_nibble() const` |Returns the referenced nibble (stored in the lower 4 bits of the returned character).
 |`void log() const` |Puts the value into log.
@@ -648,6 +666,15 @@ or4b. (bitwise or)
 |OCTETSTRING operatorˆ(const OCTETSTRING&) const |{cpp} equivalent of operator
 xor4b. (bitwise xor)
 |OCTETSTRING operatorˆ(const OCTETSTRING_ELEMENT&) const |
+.8+^.^|_Shifting and rotating operators_
+|OCTETSTRING operator<<(int) const |{cpp} equivalent of operator <<.
+|OCTETSTRING operator<<(const INTEGER&) const |(shift left)
+|OCTETSTRING operator>>(int) const  |{cpp} equivalent of operator >>.
+|OCTETSTRING operator>>(const INTEGER&) const  |(shift right)
+|OCTETSTRING operator<<=(int) const  |{cpp} equivalent of operator < @.
+|OCTETSTRING operator<<=(const INTEGER&) const  |(rotate left)
+|OCTETSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
+|OCTETSTRING operator>>=(const INTEGER&) const  |(rotate right)
 .3+^.^|_Other member functions_
 |`unsigned char get_octet() const` |Returns the referenced octet.
 |`void log() const` |Puts the value into log.
@@ -788,6 +815,12 @@ The class `CHARSTRING_ELEMENT` has the following public member functions:
 |CHARSTRING operator+(const CHARSTRING_ELEMENT&) const |
 |UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const |
 |UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const  |
+.4+^.^|_Rotating operators_
+|CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @.(rotate left)
+|CHARSTRING operator<<=(const INTEGER&) const |
+|CHARSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
+(rotate right)
+|CHARSTRING operator>>=(const INTEGER&) const |
 .3+^.^|_Other member functions_
 |`char get_char() const` |Returns the referenced character.
 |`void log() const` |Puts the value into log. Example: “a”.
@@ -980,6 +1013,12 @@ The class `UNIVERSAL_CHARSTRING_ELEMENT` has the following public member functio
 |CHARSTRING operator+(const CHARSTRING_ELEMENT&) const |
 |UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const |
 |UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const  |
+.4+^.^|_Rotating operators_
+|UNIVERSAL_CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @(rotate left).
+|UNIVERSAL_CHARSTRING operator<<=(const INTEGER&) const |
+|UNIVERSAL_CHARSTRING operator>>=(int) const |{cpp} equivalent of operator @ >
+(rotate right).
+|UNIVERSAL_CHARSTRING operator>>=(const INTEGER&) const |
 .3+^.^|_Other member functions_
 |`const universal_char& get_char() const` |Returns the referenced character.
 |`void log() const` |Puts the value into log. Example: “a” or char(0, 0, 1, 113).
