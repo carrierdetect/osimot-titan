@@ -11,6 +11,7 @@ updates.
 
 | Version | Released   | Supported          | 
 | ------- | ---------- | ------------------ | 
+| 9.0.0   | 2023-05-17 | :white_check_mark: | 
 | 8.3.0   | 2023-01-17 | :white_check_mark: | 
 | 8.2.0   | 2022-05-09 | :white_check_mark: | 
 | < 8.1.0 | 2021-12-15 | :x:                | 

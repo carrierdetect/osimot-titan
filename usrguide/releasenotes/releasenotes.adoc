@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 8.3.0
-Date: 2022-11-21
+Version: 9.0.0
+Date: 2023-05-17
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 8.3.0
-:revdate: 2022-11-21
+:revnumber: 9.0.0
+:revdate: 2023-05-17
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -26,6 +26,22 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 
 [[what-s-new-in-this-version]]
 = What’s new in this version?
+
+[[version-9-0-0]]
+== Version 9.0.0
+
+This release contains some new features and bugfixes:
+
+* C++ compiler
+  ** Bugfixes (584, 591, 601, 604, 608, 611, 612, 636, 673, 676, 680, 688, 689, 690, 692, 696, 697)
+
+* Eclipse Plug-ins
+  ** Bugfixes (507, 508, 509, 510)
+  ** IDE enhancements (417, 427, 439, 458, 477, 480, 484, 488, 489, 491) 
+
+* New EXPERIMENTAL features
+  ** Language Server
+  ** NextGen Plug-Ins: VS Code and Theia extensions
 
 [[version-8-3-0]]
 == Version 8.3.0

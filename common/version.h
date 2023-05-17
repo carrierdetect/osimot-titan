@@ -24,8 +24,8 @@
 #define VERSION_H
 
 /* Version numbers */
-#define TTCN3_MAJOR 8
-#define TTCN3_MINOR 3
+#define TTCN3_MAJOR 9
+#define TTCN3_MINOR 0
 #define TTCN3_PATCHLEVEL 0 //0-> x=A, 1-> x=B, ...
 //#define TTCN3_BUILDNUMBER 0  //0=R5x, 1=R5x01, 2=R5x02, ...
 
@@ -39,7 +39,7 @@
  * TTCN3_VERSION = TTCN3_MAJOR * 1000000 + TTCN3_MINOR * 10000 +
  *                 TTCN3_PATCHLEVEL * 100 + TTCN3_BUILDNUMBER
  */
-#define TTCN3_VERSION 80300
+#define TTCN3_VERSION 90000
 
 /* A monotonically increasing version number.
  * An official release is deemed to have the highest possible build number (99)
