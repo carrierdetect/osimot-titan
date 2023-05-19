@@ -51,7 +51,7 @@
     </target>
     <target name="Main">
         <java classname="org.eclipse.titan.executor.jni.Main" failonerror="true" fork="yes">
-            <jvmarg line="-Djava.library.path=&quot;/home/earplov/git/titan/Install/lib&quot;"/>
+            <jvmarg line="-Djava.library.path=&quot;${env.TTCN3_DIR}/lib&quot;"/>
             <classpath refid="TITAN_Executor_API.classpath"/>
         </java>
     </target>
