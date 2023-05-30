@@ -18,6 +18,8 @@
 #include "Vector.hh"
 
 class INTEGER;
+struct default_struct;
+class TTCN_Buffer;
 
 enum PER_OPTIONS {
   PER_ALIGNED = 0x1,
@@ -32,16 +34,16 @@ extern const unsigned char FrontBitMask[9];
 extern const unsigned char BackBitMask[9];
 extern const unsigned char MiddleBitMask[8][9];
 
+extern void PER_encode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_options);
+
+////////////////////////////////////////////////////////////////////////////////
+
 class PerConstraint {
+  boolean extension_marker;
 public:
-  virtual INTEGER get_nof_values() const;
-  virtual INTEGER get_lower_bound() const;
-  virtual INTEGER get_upper_bound() const;
-  virtual boolean has_lower_bound() const;
-  virtual boolean has_upper_bound() const;
-  virtual boolean has_extension_marker() const;
-  virtual boolean is_within_extension_root(const INTEGER&) const;
+  PerConstraint(boolean p_ext = FALSE): extension_marker(p_ext) { }
   virtual ~PerConstraint() { }
+  boolean has_extension_marker() const { return extension_marker; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -60,7 +62,6 @@ private:
   PerIntSetting setting;
   INTEGER* val_a;
   INTEGER* val_b;
-  boolean extension_marker;
 
 public:
   PerIntegerConstraint(boolean p_ext = FALSE);
@@ -73,9 +74,23 @@ public:
   INTEGER get_upper_bound() const;
   boolean has_lower_bound() const;
   boolean has_upper_bound() const;
-  boolean has_extension_marker() const { return extension_marker; }
   boolean is_within_extension_root(const INTEGER& x) const;
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+class PerSeqSetConstraint : public PerConstraint {
+  int* field_order;
+  int nof_ext_adds;
+  int* ext_add_indexes;
+public:
+  PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds, int* p_ext_add_indexes, boolean p_ext);
+  const int* get_field_order() const { return field_order; }
+  int get_nof_ext_adds() const { return nof_ext_adds; }
+  const int* get_ext_add_indexes() const { return ext_add_indexes; }
+};
+
+////////////////////////////////////////////////////////////////////////////////
 
 struct ASN_PERdescriptor_t {
   const PerConstraint* c;

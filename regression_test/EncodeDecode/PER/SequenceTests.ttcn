@@ -1,0 +1,187 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module SequenceTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_seq1(in Seq1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seq2(in Seq2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_emptyseq1(in EmptySeq1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_emptyseq2(in EmptySeq2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_seq1(in bitstring x) return Seq1 with { extension "prototype(convert) decode(PER)" }
+external function dec_seq2(in bitstring x) return Seq2 with { extension "prototype(convert) decode(PER)" }
+external function dec_emptyseq1(in bitstring x) return EmptySeq1 with { extension "prototype(convert) decode(PER)" }
+external function dec_emptyseq2(in bitstring x) return EmptySeq2 with { extension "prototype(convert) decode(PER)" }
+
+// aligned
+external function enc_seq1_a(in Seq1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seq2_a(in Seq2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_seq1_a(in bitstring x) return Seq1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seq2_a(in bitstring x) return Seq2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+testcase tc_per_sequence_encode_unaligned() runs on CT {
+  // sequence with optional and default, but no extension
+  var Seq1 x1 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  var bitstring enc_exp := '110000000100010010000000010011010000000001010101100000000101111000000000'B;
+  var bitstring enc := enc_seq1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq1 x2 := { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O };
+  enc_exp := '01000000010001001000000001001101000000000101111000000000'B;
+  enc := enc_seq1(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq1 x3 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := ''O };
+  enc_exp := '10000000010001001000000001001101000000000101010110000000'B;
+  enc := enc_seq1(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // sequence with extension additions
+  var Seq2 x4 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  enc_exp := '011000000010001001000000001001101000000000101010110000000010111100000000'B;
+  enc := enc_seq2(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x5 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, f4 := '78'O };
+  enc_exp := '11100000001000100100000000100110100000000010101011000000001011110000000100100000000001000000001101010110'B;
+  enc := enc_seq2(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x6 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, e3 := 2, f4 := '78'O };
+  enc_exp := '111000000010001001000000001001101000000000101010110000000010111100000001000100100000010000000011100110100000001000000000'B;
+  enc := enc_seq2(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x7 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, f4 := '78'O };
+  enc_exp := '11100000001000100100000000100110100000000010101011000000001011110000000100101000000001000000001101010110000010110000000100100001000000010100001100000000'B;
+  enc := enc_seq2(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x8 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g1 := '21'O, g2 := '43'O, g3 := '65'O, g4 := ''O, e3 := 2, f4 := '78'O };
+  enc_exp := '11100000001000100100000000100110100000000010101011000000001011110000000100001110000010110000000100100001000000010100001100000000000001100000000101100101000000000000001000000000'B;
+  enc := enc_seq2(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_sequence_encode_aligned() runs on CT {
+  // sequence with optional and default, but no extension
+  var Seq1 x1 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  var bitstring enc_exp := '110000000000000100010010000000010011010000000001010101100000000101111000'B;
+  var bitstring enc := enc_seq1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq1 x2 := { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O };
+  enc_exp := '01000000000000010001001000000001001101000000000101111000'B;
+  enc := enc_seq1_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq1 x3 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := ''O };
+  enc_exp := '10000000000000010001001000000001001101000000000101010110'B;
+  enc := enc_seq1_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // sequence with extension additions
+  var Seq2 x4 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  enc_exp := '011000000000000100010010000000010011010000000001010101100000000101111000'B;
+  enc := enc_seq2_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x5 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, f4 := '78'O };
+  enc_exp := '1110000000000001000100100000000100110100000000010101011000000001011110000000100100000000000000100000000110101011'B;
+  enc := enc_seq2_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x6 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, e3 := 2, f4 := '78'O };
+  enc_exp := '11100000000000010001001000000001001101000000000101010110000000010111100000001000100100000000001000000001110011010000000100000000'B;
+  enc := enc_seq2_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x7 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, f4 := '78'O };
+  enc_exp := '1110000000000001000100100000000100110100000000010101011000000001011110000000100101000000000000100000000110101011000001011000000000000001001000010000000101000011'B;
+  enc := enc_seq2_a(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Seq2 x8 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g1 := '21'O, g2 := '43'O, g3 := '65'O, g4 := ''O, e3 := 2, f4 := '78'O };
+  enc_exp := '1110000000000001000100100000000100110100000000010101011000000001011110000000100001110000000001011000000000000001001000010000000101000011000000110000000000000001011001010000000100000000'B;
+  enc := enc_seq2_a(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_empty_sequence_encode() runs on CT {
+  // sequence with optional and default, but no extension
+  var EmptySeq1 x1 := { };
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_emptyseq1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding empty sequence #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var EmptySeq2 x2 := { };
+  enc_exp := '00000000'B;
+  enc := enc_emptyseq2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding empty sequence #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+/*testcase tc_per_sequence_decode_unaligned() runs on CT {
+  
+}
+
+testcase tc_per_sequence_decode_aligned() runs on CT {
+  
+}
+
+testcase tc_per_empty_sequence_decode() runs on CT {
+  
+}
+
+testcase tc_per_sequence_negtest() runs on CT {
+  
+}*/
+  
+control {
+  execute(tc_per_sequence_encode_unaligned());
+  execute(tc_per_sequence_encode_aligned());
+  execute(tc_per_empty_sequence_encode());
+  /*execute(tc_per_sequence_decode_unaligned());
+  execute(tc_per_sequence_decode_aligned());
+  execute(tc_per_sequence_negtest());*/
+}
+
+}

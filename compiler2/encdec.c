@@ -27,7 +27,7 @@
 void def_encdec(const char *p_classname,
                 char **p_classdef, char **p_classsrc,
                 boolean ber, boolean raw, boolean text, boolean xer,
-                boolean json, boolean oer, boolean is_leaf)
+                boolean json, boolean oer, boolean per, boolean is_leaf)
 {
   char *def=NULL;
   char *src=NULL;
@@ -89,6 +89,11 @@ void def_encdec(const char *p_classname,
     def = mputprintf(def,
       "int OER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer&) const;\n"
       "int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);\n");
+  }
+  if (per) {
+    def = mputprintf(def,
+      "void PER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, int) const;\n"
+      "void PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, int);\n");
   }
 
   src=mputprintf(src,
@@ -158,6 +163,13 @@ void def_encdec(const char *p_classname,
      "        (\"No OER descriptor available for type '%%s'.\", p_td.name);\n"
      "    OER_encode(p_td, p_buf);\n"
      "    break;}\n"
+     "  case TTCN_EncDec::CT_PER: {\n"
+     "    TTCN_EncDec_ErrorContext ec(\"While PER-encoding type '%%s': \", p_td.name);\n"
+     "    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(\n"
+     "      \"No PER descriptor available for type '%%s'.\", p_td.name);\n"
+     "    int opt = va_arg(pvar, int);\n"
+     "    PER_encode(p_td, p_buf, opt);\n"
+     "    break; }\n"
      "  default:\n"
      "    TTCN_error(\"Unknown coding method requested to encode"
      " type '%%s'\", p_td.name);\n"
@@ -280,6 +292,14 @@ void def_encdec(const char *p_classname,
     "     OER_struct p_oer;\n"
      "    OER_decode(p_td, p_buf, p_oer);\n"
      "    break;}\n"
+     "  case TTCN_EncDec::CT_PER: {\n"
+     "    TTCN_EncDec_ErrorContext ec(\"While PER-decoding type '%%s': \", p_td.name);\n"
+     "    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(\n"
+     "      \"No PER descriptor available for type '%%s'.\", p_td.name);\n"
+     "    int opt = va_arg(pvar, int);\n"
+     "    PER_decode(p_td, p_buf, opt);\n"
+     "    p_buf.PER_octet_align(FALSE);\n"
+     "    break; }\n"
      "  default:\n"
      "    TTCN_error(\"Unknown coding method requested to decode"
      " type '%%s'\", p_td.name);\n"

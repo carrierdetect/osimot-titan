@@ -11,6 +11,7 @@
  ******************************************************************************/
 #include "PER.hh"
 #include "Integer.hh"
+#include "Encdec.hh"
 
 const unsigned char FrontBitMask[9] = {
   0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
@@ -28,58 +29,38 @@ const unsigned char MiddleBitMask[8][9] = {
   { 0x00, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
   { 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } };
 
-
-INTEGER PerConstraint::get_nof_values() const
+void PER_encode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_options)
 {
-  TTCN_error("Internal error: PerConstraint::get_nof_values() called");
-  return INTEGER(0);
-}
-
-INTEGER PerConstraint::get_lower_bound() const
-{
-  TTCN_error("Internal error: PerConstraint::get_lower_bound() called");
-  return INTEGER(0);
-}
-
-INTEGER PerConstraint::get_upper_bound() const
-{
-  TTCN_error("Internal error: PerConstraint::get_upper_bound() called");
-  return INTEGER(0);
-}
-
-boolean PerConstraint::has_lower_bound() const
-{
-  TTCN_error("Internal error: PerConstraint::has_lower_bound() called");
-  return FALSE;
-}
-
-boolean PerConstraint::has_upper_bound() const
-{
-  TTCN_error("Internal error: PerConstraint::has_upper_bound() called");
-  return FALSE;
-}
-
-boolean PerConstraint::has_extension_marker() const
-{
-  TTCN_error("Internal error: PerConstraint::has_extension_marker() called");
-  return FALSE;
-}
-
-boolean PerConstraint::is_within_extension_root(const INTEGER&) const
-{
-  TTCN_error("Internal error: PerConstraint::is_within_extension_root() called");
-  return FALSE;
+  size_t bit_pos = p_ot_buf.get_pos_bit() % 8;
+  if (bit_pos != 0 || p_ot_buf.get_len() == 0) {
+    // make sure the buffer is not empty, and that it contains a multiple of 8 bits
+    unsigned char zero_bits = 0x00;
+    p_ot_buf.PER_put_bits(8 - bit_pos, &zero_bits);
+  }
+  INTEGER length(p_ot_buf.get_len());
+  int pos = 0;
+  int mul_16k;
+  do {
+    mul_16k = length.PER_encode_length(p_main_buf, p_options);
+    int encoded_octets = mul_16k == 0 ? (int)length : (mul_16k * PER_16K);
+    p_main_buf.PER_put_bits(encoded_octets * 8, p_ot_buf.get_data() + pos);
+    if (mul_16k > 0) {
+      length = length - encoded_octets;
+      pos += encoded_octets;
+    }
+  }
+  while (mul_16k > 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 PerIntegerConstraint::PerIntegerConstraint(boolean p_ext)
-: setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL), extension_marker(p_ext)
+: PerConstraint(p_ext), setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL)
 {
 }
 
 PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext)
-: setting(p_setting), val_a(p_a), val_b(NULL), extension_marker(p_ext)
+: PerConstraint(p_ext), setting(p_setting), val_a(p_a), val_b(NULL)
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -92,7 +73,7 @@ PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a
 }
 
 PerIntegerConstraint::PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext)
-: setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b), extension_marker(p_ext)
+: PerConstraint(p_ext), setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b)
 {
 }
 
@@ -190,6 +171,20 @@ boolean PerIntegerConstraint::is_within_extension_root(const INTEGER& x) const
     return TRUE;
   }
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+PerSeqSetConstraint::PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds,
+                                         int* p_ext_add_indexes, boolean p_ext)
+: PerConstraint(p_ext), field_order(p_field_order), nof_ext_adds(p_nof_ext_adds),
+  ext_add_indexes(p_ext_add_indexes)
+{
+  if (p_field_order == NULL) {
+    // error
+  }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 static PerIntegerConstraint INTEGER_per_cons_;
 const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };

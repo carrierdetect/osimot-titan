@@ -61,6 +61,7 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
   boolean xer_needed = force_gen_seof || (sdef->hasXer && !sdef->containsClass && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && !sdef->containsClass && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && !sdef->containsClass && enable_oer());
+  boolean per_needed = FALSE;//force_gen_seof || (sdef->hasPer && !sdef->containsClass && enable_oer());
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -727,9 +728,9 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
   }
 
   if(ber_needed || raw_needed || text_needed || xer_needed || json_needed 
-    || oer_needed) {
+    || oer_needed || per_needed) {
     def_encdec(name, &def, &src, ber_needed, raw_needed, text_needed,
-               xer_needed, json_needed, oer_needed, FALSE);
+               xer_needed, json_needed, oer_needed, per_needed, FALSE);
   }
 
   if(text_needed){
@@ -1778,6 +1779,7 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
   boolean xer_needed = force_gen_seof || (sdef->hasXer && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && enable_oer());
+  boolean per_needed = FALSE;//force_gen_seof || (sdef->hasPer && enable_oer());
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -2308,9 +2310,9 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
     "}\n\n", name, dispname, type);
 
   if(ber_needed || raw_needed || text_needed || xer_needed || json_needed
-    || oer_needed) {
+    || oer_needed || per_needed) {
     def_encdec(name, &def, &src, ber_needed, raw_needed, text_needed,
-               xer_needed, json_needed, oer_needed, FALSE);
+               xer_needed, json_needed, oer_needed, per_needed, FALSE);
   }
 
   if (text_needed) {

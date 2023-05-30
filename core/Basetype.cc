@@ -1057,18 +1057,16 @@ int Base_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer&, OER_s
   return 0;
 }
 
-int Base_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer&, int) const
+void Base_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer&, int) const
 {
   TTCN_error("PER encoding requested for type '%s' which has no"
              " PER encoding method.", p_td.name);
-  return 0;
 }
 
-int Base_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer&, int) 
+void Base_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer&, int) 
 {
   TTCN_error("PER decoding requested for type '%s' which has no"
              " PER decoding method.", p_td.name);
-  return 0;
 }
 
 boolean Base_Type::can_start(const char *name, const char *uri,

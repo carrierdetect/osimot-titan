@@ -2001,7 +2001,7 @@ int INTEGER::PER_min_bits(boolean is_range, boolean is_signed) const
   return ret_val;
 }
 
-int INTEGER::PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used)
+void INTEGER::PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used)
 {
   int bytes_used = (p_bits_used + 7) / 8;
   int shift_count = 0;
@@ -2020,10 +2020,9 @@ int INTEGER::PER_encode_int(TTCN_Buffer& p_buf, int p_value, int p_bits_used)
   }
   p_buf.PER_put_bits(p_bits_used, raw_data);
   delete[] raw_data;
-  return bytes_used;
 }
 
-int INTEGER::PER_encode_bignum(TTCN_Buffer& p_buf, BIGNUM* p_value, int p_bits_used)
+void INTEGER::PER_encode_bignum(TTCN_Buffer& p_buf, BIGNUM* p_value, int p_bits_used)
 {
   int bytes_used = (p_bits_used + 7) / 8;
   // bits needed to encode the value
@@ -2076,96 +2075,119 @@ int INTEGER::PER_encode_bignum(TTCN_Buffer& p_buf, BIGNUM* p_value, int p_bits_u
   }
   p_buf.PER_put_bits(p_bits_used, raw_data);
   delete[] raw_data;
-  return bytes_used;
 }
 
-int INTEGER::PER_encode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used) const
+void INTEGER::PER_encode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used) const
 {
   if (native_flag) {
-    return PER_encode_int(p_buf, val.native, p_bits_used);
+    PER_encode_int(p_buf, val.native, p_bits_used);
   }
   else {
-    return PER_encode_bignum(p_buf, val.openssl, p_bits_used);
+    PER_encode_bignum(p_buf, val.openssl, p_bits_used);
   }
 }
 
-int INTEGER::PER_encode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range) const
+void INTEGER::PER_encode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range) const
 {
   // only called if p_range < 64k
   if (p_range < PER_OCTET) { // bit-field case
-    return PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
+    PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
   }
   else if (p_range == PER_OCTET) { // one-octet case
     p_buf.PER_octet_align(TRUE);
-    return PER_encode_unaligned_constrained(p_buf, 8);
+    PER_encode_unaligned_constrained(p_buf, 8);
   }
   else { // two-octet case
     p_buf.PER_octet_align(TRUE);
-    return PER_encode_unaligned_constrained(p_buf, 16);
+    PER_encode_unaligned_constrained(p_buf, 16);
   }
 }
 
 int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range,
-                               const INTEGER& p_lb, const INTEGER& p_ub, int& p_mul_16k) const
+                               const INTEGER& p_lb, const INTEGER& p_ub, boolean p_normally_small) const
 {
-  p_mul_16k = 0;
-  if (p_range == 1 && *this < PER_64K) {
-    return 0; // single value, nothing to do
-  }
-  if (p_range > 0 && p_ub < PER_64K) {
-    // encode as a constrained whole number
-    INTEGER enc_val = *this - p_lb;
-    if (p_options & PER_ALIGNED) {
-      return enc_val.PER_encode_aligned_constrained(p_buf, p_range);
+  if (p_normally_small) {
+    if (*this < 64) {
+      unsigned char zero = 0x00;
+      p_buf.PER_put_bits(1, &zero); // 0
+      PER_encode_int(p_buf, val.native - 1, 6);
+      return 0;
     }
     else {
-      return enc_val.PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
+      unsigned char one = 0x80;
+      p_buf.PER_put_bits(1, &one); // 1
+      // continue on as if it was an unconstrained length
     }
   }
-  // todo: normally small length?
+  else {
+    if (p_range == 1 && *this < PER_64K) {
+      return 0; // single value, nothing to do
+    }
+    if (p_range > 0 && p_ub < PER_64K) {
+      // encode as a constrained whole number
+      INTEGER enc_val = *this - p_lb;
+      if (p_options & PER_ALIGNED) {
+        enc_val.PER_encode_aligned_constrained(p_buf, p_range);
+        return 0;
+      }
+      else {
+        enc_val.PER_encode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE));
+        return 0;
+      }
+    }
+  }
   // otherwise the length is treated as unconstrained
+  if (p_options & PER_ALIGNED) {
+    p_buf.PER_octet_align(TRUE);
+  }
   if (*this < 128) {
     unsigned char zero = 0x00;
     p_buf.PER_put_bits(1, &zero); // 0
     PER_encode_int(p_buf, val.native, 7);
-    return 1;
+    return 0;
   }
   else if (*this < PER_16K) {
     unsigned char one_zero = 0x80; // 10
     p_buf.PER_put_bits(2, &one_zero);
     PER_encode_int(p_buf, val.native, 14);
-    return 2;
+    return 0;
   }
   else { // >16K
     unsigned char one_one = 0xC0; // 11
     p_buf.PER_put_bits(2, &one_one);
     // in this case only a fraction of the length is encoded now, as a mulitple of 16K,
     // followed by that many elements, and the rest of the length/data will be encoded later
-    p_mul_16k = (*this < PER_64K) ? (val.native / PER_16K) : 4;
-    PER_encode_int(p_buf, p_mul_16k, 6);
-    return 1;
+    int mul_16k = (*this < PER_64K) ? (val.native / PER_16K) : 4;
+    PER_encode_int(p_buf, mul_16k, 6);
+    return mul_16k;
   }
 }
 
-int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, boolean p_normally_small) const
+{
+  INTEGER zero(0);
+  return PER_encode_length(p_buf, p_options, zero, zero, zero, p_normally_small);
+}
+
+void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
 {
   if (!is_bound()) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
       "Encoding an unbound integer value.");
-    return -1;
+    return;
   }
   const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
-    return -1;
+    return;
   }
   boolean extendable = cons->has_extension_marker();
   boolean within_ext_root = cons->is_within_extension_root(*this);
   if (!within_ext_root && !extendable) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
       "Encoding an invalid integer value (does not match PER-visible constraints).");
-    return -1;
+    return;
   }
   boolean ext_bit = extendable && !within_ext_root;
   if (extendable) {
@@ -2176,19 +2198,21 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   // bits needed to encode all possible values
   int range_bits = range.PER_min_bits(TRUE, FALSE);
   if (range == 1) {
-    return 0; // single value, nothing to do
+    return; // single value, nothing to do
   }
   if (range > 0) { // constrained integer
     // we are actually encoding this number minus the lower bound
     INTEGER enc_val = *this - cons->get_lower_bound();
     if (p_options & PER_ALIGNED) {
       if (range < PER_64K) {
-        return enc_val.PER_encode_aligned_constrained(p_buf, range.val.native);
+        enc_val.PER_encode_aligned_constrained(p_buf, range.val.native);
+        return;
       }
       // otherwise, (the indefinite length case) use a length determinant (below)
     }
     else { // unaligned
-      return enc_val.PER_encode_unaligned_constrained(p_buf, range_bits);
+      enc_val.PER_encode_unaligned_constrained(p_buf, range_bits);
+      return;
     }
   }
 
@@ -2200,32 +2224,30 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   int length_lb = range > 0 ? 1 : 0;
   int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
   int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
-  int result = 0;
-  int mul_16k = 0; // out parameter of PER_encode_length
 
   if (range == 0 && (p_options & PER_ALIGNED)) {
     p_buf.PER_octet_align(TRUE);
   }
 
-  result += length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub, mul_16k);
+  int mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
   if (mul_16k == 0) {
     if (range > 0) {
       p_buf.PER_octet_align(TRUE);
     }
-    result += enc_val.PER_encode_unaligned_constrained(p_buf, length * 8);
+    enc_val.PER_encode_unaligned_constrained(p_buf, length * 8);
   }
   else {
     // split the encoding up into parts
     // the length of each part is a multiple of 16K (up to 64K), and the final part is the remainder
     TTCN_Buffer tmp_buf;
-    result += enc_val.PER_encode_unaligned_constrained(tmp_buf, length * 8);
+    enc_val.PER_encode_unaligned_constrained(tmp_buf, length * 8);
     int partial_len = mul_16k * PER_16K;
     p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data());
     int buf_pos = partial_len;
     length = length - partial_len;
     length_range = 0; // make sure future partial lengths are not encoded as constrained integers
     while (mul_16k > 0) {
-      result += length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub, mul_16k);
+      mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
       if (length > 0) { // the length of the final part might be zero, in which case nothing more is added
         partial_len = mul_16k > 0 ? mul_16k * PER_16K : (int)length;
         p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data() + buf_pos);
@@ -2234,11 +2256,9 @@ int INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
       }
     }
   }
-
-  return result;
 }
 
-int INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value)
+void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value)
 {
   int bytes_used = (p_bits_used + 7) / 8;
   unsigned char* raw_data = new unsigned char[bytes_used];
@@ -2257,10 +2277,9 @@ int INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signe
   }
   
   delete[] raw_data;
-  return bytes_used;
 }
 
-int INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, BIGNUM*& p_value)
+void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, BIGNUM*& p_value)
 {
   int bytes_used = (p_bits_used + 7) / 8;
   unsigned char* raw_data = new unsigned char[bytes_used];
@@ -2281,57 +2300,54 @@ int INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_si
     BN_set_negative(p_value, 1);
   }
   delete[] raw_data;
-  return bytes_used;
 }
 
-int INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed)
+void INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed)
 {
   bound_flag = TRUE;
   if (p_bits_used < static_cast<int>(sizeof(RInt) * 8)) {
     native_flag = TRUE;
-    return PER_decode_int(p_buf, p_bits_used, p_signed, val.native);
+    PER_decode_int(p_buf, p_bits_used, p_signed, val.native);
   }
   else {
     native_flag = FALSE;
-    return PER_decode_bignum(p_buf, p_bits_used, p_signed, val.openssl);
+    PER_decode_bignum(p_buf, p_bits_used, p_signed, val.openssl);
   }
 }
 
-int INTEGER::PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range, boolean p_signed)
+void INTEGER::PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range, boolean p_signed)
 {
   // only called if p_range < 64k
   if (p_range < PER_OCTET) { // bit-field case
-    return PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), p_signed);
+    PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), p_signed);
   }
   else if (p_range == PER_OCTET) { // one-octet case
     p_buf.PER_octet_align(FALSE);
-    return PER_decode_unaligned_constrained(p_buf, 8, p_signed);
+    PER_decode_unaligned_constrained(p_buf, 8, p_signed);
   }
   else { // two-octet case
     p_buf.PER_octet_align(FALSE);
-    return PER_decode_unaligned_constrained(p_buf, 16, p_signed);
+    PER_decode_unaligned_constrained(p_buf, 16, p_signed);
   }
 }
 
 int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range,
-                               const INTEGER& p_lb, const INTEGER& p_ub, int& p_mul_16k)
+                               const INTEGER& p_lb, const INTEGER& p_ub)
 {
-  p_mul_16k = 0;
   if (p_range == 1 && p_ub < PER_64K) {
     *this = p_ub;
     return 0; // single value, nothing to do
   }
   if (p_range > 0 && p_ub < PER_64K) {
     // decode as a constrained whole number
-    int result = 0;
     if (p_options & PER_ALIGNED) {
-      result = PER_decode_aligned_constrained(p_buf, p_range, FALSE);
+      PER_decode_aligned_constrained(p_buf, p_range, FALSE);
     }
     else {
-      result = PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), FALSE);
+      PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), FALSE);
     }
     *this = *this + p_lb;
-    return result;
+    return 0;
   }
   // todo: normally small length?
   // otherwise the length is treated as unconstrained
@@ -2339,48 +2355,48 @@ int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
   native_flag = TRUE;
   if (p_buf.PER_get_bit()) {
     if (p_buf.PER_get_bit()) { // length starts with 11 -> length is a multiple of 16K
-      PER_decode_int(p_buf, 6, FALSE, p_mul_16k);
-      if (p_mul_16k == 0 || p_mul_16k > 4) {
+      int mul_16k;
+      PER_decode_int(p_buf, 6, FALSE, mul_16k);
+      if (mul_16k == 0 || mul_16k > 4) {
         TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
           "Decoded invalid length multiplier for large lengths.");
       }
-      val.native = p_mul_16k * PER_16K;
-      return 1;
+      val.native = mul_16k * PER_16K;
+      return mul_16k;
     }
     else { // length starts with 10 -> 14-bit length
       PER_decode_int(p_buf, 14, FALSE, val.native);
-      return 2;
+      return 0;
     }
   }
   else { // length starts with 0 -> 7-bit length
     PER_decode_int(p_buf, 7, FALSE, val.native);
-    return 1;
+    return 0;
   }
 }
 
-int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
   const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
-    return -1;
+    return;
   }
   boolean extendable = cons->has_extension_marker();
   boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   // bits needed to encode all possible values
   int range_bits = range.PER_min_bits(TRUE, FALSE);
-  int result = 0;
   if (range == 1) { // single value
     *this = cons->get_lower_bound();
-    return 0;
+    return;
   }
   if (range > 0) { // constrained integer
     boolean completed = TRUE;
     if (p_options & PER_ALIGNED) {
       if (range < PER_64K) {
-        result = PER_decode_aligned_constrained(p_buf, range.val.native, FALSE);
+        PER_decode_aligned_constrained(p_buf, range.val.native, FALSE);
       }
       else {
         completed = FALSE; // indefinite length case: use a length determinant (below)
@@ -2388,7 +2404,7 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
       
     }
     else { // unaligned
-      result = PER_decode_unaligned_constrained(p_buf, range_bits, FALSE);
+      PER_decode_unaligned_constrained(p_buf, range_bits, FALSE);
     }
     if (completed) {
       // we've actually decoded the original number minus the lower bound
@@ -2397,7 +2413,7 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
         TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
           "Decoded integer value does not match PER-visible constraints.");
       }
-      return result;
+      return;
     }
   }
 
@@ -2407,7 +2423,7 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   int length_lb = range > 0 ? 1 : 0;
   int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
   int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
-  int mul_16k = 0; // out parameter of PER_decode_length
+  int mul_16k;
   boolean first_length = TRUE;
   boolean signed_ = ext_bit || !cons->has_lower_bound();
 
@@ -2416,17 +2432,17 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
   }
 
   do {
-    result += length.PER_decode_length(p_buf, p_options, length_range, length_lb, length_ub, mul_16k);
+    mul_16k = length.PER_decode_length(p_buf, p_options, length_range, length_lb, length_ub);
     if (mul_16k > 0) {
       // decode mul * 16k octets (partial value)
       int bits_decoded = mul_16k * PER_16K * 8;
       if (first_length) {
-        result += PER_decode_unaligned_constrained(p_buf, bits_decoded, signed_);
+        PER_decode_unaligned_constrained(p_buf, bits_decoded, signed_);
         first_length = FALSE;
       }
       else {
         INTEGER partial_val;
-        result += partial_val.PER_decode_unaligned_constrained(p_buf, bits_decoded, FALSE);
+        partial_val.PER_decode_unaligned_constrained(p_buf, bits_decoded, FALSE);
         BN_lshift(val.openssl, val.openssl, bits_decoded); // *this = *this << bits_decoded
         *this = *this + partial_val;
       }
@@ -2438,11 +2454,11 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
         p_buf.PER_octet_align(FALSE);
       }
       if (first_length) {
-        result += PER_decode_unaligned_constrained(p_buf, length * 8, signed_);
+        PER_decode_unaligned_constrained(p_buf, length * 8, signed_);
       }
       else if (length != 0) {
         INTEGER partial_val;
-        result += partial_val.PER_decode_unaligned_constrained(p_buf, length * 8, FALSE);
+        partial_val.PER_decode_unaligned_constrained(p_buf, length * 8, FALSE);
         BN_lshift(val.openssl, val.openssl, length * 8); // *this = *this << (length * 8)
         *this = *this + partial_val;
       }
@@ -2458,8 +2474,6 @@ int INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, i
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
       "Decoded integer value does not match PER-visible constraints.");
   }
-
-  return result;
 }
 
 // Global functions.

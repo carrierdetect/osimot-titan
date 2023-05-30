@@ -663,6 +663,7 @@ namespace Common {
     berattrib = 0;
     jsonattrib = 0;
     oerattrib = 0;
+    perattrib = NULL;
     sub_type = 0;
     parsed_restr = 0;
     ownertype = OT_UNKNOWN;
@@ -828,6 +829,8 @@ namespace Common {
     jsonattrib = 0;
     delete oerattrib;
     oerattrib = 0;
+    delete perattrib;
+    perattrib = NULL;
     if (parsed_restr) {
       for (size_t i = 0; i < parsed_restr->size(); i++)
         delete (*parsed_restr)[i];
@@ -8169,7 +8172,8 @@ namespace Common {
           (!is_anytype && t->xerattrib && !t->xerattrib->empty() ) ||
           (asn1_xer && t->is_asn1() && t->ownertype != OT_RECORD_OF && t->ownertype != OT_REF_SPEC) ||
           (t->oerattrib && !t->oerattrib->empty() && t->is_asn1()) ||
-          (t->is_asn1() && t->get_sub_type() != NULL && t->get_sub_type()->has_per_visible_constraints()))
+          (t->is_asn1() && (t->is_structured_type() ||
+           (t->get_sub_type() != NULL && t->get_sub_type()->has_per_visible_constraints()))))
       {
         return t->get_genname_own(p_scope);
       }
@@ -8414,7 +8418,9 @@ namespace Common {
   {
     Type *t = this;
     while (true) { // todo: check subtypes
-      if (t->has_encoding(CT_PER)) return t->get_genname_own(my_scope);
+      if (t->has_encoding(CT_PER) && (t->is_structured_type() || t->sub_type != NULL)) {
+        return t->get_genname_own(my_scope);
+      }
       else if (t->is_ref()) t = t->get_type_refd();
       else break;
     }

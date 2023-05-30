@@ -37,6 +37,7 @@
 #include "ttcn3/TextAST.hh"
 #include "ttcn3/BerAST.hh"
 #include "ttcn3/OerAST.hh"
+#include "ttcn3/PerAST.hh"
 #include <float.h>
 
 class XerAttributes;
@@ -381,6 +382,7 @@ namespace Common {
     BerAST *berattrib;
     JsonAST *jsonattrib;
     OerAST *oerattrib;
+    PerAST* perattrib;
 
     vector<SubTypeParse> *parsed_restr; ///< parsed subtype restrictions are stored here until they are moved to the sub_type member
     SubType *sub_type; ///< effective/aggregate subtype of this type, NULL if neither inherited nor own subtype restrictions exist
@@ -964,6 +966,7 @@ namespace Common {
     void chk_xer_use_union();
     
     void chk_oer();
+    void chk_per();
 
     bool is_root_basic();
     int get_raw_length();

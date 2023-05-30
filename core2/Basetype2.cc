@@ -3089,6 +3089,13 @@ void Record_Type::encode(const TTCN_Typedescriptor_t& p_td,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'", p_td.name);
   }
@@ -3194,6 +3201,14 @@ void Record_Type::decode(const TTCN_Typedescriptor_t& p_td,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'", p_td.name);
   }
@@ -7348,13 +7363,239 @@ void Record_Type::OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& 
   p_typelist.pop();
 }
 
-int Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+void Record_Type::PER_insert_opt_def_field(Record_Type::opt_def_list_elem** p_head_ref,
+  Record_Type::opt_def_list_elem* p_new_node, const int* p_field_order)
 {
+  if (*p_head_ref == NULL ||
+      p_field_order[(*p_head_ref)->idx] >= p_field_order[p_new_node->idx]) {
+    p_new_node->next = *p_head_ref;
+    *p_head_ref = p_new_node;
+  }
+  else {
+    opt_def_list_elem* current = *p_head_ref;
+    while (current->next != NULL &&
+           p_field_order[current->next->idx] < p_field_order[p_new_node->idx]) {
+      current = current->next;
+    }
+    p_new_node->next = current->next;
+    current->next = p_new_node;
+  }
+}
 
+Record_Type::opt_def_list_elem* Record_Type::PER_create_opt_def_list(
+  const int* p_field_order, int p_start_idx, int p_end_idx, int& p_nof_opt_def) const
+{
+  p_nof_opt_def = 0;
+  const int* optional_indexes = get_optional_indexes_asn();
+  const default_struct* default_indexes = get_default_indexes();
+  if (optional_indexes == NULL && default_indexes == NULL) {
+    return NULL;
+  }
+  opt_def_list_elem* head = NULL;
+  int opt_def_i = 0;
+  int next_idx = optional_indexes != NULL ? optional_indexes[opt_def_i] : -1;
+  while (next_idx >= 0) {
+    // only OPTIONAL fields in the specified range matter
+    for (int i = p_start_idx; i < p_end_idx; ++i) {
+      if (p_field_order[i] == next_idx) {
+        opt_def_list_elem* new_elem = new opt_def_list_elem;
+        new_elem->idx = next_idx;
+        new_elem->is_opt = TRUE;
+        new_elem->is_present = get_at(next_idx)->is_present();
+        PER_insert_opt_def_field(&head, new_elem, p_field_order);
+        ++p_nof_opt_def;
+      }
+    }
+    next_idx = optional_indexes[++opt_def_i];
+  }
+  opt_def_i = 0;
+  next_idx = default_indexes != NULL ? default_indexes[opt_def_i].index : -1;
+  while (next_idx >= 0) {
+    // only DEFAULT fields in the specified range matter
+    for (int i = p_start_idx; i < p_end_idx; ++i) {
+      if (p_field_order[i] == next_idx) {
+        opt_def_list_elem* new_elem = new opt_def_list_elem;
+        new_elem->idx = next_idx;
+        new_elem->is_opt = FALSE;
+        new_elem->is_present = get_at(next_idx)->is_present() && (get_at(next_idx)->is_optional() ?
+          !get_at(next_idx)->get_opt_value()->is_equal(default_indexes[opt_def_i].value) :
+          !get_at(next_idx)->is_equal(default_indexes[opt_def_i].value));
+        PER_insert_opt_def_field(&head, new_elem, p_field_order);
+        ++p_nof_opt_def;
+      }
+    }
+    next_idx = default_indexes[++opt_def_i].index;
+  }
+  return head;
+}
+
+void Record_Type::PER_delete_opt_def_list(opt_def_list_elem* p_head_ref)
+{
+  while (p_head_ref != NULL) {
+    opt_def_list_elem* ptr = p_head_ref;
+    p_head_ref = p_head_ref->next;
+    delete ptr;
+  }
+}
+
+void Record_Type::PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int* p_field_order,
+                                   int p_start_idx, int p_end_idx, opt_def_list_elem* p_opt_def_list, int p_opt_def_count) const
+{
+  // presence bits for OPTIONAL and DEFAULT fields
+  int partial_bits = -1;
+  INTEGER length(p_opt_def_count);
+  if (p_opt_def_count >= PER_64K) {
+    partial_bits = length.PER_encode_length(p_buf, p_options) * PER_16K;
+    length = length - partial_bits;
+  }
+  opt_def_list_elem* opt_def_node = p_opt_def_list;
+  while (opt_def_node != NULL) {
+    unsigned char presence_bit = opt_def_node->is_present ? 0x80 : 0x00;
+    p_buf.PER_put_bits(1, &presence_bit);
+    opt_def_node = opt_def_node->next;
+    if (partial_bits > 0) {
+      --partial_bits;
+      if (partial_bits == 0) {
+        partial_bits = length.PER_encode_length(p_buf, p_options);
+        if (partial_bits > 0) {
+          partial_bits *= PER_16K;
+          length = length - partial_bits;
+        }
+        // otherwise do nothing (the while cycle will continue with partial_bits = 0)
+      }
+    }
+  }
+
+  // encoding of the specified fields
+  for (int i = p_start_idx; i < p_end_idx; ++i) {
+    boolean is_present = TRUE;
+    if (p_opt_def_list != NULL && p_field_order[i] == p_opt_def_list->idx) {
+      is_present = p_opt_def_list->is_present;
+      p_opt_def_list = p_opt_def_list->next;
+    }
+    if (is_present) {
+      get_at(p_field_order[i])->PER_encode(*fld_descr(p_field_order[i]), p_buf, p_options);
+    }
+  }
+}                 
+
+void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound %s value.", is_set() ? "SET" : "SEQUENCE");
+    return;
+  }
+  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  boolean extendable = cons->has_extension_marker();
+  int field_count = get_count();
+  const int* field_order = cons->get_field_order();
+  int nof_ext_adds = cons->get_nof_ext_adds();
+  const int* ext_add_indexes = cons->get_ext_add_indexes();
+  boolean ext_bit = FALSE;
+  opt_def_list_elem** ext_opt_def_lists = NULL;
+  int* ext_opt_def_count = NULL;
+  boolean* ext_presences = NULL;
+  if (extendable) {
+    // extension bit
+    ext_opt_def_lists = new opt_def_list_elem*[nof_ext_adds];
+    ext_opt_def_count = new int[nof_ext_adds];
+    ext_presences = new boolean[nof_ext_adds];
+    for (int i = 0; i < nof_ext_adds; ++i) {
+      int ext_add_start_idx = ext_add_indexes[i];
+      int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+      ext_opt_def_lists[i] = PER_create_opt_def_list(field_order, ext_add_start_idx, 
+        ext_add_end_idx, ext_opt_def_count[i]);
+      ext_presences[i] = FALSE;
+      opt_def_list_elem* opt_def_node = ext_opt_def_lists[i];
+      for (int j = ext_add_start_idx; j < ext_add_end_idx; ++j) {
+        boolean is_present;
+        if (opt_def_node != NULL && field_order[j] == opt_def_node->idx) {
+          is_present = opt_def_node->is_present;
+          opt_def_node = opt_def_node->next;
+        }
+        else {
+          is_present = get_at(field_order[j])->is_present();
+        }
+        if (is_present) {
+          ext_bit = TRUE;
+          ext_presences[i] = TRUE;
+          break;
+        }
+      }
+    }
+    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
+    p_buf.PER_put_bits(1, &ext_val);
+  }
+
+  // encoding of the fields in the extension root,
+  // including presence bits for optional and default fields
+  int root_opt_def_count; // out parameter of PER_create_opt_def_list
+  int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
+  opt_def_list_elem* root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, root_opt_def_count);
+  PER_encode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
+  PER_delete_opt_def_list(root_opt_def_list);
+
+  if (ext_bit) {
+    // presence bits for extension additions
+    INTEGER length(nof_ext_adds);
+    int start_pos = 0;
+    int normally_small_length = TRUE;
+    int mul_16k;
+    do {
+      mul_16k = length.PER_encode_length(p_buf, p_options, normally_small_length);
+      int encoded_bits = mul_16k == 0 ? (int)length : (mul_16k * PER_16K);
+      if (mul_16k > 0) {
+        length = length - encoded_bits;
+        normally_small_length = FALSE;
+      }
+      int end_pos = start_pos + encoded_bits;
+      for (int i = start_pos; i < end_pos; ++i) {
+        unsigned char presence_bit = ext_presences[i] ? 0x80 : 0x00;
+        p_buf.PER_put_bits(1, &presence_bit);
+      }
+      start_pos = end_pos;
+    }
+    while (mul_16k > 0);
+
+    // encoding of extension addition fields
+    for (int i = 0; i < nof_ext_adds; ++i) {
+      if (ext_presences[i]) {
+        int ext_add_start_idx = ext_add_indexes[i];
+        int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+        TTCN_Buffer ext_add_buf;
+        if (ext_add_end_idx - ext_add_start_idx == 1) {
+          // single extension addition
+          get_at(field_order[ext_add_start_idx])->PER_encode(
+            *fld_descr(field_order[ext_add_start_idx]), ext_add_buf, p_options);
+        }
+        else {
+          // extension addition group -> encode as if it was a SEQUENCE with no extensions
+          PER_encode_fields(ext_add_buf, p_options, field_order, ext_add_start_idx, ext_add_end_idx,
+            ext_opt_def_lists[i], ext_opt_def_count[i]);
+        }
+        PER_encode_opentype(p_buf, ext_add_buf, p_options);
+      }
+    }
+  }
+
+  if (extendable) {
+    for (int i = 0; i < nof_ext_adds; ++i) {
+      PER_delete_opt_def_list(ext_opt_def_lists[i]);
+    }
+    delete[] ext_opt_def_lists;
+    delete[] ext_opt_def_count;
+    delete[] ext_presences;
+  }
 }
   
 
-int Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
   
 }
@@ -7488,6 +7729,13 @@ void Empty_Record_Type::encode(const TTCN_Typedescriptor_t& p_td,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'", p_td.name);
   }
@@ -7580,6 +7828,14 @@ void Empty_Record_Type::decode(const TTCN_Typedescriptor_t& p_td,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'", p_td.name);
   }
@@ -7788,6 +8044,31 @@ int Empty_Record_Type::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer
     }
   }
   return 0;
+}
+
+void Empty_Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound empty %s value.", is_set() ? "SET" : "SEQUENCE");
+    return;
+  }
+  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  if (cons->has_extension_marker()) {
+    unsigned char zero = 0x00;
+    p_buf.PER_put_bits(1, &zero);
+  }
+}
+  
+
+void Empty_Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  
 }
 
 boolean operator==(null_type /*null_value*/, const Empty_Record_Type& other_value)

@@ -41,7 +41,7 @@ extern "C" {
   void def_encdec(const char *p_classname,
                   char **p_classdef, char **p_classsrc,
                   boolean ber, boolean raw, boolean text, boolean xer,
-                  boolean json, boolean oer, boolean is_leaf);
+                  boolean json, boolean oer, boolean per, boolean is_leaf);
   char *genRawFieldChecker(char *src,
                   const rawAST_coding_taglist *taglist, boolean is_equal);
   char *genRawTagChecker(char *src, const rawAST_coding_taglist *taglist);

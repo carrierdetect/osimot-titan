@@ -239,6 +239,7 @@ void Type::chk()
   }
   
   chk_oer();
+  chk_per();
 
   if (typetype != T_ANYTYPE) {
     chk_extension_attributes();
@@ -3265,6 +3266,118 @@ void Type::chk_oer() {
       delete oerattrib;
       oerattrib = NULL;
       break;
+  }
+}
+
+void Type::chk_per()
+{
+  if (!enable_per()) {
+    return;
+  }
+  if (perattrib == NULL) {
+    perattrib = new PerAST();
+  }
+  Type* t = get_type_refd_last();
+  switch (t->typetype) {
+  case T_SEQ_A:
+  case T_SET_A: {
+    perattrib->extendable = t->u.secho.ctss->has_ellipsis();
+    int nof_root_comps = t->u.secho.ctss->get_nof_root_comps();
+    int nof_ext_add_fields = 0;
+    ExtAdds* ext_adds = NULL;
+    if (perattrib->extendable) {
+      ext_adds = t->u.secho.ctss->get_ext_and_exc()->get_eas();
+      nof_ext_add_fields = ext_adds->get_nof_comps();
+    }
+    // Prepare an array for the code generation phase, containing which order the fields should be encoded in:
+    // - the fields in the extension root are encoded first (even those after the 2nd ellipsis),
+    //   in the order indicated by their tag in case of SETs,
+    //   and in their order of declaration in case of SEQUENCEs;
+    // - the extension addition fields are encoded last.
+    // However, the SET code generator ('generate_code_se') already generates its fields sorted by their tags,
+    // including extension addition fields.
+    // This means that SETs with no extension additions require the same field order array as SEQUENCEs.
+    // For SETs with extension additions the situation is more complicated:
+    // - first recreate the same sorted list of fields (map) from 'generate_code_se';
+    // - create a second map, also sorted by ASN.1 tag, which contains only the fields of the extension root;
+    // - the value of each field in the second map is the field's position in the first (recreated) map;
+    // - store the values of the second map (which are now sorted by tag) into the prepared array;
+    // - finally, go through the extension additions and store which index in these have in the first (recreated) map.
+    size_t nof_comps = t->get_nof_comps();
+    perattrib->field_order = new int[nof_comps];
+    if (t->typetype == T_SET_A && nof_ext_add_fields != 0) {
+      // copied from 'generate_code_se'
+      map<Tag, CompField> se_comps_map;
+      for (size_t i = 0; i < nof_comps; ++i) {
+        CompField* cf = t->get_comp_byIndex(i);
+        Tag* tag = cf->get_type()->get_smallest_tag();
+        se_comps_map.add(*tag, cf);
+        delete tag;
+      }
+      map<Int, int> field_order_map;
+      for (int i = 0; i < nof_root_comps; ++i) {
+        CompField* cf = t->u.secho.ctss->get_root_comp_byIndex(i);
+        for (size_t j = 0; j < nof_comps; ++j) {
+          if (se_comps_map.get_nth_elem(j) == cf) {
+            field_order_map.add(cf->get_type()->get_tag()->get_tagvalue(), new int(j));
+            break;
+          }
+        }
+      }
+      for (int i = 0; i < nof_root_comps; ++i) {
+        perattrib->field_order[i] = *field_order_map.get_nth_elem(i);
+        delete field_order_map.get_nth_elem(i);
+      }
+      field_order_map.clear();
+      for (int i = 0; i < nof_ext_add_fields; ++i) {
+        CompField* cf = ext_adds->get_comp_byIndex(i);
+        for (size_t j = 0; j < nof_comps; ++j) {
+          if (se_comps_map.get_nth_elem(j) == cf) {
+            perattrib->field_order[i + nof_root_comps] = j;
+          }
+        }
+      }
+      se_comps_map.clear();
+    }
+    else { // SET with no extension, or SEQUENCE
+      for (int i = 0; i < nof_root_comps; ++i) {
+        perattrib->field_order[i] =
+          t->get_comp_index_byName(t->u.secho.ctss->get_root_comp_byIndex(i)->get_name());
+      }
+      for (int i = 0; i < nof_ext_add_fields; ++i) {
+        perattrib->field_order[i + nof_root_comps] =
+          t->get_comp_index_byName(ext_adds->get_comp_byIndex(i)->get_name());
+      }
+    }
+
+    // If there are extensions, then prepare a second array, containing the indexes of
+    // single extension additions and the start indexes of extension addition groups.
+    // Also store the number of single and group extension additions.
+    if (nof_ext_add_fields != 0) {
+      int last_idx = 0;
+      for (size_t i = 0; i < ext_adds->get_nof_comps(); i++) {
+        int group_idx = ext_adds->get_group_byIndex(i);
+        if (group_idx == 0 || group_idx != last_idx) { // always true for i == 0
+          ++perattrib->nof_ext_adds;
+        }
+        last_idx = group_idx;
+      }
+      perattrib->ext_add_indexes = new int[perattrib->nof_ext_adds];
+      last_idx = 0;
+      int next_ext_add_idx = 0;
+      for (size_t i = 0; i < ext_adds->get_nof_comps(); i++) {
+        int group_idx = ext_adds->get_group_byIndex(i);
+        if (group_idx == 0 || group_idx != last_idx) { // always true for i == 0
+          perattrib->ext_add_indexes[next_ext_add_idx++] = nof_root_comps + i;
+        }
+        last_idx = group_idx;
+      }
+    }
+    break; }
+  default:
+    delete perattrib;
+    perattrib = NULL;
+    break;
   }
 }
 

@@ -109,6 +109,7 @@ typedef struct {
   boolean hasJson;
   boolean hasOer;
   boolean oerExtendable;
+  boolean hasPer;
   int oerNrOrRootcomps;
   int oerEagNum;
   int* oerEag;
@@ -125,6 +126,10 @@ typedef struct {
   boolean xerEmbedValuesPossible; /* for sequence */
   boolean jsonAsValue; /* for both */
   boolean jsonAsMapPossible; /* for sequence */
+  boolean perExtendable;
+  int* perFieldOrder; /**< field order for the PER codec */
+  int perExtAddCount; /**< number of extension additions */
+  int* perExtAddIndexes; /**< starting indexes for extension additions */
   /** The index of the last field which can generate empty XML, or -1 */
   int exerMaybeEmptyIndex; /* for union */
   const char * control_ns_prefix;
@@ -151,6 +156,7 @@ typedef struct {
   boolean hasXer;
   boolean hasJson;
   boolean hasOer;
+  boolean hasPer;
   /** true if this is a record-of BOOLEAN, ENUMERATED or NULL */
   boolean xmlValueList;
   /* * true if this record-of has the LIST encoding instruction */
@@ -189,6 +195,7 @@ typedef struct {
     boolean hasXer;
     boolean hasJson;
     boolean hasOer;
+    boolean hasPer;
     boolean xerUseNumber;
     boolean xerText; /* A component has the TEXT encoding instruction */
     size_t nElements;

@@ -43,4 +43,61 @@ Oct6 ::= OCTET STRING (SIZE(3..MAX))
 Oct7 ::= OCTET STRING
 Oct8 ::= OCTET STRING (SIZE(65710))
 
+Seq1 ::= SEQUENCE {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [3] OCTET STRING OPTIONAL,
+  f4 [2] OCTET STRING DEFAULT ''H
+}
+
+Set1 ::= SET {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [3] OCTET STRING OPTIONAL,
+  f4 [2] OCTET STRING DEFAULT ''H
+}
+
+Seq2 ::= SEQUENCE {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [16] OCTET STRING OPTIONAL,
+  ...,
+  e1 OCTET STRING,
+  e2 [2] OCTET STRING,
+  [[
+    g1 [3] OCTET STRING,
+    g2 [4] OCTET STRING OPTIONAL
+  ]],
+  [[
+    g3 [5] OCTET STRING,
+    g4 [6] OCTET STRING DEFAULT ''H
+  ]],
+  e3 [7] INTEGER (2),
+  ...,
+  f4 [15] OCTET STRING DEFAULT ''H
+}
+
+Set2 ::= SET {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [16] OCTET STRING OPTIONAL,
+  ...,
+  e1 OCTET STRING,
+  e2 [2] OCTET STRING,
+  [[
+    g1 [3] OCTET STRING,
+    g2 [4] OCTET STRING OPTIONAL
+  ]],
+  [[
+    g3 [5] OCTET STRING,
+    g4 [6] OCTET STRING DEFAULT ''H
+  ]],
+  e3 [7] INTEGER (2),
+  ...,
+  f4 [15] OCTET STRING DEFAULT ''H
+}
+
+EmptySeq1 ::= SEQUENCE { }
+EmptySeq2 ::= SEQUENCE { ... }
+
 END

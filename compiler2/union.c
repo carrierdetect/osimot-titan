@@ -83,6 +83,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   boolean xer_needed = sdef->hasXer&& !sdef->containsClass && enable_xer();
   boolean json_needed = sdef->hasJson&& !sdef->containsClass && enable_json();
   boolean oer_needed = sdef->hasOer&& !sdef->containsClass && enable_oer();
+  boolean per_needed = FALSE;//sdef->hasPer && !sdef->containsClass && enable_oer();
 
   char *selection_type, *unbound_value, *selection_prefix;
   selection_type = mcopystr("union_selection_type");
@@ -547,9 +548,9 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   }
 
   if(ber_needed || raw_needed || text_needed || xer_needed || json_needed
-    || oer_needed) {
+    || oer_needed || per_needed) {
     def_encdec(name, &def, &src, ber_needed, raw_needed, text_needed,
-               xer_needed, json_needed, oer_needed, TRUE);
+               xer_needed, json_needed, oer_needed, per_needed, TRUE);
   }
 
   /* BER functions */

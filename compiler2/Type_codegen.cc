@@ -22,6 +22,7 @@
 #include "EnumItem.hh"
 #include "SigParam.hh"
 #include "main.hh"
+#include "Typestuff.hh"
 
 #include "enum.h"
 #include "record.h"
@@ -1255,16 +1256,56 @@ void Type::generate_code_perdescriptor(output_struct *target)
   target->header.global_vars = mputprintf(target->header.global_vars,
     "extern const ASN_PERdescriptor_t %s_per_;\n", descr_name.c_str());
   
-  if (sub_type == NULL) {
-    // generate a dummy constraint for now
-    target->header.global_vars = mputprintf(target->header.global_vars,
-      "static PerConstraint %s_per_cons_;\n", descr_name.c_str());
-  }
-  else {
-    sub_type->generate_per_constraints(target, descr_name.c_str());
+  char*& src = target->source.global_vars;
+  switch (typetype) {
+  case T_SEQ_A:
+  case T_SET_A:
+    if (use_runtime_2) {
+      if (perattrib == NULL || perattrib->field_order == NULL) {
+        FATAL_ERROR("Type::generate_code_perdescriptor() seq/set");
+      }
+
+      src = mputprintf(src, "static int %s_per_field_order_[] = { ", descr_name.c_str());
+      size_t nof_comps = get_nof_comps();
+      for (size_t i = 0; i < nof_comps; ++i) {
+        if (i != 0) {
+          src = mputstr(src, ", ");
+        }
+        src = mputprintf(src, "%d", perattrib->field_order[i]);
+      }
+      src = mputstr(src, " };\n");
+      char* ext_add_array_name = (perattrib->ext_add_indexes != NULL) ?
+        mprintf("%s_per_ext_add_indexes_", descr_name.c_str()) : mprintf("NULL");
+      if (perattrib->ext_add_indexes != NULL) {
+        src = mputprintf(src, "static int %s[] = { ", ext_add_array_name);
+        for (int i = 0; i < perattrib->nof_ext_adds; ++i) {
+          if (i != 0) {
+            src = mputstr(src, ", ");
+          }
+          src = mputprintf(src, "%d", perattrib->ext_add_indexes[i]);
+        }
+        src = mputstr(src, " };\n");
+      }
+      src = mputprintf(src,
+        "static const PerSeqSetConstraint %s_per_cons_(%s_per_field_order_, %d, %s, %s);\n",
+        descr_name.c_str(), descr_name.c_str(), perattrib->nof_ext_adds, ext_add_array_name,
+        u.secho.ctss->has_ellipsis() ? "TRUE" : "FALSE");
+      Free(ext_add_array_name);
+      break;
+    }
+  // todo: other structures
+  default: // structures in RT1 and built-in types
+    if (sub_type == NULL || is_structured_type()) {
+      // generate a dummy constraint
+      src = mputprintf(src,
+        "static const PerConstraint %s_per_cons_;\n", descr_name.c_str());
+    }
+    else {
+      sub_type->generate_per_constraints(target, descr_name.c_str());
+    }
   }
 
-  target->source.global_vars = mputprintf(target->source.global_vars,
+  src = mputprintf(src,
     "const ASN_PERdescriptor_t %s_per_ = { &%s_per_cons_ };\n",
     descr_name.c_str(), descr_name.c_str());
 }
@@ -1347,6 +1388,7 @@ void Type::generate_code_Enum(output_struct *target)
     get_gen_coder_functions(CT_XER);
   e_def.hasJson = get_gen_coder_functions(CT_JSON);
   e_def.hasOer = get_gen_coder_functions(CT_OER);
+  e_def.hasPer = get_gen_coder_functions(CT_PER);
   if (xerattrib) {
     e_def.xerUseNumber = xerattrib->useNumber_;
   }
@@ -1394,6 +1436,7 @@ void Type::generate_code_Choice(output_struct *target)
     get_gen_coder_functions(CT_XER);
   sdef.hasJson = get_gen_coder_functions(CT_JSON);
   sdef.hasOer = get_gen_coder_functions(CT_OER);
+  sdef.hasPer = get_gen_coder_functions(CT_PER);
   if (oerattrib) {
     sdef.oerExtendable = oerattrib->extendable;
     sdef.oerNrOrRootcomps = oerattrib->nr_of_root_comps;
@@ -1818,6 +1861,7 @@ void Type::generate_code_Se(output_struct *target)
     get_gen_coder_functions(CT_XER);
   sdef.hasJson = get_gen_coder_functions(CT_JSON);
   sdef.hasOer = get_gen_coder_functions(CT_OER);
+  sdef.hasPer = get_gen_coder_functions(CT_PER);
   if (oerattrib) {
     sdef.oerExtendable = oerattrib->extendable;
     sdef.oerNrOrRootcomps = oerattrib->nr_of_root_comps;
@@ -1831,6 +1875,18 @@ void Type::generate_code_Se(output_struct *target)
     for (int i = 0; i < sdef.oerPNum; i++) {
       sdef.oerP[i] = *(oerattrib->p[i]);
     }
+  }
+  if (perattrib != NULL) {
+    sdef.perExtendable = perattrib->extendable;
+    sdef.perFieldOrder = perattrib->field_order;
+    sdef.perExtAddCount = perattrib->nof_ext_adds;
+    sdef.perExtAddIndexes = perattrib->ext_add_indexes;
+  }
+  else {
+    sdef.perExtendable = FALSE;
+    sdef.perFieldOrder = NULL;
+    sdef.perExtAddCount = 0;
+    sdef.perExtAddIndexes = NULL;
   }
   if (xerattrib){
     Module *my_module = get_my_scope()->get_scope_mod();
@@ -2401,6 +2457,7 @@ void Type::generate_code_SeOf(output_struct *target)
     get_gen_coder_functions(CT_XER);
   sofdef.hasJson = get_gen_coder_functions(CT_JSON);
   sofdef.hasOer = get_gen_coder_functions(CT_OER);
+  sofdef.hasPer = get_gen_coder_functions(CT_PER);
   if (xerattrib) {
     //sofdef.xerList      = xerattrib->list_;
     sofdef.xerAttribute = xerattrib->attribute_;

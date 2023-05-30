@@ -349,6 +349,12 @@ public:
   /** Decodes accordingly to the OER encoding rules.
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);
+
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
   
   void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
   
@@ -954,6 +960,34 @@ void OPTIONAL<T_type>::OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buf
 #endif
     optional_value->OER_decode_opentypes(p_typelist, p_buf, p_oer);
   }
+}
+
+template<typename T_type>
+void OPTIONAL<T_type>::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+#ifdef TITAN_RUNTIME_2
+  switch(get_selection()) {
+#else
+  switch(optional_selection) {
+#endif
+  case OPTIONAL_PRESENT:
+    optional_value->PER_encode(p_td, p_buf, p_options);
+    break;
+  case OPTIONAL_OMIT:
+    break;
+  case OPTIONAL_UNBOUND:
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound optional value.");
+    break;
+  }
+}
+
+template<typename T_type>
+void OPTIONAL<T_type>::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  set_to_present();
+  optional_value->PER_decode(p_td, p_buf, p_options);
 }
 
 #ifdef TITAN_RUNTIME_2

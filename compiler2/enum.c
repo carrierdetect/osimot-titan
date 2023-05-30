@@ -45,6 +45,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
   boolean xer_needed = edef->hasXer && enable_xer();
   boolean json_needed = edef->hasJson && enable_json();
   boolean oer_needed = edef->hasOer && enable_oer();
+  boolean per_needed = FALSE;//edef->hasPer && enable_oer();
 
   char *enum_type, *qualified_enum_type, *unknown_value, *unbound_value;
   enum_type = mcopystr("enum_type");
@@ -447,9 +448,9 @@ void defEnumClass(const enum_def *edef, output_struct *output)
 
   /* BER functions */
   if(ber_needed || raw_needed || text_needed || xer_needed || json_needed
-    || oer_needed) {
+    || oer_needed || per_needed) {
     def_encdec(name, &def, &src, ber_needed,
-               raw_needed,text_needed, xer_needed, json_needed, oer_needed, TRUE);
+               raw_needed,text_needed, xer_needed, json_needed, oer_needed, per_needed, TRUE);
   }
   if(ber_needed) {
     src=mputprintf(src,
