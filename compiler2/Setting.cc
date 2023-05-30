@@ -620,7 +620,7 @@ namespace Common {
     if (parent_scope != NULL) {
       return parent_scope->is_in_getter_scope();
     }
-    return NULL;
+    return false;
   }
 
   Ttcn::Getter* Scope::get_scope_getter()
@@ -636,7 +636,7 @@ namespace Common {
     if (parent_scope != NULL) {
       return parent_scope->is_in_setter_scope();
     }
-    return NULL;
+    return false;
   }
 
   Ttcn::Setter* Scope::get_scope_setter()
