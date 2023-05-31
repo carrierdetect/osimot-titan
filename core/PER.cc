@@ -180,7 +180,7 @@ PerSeqSetConstraint::PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds,
   ext_add_indexes(p_ext_add_indexes)
 {
   if (p_field_order == NULL) {
-    // error
+    TTCN_error("Internal error: Missing field order for PER SEQUENCE/SET constraint");
   }
 }
 

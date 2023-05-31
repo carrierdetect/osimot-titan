@@ -938,13 +938,26 @@ protected:
     int index;
     const Base_Type* value;
   };
-  struct opt_def_list_elem {
-    int idx;
-    boolean is_opt;
-    boolean is_present;
-    opt_def_list_elem* next;
-  };
   Erroneous_descriptor_t* err_descr;
+  class OptDefFieldList {
+  public:
+    struct opt_def_node {
+      int idx;
+      boolean is_opt;
+      boolean is_present;
+      opt_def_node* next;
+    };
+  private:
+    opt_def_node* head;
+    int* ref_count;
+  public:
+    OptDefFieldList(): head(NULL), ref_count(NULL) { }
+    OptDefFieldList(const OptDefFieldList& p_other);
+    ~OptDefFieldList();
+    OptDefFieldList& operator=(const OptDefFieldList& p_other);
+    opt_def_node* get_head() const { return head; }
+    void add(opt_def_node* p_new_node, const int* p_field_order);
+  };
 public:
   Record_Type() : err_descr(NULL) {}
 
@@ -1073,16 +1086,11 @@ public:
   
   virtual void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
 
-  static void PER_insert_opt_def_field(opt_def_list_elem** p_head_ref,
-    opt_def_list_elem* p_new_node, const int* p_field_order);
-
-  opt_def_list_elem* PER_create_opt_def_list(const int* p_field_order, int p_start_idx,
+  OptDefFieldList PER_create_opt_def_list(const int* p_field_order, int p_start_idx,
     int p_end_idx, int& p_nof_opt_def) const;
-    
-  static void PER_delete_opt_def_list(opt_def_list_elem* p_head_ref);
 
   void PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int* p_field_order,
-    int p_start_idx, int p_end_idx, opt_def_list_elem* p_opt_def_list, int p_opt_def_count) const;
+    int p_start_idx, int p_end_idx, const OptDefFieldList& p_opt_def_list, int p_opt_def_count) const;
 
   /** Encodes accordingly to the PER encoding rules. */
   void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;

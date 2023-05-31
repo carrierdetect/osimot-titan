@@ -3314,12 +3314,14 @@ void Type::chk_per()
         se_comps_map.add(*tag, cf);
         delete tag;
       }
-      map<Int, int> field_order_map;
+      map<Tag, int> field_order_map;
       for (int i = 0; i < nof_root_comps; ++i) {
         CompField* cf = t->u.secho.ctss->get_root_comp_byIndex(i);
         for (size_t j = 0; j < nof_comps; ++j) {
           if (se_comps_map.get_nth_elem(j) == cf) {
-            field_order_map.add(cf->get_type()->get_tag()->get_tagvalue(), new int(j));
+            Tag* tag = cf->get_type()->get_smallest_tag();
+            field_order_map.add(*tag, new int(j));
+            delete tag;
             break;
           }
         }

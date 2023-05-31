@@ -7363,16 +7363,51 @@ void Record_Type::OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& 
   p_typelist.pop();
 }
 
-void Record_Type::PER_insert_opt_def_field(Record_Type::opt_def_list_elem** p_head_ref,
-  Record_Type::opt_def_list_elem* p_new_node, const int* p_field_order)
+Record_Type::OptDefFieldList::OptDefFieldList(const OptDefFieldList& p_other)
 {
-  if (*p_head_ref == NULL ||
-      p_field_order[(*p_head_ref)->idx] >= p_field_order[p_new_node->idx]) {
-    p_new_node->next = *p_head_ref;
-    *p_head_ref = p_new_node;
+  head = p_other.head;
+  ref_count = p_other.ref_count;
+  if (ref_count != NULL) {
+    ++(*ref_count);
+  }
+}
+
+Record_Type::OptDefFieldList& Record_Type::OptDefFieldList::operator=(const OptDefFieldList& p_other)
+{
+  head = p_other.head;
+  ref_count = p_other.ref_count;
+  if (ref_count != NULL) {
+    ++(*ref_count);
+  }
+  return *this;
+}
+
+Record_Type::OptDefFieldList::~OptDefFieldList()
+{
+  if (ref_count != NULL) {
+    --(*ref_count);
+    if (*ref_count == 0) {
+      while (head != NULL) {
+        opt_def_node* ptr = head;
+        head = head->next;
+        delete ptr;
+      }
+      delete ref_count;
+    }
+  }
+}
+
+void Record_Type::OptDefFieldList::add(opt_def_node* p_new_node, const int* p_field_order)
+{
+  if (head == NULL || p_field_order[head->idx] >= p_field_order[p_new_node->idx]) {
+    p_new_node->next = head;
+    if (ref_count == NULL) {
+      ref_count = new int(1);
+    }
+    head = p_new_node;
   }
   else {
-    opt_def_list_elem* current = *p_head_ref;
+    opt_def_node* current = head;
     while (current->next != NULL &&
            p_field_order[current->next->idx] < p_field_order[p_new_node->idx]) {
       current = current->next;
@@ -7382,27 +7417,27 @@ void Record_Type::PER_insert_opt_def_field(Record_Type::opt_def_list_elem** p_he
   }
 }
 
-Record_Type::opt_def_list_elem* Record_Type::PER_create_opt_def_list(
+Record_Type::OptDefFieldList Record_Type::PER_create_opt_def_list(
   const int* p_field_order, int p_start_idx, int p_end_idx, int& p_nof_opt_def) const
 {
   p_nof_opt_def = 0;
   const int* optional_indexes = get_optional_indexes_asn();
   const default_struct* default_indexes = get_default_indexes();
+  OptDefFieldList opt_def_list;
   if (optional_indexes == NULL && default_indexes == NULL) {
-    return NULL;
+    return opt_def_list;
   }
-  opt_def_list_elem* head = NULL;
   int opt_def_i = 0;
   int next_idx = optional_indexes != NULL ? optional_indexes[opt_def_i] : -1;
   while (next_idx >= 0) {
     // only OPTIONAL fields in the specified range matter
     for (int i = p_start_idx; i < p_end_idx; ++i) {
       if (p_field_order[i] == next_idx) {
-        opt_def_list_elem* new_elem = new opt_def_list_elem;
-        new_elem->idx = next_idx;
-        new_elem->is_opt = TRUE;
-        new_elem->is_present = get_at(next_idx)->is_present();
-        PER_insert_opt_def_field(&head, new_elem, p_field_order);
+        OptDefFieldList::opt_def_node* new_node = new OptDefFieldList::opt_def_node;
+        new_node->idx = next_idx;
+        new_node->is_opt = TRUE;
+        new_node->is_present = get_at(next_idx)->is_present();
+        opt_def_list.add(new_node, p_field_order);
         ++p_nof_opt_def;
       }
     }
@@ -7414,32 +7449,23 @@ Record_Type::opt_def_list_elem* Record_Type::PER_create_opt_def_list(
     // only DEFAULT fields in the specified range matter
     for (int i = p_start_idx; i < p_end_idx; ++i) {
       if (p_field_order[i] == next_idx) {
-        opt_def_list_elem* new_elem = new opt_def_list_elem;
-        new_elem->idx = next_idx;
-        new_elem->is_opt = FALSE;
-        new_elem->is_present = get_at(next_idx)->is_present() && (get_at(next_idx)->is_optional() ?
+        OptDefFieldList::opt_def_node* new_node = new OptDefFieldList::opt_def_node;
+        new_node->idx = next_idx;
+        new_node->is_opt = FALSE;
+        new_node->is_present = get_at(next_idx)->is_present() && (get_at(next_idx)->is_optional() ?
           !get_at(next_idx)->get_opt_value()->is_equal(default_indexes[opt_def_i].value) :
           !get_at(next_idx)->is_equal(default_indexes[opt_def_i].value));
-        PER_insert_opt_def_field(&head, new_elem, p_field_order);
+        opt_def_list.add(new_node, p_field_order);
         ++p_nof_opt_def;
       }
     }
     next_idx = default_indexes[++opt_def_i].index;
   }
-  return head;
-}
-
-void Record_Type::PER_delete_opt_def_list(opt_def_list_elem* p_head_ref)
-{
-  while (p_head_ref != NULL) {
-    opt_def_list_elem* ptr = p_head_ref;
-    p_head_ref = p_head_ref->next;
-    delete ptr;
-  }
+  return opt_def_list;
 }
 
 void Record_Type::PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int* p_field_order,
-                                   int p_start_idx, int p_end_idx, opt_def_list_elem* p_opt_def_list, int p_opt_def_count) const
+                                   int p_start_idx, int p_end_idx, const OptDefFieldList& p_opt_def_list, int p_opt_def_count) const
 {
   // presence bits for OPTIONAL and DEFAULT fields
   int partial_bits = -1;
@@ -7448,11 +7474,11 @@ void Record_Type::PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int
     partial_bits = length.PER_encode_length(p_buf, p_options) * PER_16K;
     length = length - partial_bits;
   }
-  opt_def_list_elem* opt_def_node = p_opt_def_list;
-  while (opt_def_node != NULL) {
-    unsigned char presence_bit = opt_def_node->is_present ? 0x80 : 0x00;
+  OptDefFieldList::opt_def_node* opt_def_iter = p_opt_def_list.get_head();
+  while (opt_def_iter != NULL) {
+    unsigned char presence_bit = opt_def_iter->is_present ? 0x80 : 0x00;
     p_buf.PER_put_bits(1, &presence_bit);
-    opt_def_node = opt_def_node->next;
+    opt_def_iter = opt_def_iter->next;
     if (partial_bits > 0) {
       --partial_bits;
       if (partial_bits == 0) {
@@ -7467,11 +7493,12 @@ void Record_Type::PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int
   }
 
   // encoding of the specified fields
+  opt_def_iter = p_opt_def_list.get_head();
   for (int i = p_start_idx; i < p_end_idx; ++i) {
     boolean is_present = TRUE;
-    if (p_opt_def_list != NULL && p_field_order[i] == p_opt_def_list->idx) {
-      is_present = p_opt_def_list->is_present;
-      p_opt_def_list = p_opt_def_list->next;
+    if (opt_def_iter != NULL && p_field_order[i] == opt_def_iter->idx) {
+      is_present = opt_def_iter->is_present;
+      opt_def_iter = opt_def_iter->next;
     }
     if (is_present) {
       get_at(p_field_order[i])->PER_encode(*fld_descr(p_field_order[i]), p_buf, p_options);
@@ -7498,36 +7525,39 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   int nof_ext_adds = cons->get_nof_ext_adds();
   const int* ext_add_indexes = cons->get_ext_add_indexes();
   boolean ext_bit = FALSE;
-  opt_def_list_elem** ext_opt_def_lists = NULL;
-  int* ext_opt_def_count = NULL;
-  boolean* ext_presences = NULL;
+  Vector<OptDefFieldList> ext_opt_def_lists;
+  Vector<int> ext_opt_def_count;
+  Vector<boolean> ext_presences;
   if (extendable) {
     // extension bit
-    ext_opt_def_lists = new opt_def_list_elem*[nof_ext_adds];
-    ext_opt_def_count = new int[nof_ext_adds];
-    ext_presences = new boolean[nof_ext_adds];
+    ext_opt_def_lists.reserve(nof_ext_adds);
+    ext_opt_def_count.reserve(nof_ext_adds);
+    ext_presences.reserve(nof_ext_adds);
     for (int i = 0; i < nof_ext_adds; ++i) {
       int ext_add_start_idx = ext_add_indexes[i];
       int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
-      ext_opt_def_lists[i] = PER_create_opt_def_list(field_order, ext_add_start_idx, 
-        ext_add_end_idx, ext_opt_def_count[i]);
-      ext_presences[i] = FALSE;
-      opt_def_list_elem* opt_def_node = ext_opt_def_lists[i];
+      int opt_def_count;
+      ext_opt_def_lists.push_back(PER_create_opt_def_list(field_order, ext_add_start_idx, 
+        ext_add_end_idx, opt_def_count));
+      ext_opt_def_count.push_back(opt_def_count);
+      boolean ext_is_present = FALSE;
+      OptDefFieldList::opt_def_node* opt_def_iter = ext_opt_def_lists[i].get_head();
       for (int j = ext_add_start_idx; j < ext_add_end_idx; ++j) {
         boolean is_present;
-        if (opt_def_node != NULL && field_order[j] == opt_def_node->idx) {
-          is_present = opt_def_node->is_present;
-          opt_def_node = opt_def_node->next;
+        if (opt_def_iter != NULL && field_order[j] == opt_def_iter->idx) {
+          is_present = opt_def_iter->is_present;
+          opt_def_iter = opt_def_iter->next;
         }
         else {
           is_present = get_at(field_order[j])->is_present();
         }
         if (is_present) {
           ext_bit = TRUE;
-          ext_presences[i] = TRUE;
+          ext_is_present = TRUE;
           break;
         }
       }
+      ext_presences.push_back(ext_is_present);
     }
     unsigned char ext_val = ext_bit ? 0x80 : 0x00;
     p_buf.PER_put_bits(1, &ext_val);
@@ -7537,9 +7567,10 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   // including presence bits for optional and default fields
   int root_opt_def_count; // out parameter of PER_create_opt_def_list
   int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
-  opt_def_list_elem* root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, root_opt_def_count);
-  PER_encode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
-  PER_delete_opt_def_list(root_opt_def_list);
+  OptDefFieldList root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, root_opt_def_count);
+  if (root_opt_def_count != 0) {
+    PER_encode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
+  }
 
   if (ext_bit) {
     // presence bits for extension additions
@@ -7582,15 +7613,6 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
         PER_encode_opentype(p_buf, ext_add_buf, p_options);
       }
     }
-  }
-
-  if (extendable) {
-    for (int i = 0; i < nof_ext_adds; ++i) {
-      PER_delete_opt_def_list(ext_opt_def_lists[i]);
-    }
-    delete[] ext_opt_def_lists;
-    delete[] ext_opt_def_count;
-    delete[] ext_presences;
   }
 }
   
