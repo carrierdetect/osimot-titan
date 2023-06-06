@@ -3720,6 +3720,68 @@ char* generate_per_encode_fields(char* str, const struct_def *sdef, int start_id
   return str;
 }
 
+char* generate_per_decode_fields(char* str, const struct_def *sdef, int start_idx, int end_idx, boolean ext_add_group)
+{
+  const char* buf_name = ext_add_group ? "ext_add_buf" : "p_buf";
+  // presence bits for OPTIONAL and DEFAULT fields
+  int nof_opt_def_fields = 0;
+  for (size_t i = start_idx; i < end_idx; ++i) {
+    if (sdef->elements[sdef->perFieldOrder[i]].isOptionalAsn ||
+        sdef->elements[sdef->perFieldOrder[i]].isDefault) {
+      ++nof_opt_def_fields;
+    }
+  }
+  int partial_bits = -1;
+  if (nof_opt_def_fields >= PER_16K * 4) {
+    partial_bits = PER_16K * 4;
+    str = mputprintf(str,
+      "INTEGER length;\n"
+      "length.PER_decode_length(%s, p_options);\n",
+      buf_name);
+    nof_opt_def_fields -= partial_bits;
+  }
+  for (size_t i = start_idx; i < end_idx; ++i) {
+    if (sdef->elements[sdef->perFieldOrder[i]].isOptionalAsn ||
+        sdef->elements[sdef->perFieldOrder[i]].isDefault) {
+      str = mputprintf(str,
+        "boolean field_%s_present = %s.PER_get_bit();\n",
+        sdef->elements[sdef->perFieldOrder[i]].name, buf_name);
+      if (partial_bits > 0) {
+        --partial_bits;
+        if (partial_bits == 0) {
+          partial_bits = (nof_opt_def_fields < PER_16K * 4) ? (nof_opt_def_fields / PER_16K) : 4;
+          str = mputprintf(str, "length.PER_decode_length(%s, p_options);\n", buf_name);
+          if (partial_bits > 0) {
+            partial_bits *= PER_16K;
+            nof_opt_def_fields -= partial_bits;
+          }
+          // otherwise do nothing (the for cycle will continue with partial_bits = 0)
+        }
+      }
+    }
+  }
+
+  // decoding of the specified fields
+  for (size_t i = start_idx; i < end_idx; ++i) {
+    if (sdef->elements[sdef->perFieldOrder[i]].isOptionalAsn ||
+        sdef->elements[sdef->perFieldOrder[i]].isDefault) {
+      str = mputprintf(str, "if (field_%s_present) ",
+        sdef->elements[sdef->perFieldOrder[i]].name);
+    }
+    str = mputprintf(str, "field_%s.PER_decode(%s_descr_, %s, p_options);\n",
+      sdef->elements[sdef->perFieldOrder[i]].name,
+      sdef->elements[sdef->perFieldOrder[i]].typedescrname, buf_name);
+    if (sdef->elements[sdef->perFieldOrder[i]].isOptionalAsn ||
+        sdef->elements[sdef->perFieldOrder[i]].isDefault) {
+      str = mputprintf(str, "else field_%s = %s;\n",
+        sdef->elements[sdef->perFieldOrder[i]].name,
+        sdef->elements[sdef->perFieldOrder[i]].isOptionalAsn ? "OMIT_VALUE" :
+          sdef->elements[sdef->perFieldOrder[i]].defvalname);
+    }
+  }
+  return str;
+}
+
 void defRecordClass1(const struct_def *sdef, output_struct *output)
 {
   size_t i;
@@ -5617,9 +5679,80 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     // PER decode, RT1
     src = mputprintf(src,
       "void %s::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)\n"
-      "{\n", name);
+      "{\n"
+      "clean_up();\n", name);
+
+    if (sdef->perExtendable) {
+      src = mputstr(src, "boolean ext_bit = p_buf.PER_get_bit();\n");
+    }
+
+    if (root_end_idx != 0) {
+      src = generate_per_decode_fields(src, sdef, 0, root_end_idx, FALSE);
+    }
+
+    if (sdef->perExtendable) {
+      // presence bits for extension additions
+      src = mputstr(src,
+        "if (ext_bit) {\n"
+        "Vector<boolean> ext_presences;\n"
+        "INTEGER length;\n"
+        "int normally_small_length = TRUE;\n"
+        "int mul_16k;\n"
+        "do {\n"
+        "mul_16k = length.PER_decode_length(p_buf, p_options, normally_small_length);\n"
+        "if (mul_16k > 0) normally_small_length = FALSE;\n"
+        "for (int i = 0; i < length; ++i) {\n"
+        "ext_presences.push_back(p_buf.PER_get_bit());\n"
+        "}\n"
+        "}\n"
+        "while (mul_16k > 0);\n"
+        "int nof_decoded_ext_adds = ext_presences.size();\n");
+      if (sdef->perExtAddCount != 0) {
+        // if there are fewer presence bits in the buffer than there are extension additions in this seq/set,
+        // then the remaining extension additions are not present
+        src = mputprintf(src,
+          "if (nof_decoded_ext_adds < %d) {\n"
+          "for (int i = nof_decoded_ext_adds; i < %d; ++i) {\n"
+          "ext_presences.push_back(FALSE);\n"
+          "}\n"
+          "}\n", sdef->perExtAddCount, sdef->perExtAddCount);
+      }
+
+      // decoding of extension addition fields
+      for (i = 0; i < sdef->perExtAddCount; ++i) {
+        src = mputprintf(src,
+          "if (ext_presences[%d]) {\n"
+          "TTCN_Buffer ext_add_buf;\n"
+          "PER_decode_opentype(p_buf, ext_add_buf, p_options);\n", (int)i);
+        int ext_start_idx = sdef->perExtAddIndexes[i];
+        int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1];
+        if (ext_start_idx == ext_end_idx - 1) {
+          // single extension addition
+          src = mputprintf(src,
+            "field_%s.PER_decode(%s_descr_, ext_add_buf, p_options);\n",
+            sdef->elements[sdef->perFieldOrder[ext_start_idx]].name,
+            sdef->elements[sdef->perFieldOrder[ext_start_idx]].typedescrname);
+        }
+        else {
+          // extension addition group -> decode as if it was a SEQUENCE with no extensions
+          src = generate_per_decode_fields(src, sdef, ext_start_idx, ext_end_idx, TRUE);
+        }
+        src = mputstr(src, "}\n");
+      }
+
+      // jump over any extra extension additions
+      if (sdef->perExtAddCount > 1) {
+        src = mputprintf(src, "if (nof_decoded_ext_adds > %d) ", sdef->perExtAddCount);
+      }
+      src = mputprintf(src,
+        "for (int i = %d; i < nof_decoded_ext_adds; ++i) {\n"
+        "if (ext_presences[i]) PER_skip_opentype(p_buf, p_options);\n"
+        "}\n", sdef->perExtAddCount);
+
+      src = mputstr(src, "}\n"); // end of 'if (ext_bit)'
+    }
     
-    src = mputstr(src, "}\n\n");
+    src = mputstr(src, "}\n\n"); // end of function
   }
   
   /* end of class definition */
@@ -7387,7 +7520,31 @@ static void defEmptyRecordClass(const struct_def *sdef,
     // PER decode, RT1
     src = mputprintf(src,
       "void %s::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)\n"
-      "{\n", name);
+      "{\n"
+      "bound_flag = TRUE;\n", name);
+    
+    if (sdef->perExtendable) {
+      src = mputstr(src,
+        "if (p_buf.PER_get_bit()) {\n"
+        // extension addition presence bits (we are only interested in how many of them are present)
+        "int nof_extensions = 0;\n"
+        "INTEGER length;\n"
+        "int normally_small_length = TRUE;\n"
+        "int mul_16k;\n"
+        "do {\n"
+        "mul_16k = length.PER_decode_length(p_buf, p_options, normally_small_length);\n"
+        "if (mul_16k > 0) normally_small_length = FALSE;\n"
+        "for (int i = 0; i < length; ++i) {\n"
+        "if (p_buf.PER_get_bit()) ++nof_extensions;\n"
+        "}\n"
+        "}\n"
+        "while (mul_16k > 0);\n"
+        // jump through as many extension additions as were marked present
+        "for (int i = 0; i < nof_extensions; ++i) {\n"
+        "PER_skip_opentype(p_buf, p_options);\n"
+        "}\n"
+        "}\n");
+    }
     
     src = mputstr(src, "}\n\n");
   }

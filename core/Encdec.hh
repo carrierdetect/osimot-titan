@@ -430,6 +430,7 @@ public:
   void PER_octet_align(boolean p_encode);
   boolean PER_get_bit();
   void PER_get_bits(size_t len, unsigned char* s);
+  void PER_skip_bits(size_t len);
   
 private:
   static unsigned char get_byte_rev(const unsigned char* data, size_t len,

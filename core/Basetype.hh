@@ -945,6 +945,7 @@ protected:
       int idx;
       boolean is_opt;
       boolean is_present;
+      const Base_Type* def_val;
       opt_def_node* next;
     };
   private:
@@ -1087,13 +1088,16 @@ public:
   virtual void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
 
   OptDefFieldList PER_create_opt_def_list(const int* p_field_order, int p_start_idx,
-    int p_end_idx, int& p_nof_opt_def) const;
+    int p_end_idx, boolean p_encode, int& p_nof_opt_def) const;
 
   void PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int* p_field_order,
     int p_start_idx, int p_end_idx, const OptDefFieldList& p_opt_def_list, int p_opt_def_count) const;
 
   /** Encodes accordingly to the PER encoding rules. */
   void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+
+  void PER_decode_fields(TTCN_Buffer& p_buf, int p_options, const int* p_field_order,
+    int p_start_idx, int p_end_idx, const OptDefFieldList& p_opt_def_list, int p_opt_def_count);
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);

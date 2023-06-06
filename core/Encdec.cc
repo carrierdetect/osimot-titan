@@ -1503,6 +1503,20 @@ void TTCN_Buffer::PER_get_bits(size_t len, unsigned char* s)
   buf_pos = new_buf_pos;
 }
 
+void TTCN_Buffer::PER_skip_bits(size_t len)
+{
+  size_t new_buf_pos = buf_pos + (bit_pos + len) / 8;
+  size_t new_bit_pos = (bit_pos + len) % 8;
+  if (new_buf_pos > buf_len || (new_buf_pos == buf_len && new_bit_pos != 0)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INCOMPL_MSG,
+      "Buffer overflow while PER-decoding. Requested bits: %lu, "
+      "remaining bits in buffer: %li",
+      (unsigned long) len, ((long)buf_len - buf_pos) * 8 - bit_pos);
+  }
+  bit_pos = new_bit_pos;
+  buf_pos = new_buf_pos;
+}
+
 unsigned char TTCN_Buffer::get_byte_rev(const unsigned char* data,
                                         size_t len, size_t idx)
 {

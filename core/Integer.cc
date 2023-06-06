@@ -2332,25 +2332,40 @@ void INTEGER::PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& 
 }
 
 int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range,
-                               const INTEGER& p_lb, const INTEGER& p_ub)
+                               const INTEGER& p_lb, const INTEGER& p_ub, boolean p_normally_small)
 {
-  if (p_range == 1 && p_ub < PER_64K) {
-    *this = p_ub;
-    return 0; // single value, nothing to do
-  }
-  if (p_range > 0 && p_ub < PER_64K) {
-    // decode as a constrained whole number
-    if (p_options & PER_ALIGNED) {
-      PER_decode_aligned_constrained(p_buf, p_range, FALSE);
+  if (p_normally_small) {
+    boolean start_bit = p_buf.PER_get_bit();
+    if (!start_bit) {
+      bound_flag = TRUE;
+      native_flag = TRUE;
+      PER_decode_int(p_buf, 6, FALSE, val.native);
+      ++val.native;
+      return 0;
     }
-    else {
-      PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), FALSE);
-    }
-    *this = *this + p_lb;
-    return 0;
+    // otherwise continue on as if it was an unconstrained length
   }
-  // todo: normally small length?
+  else {
+    if (p_range == 1 && p_ub < PER_64K) {
+      *this = p_ub;
+      return 0; // single value, nothing to do
+    }
+    if (p_range > 0 && p_ub < PER_64K) {
+      // decode as a constrained whole number
+      if (p_options & PER_ALIGNED) {
+        PER_decode_aligned_constrained(p_buf, p_range, FALSE);
+      }
+      else {
+        PER_decode_unaligned_constrained(p_buf, p_range.PER_min_bits(TRUE, FALSE), FALSE);
+      }
+      *this = *this + p_lb;
+      return 0;
+    }
+  }
   // otherwise the length is treated as unconstrained
+  if (p_options & PER_ALIGNED) {
+    p_buf.PER_octet_align(FALSE);
+  }
   bound_flag = TRUE;
   native_flag = TRUE;
   if (p_buf.PER_get_bit()) {
@@ -2373,6 +2388,12 @@ int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
     PER_decode_int(p_buf, 7, FALSE, val.native);
     return 0;
   }
+}
+
+int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, boolean p_normally_small)
+{
+  INTEGER zero(0);
+  return PER_decode_length(p_buf, p_options, zero, zero, zero, p_normally_small);
 }
 
 void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)

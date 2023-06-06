@@ -35,6 +35,8 @@ extern const unsigned char BackBitMask[9];
 extern const unsigned char MiddleBitMask[8][9];
 
 extern void PER_encode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_options);
+extern void PER_decode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_options);
+extern void PER_skip_opentype(TTCN_Buffer& p_main_buf, int p_options);
 
 ////////////////////////////////////////////////////////////////////////////////
 

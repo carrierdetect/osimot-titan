@@ -227,7 +227,8 @@ public:
   void PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed);
   void PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range, boolean p_signed);
   int PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
-    const INTEGER& p_ub);
+    const INTEGER& p_ub, boolean p_normally_small = FALSE);
+  int PER_decode_length(TTCN_Buffer& p_buf, int p_options, boolean p_normally_small = FALSE);
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);

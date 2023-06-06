@@ -52,6 +52,31 @@ void PER_encode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_o
   while (mul_16k > 0);
 }
 
+void PER_decode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_options)
+{
+  INTEGER length;
+  int mul_16k;
+  do {
+    mul_16k = length.PER_decode_length(p_main_buf, p_options);
+    unsigned char* data = new unsigned char[length];
+    p_main_buf.PER_get_bits(length * 8, data);
+    p_ot_buf.PER_put_bits(length * 8, data);
+    delete[] data;
+  }
+  while (mul_16k > 0);
+}
+
+void PER_skip_opentype(TTCN_Buffer& p_main_buf, int p_options)
+{
+  INTEGER length;
+  int mul_16k;
+  do {
+    mul_16k = length.PER_decode_length(p_main_buf, p_options);
+    p_main_buf.PER_skip_bits(length * 8);
+  }
+  while (mul_16k > 0);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 PerIntegerConstraint::PerIntegerConstraint(boolean p_ext)
