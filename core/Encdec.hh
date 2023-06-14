@@ -426,7 +426,9 @@ public:
                raw_order_t fieldorder);
   void set_last_bit(boolean p_last_bit);
   inline boolean get_last_bit() const { return last_bit; }
+  void PER_put_bit(boolean bit);
   void PER_put_bits(size_t len, const unsigned char* s);
+  void PER_put_buf(const TTCN_Buffer& p_buf);
   void PER_octet_align(boolean p_encode);
   boolean PER_get_bit();
   void PER_get_bits(size_t len, unsigned char* s);

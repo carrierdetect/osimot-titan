@@ -12,6 +12,7 @@
 #include "PER.hh"
 #include "Integer.hh"
 #include "Encdec.hh"
+#include <cstdlib>
 
 const unsigned char FrontBitMask[9] = {
   0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
@@ -79,13 +80,86 @@ void PER_skip_opentype(TTCN_Buffer& p_main_buf, int p_options)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-PerIntegerConstraint::PerIntegerConstraint(boolean p_ext)
-: PerConstraint(p_ext), setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL)
+Per_SetOf_Buffers::Per_SetOf_Buffers(int p_nof_elements)
+: nof_elements(p_nof_elements)
+{
+  if (nof_elements > 0) {
+    elements = new TTCN_Buffer*[nof_elements];
+    for (int i = 0; i < nof_elements; ++i) {
+      elements[i] = new TTCN_Buffer;
+    }
+  }
+  else {
+    elements = NULL;
+  }
+}
+
+Per_SetOf_Buffers::~Per_SetOf_Buffers()
+{
+  if (elements != NULL) {
+    for (int i = 0; i < nof_elements; ++i) {
+      delete elements[i];
+    }
+    delete[] elements;
+  }
+}
+
+TTCN_Buffer& Per_SetOf_Buffers::operator[](int p_index)
+{
+  if (p_index < 0 || p_index >= nof_elements) {
+    TTCN_error("Internal error: PER set-of sorter index out of bounds");
+  }
+  return *elements[p_index];
+}
+
+int Per_Compare_Buffer(const void* p_left, const void* p_right)
+{
+  // compare two buffers bit-by-bit (both containing PER encodings);
+  // if they are not of the same size, then treat the shorter one as if
+  // it had zeros after its end
+  const TTCN_Buffer* left_buf = *(const TTCN_Buffer* const *)p_left;
+  const TTCN_Buffer* right_buf = *(const TTCN_Buffer* const *)p_right;
+  size_t left_len = left_buf->get_len();
+  size_t right_len = right_buf->get_len();
+  size_t min_len = (left_len < right_len) ? left_len : right_len;
+  const unsigned char* left_data = left_buf->get_data();
+  const unsigned char* right_data = right_buf->get_data();
+  for (size_t i = 0; i < min_len; ++i) {
+    if (left_data[i] != right_data[i]) {
+      return (int)left_data[i] - (int)right_data[i];
+    }
+  }
+  if (left_len > min_len) {
+    for (size_t i = min_len; i < left_len; ++i) {
+      if (left_data[i] != 0x00) {
+        return 1;
+      }
+    }
+  }
+  if (right_len > min_len) {
+    for (size_t i = min_len; i < right_len; ++i) {
+      if (right_data[i] != 0x00) {
+        return -1;
+      }
+    }
+  }
+  return 0;
+}
+
+void Per_SetOf_Buffers::sort()
+{
+  qsort(elements, nof_elements, sizeof(TTCN_Buffer*), Per_Compare_Buffer);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+Per_Integer_Constraint::Per_Integer_Constraint(boolean p_ext)
+: Per_Constraint(p_ext), setting(PER_INT_UNCONSTRAINED), val_a(NULL), val_b(NULL)
 {
 }
 
-PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext)
-: PerConstraint(p_ext), setting(p_setting), val_a(p_a), val_b(NULL)
+Per_Integer_Constraint::Per_Integer_Constraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext)
+: Per_Constraint(p_ext), setting(p_setting), val_a(p_a), val_b(NULL)
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -97,12 +171,12 @@ PerIntegerConstraint::PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a
   }
 }
 
-PerIntegerConstraint::PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext)
-: PerConstraint(p_ext), setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b)
+Per_Integer_Constraint::Per_Integer_Constraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext)
+: Per_Constraint(p_ext), setting(PER_INT_RANGE_FINITE), val_a(p_a), val_b(p_b)
 {
 }
 
-PerIntegerConstraint::~PerIntegerConstraint()
+Per_Integer_Constraint::~Per_Integer_Constraint()
 {
   switch (setting) {
   case PER_INT_RANGE_FINITE:
@@ -118,7 +192,7 @@ PerIntegerConstraint::~PerIntegerConstraint()
   }
 }
 
-INTEGER PerIntegerConstraint::get_nof_values() const
+INTEGER Per_Integer_Constraint::get_nof_values() const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -130,7 +204,7 @@ INTEGER PerIntegerConstraint::get_nof_values() const
   }
 }
 
-INTEGER PerIntegerConstraint::get_lower_bound() const
+INTEGER Per_Integer_Constraint::get_lower_bound() const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -143,7 +217,7 @@ INTEGER PerIntegerConstraint::get_lower_bound() const
   }
 }
 
-INTEGER PerIntegerConstraint::get_upper_bound() const
+INTEGER Per_Integer_Constraint::get_upper_bound() const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -157,7 +231,7 @@ INTEGER PerIntegerConstraint::get_upper_bound() const
   }
 }
 
-boolean PerIntegerConstraint::has_lower_bound() const
+boolean Per_Integer_Constraint::has_lower_bound() const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -169,7 +243,7 @@ boolean PerIntegerConstraint::has_lower_bound() const
   }
 }
 
-boolean PerIntegerConstraint::has_upper_bound() const
+boolean Per_Integer_Constraint::has_upper_bound() const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -181,7 +255,7 @@ boolean PerIntegerConstraint::has_upper_bound() const
   }
 }
 
-boolean PerIntegerConstraint::is_within_extension_root(const INTEGER& x) const
+boolean Per_Integer_Constraint::is_within_extension_root(const INTEGER& x) const
 {
   switch (setting) {
   case PER_INT_SINGLE_VALUE:
@@ -199,9 +273,9 @@ boolean PerIntegerConstraint::is_within_extension_root(const INTEGER& x) const
 
 ////////////////////////////////////////////////////////////////////////////////
 
-PerSeqSetConstraint::PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds,
+Per_Seq_Set_Constraint::Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext_adds,
                                          int* p_ext_add_indexes, boolean p_ext)
-: PerConstraint(p_ext), field_order(p_field_order), nof_ext_adds(p_nof_ext_adds),
+: Per_Constraint(p_ext), field_order(p_field_order), nof_ext_adds(p_nof_ext_adds),
   ext_add_indexes(p_ext_add_indexes)
 {
   if (p_field_order == NULL) {
@@ -211,14 +285,14 @@ PerSeqSetConstraint::PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static PerIntegerConstraint INTEGER_per_cons_;
+static Per_Integer_Constraint INTEGER_per_cons_;
 const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 
 const ASN_PERdescriptor_t FLOAT_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t BOOLEAN_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t BITSTRING_per_ = { NULL }; // todo
 
-static PerIntegerConstraint default_size_per_cons_(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
+static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
 
 const ASN_PERdescriptor_t GeneralString_per_ = { NULL }; // todo

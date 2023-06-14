@@ -1258,6 +1258,17 @@ void Type::generate_code_perdescriptor(output_struct *target)
   
   char*& src = target->source.global_vars;
   switch (typetype) {
+  case T_SEQOF:
+  case T_SETOF:
+    if (sub_type == NULL) {
+      src = mputprintf(src,
+        "static const Per_Integer_Constraint %s_per_cons_("
+        "Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);\n", descr_name.c_str());
+    }
+    else {
+      sub_type->generate_per_constraints(target, descr_name.c_str());
+    }
+    break;
   case T_SEQ_A:
   case T_SET_A:
     if (use_runtime_2) {
@@ -1287,7 +1298,7 @@ void Type::generate_code_perdescriptor(output_struct *target)
         src = mputstr(src, " };\n");
       }
       src = mputprintf(src,
-        "static const PerSeqSetConstraint %s_per_cons_(%s_per_field_order_, %d, %s, %s);\n",
+        "static const Per_Seq_Set_Constraint %s_per_cons_(%s_per_field_order_, %d, %s, %s);\n",
         descr_name.c_str(), descr_name.c_str(), perattrib->nof_ext_adds, ext_add_array_name,
         u.secho.ctss->has_ellipsis() ? "TRUE" : "FALSE");
       Free(ext_add_array_name);
@@ -1298,7 +1309,7 @@ void Type::generate_code_perdescriptor(output_struct *target)
     if (sub_type == NULL || is_structured_type()) {
       // generate a dummy constraint
       src = mputprintf(src,
-        "static const PerConstraint %s_per_cons_;\n", descr_name.c_str());
+        "static const Per_Constraint %s_per_cons_;\n", descr_name.c_str());
     }
     else {
       sub_type->generate_per_constraints(target, descr_name.c_str());

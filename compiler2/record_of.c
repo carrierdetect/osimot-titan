@@ -61,7 +61,7 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
   boolean xer_needed = force_gen_seof || (sdef->hasXer && !sdef->containsClass && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && !sdef->containsClass && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && !sdef->containsClass && enable_oer());
-  boolean per_needed = FALSE;//force_gen_seof || (sdef->hasPer && !sdef->containsClass && enable_oer());
+  boolean per_needed = force_gen_seof || (sdef->hasPer && !sdef->containsClass && enable_oer());
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -1735,6 +1735,112 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
          );
     }
   }
+
+  if (per_needed) {
+    // PER encode, RT1
+    src = mputprintf(src,
+      "void %s::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const\n"
+      "{\n"
+      "if (!is_bound()) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,\n"
+      "\"Encoding an unbound %s OF value.\");\n"
+      "return;\n"
+      "}\n"
+      // use integer constraint, since PER-visible constraints can only constrain the length of the seq/set of
+      "const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);\n"
+      "if (cons == NULL) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,\n"
+      "\"Internal error: Invalid constraint in PER descriptor.\");\n"
+      "return;\n"
+      "}\n"
+      "INTEGER length(val_ptr->n_elements);\n"
+      "boolean extendable = cons->has_extension_marker();\n"
+      "boolean within_ext_root = cons->is_within_extension_root(length);\n"
+      "if (!within_ext_root && !extendable) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,\n"
+      "\"Encoding an invalid %s OF value (does not match PER-visible constraints).\");\n"
+      "return;\n"
+      "}\n"
+      "boolean ext_bit = extendable && !within_ext_root;\n"
+      "if (extendable) p_buf.PER_put_bit(ext_bit);\n"
+      "INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);\n"
+      "if (length_ub >= PER_64K) length_ub = -1;\n"
+      "INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();\n"
+      "if (range == 1 && length == 0) return;\n", // nothing to encode
+      name, sdef->kind == SET_OF ? "SET" : "SEQUENCE", sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+    
+    if (sdef->kind == SET_OF) {
+      src = mputstr(src,
+      "Per_SetOf_Buffers bufs(val_ptr->n_elements);\n"
+      "for (int i = 0; i < val_ptr->n_elements; ++i) {\n"
+      "(*this)[i].PER_encode(*p_td.oftype_descr, bufs[i], p_options);\n"
+      "}\n"
+      "if (p_options & PER_CANONICAL) bufs.sort();\n");
+    }
+
+    src = mputstr(src,
+      "int mul_16k;\n"
+      "int pos = 0;\n"
+      "do {\n"
+      "mul_16k = (range == 1) ? 0 : "
+      "length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);\n"
+      "int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;\n"
+      "for (int i = 0; i < elements_encoded; ++i) {\n");
+    
+    if (sdef->kind == SET_OF) {
+      src = mputstr(src, "p_buf.PER_put_buf(bufs[i + pos]);\n");
+    }
+    else {
+      src = mputstr(src, "(*this)[i + pos].PER_encode(*p_td.oftype_descr, p_buf, p_options);\n");
+    }
+
+    src = mputstr(src,
+      "}\n"
+      "if (mul_16k > 0) {\n"
+      "pos += elements_encoded;\n"
+      "length = length - elements_encoded;\n"
+      "range = 0;\n" // make sure future partial lengths are not encoded as constrained integers
+      "}\n"
+      "}\n"
+      "while (mul_16k > 0);\n"
+      "}\n\n");
+
+    // PER decode, RT1
+    src = mputprintf(src,
+      "void %s::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)\n"
+      "{\n"
+      "const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);\n"
+      "if (cons == NULL) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,\n"
+      "\"Internal error: Invalid constraint in PER descriptor.\");\n"
+      "return;\n"
+      "}\n"
+      "clean_up();\n"
+      "boolean extendable = cons->has_extension_marker();\n"
+      "boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;\n"
+      "INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);\n"
+      "if (length_ub >= PER_64K) length_ub = -1;\n"
+      "INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();\n"
+      "int mul_16k;\n"
+      "INTEGER length;\n"
+      "int current_size = 0;\n"
+      "do {\n"
+      "mul_16k = length.PER_decode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);\n"
+      "if (mul_16k != 0) range = 0;\n" // make sure future partial lengths are not encoded as constrained integers
+      "int new_size = current_size + (int)length;\n"
+      "set_size(new_size);\n"
+      "for (int i = current_size; i < new_size; ++i) {\n"
+      "(*this)[i].PER_decode(*p_td.oftype_descr, p_buf, p_options);\n"
+      "}\n"
+      "current_size = new_size;\n"
+      "}\n"
+      "while (mul_16k > 0);\n"
+      "if (!ext_bit && !cons->is_within_extension_root(val_ptr->n_elements)) "
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT, "
+      "\"Decoded %s OF value does not match PER-visible constraints.\");\n"
+      "}\n\n", name, sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+  }
+
   /* end of class */
   def = mputstr(def, "};\n\n");
 
@@ -1779,7 +1885,7 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
   boolean xer_needed = force_gen_seof || (sdef->hasXer && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && enable_oer());
-  boolean per_needed = FALSE;//force_gen_seof || (sdef->hasPer && enable_oer());
+  boolean per_needed = force_gen_seof || (sdef->hasPer && enable_oer());
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -3264,6 +3370,112 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
          );
     }
   }
+
+  if (per_needed) {
+    // PER encode, RT1, mem. alloc. optimised
+    src = mputprintf(src,
+      "void %s::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const\n"
+      "{\n"
+      "if (!is_bound()) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,\n"
+      "\"Encoding an unbound value of type %s.\");\n"
+      "return;\n"
+      "}\n"
+      // use integer constraint, since PER-visible constraints can only constrain the length of the seq/set of
+      "const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);\n"
+      "if (cons == NULL) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,\n"
+      "\"Internal error: Invalid constraint in PER descriptor.\");\n"
+      "return;\n"
+      "}\n"
+      "INTEGER length(n_elements);\n"
+      "boolean extendable = cons->has_extension_marker();\n"
+      "boolean within_ext_root = cons->is_within_extension_root(length);\n"
+      "if (!within_ext_root && !extendable) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,\n"
+      "\"Encoding an invalid %s OF value (does not match PER-visible constraints).\");\n"
+      "return;\n"
+      "}\n"
+      "boolean ext_bit = extendable && !within_ext_root;\n"
+      "if (extendable) p_buf.PER_put_bit(ext_bit);\n"
+      "INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);\n"
+      "if (length_ub >= PER_64K) length_ub = -1;\n"
+      "INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();\n"
+      "if (range == 1 && length == 0) return;\n", // nothing to encode
+      name, dispname, sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+    
+    if (sdef->kind == SET_OF) {
+      src = mputstr(src,
+      "Per_SetOf_Buffers bufs(n_elements);\n"
+      "for (int i = 0; i < n_elements; ++i) {\n"
+      "(*this)[i].PER_encode(*p_td.oftype_descr, bufs[i], p_options);\n"
+      "}\n"
+      "if (p_options & PER_CANONICAL) bufs.sort();\n");
+    }
+
+    src = mputstr(src,
+      "int mul_16k;\n"
+      "int pos = 0;\n"
+      "do {\n"
+      "mul_16k = (range == 1) ? 0 : "
+      "length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);\n"
+      "int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;\n"
+      "for (int i = 0; i < elements_encoded; ++i) {\n");
+    
+    if (sdef->kind == SET_OF) {
+      src = mputstr(src, "p_buf.PER_put_buf(bufs[i + pos]);\n");
+    }
+    else {
+      src = mputstr(src, "(*this)[i + pos].PER_encode(*p_td.oftype_descr, p_buf, p_options);\n");
+    }
+
+    src = mputstr(src,
+      "}\n"
+      "if (mul_16k > 0) {\n"
+      "pos += elements_encoded;\n"
+      "length = length - elements_encoded;\n"
+      "range = 0;\n" // make sure future partial lengths are not encoded as constrained integers
+      "}\n"
+      "}\n"
+      "while (mul_16k > 0);\n"
+      "}\n\n");
+
+    // PER decode, RT1, mem. alloc. optimised
+    src = mputprintf(src,
+      "void %s::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)\n"
+      "{\n"
+      "const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);\n"
+      "if (cons == NULL) {\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,\n"
+      "\"Internal error: Invalid constraint in PER descriptor.\");\n"
+      "return;\n"
+      "}\n"
+      "clean_up();\n"
+      "boolean extendable = cons->has_extension_marker();\n"
+      "boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;\n"
+      "INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);\n"
+      "if (length_ub >= PER_64K) length_ub = -1;\n"
+      "INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();\n"
+      "int mul_16k;\n"
+      "INTEGER length;\n"
+      "int current_size = 0;\n"
+      "do {\n"
+      "mul_16k = length.PER_decode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);\n"
+      "if (mul_16k != 0) range = 0;\n" // make sure future partial lengths are not encoded as constrained integers
+      "int new_size = current_size + (int)length;\n"
+      "set_size(new_size);\n"
+      "for (int i = current_size; i < new_size; ++i) {\n"
+      "(*this)[i].PER_decode(*p_td.oftype_descr, p_buf, p_options);\n"
+      "}\n"
+      "current_size = new_size;\n"
+      "}\n"
+      "while (mul_16k > 0);\n"
+      "if (!ext_bit && !cons->is_within_extension_root(n_elements)) "
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT, "
+      "\"Decoded %s OF value does not match PER-visible constraints.\");\n"
+      "}\n\n", name, sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+  }
+
   /* end of class */
   def = mputstr(def, "};\n\n");
 

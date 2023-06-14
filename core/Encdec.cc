@@ -1395,8 +1395,24 @@ void TTCN_Buffer::set_last_bit(boolean p_last_bit)
   else *last_bit_ptr &= ~bitmask;
 }
 
+void TTCN_Buffer::PER_put_bit(boolean bit)
+{
+  if (bit_pos == 0) {
+    increase_size(1);
+    buf_ptr->data_ptr[buf_len] = bit ? 0x80 : 0x00;
+    ++buf_len;
+  }
+  else if (bit) {
+    buf_ptr->data_ptr[buf_len - 1] |= (0x80 >> bit_pos);
+  }
+  bit_pos = (bit_pos + 1) % 8;
+}
+
 void TTCN_Buffer::PER_put_bits(size_t len, const unsigned char* s)
 {
+  if (len == 0) {
+    return;
+  }
   size_t new_size = ((bit_pos == 0 ? buf_len * 8 : buf_len * 8 - (8 - bit_pos)) + len + 7) / 8;
   size_t new_bit_pos = (bit_pos + len) % 8;
   if (new_size > buf_len) {
@@ -1424,6 +1440,15 @@ void TTCN_Buffer::PER_put_bits(size_t len, const unsigned char* s)
   }
   buf_len = new_size;
   bit_pos = new_bit_pos;
+}
+
+void TTCN_Buffer::PER_put_buf(const TTCN_Buffer& p_buf)
+{
+  if (p_buf.buf_len == 0) {
+    return;
+  }
+  PER_put_bits(p_buf.bit_pos == 0 ? p_buf.buf_len * 8 : p_buf.buf_len * 8 - (8 - p_buf.bit_pos),
+    p_buf.buf_ptr->data_ptr);
 }
 
 void TTCN_Buffer::PER_octet_align(boolean p_encode)

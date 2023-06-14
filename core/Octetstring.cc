@@ -1485,7 +1485,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     return;
   }
   // use integer constraint, since PER-visible constraints can only constrain the length of the octetstring
-  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -1501,8 +1501,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   }
   boolean ext_bit = extendable && !within_ext_root;
   if (extendable) {
-    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
-    p_buf.PER_put_bits(1, &ext_val);
+    p_buf.PER_put_bit(ext_bit);
   }
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   if (range == 1 && length < PER_64K) { // length is constrained to a single value
@@ -1514,10 +1513,6 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     }
     p_buf.PER_put_bits(length * 8, val_ptr->octets_ptr);
     return;
-  }
-
-  if (range == 0 && (p_options & PER_ALIGNED)) {
-    p_buf.PER_octet_align(TRUE);
   }
 
   INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
@@ -1546,7 +1541,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
 
 void OCTETSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
-  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -1566,10 +1561,6 @@ void OCTETSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       p_buf.PER_get_bits(length_ub * 8, val_ptr->octets_ptr);
     }
     return;
-  }
-
-  if (range == 0 && (p_options & PER_ALIGNED)) {
-    p_buf.PER_octet_align(FALSE);
   }
 
   int mul_16k;

@@ -100,4 +100,17 @@ Set2 ::= SET {
 EmptySeq1 ::= SEQUENCE { }
 EmptySeq2 ::= SEQUENCE { ... }
 
+SeqOf1 ::= SEQUENCE (SIZE(2)) OF Int2
+SeqOf2 ::= SEQUENCE (SIZE(3..6, ..., 8..MAX)) OF Oct2
+SeqOf3 ::= SEQUENCE (SIZE(3..80000)) OF OCTET STRING
+SeqOf4 ::= SEQUENCE OF Seq1
+SeqOf5 ::= SEQUENCE OF Int2
+
+SetOf1 ::= SET (SIZE(2)) OF Int2
+SetOf2 ::= SET (SIZE(3..6, ..., 8..MAX)) OF Oct2
+SetOf3 ::= SET (SIZE(3..80000)) OF OCTET STRING
+SetOf4 ::= SET OF Seq1
+SetOf5 ::= SET OF Int2
+
+
 END

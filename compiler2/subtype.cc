@@ -3462,18 +3462,49 @@ void SubType::generate_json_schema_float(JSON_Tokenizer& json)
   }
 }
 
+static void generate_per_size_constraint(output_struct *target, const char* descr_name,
+                                         const int_limit_t& min_limit, const int_limit_t& max_limit,
+                                         boolean extendable)
+{
+  char*& src = target->source.global_vars;
+  src = mputprintf(src, "static Per_Integer_Constraint %s_per_cons_", descr_name);
+  int_val_t min = min_limit.get_value();
+  char* min_str = mprintf("new INTEGER(%s%s%s)",
+    min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
+  if (max_limit == int_limit_t::maximum) {
+    src = mputprintf(src,
+      "(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
+      min_str, extendable ? "TRUE" : "FALSE");
+  }
+  else {
+    int_val_t max = max_limit.get_value();
+    if (min == max) {
+      src = mputprintf(src,
+        "(Per_Integer_Constraint::PER_INT_SINGLE_VALUE, %s, %s)",
+        min_str, extendable ? "TRUE" : "FALSE");
+    }
+    else {
+      src = mputprintf(src, "(%s, new INTEGER(%s%s%s), %s)", min_str,
+        max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
+        extendable ? "TRUE" : "FALSE");
+    }
+  }
+  Free(min_str);
+  src = mputstr(src, ";\n");
+}
+
 void SubType::generate_per_constraints(output_struct *target, const char* descr_name) const
 {
   char*& src = target->source.global_vars;
   switch (subtype) {
   case ST_INTEGER:
     if (root != NULL && root->integer_st != NULL) {
-      src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
+      src = mputprintf(src, "static Per_Integer_Constraint %s_per_cons_", descr_name);
       if (root->integer_st->is_lower_limit_infinity()) {
         if (!root->integer_st->is_upper_limit_infinity()) {
           int_val_t max = root->integer_st->get_maximal().get_value();
           src = mputprintf(src,
-            "(PerIntegerConstraint::PER_INT_RANGE_MINUS_INFINITY, new INTEGER(%s%s%s), %s)",
+            "(Per_Integer_Constraint::PER_INT_RANGE_MINUS_INFINITY, new INTEGER(%s%s%s), %s)",
             max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
             extendable ? "TRUE" : "FALSE");
         }
@@ -3487,14 +3518,14 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
           min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
         if (root->integer_st->is_upper_limit_infinity()) {
           src = mputprintf(src,
-            "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
+            "(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
             min_str, extendable ? "TRUE" : "FALSE");
         }
         else {
           int_val_t max = root->integer_st->get_maximal().get_value();
           if (min == max) {
             src = mputprintf(src,
-              "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s, %s)",
+              "(Per_Integer_Constraint::PER_INT_SINGLE_VALUE, %s, %s)",
               min_str, extendable ? "TRUE" : "FALSE");
           }
           else {
@@ -3506,49 +3537,38 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
         Free(min_str);
       }
       src = mputstr(src, ";\n");
-      break;
+      return;
     }
+    break;
   case ST_OCTETSTRING:
     if (root != NULL && root->octetstring_st != NULL) {
       // create a PER integer constraint from the length restrictions
-      src = mputprintf(src, "static PerIntegerConstraint %s_per_cons_", descr_name);
       size_limit_t sl;
       tribool ret = root->octetstring_st->get_size_limit(false, sl);
       int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
       ret = root->octetstring_st->get_size_limit(true, sl);
       int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
-      int_val_t min = min_limit.get_value();
-      char* min_str = mprintf("new INTEGER(%s%s%s)",
-        min.is_native_fit() ? "" : "\"", min.t_str().c_str(), min.is_native_fit() ? "" : "\"");
-      if (max_limit == int_limit_t::maximum) {
-        src = mputprintf(src,
-          "(PerIntegerConstraint::PER_INT_RANGE_PLUS_INFINITY, %s, %s)",
-          min_str, extendable ? "TRUE" : "FALSE");
-      }
-      else {
-        int_val_t max = max_limit.get_value();
-        if (min == max) {
-          src = mputprintf(src,
-            "(PerIntegerConstraint::PER_INT_SINGLE_VALUE, %s, %s)",
-            min_str, extendable ? "TRUE" : "FALSE");
-        }
-        else {
-          src = mputprintf(src, "(%s, new INTEGER(%s%s%s), %s)", min_str,
-            max.is_native_fit() ? "" : "\"", max.t_str().c_str(), max.is_native_fit() ? "" : "\"",
-            extendable ? "TRUE" : "FALSE");
-        }
-      }
-      Free(min_str);
-      src = mputstr(src, ";\n");
-      break;
+      generate_per_size_constraint(target, descr_name, min_limit, max_limit, extendable);
+      return;
     }
+    break;
+  case ST_RECORDOF:
+  case ST_SETOF:
+    if (root != NULL && root->recof_st != NULL) {
+      size_limit_t sl;
+      tribool ret = root->octetstring_st->get_size_limit(false, sl);
+      int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
+      ret = root->octetstring_st->get_size_limit(true, sl);
+      int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
+      generate_per_size_constraint(target, descr_name, min_limit, max_limit, extendable);
+      return;
+    }
+    break;
   // todo: the rest
   default:
-    //FATAL_ERROR("SubType::generate_per_constraints()");
-    // generate a dummy constraint until the others are implemented
-    src = mputprintf(src, "static PerConstraint %s_per_cons_;\n", descr_name);
     break;
   }
+  src = mputprintf(src, "static Per_Constraint %s_per_cons_;\n", descr_name);
 }
 
 } // namespace Common

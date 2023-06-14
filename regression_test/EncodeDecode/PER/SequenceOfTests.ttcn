@@ -1,0 +1,283 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module SequenceOfTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_seqof1(in SeqOf1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seqof2(in SeqOf2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seqof3(in SeqOf3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seqof4(in SeqOf4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seqof5(in SeqOf5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_seqof1(in bitstring x) return SeqOf1 with { extension "prototype(convert) decode(PER)" }
+external function dec_seqof2(in bitstring x) return SeqOf2 with { extension "prototype(convert) decode(PER)" }
+external function dec_seqof3(in bitstring x) return SeqOf3 with { extension "prototype(convert) decode(PER) errorbehavior(ALL:ERROR)" }
+external function dec_seqof4(in bitstring x) return SeqOf4 with { extension "prototype(convert) decode(PER)" }
+external function dec_seqof5(in bitstring x) return SeqOf5 with { extension "prototype(convert) decode(PER)" }
+
+// aligned
+external function enc_seqof1_a(in SeqOf1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seqof2_a(in SeqOf2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seqof3_a(in SeqOf3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seqof4_a(in SeqOf4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seqof5_a(in SeqOf5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_seqof1_a(in bitstring x) return SeqOf1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seqof2_a(in bitstring x) return SeqOf2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seqof3_a(in bitstring x) return SeqOf3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seqof4_a(in bitstring x) return SeqOf4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seqof5_a(in bitstring x) return SeqOf5 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+testcase tc_per_sequenceof_encode_unaligned() runs on CT {
+  // fixed length
+  var SeqOf1 x1 := { 19, 13 };
+  var bitstring enc_exp := '10010011'B;
+  var bitstring enc := enc_seqof1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // constrained length, extendable
+  var SeqOf2 x2 := { 'AB'O, '56'O, '12'O, '34'O };
+  enc_exp := '0011010101101010110000100100011010000000'B;
+  enc := enc_seqof2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var SeqOf2 x3 := { 'AB'O, '56'O, '12'O, '34'O, '90'O, 'EF'O, '78'O, 'CD'O };
+  enc_exp := '10000100010101011010101100001001000110100100100001110111101111000110011010000000'B;
+  enc := enc_seqof2(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // semi-constrained length (if the length's upper bound is greater than 64K, then it is considered as infinite)
+  var SeqOf3 x4 := { 'AB'O, '56'O, '12'O, '34'O };
+  enc_exp := '000001000000000110101011000000010101011000000001000100100000000100110100'B;
+  enc := enc_seqof3(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained length
+  var SeqOf4 x5 := { { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O }, { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '56'O } };
+  enc_exp := '0000001001000000010001001000000001001101000000000101111000010000000100010010000000010011010000000001010101100000'B;
+  enc := enc_seqof4(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // huge length
+  var SeqOf5 x6 := f_seqof();
+  enc_exp := f_seqof_setof_enc(false);
+  enc := enc_seqof5(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #6 failed.");
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_sequenceof_encode_aligned() runs on CT {
+  // fixed length
+  var SeqOf1 x1 := { 19, 13 };
+  var bitstring enc_exp := '10010011'B;
+  var bitstring enc := enc_seqof1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // constrained length, extendable
+  var SeqOf2 x2 := { 'AB'O, '56'O, '12'O, '34'O };
+  enc_exp := '0011010101101010110000100100011010000000'B;
+  enc := enc_seqof2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var SeqOf2 x3 := { 'AB'O, '56'O, '12'O, '34'O, '90'O, 'EF'O, '78'O, 'CD'O };
+  enc_exp := '10000000000010001010101101010110000100100011010010010000111011110111100011001101'B;
+  enc := enc_seqof2_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // semi-constrained length (if the length's upper bound is greater than 64K, then it is considered as infinite)
+  var SeqOf3 x4 := { 'AB'O, '56'O, '12'O, '34'O };
+  enc_exp := '000001000000000110101011000000010101011000000001000100100000000100110100'B;
+  enc := enc_seqof3_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained length
+  var SeqOf4 x5 := { { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O }, { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '56'O } };
+  enc_exp := '000000100100000000000001000100100000000100110100000000010111100001000000000000010001001000000001001101000000000101010110'B;
+  enc := enc_seqof4_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // huge length
+  var SeqOf5 x6 := f_seqof();
+  enc_exp := f_seqof_setof_enc(false);
+  enc := enc_seqof5_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence of #6 failed.");
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_sequenceof_decode_unaligned() runs on CT {
+  // fixed length
+  var bitstring enc := '10010011'B;
+  var SeqOf1 x1 := dec_seqof1(enc);
+  var SeqOf1 x1_exp := { 19, 13 };
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding sequence of #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // constrained length, extendable
+  enc := '0011010101101010110000100100011010000000'B;
+  var SeqOf2 x2 := dec_seqof2(enc);
+  var SeqOf2 x2_exp := { 'AB'O, '56'O, '12'O, '34'O };
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding sequence of #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '10000100010101011010101100001001000110100100100001110111101111000110011010000000'B;
+  var SeqOf2 x3 := dec_seqof2(enc);
+  var SeqOf2 x3_exp := { 'AB'O, '56'O, '12'O, '34'O, '90'O, 'EF'O, '78'O, 'CD'O };
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding sequence of #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // semi-constrained length (if the length's upper bound is greater than 64K, then it is considered as infinite)
+  enc := '000001000000000110101011000000010101011000000001000100100000000100110100'B;
+  var SeqOf3 x4 := dec_seqof3(enc);
+  var SeqOf3 x4_exp := { 'AB'O, '56'O, '12'O, '34'O };
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding sequence of #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  
+  // unconstrained length
+  enc := '0000001001000000010001001000000001001101000000000101111000010000000100010010000000010011010000000001010101100000'B;
+  var SeqOf4 x5 := dec_seqof4(enc);
+  var SeqOf4 x5_exp := { { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O }, { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '56'O } };
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding sequence of #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  
+  // huge length
+  enc := f_seqof_setof_enc(false);
+  var SeqOf5 x6 := dec_seqof5(enc);
+  var SeqOf5 x6_exp := f_seqof();
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding sequence of #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_sequenceof_decode_aligned() runs on CT {
+  // fixed length
+  var bitstring enc := '10010011'B;
+  var SeqOf1 x1 := dec_seqof1_a(enc);
+  var SeqOf1 x1_exp := { 19, 13 };
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding sequence of #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // constrained length, extendable
+  enc := '0011010101101010110000100100011010000000'B;
+  var SeqOf2 x2 := dec_seqof2_a(enc);
+  var SeqOf2 x2_exp := { 'AB'O, '56'O, '12'O, '34'O };
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding sequence of #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '10000000000010001010101101010110000100100011010010010000111011110111100011001101'B;
+  var SeqOf2 x3 := dec_seqof2_a(enc);
+  var SeqOf2 x3_exp := { 'AB'O, '56'O, '12'O, '34'O, '90'O, 'EF'O, '78'O, 'CD'O };
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding sequence of #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // semi-constrained length (if the length's upper bound is greater than 64K, then it is considered as infinite)
+  enc := '000001000000000110101011000000010101011000000001000100100000000100110100'B;
+  var SeqOf3 x4 := dec_seqof3_a(enc);
+  var SeqOf3 x4_exp := { 'AB'O, '56'O, '12'O, '34'O };
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding sequence of #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  
+  // unconstrained length
+  enc := '000000100100000000000001000100100000000100110100000000010111100001000000000000010001001000000001001101000000000101010110'B;
+  var SeqOf4 x5 := dec_seqof4_a(enc);
+  var SeqOf4 x5_exp := { { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '78'O }, { f1 := '12'O, f2 := '34'O, f3 := omit, f4 := '56'O } };
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding sequence of #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  
+  // huge length
+  enc := f_seqof_setof_enc(false);
+  var SeqOf5 x6 := dec_seqof5_a(enc);
+  var SeqOf5 x6_exp := f_seqof();
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding sequence of #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_sequenceof_negtest() runs on CT {
+  var SeqOf3 x;
+  var bitstring buf;
+  @try {
+    buf := enc_seqof3(x);
+    setverdict(fail, "Sequence of #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound SEQUENCE OF value.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  buf := '00000100000000011010101100000001010101100000000100010010'B;
+  @try {
+    x := dec_seqof3(buf);
+    setverdict(fail, "Sequence of #2 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  buf := '000000010000000100110011'B;
+  @try {
+    x := dec_seqof3(buf);
+    setverdict(fail, "Sequence of #3 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded SEQUENCE OF value does not match PER-visible constraints.")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+  
+control {
+  execute(tc_per_sequenceof_encode_unaligned());
+  execute(tc_per_sequenceof_encode_aligned());
+  execute(tc_per_sequenceof_decode_unaligned());
+  execute(tc_per_sequenceof_decode_aligned());
+  execute(tc_per_sequenceof_negtest());
+}
+
+}
+

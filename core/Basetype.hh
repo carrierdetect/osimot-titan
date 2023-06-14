@@ -893,6 +893,12 @@ public:
   
   virtual void OER_decode_opentypes(
     TTCN_Type_list& /*p_typelist*/, TTCN_Buffer& /*p_buf*/, OER_struct& /*p_oer*/);
+  
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 
   /** @returns \c true  if this is a set-of type,
    *           \c false if this is a record-of type */

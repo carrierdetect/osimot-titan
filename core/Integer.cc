@@ -2108,14 +2108,12 @@ int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
 {
   if (p_normally_small) {
     if (*this < 64) {
-      unsigned char zero = 0x00;
-      p_buf.PER_put_bits(1, &zero); // 0
+      p_buf.PER_put_bit(FALSE); // 0
       PER_encode_int(p_buf, val.native - 1, 6);
       return 0;
     }
     else {
-      unsigned char one = 0x80;
-      p_buf.PER_put_bits(1, &one); // 1
+      p_buf.PER_put_bit(TRUE); // 1
       // continue on as if it was an unconstrained length
     }
   }
@@ -2141,8 +2139,7 @@ int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
     p_buf.PER_octet_align(TRUE);
   }
   if (*this < 128) {
-    unsigned char zero = 0x00;
-    p_buf.PER_put_bits(1, &zero); // 0
+    p_buf.PER_put_bit(FALSE); // 0
     PER_encode_int(p_buf, val.native, 7);
     return 0;
   }
@@ -2176,7 +2173,7 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
       "Encoding an unbound integer value.");
     return;
   }
-  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -2191,8 +2188,7 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   }
   boolean ext_bit = extendable && !within_ext_root;
   if (extendable) {
-    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
-    p_buf.PER_put_bits(1, &ext_val);
+    p_buf.PER_put_bit(ext_bit);
   }
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   // bits needed to encode all possible values
@@ -2224,10 +2220,6 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   int length_lb = range > 0 ? 1 : 0;
   int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
   int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
-
-  if (range == 0 && (p_options & PER_ALIGNED)) {
-    p_buf.PER_octet_align(TRUE);
-  }
 
   int mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
   if (mul_16k == 0) {
@@ -2398,7 +2390,7 @@ int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, boolean p_norm
 
 void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
-  const PerIntegerConstraint* cons = dynamic_cast<const PerIntegerConstraint*>(p_td.per->c);
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -2447,10 +2439,6 @@ void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   int mul_16k;
   boolean first_length = TRUE;
   boolean signed_ = ext_bit || !cons->has_lower_bound();
-
-  if (range == 0 && (p_options & PER_ALIGNED)) {
-    p_buf.PER_octet_align(FALSE);
-  }
 
   do {
     mul_16k = length.PER_decode_length(p_buf, p_options, length_range, length_lb, length_ub);

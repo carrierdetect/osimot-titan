@@ -3658,16 +3658,13 @@ char* generate_per_encode_fields(char* str, const struct_def *sdef, int start_id
       ++nof_opt_def_fields;
     }
   }
-  if (!ext_add_group && nof_opt_def_fields != 0) {
-    str = mputstr(str, "unsigned char presence_bit;\n");
-  }
   int partial_bits = -1;
   if (nof_opt_def_fields >= PER_16K * 4) {
     partial_bits = PER_16K * 4;
     str = mputprintf(str,
-      "INTEGER length(%d);\n"
-      "length.PER_encode_length(%s, p_options);\n"
-      "length = length - PER_64K;\n",
+      "INTEGER length_(%d);\n"
+      "length_.PER_encode_length(%s, p_options);\n"
+      "length_ = length_ - PER_64K;\n",
       nof_opt_def_fields, buf_name);
     nof_opt_def_fields -= partial_bits;
   }
@@ -3686,17 +3683,15 @@ char* generate_per_encode_fields(char* str, const struct_def *sdef, int start_id
         str = mputstr(str, ";\n");
       }
       str = mputprintf(str,
-        "%spresence_bit = field_%s_present ? 0x80 : 0x00;\n"
-        "%s.PER_put_bits(1, &%spresence_bit);\n",
-        ext_add_group ? "ext_" : "", sdef->elements[sdef->perFieldOrder[i]].name,
-        buf_name, ext_add_group ? "ext_" : "");
+        "%s.PER_put_bit(field_%s_present);\n",
+        buf_name, sdef->elements[sdef->perFieldOrder[i]].name);
       if (partial_bits > 0) {
         --partial_bits;
         if (partial_bits == 0) {
           partial_bits = (nof_opt_def_fields < PER_16K * 4) ? (nof_opt_def_fields / PER_16K) : 4;
-          str = mputprintf(str, "length.PER_encode_length(%s, p_options);\n", buf_name);
+          str = mputprintf(str, "length_.PER_encode_length(%s, p_options);\n", buf_name);
           if (partial_bits > 0) {
-            str = mputprintf(str, "length = length - PER_16K * %d;\n", partial_bits);
+            str = mputprintf(str, "length_ = length_ - PER_16K * %d;\n", partial_bits);
             partial_bits *= PER_16K;
             nof_opt_def_fields -= partial_bits;
           }
@@ -3735,8 +3730,8 @@ char* generate_per_decode_fields(char* str, const struct_def *sdef, int start_id
   if (nof_opt_def_fields >= PER_16K * 4) {
     partial_bits = PER_16K * 4;
     str = mputprintf(str,
-      "INTEGER length;\n"
-      "length.PER_decode_length(%s, p_options);\n",
+      "INTEGER length_;\n"
+      "length_.PER_decode_length(%s, p_options);\n",
       buf_name);
     nof_opt_def_fields -= partial_bits;
   }
@@ -3750,7 +3745,7 @@ char* generate_per_decode_fields(char* str, const struct_def *sdef, int start_id
         --partial_bits;
         if (partial_bits == 0) {
           partial_bits = (nof_opt_def_fields < PER_16K * 4) ? (nof_opt_def_fields / PER_16K) : 4;
-          str = mputprintf(str, "length.PER_decode_length(%s, p_options);\n", buf_name);
+          str = mputprintf(str, "length_.PER_decode_length(%s, p_options);\n", buf_name);
           if (partial_bits > 0) {
             partial_bits *= PER_16K;
             nof_opt_def_fields -= partial_bits;
@@ -5609,8 +5604,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       }
       src = mputprintf(src,
         "%s;\n"
-        "unsigned char ext_val = ext_bit ? 0x80 : 0x00;\n"
-        "p_buf.PER_put_bits(1, &ext_val);\n",
+        "p_buf.PER_put_bit(ext_bit);\n",
         ext_bit_str);
       Free(ext_bit_str);
     }
@@ -5626,22 +5620,19 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       int len = sdef->perExtAddCount;
       src = mputprintf(src,
         "if (ext_bit) {\n"
-        "INTEGER length(%d);\n"
-        "length.PER_encode_length(p_buf, p_options, TRUE);\n"
-        "unsigned char ext_presence_bit;\n",
+        "INTEGER length_(%d);\n"
+        "length_.PER_encode_length(p_buf, p_options, TRUE);\n",
         len);
       int mul_16k = (len < PER_16K * 4) ? len / PER_16K : 4;
       int encoded_bits = (mul_16k == 0) ? len : (mul_16k * PER_16K);
       len -= encoded_bits;
       for (i = 0; i < sdef->perExtAddCount; ++i) {
-        src = mputprintf(src,
-          "ext_presence_bit = ext_%d_present ? 0x80 : 0x00;\n"
-          "p_buf.PER_put_bits(1, &ext_presence_bit);\n", (int)i);
+        src = mputprintf(src, "p_buf.PER_put_bit(ext_%d_present);\n", (int)i);
         --encoded_bits;
         if (encoded_bits == 0 && len != 0) {
           src = mputprintf(src,
-            "length = length - PER_16K * %d;\n"
-            "length.PER_encode_length(p_buf, p_options, FALSE);\n", mul_16k);
+            "length_ = length_ - PER_16K * %d;\n"
+            "length_.PER_encode_length(p_buf, p_options, FALSE);\n", mul_16k);
           mul_16k = (len < PER_16K * 4) ? len / PER_16K : 4;
           encoded_bits = (mul_16k == 0) ? len : (mul_16k * PER_16K);
           len -= encoded_bits;
@@ -5695,13 +5686,13 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       src = mputstr(src,
         "if (ext_bit) {\n"
         "Vector<boolean> ext_presences;\n"
-        "INTEGER length;\n"
+        "INTEGER length_;\n"
         "int normally_small_length = TRUE;\n"
         "int mul_16k;\n"
         "do {\n"
-        "mul_16k = length.PER_decode_length(p_buf, p_options, normally_small_length);\n"
+        "mul_16k = length_.PER_decode_length(p_buf, p_options, normally_small_length);\n"
         "if (mul_16k > 0) normally_small_length = FALSE;\n"
-        "for (int i = 0; i < length; ++i) {\n"
+        "for (int i = 0; i < length_; ++i) {\n"
         "ext_presences.push_back(p_buf.PER_get_bit());\n"
         "}\n"
         "}\n"
@@ -7511,9 +7502,7 @@ static void defEmptyRecordClass(const struct_def *sdef,
       "return;\n"
       "}\n", name, sdef->kind == SET ? "SET" : "SEQUENCE");
     if (sdef->perExtendable) {
-      src = mputstr(src,
-        "unsigned char ext_val = 0x00;\n"
-        "p_buf.PER_put_bits(1, &ext_val);\n");
+      src = mputstr(src, "p_buf.PER_put_bit(FALSE);\n");
     }
     src = mputstr(src, "}\n\n"); // end of function
 

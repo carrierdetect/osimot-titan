@@ -40,17 +40,32 @@ extern void PER_skip_opentype(TTCN_Buffer& p_main_buf, int p_options);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class PerConstraint {
+class Per_SetOf_Buffers {
+  int nof_elements;
+  TTCN_Buffer** elements;
+
+  Per_SetOf_Buffers(const Per_SetOf_Buffers&); // copy disabled
+  Per_SetOf_Buffers operator=(const Per_SetOf_Buffers&); // assignment disabled
+public:
+  Per_SetOf_Buffers(int p_nof_elements);
+  ~Per_SetOf_Buffers();
+  TTCN_Buffer& operator[](int p_index);
+  void sort();
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+class Per_Constraint {
   boolean extension_marker;
 public:
-  PerConstraint(boolean p_ext = FALSE): extension_marker(p_ext) { }
-  virtual ~PerConstraint() { }
+  Per_Constraint(boolean p_ext = FALSE): extension_marker(p_ext) { }
+  virtual ~Per_Constraint() { }
   boolean has_extension_marker() const { return extension_marker; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class PerIntegerConstraint : public PerConstraint {
+class Per_Integer_Constraint : public Per_Constraint {
 public:
   enum PerIntSetting {
     PER_INT_UNCONSTRAINED, // (MIN..MAX)
@@ -66,10 +81,10 @@ private:
   INTEGER* val_b;
 
 public:
-  PerIntegerConstraint(boolean p_ext = FALSE);
-  PerIntegerConstraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext);
-  PerIntegerConstraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext);
-  ~PerIntegerConstraint();
+  Per_Integer_Constraint(boolean p_ext = FALSE);
+  Per_Integer_Constraint(PerIntSetting p_setting, INTEGER* p_a, boolean p_ext);
+  Per_Integer_Constraint(INTEGER* p_a, INTEGER* p_b, boolean p_ext);
+  ~Per_Integer_Constraint();
 
   INTEGER get_nof_values() const;
   INTEGER get_lower_bound() const;
@@ -81,12 +96,12 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class PerSeqSetConstraint : public PerConstraint {
+class Per_Seq_Set_Constraint : public Per_Constraint {
   int* field_order;
   int nof_ext_adds;
   int* ext_add_indexes;
 public:
-  PerSeqSetConstraint(int* p_field_order, int p_nof_ext_adds, int* p_ext_add_indexes, boolean p_ext);
+  Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext_adds, int* p_ext_add_indexes, boolean p_ext);
   const int* get_field_order() const { return field_order; }
   int get_nof_ext_adds() const { return nof_ext_adds; }
   const int* get_ext_add_indexes() const { return ext_add_indexes; }
@@ -95,7 +110,7 @@ public:
 ////////////////////////////////////////////////////////////////////////////////
 
 struct ASN_PERdescriptor_t {
-  const PerConstraint* c;
+  const Per_Constraint* c;
 };
 
 extern const ASN_PERdescriptor_t INTEGER_per_;

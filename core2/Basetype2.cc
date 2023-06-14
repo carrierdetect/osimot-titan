@@ -1836,6 +1836,109 @@ void Record_Of_Type::OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffe
   p_typelist.pop();
 }
 
+void Record_Of_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound %s OF value.", is_set() ? "SET" : "SEQUENCE");
+    return;
+  }
+  // use integer constraint, since PER-visible constraints can only constrain the length of the seq/set of
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  INTEGER length(val_ptr->n_elements);
+  boolean extendable = cons->has_extension_marker();
+  boolean within_ext_root = cons->is_within_extension_root(length);
+  if (!within_ext_root && !extendable) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Encoding an invalid %s OF value (does not match PER-visible constraints).",
+      is_set() ? "SET" : "SEQUENCE");
+    return;
+  }
+  boolean ext_bit = extendable && !within_ext_root;
+  if (extendable) {
+    p_buf.PER_put_bit(ext_bit);
+  }
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  if (length_ub >= PER_64K) {
+    length_ub = -1;
+  }
+  INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();
+  if (range == 1 && length == 0) {
+    return; // nothing to encode
+  }
+
+  Per_SetOf_Buffers bufs(val_ptr->n_elements);
+  for (int i = 0; i < val_ptr->n_elements; ++i) {
+    get_at(i)->PER_encode(*p_td.oftype_descr, bufs[i], p_options);
+  }
+
+  if (is_set() && (p_options & PER_CANONICAL)) {
+    bufs.sort();
+  }
+
+  int mul_16k;
+  int pos = 0;
+  do {
+    mul_16k = (range == 1) ? 0 :
+      length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+    int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;
+    for (int i = 0; i < elements_encoded; ++i) {
+      p_buf.PER_put_buf(bufs[i + pos]);
+    }
+    if (mul_16k > 0) {
+      pos += elements_encoded;
+      length = length - elements_encoded;
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+  }
+  while (mul_16k > 0);
+}
+
+void Record_Of_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  clean_up();
+  boolean extendable = cons->has_extension_marker();
+  boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  if (length_ub >= PER_64K) {
+    length_ub = -1;
+  }
+  INTEGER range = (ext_bit || length_ub < 0) ? INTEGER(0) : cons->get_nof_values();
+
+  int mul_16k;
+  INTEGER length;
+  int current_size = 0;
+  do {
+    mul_16k = length.PER_decode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+    if (mul_16k != 0) {
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    int new_size = current_size + (int)length;
+    set_size(new_size);
+    for (int i = current_size; i < new_size; ++i) {
+      get_at(i)->PER_decode(*p_td.oftype_descr, p_buf, p_options);
+    }
+    current_size = new_size;
+  }
+  while (mul_16k > 0);
+
+  if (!ext_bit && !cons->is_within_extension_root(val_ptr->n_elements)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Decoded %s OF value does not match PER-visible constraints.", is_set() ? "SET" : "SEQUENCE");
+  }
+}
+
 void Record_Of_Type::encode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& p_buf, int p_coding, ...) const
 {
@@ -1887,6 +1990,13 @@ void Record_Of_Type::encode(const TTCN_Typedescriptor_t& p_td,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'", p_td.name);
   }
@@ -1975,6 +2085,14 @@ void Record_Of_Type::decode(const TTCN_Typedescriptor_t& p_td,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'", p_td.name);
   }
@@ -7485,8 +7603,7 @@ void Record_Type::PER_encode_fields(TTCN_Buffer& p_buf, int p_options, const int
   }
   OptDefFieldList::opt_def_node* opt_def_iter = p_opt_def_list.get_head();
   while (opt_def_iter != NULL) {
-    unsigned char presence_bit = opt_def_iter->is_present ? 0x80 : 0x00;
-    p_buf.PER_put_bits(1, &presence_bit);
+    p_buf.PER_put_bit(opt_def_iter->is_present);
     opt_def_iter = opt_def_iter->next;
     if (partial_bits > 0) {
       --partial_bits;
@@ -7522,7 +7639,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       "Encoding an unbound %s value.", is_set() ? "SET" : "SEQUENCE");
     return;
   }
-  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  const Per_Seq_Set_Constraint* cons = dynamic_cast<const Per_Seq_Set_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -7568,8 +7685,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       }
       ext_presences.push_back(ext_is_present);
     }
-    unsigned char ext_val = ext_bit ? 0x80 : 0x00;
-    p_buf.PER_put_bits(1, &ext_val);
+    p_buf.PER_put_bit(ext_bit);
   }
 
   // encoding of the fields in the extension root,
@@ -7596,8 +7712,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       }
       int end_pos = start_pos + encoded_bits;
       for (int i = start_pos; i < end_pos; ++i) {
-        unsigned char presence_bit = ext_presences[i] ? 0x80 : 0x00;
-        p_buf.PER_put_bits(1, &presence_bit);
+        p_buf.PER_put_bit(ext_presences[i]);
       }
       start_pos = end_pos;
     }
@@ -7681,7 +7796,7 @@ void Record_Type::PER_decode_fields(TTCN_Buffer& p_buf, int p_options, const int
 
 void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
-  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  const Per_Seq_Set_Constraint* cons = dynamic_cast<const Per_Seq_Set_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
@@ -8217,22 +8332,21 @@ void Empty_Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffe
       "Encoding an unbound empty %s value.", is_set() ? "SET" : "SEQUENCE");
     return;
   }
-  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  const Per_Seq_Set_Constraint* cons = dynamic_cast<const Per_Seq_Set_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
     return;
   }
   if (cons->has_extension_marker()) {
-    unsigned char zero = 0x00;
-    p_buf.PER_put_bits(1, &zero);
+    p_buf.PER_put_bit(FALSE);
   }
 }
   
 
 void Empty_Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
-  const PerSeqSetConstraint* cons = dynamic_cast<const PerSeqSetConstraint*>(p_td.per->c);
+  const Per_Seq_Set_Constraint* cons = dynamic_cast<const Per_Seq_Set_Constraint*>(p_td.per->c);
   if (cons == NULL) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
       "Internal error: Invalid constraint in PER descriptor.");
