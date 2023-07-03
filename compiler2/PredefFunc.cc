@@ -805,7 +805,7 @@ static CharCoding::CharCodingType is_ascii (size_t length, const unsigned char* 
   CharCoding::CharCodingType ret = CharCoding::ASCII;
   for (size_t i = 0; i < length; ++i) {
     if ( strptr[i] & nonASCII) {
-      ret = CharCoding::UNKNOWN;
+      ret = CharCoding::UNKNOWN_CHAR_CODING;
       break;
     }
   }
@@ -820,7 +820,7 @@ static CharCoding::CharCodingType is_utf8(size_t length, const unsigned char* st
   while (length > i) {
     if ( strptr[i] & MSB) { // non ASCII char
     unsigned char maskUTF8 = 1 << 6; // 111x xxxx shows how many additional bytes are there
-      if (!(strptr[i] & maskUTF8)) return CharCoding::UNKNOWN; // accepted 11xxx xxxx but received 10xx xxxx
+      if (!(strptr[i] & maskUTF8)) return CharCoding::UNKNOWN_CHAR_CODING; // accepted 11xxx xxxx but received 10xx xxxx
       unsigned int noofUTF8 = 0; // 11xx xxxxx -> 2 bytes, 111x xxxxx -> 3 bytes , 1111 xxxxx -> 4 bytes in UTF-8
       while (strptr[i] & maskUTF8) {
         ++noofUTF8;
@@ -830,7 +830,7 @@ static CharCoding::CharCodingType is_utf8(size_t length, const unsigned char* st
       while (0 < noofUTF8 ) {
         ++i;
         if (i >= length || !(strptr[i] & MSB) || (strptr[i] & MSBmin1)) { // if not like this: 10xx xxxx
-          return CharCoding::UNKNOWN;
+          return CharCoding::UNKNOWN_CHAR_CODING;
         }
         --noofUTF8;
       }

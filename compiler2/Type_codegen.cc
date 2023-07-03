@@ -786,7 +786,7 @@ void Type::generate_code_rawdescriptor(output_struct *target)
   str = mputprintf(str, "%d,", rawattrib->length_restrition);
   str = mputprintf(str, "CharCoding::%s,",
       rawattrib->stringformat == CharCoding::UTF_8 ? "UTF_8" :
-      (rawattrib->stringformat == CharCoding::UTF16 ? "UTF16" : "UNKNOWN"));
+      (rawattrib->stringformat == CharCoding::UTF16 ? "UTF16" : "UNKNOWN_CHAR_CODING"));
   if (rawattrib->forceomit.nElements > 0) {
     char* force_omit_str = mprintf("const RAW_Field_List* "
       "%s_raw_force_omit_lists[] = {\n  ", gennameown_str);

@@ -254,7 +254,7 @@ boolean match_array(const Base_Type *value_ptr, int value_size,
 
 namespace {
 
-enum edge_status { UNKNOWN, NO_EDGE, EDGE, PAIRS };
+enum edge_status { UNKNOWN_EDGE, NO_EDGE, EDGE, PAIRS };
 
 /* Class Matching_Table:
  * Responsibilities
@@ -351,7 +351,7 @@ public:
     for (int i = 0; i < template_size; i++)
     {
       edge_matrix[i] = new edge_status[value_size];
-      for (int j = 0; j < value_size; j++) edge_matrix[i][j] = UNKNOWN;
+      for (int j = 0; j < value_size; j++) edge_matrix[i][j] = UNKNOWN_EDGE;
     }
     covered_vector = new boolean[value_size];
     for (int j = 0; j < value_size; j++) covered_vector[j] = FALSE;
@@ -364,7 +364,7 @@ public:
 
   edge_status get_edge(int template_index, int value_index)
   {
-    if (edge_matrix[template_index][value_index] == UNKNOWN)
+    if (edge_matrix[template_index][value_index] == UNKNOWN_EDGE)
     {
       if (match_function(value_ptr, value_start + value_index,
         template_ptr,

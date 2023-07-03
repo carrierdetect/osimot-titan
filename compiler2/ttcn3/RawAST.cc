@@ -112,7 +112,7 @@ void RawAST::init_rawast(int default_length){
     forceomit.lists = NULL;
     topleveleind=0;
     intx = false;
-    stringformat = CharCoding::UNKNOWN;
+    stringformat = CharCoding::UNKNOWN_CHAR_CODING;
     csn1lh = false;
 }
 

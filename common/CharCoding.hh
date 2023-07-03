@@ -19,7 +19,7 @@
 namespace CharCoding {
   
   enum CharCodingType { 
-    UNKNOWN,
+    UNKNOWN_CHAR_CODING,
     ASCII,
     UTF_8,
     UTF16,

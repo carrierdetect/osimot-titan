@@ -2386,7 +2386,7 @@ int UNIVERSAL_CHARSTRING::RAW_encode(const TTCN_Typedescriptor_t& p_td,
   }
   TTCN_Buffer buff;
   switch (p_td.raw->stringformat) {
-  case CharCoding::UNKNOWN: // default is UTF-8
+  case CharCoding::UNKNOWN_CHAR_CODING: // default is UTF-8
   case CharCoding::UTF_8:
     encode_utf8(buff);
     break;
@@ -2437,7 +2437,7 @@ int UNIVERSAL_CHARSTRING::RAW_decode(const TTCN_Typedescriptor_t& p_td,
       }
     }
     switch (p_td.raw->stringformat) {
-    case CharCoding::UNKNOWN: // default is UTF-8
+    case CharCoding::UNKNOWN_CHAR_CODING: // default is UTF-8
     case CharCoding::UTF_8:
       if (charstring) {
         cstr = buff_str;

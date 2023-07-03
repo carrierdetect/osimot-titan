@@ -213,7 +213,7 @@ static CharCoding::CharCodingType is_ascii ( const OCTETSTRING& ostr )
   const unsigned char* strptr = (const unsigned char*)ostr;
   for (int i = 0; i < ostr.lengthof(); ++i) {
     if ( strptr[i] & nonASCII) {
-      ret = CharCoding::UNKNOWN;
+      ret = CharCoding::UNKNOWN_CHAR_CODING;
       break;
     }
   }
@@ -231,7 +231,7 @@ static CharCoding::CharCodingType is_utf8 ( const OCTETSTRING& ostr )
     if ( strptr[i] & MSB) { // non ASCII char
   // std::cout << "UTF-8 strptr[" << i << "]: " << std::hex << (int)strptr[i] << std::endl;
     unsigned char maskUTF8 = 1 << 6; // 111x xxxx shows how many additional bytes are there
-      if (!(strptr[i] & maskUTF8)) return CharCoding::UNKNOWN; // accepted 11xxx xxxx but received 10xx xxxx
+      if (!(strptr[i] & maskUTF8)) return CharCoding::UNKNOWN_CHAR_CODING; // accepted 11xxx xxxx but received 10xx xxxx
       unsigned int noofUTF8 = 0; // 11xx xxxxx -> 2 bytes, 111x xxxxx -> 3 bytes , 1111 xxxxx -> 4 bytes in UTF-8
       while (strptr[i] & maskUTF8) {
         ++noofUTF8;
@@ -242,7 +242,7 @@ static CharCoding::CharCodingType is_utf8 ( const OCTETSTRING& ostr )
         ++i;
   //std::cout << "mask & strptr[" << i << "] " << std::hex << (int)strptr[i]  << std::endl;
         if (i >= ostr.lengthof() || !(strptr[i] & MSB) || (strptr[i] & MSBmin1)) { // if not like this: 10xx xxxx
-          return CharCoding::UNKNOWN;
+          return CharCoding::UNKNOWN_CHAR_CODING;
         }
         --noofUTF8;
       }

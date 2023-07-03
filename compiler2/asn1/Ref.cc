@@ -330,7 +330,7 @@ namespace Asn {
     Error_Context ec_0
       (this, "In InformationFromObjects construct `%s'",
        get_dispname().c_str());
-    enum { UNKNOWN, OC, OS, O } curr = UNKNOWN;
+    enum { UNKNOWN_SETTING, OC, OS, O } curr = UNKNOWN_SETTING;
     OC_defn *t_oc=0;
     OS_defn *t_os=0;
     Obj_defn *t_o=0;
