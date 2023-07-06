@@ -1429,7 +1429,7 @@ void TTCN_Buffer::PER_put_bits(size_t len, const unsigned char* s)
         (((s[i] & BackBitMask[bit_pos]) << (8 - bit_pos)) |
          ((s[i + 1] & FrontBitMask[8 - bit_pos]) >> bit_pos));
     }
-    if (new_bit_pos != 0) {
+    if (bit_pos + len > 8 && new_bit_pos != 0) {
       buf_ptr->data_ptr[buf_len + len_octets - 1] = (s[len_octets - 1] & MiddleBitMask[8 - bit_pos][new_bit_pos]) << (8 - bit_pos);
     }
   }

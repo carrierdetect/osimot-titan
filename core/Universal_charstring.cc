@@ -39,6 +39,7 @@
 #include "TEXT.hh"
 #include "Optional.hh"
 #include "OER.hh"
+#include "PER.hh"
 #include <string>
 #include <iostream>
 #include <stdint.h>
@@ -1157,6 +1158,13 @@ void UNIVERSAL_CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -1257,6 +1265,14 @@ void UNIVERSAL_CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -3173,6 +3189,89 @@ CharCoding::CharCodingType UNIVERSAL_CHARSTRING::get_character_coding
     }
   }
   return new_coding;
+}
+
+void UNIVERSAL_CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  const Per_String_Constraint* cons = dynamic_cast<const Per_String_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound %s value.", cons->get_string_type_name());
+    return;
+  }
+  if (charstring) {
+    cstr.PER_encode(p_td, p_buf, p_options);
+    return;
+  }
+  INTEGER length(val_ptr->n_uchars);
+  boolean extendable = cons->has_extension_marker();
+  const Per_Integer_Constraint* size_cons = cons->get_size_constraint();
+  boolean within_ext_root = size_cons->is_within_extension_root(length);
+  boolean constraint_check = within_ext_root || extendable;
+  if (constraint_check) {
+    for (int i = 0; i < val_ptr->n_uchars; ++i) {
+      if (!cons->is_valid_char(Per_String_Constraint::get_uchar_code(val_ptr->uchars_ptr[i]))) {
+        constraint_check = FALSE;
+        break;
+      }
+    }
+  }
+  if (!constraint_check) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Encoding an invalid %s value (does not match PER-visible constraints).",
+      cons->get_string_type_name());
+    return;
+  }
+  boolean ext_bit = extendable && !within_ext_root;
+  if (extendable) {
+    p_buf.PER_put_bit(ext_bit);
+  }
+  int char_needed_bits = cons->get_char_needed_bits(p_options, ext_bit);
+  INTEGER length_ub = size_cons->has_upper_bound() ? size_cons->get_upper_bound() : INTEGER(-1);
+  INTEGER range = ext_bit ? INTEGER(0) : size_cons->get_nof_values();
+  if (range == 1 && length < PER_64K) { // length is constrained to a single value
+    if (length == 0) {
+      return; // nothing to encode
+    }
+    if ((length_ub < 0 || length_ub * char_needed_bits > 16) && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    for (int i = 0; i < val_ptr->n_uchars; ++i) {
+      cons->encode(p_buf, Per_String_Constraint::get_uchar_code(val_ptr->uchars_ptr[i]), p_options, ext_bit);
+    }
+    return;
+  }
+
+  int mul_16k;
+  int start_pos = 0;
+  do {
+    mul_16k = length.PER_encode_length(p_buf, p_options, range, size_cons->get_lower_bound(), length_ub);
+    int chars_encoded = mul_16k == 0 ? (int) length : mul_16k * PER_16K;
+    int end_pos = start_pos + chars_encoded;
+    if (mul_16k > 0) {
+      // encode mul * 16k octets (partial value)
+      length = length - chars_encoded;
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else if ((length_ub < 0 || length_ub * char_needed_bits >= 16) && (p_options & PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    for (int i = start_pos; i < end_pos; ++i) {
+      cons->encode(p_buf, Per_String_Constraint::get_uchar_code(val_ptr->uchars_ptr[i]), p_options, ext_bit);
+    }
+    start_pos = end_pos;
+  }
+  while (mul_16k > 0);
+}
+
+void UNIVERSAL_CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  
 }
 
 // member functions of class UNIVERSAL_CHARSTRING_ELEMENTS

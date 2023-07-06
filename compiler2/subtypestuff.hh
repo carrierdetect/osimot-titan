@@ -83,6 +83,7 @@ public:
   void check_interval_start() const;
   void check_interval_end() const;
   string to_string() const;
+  char* generate_PER_limit(char* str) const { return str; } // not used
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -115,6 +116,7 @@ public:
   void check_interval_end() const {}
   string to_string() const;
   int_limit_t to_int_limit() const;
+  char* generate_PER_limit(char* str) const { return str; } // not used
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -141,6 +143,7 @@ public:
   void check_interval_start() const {}
   void check_interval_end() const {}
   string to_string() const;
+  char* generate_PER_limit(char* str) const { return mputprintf(str, "%d", (int) chr); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -171,6 +174,7 @@ public:
   void check_interval_start() const {}
   void check_interval_end() const {}
   string to_string() const;
+  char* generate_PER_limit(char* str) const { return mputprintf(str, "%u", code_point); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -205,6 +209,7 @@ public:
   void check_interval_start() const;
   void check_interval_end() const;
   string to_string() const;
+  char* generate_PER_limit(char* str) const { return str; } // not used
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -278,6 +283,8 @@ public:
       returns true on success, false if the integers do not fit into the size values,
       when returning false the size_range will be set to the full set */
   friend bool convert_int_to_size(const RangeListConstraint<int_limit_t>& int_range, RangeListConstraint<size_limit_t>& size_range);
+
+  void generate_PER_char_set(expression_struct_t* expr, const char* name) const;
 };
 
 template <typename LIMITTYPE>
@@ -580,6 +587,25 @@ string RangeListConstraint<LIMITTYPE>::to_string(bool add_brackets) const
   }
   if (add_brackets) ret_val += ')';
   return ret_val;
+}
+
+template <typename LIMITTYPE>
+void RangeListConstraint<LIMITTYPE>::generate_PER_char_set(expression_struct_t* expr, const char* name) const
+{
+  size_t size = values.size();
+  if (size > 0) {
+    expr->preamble = mprintf("static Per_String_Constraint::PER_String_Char_Set_Node %s_per_charset_nodes_[] = {", name);
+    for (size_t i = 0; i < size; ++i) {
+      expr->preamble = mputprintf(expr->preamble, "%s\n  { ", (i != 0) ? "," : "");
+      expr->preamble = values[i].generate_PER_limit(expr->preamble);
+      expr->preamble = mputprintf(expr->preamble, ", %s }", intervals[i] ? "TRUE" : "FALSE");
+    }
+    expr->preamble = mputprintf(expr->preamble,
+      "\n};\n"
+      "static Per_String_Constraint::PER_String_Char_Set %s_per_charset_ = { %d, %s_per_charset_nodes_ };\n",
+      name, (int) size, name);
+    expr->expr = mprintf("&%s_per_charset_", name);
+  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1326,6 +1352,8 @@ public:
   void set_char_context(bool p_char_context);
 
   string to_string() const;
+  RangeListConstraint<CHARLIMITTYPE>* get_PER_visible_char_set(bool& p_dealloc) const;
+  void generate_PER_char_set(expression_struct_t* expr, const char* name) const;
 };
 
 template <class STRINGTYPE, class CHARLIMITTYPE>
@@ -2194,6 +2222,70 @@ string StringSubtypeTreeElement<STRINGTYPE,CHARLIMITTYPE>::to_string() const
     ret_val += ')';
   }
   return ret_val;
+}
+
+template <class STRINGTYPE, class CHARLIMITTYPE>
+RangeListConstraint<CHARLIMITTYPE>* StringSubtypeTreeElement<STRINGTYPE,CHARLIMITTYPE>::get_PER_visible_char_set(bool& p_dealloc) const
+{
+  p_dealloc = false;
+  switch (elementtype) {
+  case ET_NONE:
+  case ET_ALL:
+    return NULL;
+  case ET_CONSTRAINT:
+    switch (u.cs.constrainttype) {
+    case CT_SIZE:
+    case CT_VALUES:
+    case CT_PATTERN:
+      return NULL;
+    case CT_ALPHABET:
+      // todo: char_context?
+      return u.cs.a.c;
+    default:
+      FATAL_ERROR("StringSubtypeTreeElement::get_PER_visible_char_set()");
+    }
+    break;
+  case ET_INTERSECTION: {
+    bool dealloc1 = false;
+    RangeListConstraint<CHARLIMITTYPE>* c1 = u.op.a->get_PER_visible_char_set(dealloc1);
+    bool dealloc2 = false;
+    RangeListConstraint<CHARLIMITTYPE>* c2 = u.op.b->get_PER_visible_char_set(dealloc1);
+    if (c1 == NULL) {
+      p_dealloc = dealloc2;
+      return c2;
+    }
+    if (c2 == NULL) {
+      p_dealloc = dealloc1;
+      return c1;
+    }
+    RangeListConstraint<CHARLIMITTYPE>* res = new RangeListConstraint<CHARLIMITTYPE>(*c1 * *c2);
+    if (dealloc1) {
+      delete c1;
+    }
+    if (dealloc2) {
+      delete c2;
+    }
+    p_dealloc = true;
+    return res; }
+  case ET_UNION:
+  case ET_EXCEPT:
+    return NULL;
+  default:
+    FATAL_ERROR("StringSubtypeTreeElement::get_PER_visible_char_set()");
+  }
+}
+
+template <class STRINGTYPE, class CHARLIMITTYPE>
+void StringSubtypeTreeElement<STRINGTYPE,CHARLIMITTYPE>::generate_PER_char_set(expression_struct_t* expr, const char* name) const
+{
+  bool dealloc;
+  RangeListConstraint<CHARLIMITTYPE>* c = get_PER_visible_char_set(dealloc);
+  if (c != NULL) {
+    c->generate_PER_char_set(expr, name);
+  }
+  if (dealloc) {
+    delete c;
+  }
 }
 
 typedef StringSubtypeTreeElement<string,char_limit_t> CharstringSubtypeTreeElement;

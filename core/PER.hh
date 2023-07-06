@@ -109,6 +109,54 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+class Per_String_Constraint : public Per_Constraint {
+public:
+  enum PER_String_Type {
+    PER_NumericString,
+    PER_PrintableString,
+    PER_VisibleString,
+    PER_IA5String,
+    PER_BMPString,
+    PER_UniversalString,
+    PER_UTF8String,
+    PER_TeletexString,
+    PER_VideotexString,
+    PER_GraphicString,
+    PER_GeneralString
+  };
+  struct PER_String_Char_Set_Node {
+    unsigned long char_code;
+    boolean starts_interval;
+  };
+  struct PER_String_Char_Set {
+    int nof_nodes;
+    PER_String_Char_Set_Node* nodes;
+  };
+private:
+  PER_String_Type string_type;
+  PER_String_Char_Set* char_set;
+  const Per_Integer_Constraint* size_constraint;
+  static PER_String_Char_Set base_char_sets[6];
+  int char_needed_bits[2][2];
+  boolean use_original_char_code[2][2];
+  unsigned long* encode_table[2][2];
+  unsigned long* decode_table[2][2];
+  void init(boolean p_ext_bit);
+public:
+  Per_String_Constraint(PER_String_Type p_string_type, PER_String_Char_Set* p_char_set,
+    const Per_Integer_Constraint* p_size_constraint);
+  ~Per_String_Constraint();
+  PER_String_Type get_string_type() const { return string_type; }
+  const Per_Integer_Constraint* get_size_constraint() const { return size_constraint; }
+  const char* get_string_type_name() const;
+  boolean is_valid_char(unsigned long p_char_code) const;
+  int get_char_needed_bits(int p_options, boolean p_ext_bit) const;
+  void encode(TTCN_Buffer& p_buf, unsigned long p_char_code, int p_options, boolean p_ext_bit) const;
+  static unsigned long get_uchar_code(const universal_char& p_uchar);
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct ASN_PERdescriptor_t {
   const Per_Constraint* c;
 };

@@ -292,6 +292,12 @@ public:
     * @return The number of bytes added. */
   int JSON_encode_negtest_raw(JSON_Tokenizer&) const;
 #endif
+  
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
 class CHARSTRING_ELEMENT {

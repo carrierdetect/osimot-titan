@@ -411,6 +411,12 @@ public:
     * from (printed as part of an error message if the coding string is invalid) */
   static CharCoding::CharCodingType get_character_coding(const char* coding_str,
     const char* context_str);
+  
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 
 private:
 #ifdef TITAN_RUNTIME_2

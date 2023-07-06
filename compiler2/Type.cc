@@ -8173,7 +8173,8 @@ namespace Common {
           (asn1_xer && t->is_asn1() && t->ownertype != OT_RECORD_OF && t->ownertype != OT_REF_SPEC) ||
           (t->oerattrib && !t->oerattrib->empty() && t->is_asn1()) ||
           (t->is_asn1() && (t->is_structured_type() ||
-           (t->get_sub_type() != NULL && t->get_sub_type()->has_per_visible_constraints()))))
+           (t->get_sub_type() != NULL && t->get_sub_type()->get_asn_constraints() != NULL &&
+            t->get_sub_type()->has_per_visible_constraints()))))
       {
         return t->get_genname_own(p_scope);
       }
@@ -8418,7 +8419,9 @@ namespace Common {
   {
     Type *t = this;
     while (true) { // todo: check subtypes
-      if (t->has_encoding(CT_PER) && (t->is_structured_type() || t->sub_type != NULL)) {
+      if (t->has_encoding(CT_PER) && (t->is_structured_type() ||
+          (t->sub_type != NULL && t->get_sub_type()->get_asn_constraints() != NULL &&
+           t->get_sub_type()->has_per_visible_constraints()))) {
         return t->get_genname_own(my_scope);
       }
       else if (t->is_ref()) t = t->get_type_refd();

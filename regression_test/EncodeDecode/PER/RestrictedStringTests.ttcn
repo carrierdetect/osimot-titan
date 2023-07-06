@@ -1,0 +1,420 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module RestrictedStringTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_num1(in NumStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_num2(in NumStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_num3(in NumStr3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_num4(in NumStr4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function enc_pri1(in PriStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_pri2(in PriStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function enc_vis1(in VisStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_vis2(in VisStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function enc_ia51(in Ia5Str1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_ia52(in Ia5Str2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function enc_bmp1(in BmpStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_bmp2(in BmpStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_bmp3(in BmpStr3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function enc_uni1(in UniStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_uni2(in UniStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_uni3(in UniStr3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_uni4(in UniStr4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_uni5(in UniStr5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+// aligned
+external function enc_num1_a(in NumStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_num2_a(in NumStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_num3_a(in NumStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_num4_a(in NumStr4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function enc_pri1_a(in PriStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_pri2_a(in PriStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function enc_vis1_a(in VisStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_vis2_a(in VisStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function enc_ia51_a(in Ia5Str1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_ia52_a(in Ia5Str2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function enc_bmp1_a(in BmpStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_bmp2_a(in BmpStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_bmp3_a(in BmpStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function enc_uni1_a(in UniStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_uni2_a(in UniStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_uni3_a(in UniStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_uni4_a(in UniStr4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_uni5_a(in UniStr5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+testcase tc_per_numericstring_encode_unaligned() runs on CT {
+  // zero length
+  var NumStr1 x1 := "";
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_num1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 4 length
+  var NumStr2 x2 := "9 41";
+  enc_exp := '1010000001010010'B;
+  enc := enc_num2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "0".."6" alphabet, 1..3 length
+  var NumStr3 x3 := "251";
+  enc_exp := '1001010100100000'B;
+  enc := enc_num3(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "0".."6" alphabet, 1..8 length
+  var NumStr4 x4 := "251304";
+  enc_exp := '101010101001011000100000'B;
+  enc := enc_num4(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_numericstring_encode_aligned() runs on CT {
+  // zero length
+  var NumStr1 x1 := "";
+  var bitstring enc_exp := ''B;
+  var bitstring enc := enc_num1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // 4 length
+  var NumStr2 x2 := "9 41";
+  enc_exp := '1010000001010010'B;
+  enc := enc_num2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "0".."6" alphabet, 1..3 length
+  var NumStr3 x3 := "251";
+  enc_exp := '1000100101000100'B;
+  enc := enc_num3_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "0".."6" alphabet, 1..8 length
+  var NumStr4 x4 := "251304";
+  enc_exp := '10100000001001010001001100000100'B;
+  enc := enc_num4_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding NumericString #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_printablestring_encode_unaligned() runs on CT {
+  // semi-constrainted length
+  var PriStr1 x1 := "A, (p+1)";
+  var bitstring enc_exp := '0000100010000010101100010000001010001110000010101101100010101001'B;
+  var bitstring enc := enc_pri1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "a".."z" alphabet, 2..4 length, extendable
+  var PriStr2 x2 := "may";
+  enc_exp := '001011000000011000000000'B;
+  enc := enc_pri2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var PriStr2 x3 := "paint";
+  enc_exp := '100000101111000011000011101001110111011101000000'B;
+  enc := enc_pri2(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_printablestring_encode_aligned() runs on CT {
+  // semi-constrainted length
+  var PriStr1 x1 := "A, (p+1)";
+  var bitstring enc_exp := '000010000100000100101100001000000010100001110000001010110011000100101001'B;
+  var bitstring enc := enc_pri1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "a".."z" alphabet, 2..4 length, extendable
+  var PriStr2 x2 := "may";
+  enc_exp := '00100000011011010110000101111001'B;
+  enc := enc_pri2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var PriStr2 x3 := "paint";
+  enc_exp := '10000000000001010111000001100001011010010110111001110100'B;
+  enc := enc_pri2_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding PrintableString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_visiblestring_encode_unaligned() runs on CT {
+  // "a".."d" alphabet; large, unconstrained length
+  var VisStr1 x1;
+  var bitstring enc_exp;
+  f_vis_str(x1, enc_exp);
+  var bitstring enc := enc_vis1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VisibleString #1 failed.");
+  }
+  
+  // "a".."z", "A".."Z", "-", "." alphabet, 1..64 length, extendable
+  var VisStr2 x2 := "John";
+  enc_exp := '00000110010111010101000111010010'B;
+  enc := enc_vis2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VisibleString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_visiblestring_encode_aligned() runs on CT {
+  // "a".."d" alphabet; large, unconstrained length
+  var VisStr1 x1;
+  var bitstring enc_exp;
+  f_vis_str(x1, enc_exp);
+  var bitstring enc := enc_vis1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VisibleString #1 failed.");
+  }
+  
+  // "a".."z", "A".."Z", "-", "." alphabet, 1..64 length, extendable
+  var VisStr2 x2 := "John";
+  enc_exp := '0000011001001010011011110110100001101110'B;
+  enc := enc_vis2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VisibleString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_ia5string_encode_unaligned() runs on CT {
+  // unconstrained
+  var Ia5Str1 x1 := "abcd";
+  var bitstring enc_exp := '0000010011000011100010110001111001000000'B;
+  var bitstring enc := enc_ia51(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding IA5String #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // extendable alphabet constraint is not PER-visible, so this one is unconstrained, too
+  var Ia5Str2 x2 := "abcd";
+  enc_exp := '0000010011000011100010110001111001000000'B;
+  enc := enc_ia52(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding IA5String #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_ia5string_encode_aligned() runs on CT {
+  // unconstrained
+  var Ia5Str1 x1 := "abcd";
+  var bitstring enc_exp := '0000010001100001011000100110001101100100'B;
+  var bitstring enc := enc_ia51_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding IA5String #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // extendable alphabet constraint is not PER-visible, so this one is unconstrained, too
+  var Ia5Str2 x2 := "abcd";
+  enc_exp := '0000010001100001011000100110001101100100'B;
+  enc := enc_ia52_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding IA5String #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_bmpstring_encode_unaligned() runs on CT {
+  // " ".."z" alphabet, 2..12 length, extendable
+  var BmpStr1 x1 := "e-mail";
+  var bitstring enc_exp := '001001100101010110111011011100001110100111011000'B;
+  var bitstring enc := enc_bmp1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // type alias, so its encoding is exactly the same
+  var BmpStr2 x2 := "e-mail";
+  enc_exp := '001001100101010110111011011100001110100111011000'B;
+  enc := enc_bmp2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "a".."z", "-" alphabet, 2..12 length (inherited from the referenced type; however, extensibility is not inherited)
+  var BmpStr3 x3 := "e-mail";
+  enc_exp := '0100001010000001101000010100101100000000'B;
+  enc := enc_bmp3(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_bmpstring_encode_aligned() runs on CT {
+  // " ".."z" alphabet, 2..12 length, extendable
+  var BmpStr1 x1 := "e-mail";
+  var bitstring enc_exp := '00100000011001010010110101101101011000010110100101101100'B;
+  var bitstring enc := enc_bmp1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // type alias, so its encoding is exactly the same
+  var BmpStr2 x2 := "e-mail";
+  enc_exp := '00100000011001010010110101101101011000010110100101101100'B;
+  enc := enc_bmp2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // "a".."z", "-" alphabet, 2..12 length (inherited from the referenced type; however, extensibility is not inherited)
+  var BmpStr3 x3 := "e-mail";
+  enc_exp := '01000000011001010010110101101101011000010110100101101100'B;
+  enc := enc_bmp3_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding BMPString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_universalstring_encode_unaligned() runs on CT {
+  // "a".."z", "A".."Z", "-", "." alphabet, 0..6 length, extendable
+  var UniStr1 x1 := "Mary";
+  var bitstring enc_exp := '01000011100111001011011101000000'B;
+  var bitstring enc := enc_uni1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // contained subtype (doesn't inherit extensibility)
+  var UniStr2 x2 := "Mary";
+  enc_exp := '10000111001110010110111010000000'B;
+  enc := enc_uni2(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // contained subtype intersected with an "a".."z", "A".."Z" alphabet constraint
+  var UniStr3 x3 := "Mary";
+  enc_exp := '10000110001101010101111001000000'B;
+  enc := enc_uni3(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // union of 2 constraints is not PER-visible, so it's treated as unconstrained
+  var UniStr4 x4 := "abc";
+  enc_exp := '00000011000000000000000000000000011000010000000000000000000000000110001000000000000000000000000001100011'B;
+  enc := enc_uni4(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained
+  var UniStr5 x5 := char(1, 2, 3, 4) & char(22, 194, 201, 71) & char(102, 9, 167, 255);
+  enc_exp := '00000011000000010000001000000011000001000001011011000010110010010100011101100110000010011010011111111111'B;
+  enc := enc_uni5(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_universalstring_encode_aligned() runs on CT {
+  // "a".."z", "A".."Z", "-", "." alphabet, 0..6 length, extendable
+  var UniStr1 x1 := "Mary";
+  var bitstring enc_exp := '0100000001001101011000010111001001111001'B;
+  var bitstring enc := enc_uni1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // contained subtype (doesn't inherit extensibility)
+  var UniStr2 x2 := "Mary";
+  enc_exp := '1000000001001101011000010111001001111001'B;
+  enc := enc_uni2_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // contained subtype intersected with an "a".."z", "A".."Z" alphabet constraint
+  var UniStr3 x3 := "Mary";
+  enc_exp := '1000000001001101011000010111001001111001'B;
+  enc := enc_uni3_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // union of 2 constraints is not PER-visible, so it's treated as unconstrained
+  var UniStr4 x4 := "abc";
+  enc_exp := '00000011000000000000000000000000011000010000000000000000000000000110001000000000000000000000000001100011'B;
+  enc := enc_uni4_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // unconstrained
+  var UniStr5 x5 := char(1, 2, 3, 4) & char(22, 194, 201, 71) & char(102, 9, 167, 255);
+  enc_exp := '00000011000000010000001000000011000001000001011011000010110010010100011101100110000010011010011111111111'B;
+  enc := enc_uni5_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UniversalString #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_per_numericstring_encode_unaligned());
+  execute(tc_per_numericstring_encode_aligned());
+  execute(tc_per_printablestring_encode_unaligned());
+  execute(tc_per_printablestring_encode_aligned());
+  execute(tc_per_visiblestring_encode_unaligned());
+  execute(tc_per_visiblestring_encode_aligned());
+  execute(tc_per_ia5string_encode_unaligned());
+  execute(tc_per_ia5string_encode_aligned());
+  execute(tc_per_bmpstring_encode_unaligned());
+  execute(tc_per_bmpstring_encode_aligned());
+  execute(tc_per_universalstring_encode_unaligned());
+  execute(tc_per_universalstring_encode_aligned());
+}
+
+}

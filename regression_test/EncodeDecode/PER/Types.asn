@@ -43,6 +43,30 @@ Oct6 ::= OCTET STRING (SIZE(3..MAX))
 Oct7 ::= OCTET STRING
 Oct8 ::= OCTET STRING (SIZE(65710))
 
+NumStr1 ::= NumericString (SIZE(0))
+NumStr2 ::= NumericString (SIZE(4))
+NumStr3 ::= NumericString (FROM("0".."6") ^ SIZE(1..3))
+NumStr4 ::= NumericString (FROM("0".."6") ^ SIZE(1..8))
+
+PriStr1 ::= PrintableString (SIZE(4..MAX))
+PriStr2 ::= PrintableString (FROM("a".."z") ^ SIZE(2..4, ..., 5..12))
+
+VisStr1 ::= VisibleString (FROM("a".."d"))
+VisStr2 ::= VisibleString (FROM("a".."z" | "A".."Z" | "-.") ^ SIZE(1..64, ...))
+
+Ia5Str1 ::= IA5String
+Ia5Str2 ::= IA5String (FROM("a".."z", ...))
+
+BmpStr1 ::= BMPString (FROM(" ".."z") ^ SIZE(2..12, ...))
+BmpStr2 ::= BmpStr1
+BmpStr3 ::= BmpStr1 (FROM("a".."z" | "-"))
+
+UniStr1 ::= UniversalString (SIZE(0..6, ...) ^ FROM("a".."z" | "A".."Z" | "-."))
+UniStr2 ::= UniversalString (UniStr1)
+UniStr3 ::= UniversalString (UniStr1 ^ (FROM("a".."z" | "A".."Z")))
+UniStr4 ::= UniversalString (FROM("a".."z") | FROM("A".."Z"))
+UniStr5 ::= UniversalString
+
 Seq1 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,

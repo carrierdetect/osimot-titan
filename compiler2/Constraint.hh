@@ -121,6 +121,9 @@ namespace Common {
     virtual const Constraint* get_tableconstraint() const;
     
     virtual bool is_all_except_constraint() const { return false; }
+
+    virtual SubtypeConstraint* get_PER_visible_alphabet_constraint() const { return NULL; }
+    virtual bool get_PER_visible_extensibility() const { return false; }
   };
 
   /**
@@ -133,12 +136,15 @@ namespace Common {
     SubtypeConstraint* subtype; /**< NULL or set by chk() if constraint is valid, this is the root part */
     bool extendable; /**< set by chk() */
     SubtypeConstraint* extension; /**< NULL if there is no extension or not valid, set by chk() */
+    Constraints* parent_constraints; /**< set by chk(), not owned */
+    SubtypeConstraint* parent_subtype; /**< set by chk(), not owned */
 
     Constraints(const Constraints& p);
     /// Assignment disabled
     Constraints& operator=(const Constraints& p);
   public:
-    Constraints() : Node(), cons(), my_type(0), subtype(0), extendable(false), extension(0) {}
+    Constraints() : Node(), cons(), my_type(0), subtype(0), extendable(false),
+      extension(0), parent_constraints(0), parent_subtype(0) {}
     virtual ~Constraints();
     virtual Constraints *clone() const;
     void add_con(Constraint *p_con);
@@ -147,12 +153,14 @@ namespace Common {
     const Constraint* get_tableconstraint() const;
     void set_my_type(Type *p_my_type);
     Type* get_my_type() const { return my_type; }
-    void chk(SubtypeConstraint* parent_subtype);
+    void chk(SubtypeConstraint* p_parent_subtype, Constraints* p_parent_constraints);
     void chk_table();
     /* return the subtype constraint */
     SubtypeConstraint* get_subtype() const { return subtype; }
     bool is_extendable() const { return extendable; }
     SubtypeConstraint* get_extension() const { return extension; }
+    SubtypeConstraint* get_PER_visible_alphabet_constraint() const;
+    bool get_PER_visible_extensibility() const;
   };
 
   /** @} end of Constraint group */
@@ -237,6 +245,7 @@ namespace Common {
     void chk();
     const char* get_name() const { return "contained subtype constraint"; }
     void set_fullname(const string& p_fullname);
+    SubtypeConstraint* get_PER_visible_alphabet_constraint() const;
   };
 
   // =================================
@@ -309,6 +318,7 @@ namespace Common {
     void chk();
     const char* get_name() const { return "size constraint"; }
     void set_fullname(const string& p_fullname);
+    bool get_PER_visible_extensibility() const { return extendable; }
   };
 
   // =================================
@@ -328,6 +338,7 @@ namespace Common {
     void chk();
     const char* get_name() const { return "permitted alphabet constraint"; }
     void set_fullname(const string& p_fullname);
+    SubtypeConstraint* get_PER_visible_alphabet_constraint() const;
   };
 
   // =================================
@@ -359,6 +370,8 @@ namespace Common {
     const char* get_name() const { return get_operationtype_str(); }
     void set_fullname(const string& p_fullname);
     bool is_all_except_constraint() const;
+    SubtypeConstraint* get_PER_visible_alphabet_constraint() const;
+    bool get_PER_visible_extensibility() const;
   };
   
   // =================================

@@ -35,7 +35,8 @@ namespace Common {
   // =================================
 
   Constraints::Constraints(const Constraints& p)
-    : Node(p), cons(), my_type(0), subtype(0), extendable(false), extension(0)
+    : Node(p), cons(), my_type(0), subtype(0), extendable(false), extension(0),
+      parent_constraints(0), parent_subtype(0)
   {
     size_t nof_cons = p.cons.size();
     for (size_t i = 0; i < nof_cons; i++) cons.add(p.cons[i]->clone());
@@ -93,9 +94,11 @@ namespace Common {
     }
   }
 
-  void Constraints::chk(SubtypeConstraint* parent_subtype)
+  void Constraints::chk(SubtypeConstraint* p_parent_subtype, Constraints* p_parent_constraints)
   {
     if(!my_type) FATAL_ERROR("Common::Constraints::chk()");
+    parent_subtype = p_parent_subtype;
+    parent_constraints = p_parent_constraints;
     if (parent_subtype) {
       subtype = new SubtypeConstraint(my_type->get_subtype_type());
       subtype->copy(parent_subtype);
@@ -149,6 +152,42 @@ namespace Common {
         }
       }
     }
+  }
+
+  SubtypeConstraint* Constraints::get_PER_visible_alphabet_constraint() const
+  {
+    SubtypeConstraint* alpha_cons = NULL;
+    if (parent_constraints != NULL) {
+      alpha_cons = parent_constraints->get_PER_visible_alphabet_constraint();
+    }
+    if (alpha_cons == NULL && parent_subtype != NULL) {
+      alpha_cons = new SubtypeConstraint(my_type->get_subtype_type());
+      alpha_cons->copy(parent_subtype);
+    }
+    size_t nof_cons = cons.size();
+    for (size_t i = 0; i < nof_cons; i++) {
+      SubtypeConstraint* sc = cons[i]->get_PER_visible_alphabet_constraint();
+      if (sc != NULL) {
+        if (alpha_cons != NULL) {
+          alpha_cons->intersection(sc);
+          delete sc;
+        }
+        else {
+          alpha_cons = sc;
+        }
+      }
+    }
+    return alpha_cons;
+  }
+
+  bool Constraints::get_PER_visible_extensibility() const
+  {
+    bool ext = false;;
+    size_t nof_cons = cons.size();
+    for (size_t i = 0; i < nof_cons; i++) {
+      ext = ext || cons[i]->get_PER_visible_extensibility();
+    }
+    return ext;
   }
 
   // =================================
@@ -445,6 +484,11 @@ namespace Common {
     type->set_fullname(p_fullname+".<type>");
   }
 
+  SubtypeConstraint* ContainedSubtypeConstraint::get_PER_visible_alphabet_constraint() const
+  {
+    return type->get_type_refd()->get_sub_type()->get_asn_constraints()->get_PER_visible_alphabet_constraint();
+  }
+
   // =================================
   // ===== RangeEndpoint
   // =================================
@@ -658,6 +702,16 @@ namespace Common {
     constraint->set_fullname(p_fullname+".<"+string(constraint->get_name())+">");
   }
 
+  SubtypeConstraint* PermittedAlphabetConstraint::get_PER_visible_alphabet_constraint() const
+  {
+    if (extendable) {
+      return NULL; // extendable alphabet constraints are not PER-visible
+    }
+    SubtypeConstraint* ret_val = new SubtypeConstraint(subtype->get_subtypetype());
+    ret_val->copy(subtype);
+    return ret_val;
+  }
+
   // =================================
   // ===== SetOperationConstraint
   // =================================
@@ -790,6 +844,36 @@ namespace Common {
   bool SetOperationConstraint::is_all_except_constraint() const
   {
     return operationtype == EXCEPT && operand_a->get_constrtype() == CT_FULLSET;
+  }
+
+  SubtypeConstraint* SetOperationConstraint::get_PER_visible_alphabet_constraint() const
+  {
+    switch (operationtype) {
+    case INTERSECTION: {
+      SubtypeConstraint* sc_a = operand_a->get_PER_visible_alphabet_constraint();
+      SubtypeConstraint* sc_b = operand_b->get_PER_visible_alphabet_constraint();
+      if (sc_a != NULL) {
+        if (sc_b != NULL) {
+          sc_a->intersection(sc_b);
+          delete sc_b;
+        }
+        return sc_a;
+      }
+      return sc_b; }
+    default:
+      return NULL;
+    }
+  }
+
+  bool SetOperationConstraint::get_PER_visible_extensibility() const
+  {
+    switch (operationtype) {
+    case INTERSECTION:
+      return operand_a->get_PER_visible_extensibility() ||
+        operand_b->get_PER_visible_extensibility();
+    default:
+      return false;
+    }
   }
 
   // =================================

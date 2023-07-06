@@ -86,4 +86,17 @@ function f_seqof_setof_enc(in boolean p_sorted) return bitstring {
   return x;
 }
 
+function f_vis_str(out VisStr1 p_str, out bitstring p_enc) {
+  // creates a VisStr1 of 36000 characters and its encoding
+  p_str := "";
+  p_enc := '11000010'B;
+  for (var integer i := 0; i < 9000; i := i + 1) {
+    p_str := p_str & "abcd";
+    if (i * 2 == c_16K) {
+      p_enc := p_enc & '1000110010100000'B;
+    }
+    p_enc := p_enc & '00011011'B;
+  }
+}
+
 }

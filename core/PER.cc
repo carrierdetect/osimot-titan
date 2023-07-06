@@ -285,6 +285,253 @@ Per_Seq_Set_Constraint::Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static Per_String_Constraint::PER_String_Char_Set_Node NumericString_Char_Set[] = {
+  { 32, FALSE }, // space
+  { 48, TRUE },  // 0..
+  { 57, FALSE }  // 9
+};
+
+static Per_String_Constraint::PER_String_Char_Set_Node PrintableString_Char_Set[] = {
+  { 32, FALSE }, // space
+  { 39, TRUE },  // ' (
+  { 41, FALSE }, // )
+  { 43, TRUE },  // + , - . / 0..
+  { 58, FALSE }, // 9 :
+  { 61, FALSE }, // =
+  { 63, FALSE }, // ?
+  { 65, TRUE },  // A..
+  { 90, FALSE }, // Z
+  { 97, TRUE },  // a..
+  { 122, FALSE } // z
+};
+
+static Per_String_Constraint::PER_String_Char_Set_Node VisibleString_Char_Set[] = {
+  { 32, TRUE },
+  { 126, FALSE }
+};
+
+static Per_String_Constraint::PER_String_Char_Set_Node IA5String_Char_Set[] = {
+  { 0, TRUE },
+  { 127, FALSE }
+};
+
+static Per_String_Constraint::PER_String_Char_Set_Node BMPString_Char_Set[] = {
+  { 0, TRUE },
+  { 65535, FALSE }
+};
+
+static Per_String_Constraint::PER_String_Char_Set_Node UniversalString_Char_Set[] = {
+  { 0, TRUE },
+  { 0xFFFFFFFF, FALSE }
+};
+
+Per_String_Constraint::PER_String_Char_Set Per_String_Constraint::base_char_sets[] = {
+  { sizeof(NumericString_Char_Set) / sizeof(NumericString_Char_Set[0]), NumericString_Char_Set },
+  { sizeof(PrintableString_Char_Set) / sizeof(PrintableString_Char_Set[0]), PrintableString_Char_Set },
+  { sizeof(VisibleString_Char_Set) / sizeof(VisibleString_Char_Set[0]), VisibleString_Char_Set },
+  { sizeof(IA5String_Char_Set) / sizeof(IA5String_Char_Set[0]), IA5String_Char_Set },
+  { sizeof(BMPString_Char_Set) / sizeof(BMPString_Char_Set[0]), BMPString_Char_Set },
+  { sizeof(UniversalString_Char_Set) / sizeof(UniversalString_Char_Set[0]), UniversalString_Char_Set }
+};
+
+void Per_String_Constraint::init(boolean p_ext_bit)
+{
+  PER_String_Char_Set* current_char_set = p_ext_bit ? base_char_sets + string_type : char_set;
+  // calculate the number of possible character values
+  long long int nof_char_values = 0;
+  boolean in_interval = FALSE;
+  PER_String_Char_Set_Node* nodes = current_char_set->nodes;
+  for (int i = 0; i < current_char_set->nof_nodes; ++i) {
+    if (in_interval) {
+      nof_char_values += nodes[i].char_code - nodes[i - 1].char_code + 1;
+    }
+    else if (!nodes[i].starts_interval) {
+      ++nof_char_values;
+    }
+    in_interval = nodes[i].starts_interval;
+  }
+  int idx = p_ext_bit ? 1 : 0;
+  // store the number of bits needed to encode all possible characters (unaligned)
+  INTEGER nof_char_values_i;
+  nof_char_values_i.set_long_long_val(nof_char_values);
+  char_needed_bits[idx][0] = nof_char_values_i.PER_min_bits(TRUE, FALSE);
+  // for the aligned version we need the lowest power of 2 bits that can encode all possible characters
+  char_needed_bits[idx][1] = 1;
+  while (char_needed_bits[idx][1] < char_needed_bits[idx][0]) {
+    char_needed_bits[idx][1] *= 2;
+  }
+
+  // store whether to use the original character codes or 0..nof_chars-1
+  INTEGER largest_char(nodes[current_char_set->nof_nodes - 1].char_code);
+  int largest_char_bits_needed = largest_char.PER_min_bits(FALSE, FALSE);
+  use_original_char_code[idx][0] = largest_char_bits_needed <= char_needed_bits[idx][0]; // unaligned
+  use_original_char_code[idx][1] = largest_char_bits_needed <= char_needed_bits[idx][1]; // aligned
+
+  // create the encoding and decoding tables if needed
+  if (string_type != PER_UniversalString && string_type != PER_BMPString &&
+      (!use_original_char_code[idx][0] || !use_original_char_code[idx][1])) {
+    if (!use_original_char_code[idx][0]) { // unaligned
+      encode_table[idx][0] = new unsigned long[largest_char + 1];
+      decode_table[idx][0] = new unsigned long[nof_char_values];
+    }
+    if (!use_original_char_code[idx][1]) { // aligned
+      encode_table[idx][1] = new unsigned long[largest_char + 1];
+      decode_table[idx][1] = new unsigned long[nof_char_values];
+    }
+    unsigned long current_code = 0;
+    in_interval = FALSE;
+    for (int i = 0; i < current_char_set->nof_nodes; ++i) {
+      if (in_interval) {
+        for (unsigned long j = nodes[i - 1].char_code; j <= nodes[i].char_code; ++j) {
+          if (!use_original_char_code[idx][0]) { // unaligned
+            encode_table[idx][0][j] = current_code;
+            decode_table[idx][0][current_code] = j;
+          }
+          if (!use_original_char_code[idx][1]) { // aligned
+            encode_table[idx][1][j] = current_code;
+            decode_table[idx][1][current_code] = j;
+          }
+          ++current_code;
+        }
+      }
+      else if (!nodes[i].starts_interval) {
+        if (!use_original_char_code[idx][0]) { // unaligned
+          encode_table[idx][0][nodes[i].char_code] = current_code;
+          decode_table[idx][0][current_code] = nodes[i].char_code;
+        }
+        if (!use_original_char_code[idx][1]) { // aligned
+          encode_table[idx][1][nodes[i].char_code] = current_code;
+          decode_table[idx][1][current_code] = nodes[i].char_code;
+        }
+        ++current_code;
+      }
+      in_interval = nodes[i].starts_interval;
+    }
+  }
+}
+
+Per_String_Constraint::Per_String_Constraint(PER_String_Type p_string_type, PER_String_Char_Set* p_char_set,
+                                             const Per_Integer_Constraint* p_size_constraint)
+: Per_Constraint(p_size_constraint->has_extension_marker()), string_type(p_string_type),
+  char_set(p_char_set != NULL ? p_char_set : base_char_sets + string_type), size_constraint(p_size_constraint)
+{
+  init(FALSE);
+  init(TRUE);
+}
+
+Per_String_Constraint::~Per_String_Constraint()
+{
+  for (int i = 0; i < 2; ++i) {
+    for (int j = 0; j < 2; ++j) {
+      if (!use_original_char_code[i][j]) {
+        delete[] encode_table[i][j];
+        delete[] decode_table[i][j];
+      }
+    }
+  }
+}
+
+const char* Per_String_Constraint::get_string_type_name() const
+{
+  switch (string_type) {
+  case PER_NumericString:
+    return "NumericString";
+  case PER_PrintableString:
+    return "PrintableString";
+  case PER_VisibleString:
+    return "VisibleString";
+  case PER_IA5String:
+    return "IA5String";
+  case PER_BMPString:
+    return "BMPString";
+  case PER_UniversalString:
+    return "UniversalString";
+  case PER_UTF8String:
+    return "UTF8String";
+  case PER_TeletexString:
+    return "TeletexString";
+  case PER_VideotexString:
+    return "VideotexString";
+  case PER_GraphicString:
+    return "GraphicString";
+  case PER_GeneralString:
+    return "GeneralString";
+  default:
+    TTCN_error("Internal error: Invalid string type name requested");
+    return NULL;
+  }
+}
+
+boolean Per_String_Constraint::is_valid_char(unsigned long p_char_code) const
+{
+  boolean in_interval = FALSE;
+  PER_String_Char_Set_Node* nodes = char_set->nodes;
+  for (int i = 0; i < char_set->nof_nodes; ++i) {
+    if (nodes[i].char_code == p_char_code || (in_interval &&
+        p_char_code >= nodes[i - 1].char_code && p_char_code < nodes[i].char_code)) {
+      return TRUE;
+    }
+    in_interval = nodes[i].starts_interval;
+  }
+  return FALSE;
+}
+
+int Per_String_Constraint::get_char_needed_bits(int p_options, boolean p_ext_bit) const
+{
+  return char_needed_bits[p_ext_bit ? 1 : 0][(p_options & PER_ALIGNED) ? 1 : 0];
+}
+
+void Per_String_Constraint::encode(TTCN_Buffer& p_buf, unsigned long p_char_code,
+                                            int p_options, boolean p_ext_bit) const
+{
+  int a = (p_options & PER_ALIGNED) ? 1 : 0;
+  int x = p_ext_bit ? 1 : 0;
+  if (!use_original_char_code[x][a]) {
+    switch (string_type) {
+    case PER_UniversalString:
+    case PER_BMPString: {
+      // these don't have encode tables, because they might take up too much space;
+      // go through the character set and find its position
+      PER_String_Char_Set* current_char_set = p_ext_bit ? base_char_sets + string_type : char_set;
+      boolean in_interval = FALSE;
+      PER_String_Char_Set_Node* nodes = current_char_set->nodes;
+      unsigned long current_code = 0;
+      for (int i = 0; i < current_char_set->nof_nodes; ++i) {
+        if (in_interval) {
+          unsigned char start = nodes[i - 1].char_code;
+          unsigned char end = nodes[i].char_code;
+          if (p_char_code >= start && p_char_code <= end) {
+            p_char_code = current_code + (p_char_code - start);
+            break;
+          }
+          current_code += end - start + 1;
+        }
+        else if (!nodes[i].starts_interval) {
+          if (nodes[i].char_code == p_char_code) {
+            p_char_code = current_code;
+            break;
+          }
+          ++current_code;
+        }
+        in_interval = nodes[i].starts_interval;
+      }
+      break; }
+    default:
+      // an encoding table has already been prepared for the rest of the types
+      p_char_code = encode_table[x][a][p_char_code];
+      break;
+    }
+  }
+  INTEGER(p_char_code).PER_encode_unaligned_constrained(p_buf, char_needed_bits[x][a]);
+}
+
+unsigned long Per_String_Constraint::get_uchar_code(const universal_char& p_uchar)
+{
+  return (p_uchar.uc_group << 24) | (p_uchar.uc_plane << 16) | (p_uchar.uc_row << 8) | p_uchar.uc_cell;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static Per_Integer_Constraint INTEGER_per_cons_;
 const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 
@@ -295,17 +542,32 @@ const ASN_PERdescriptor_t BITSTRING_per_ = { NULL }; // todo
 static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
 
-const ASN_PERdescriptor_t GeneralString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t NumericString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t UTF8String_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t PrintableString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t UniversalString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t BMPString_per_ = { NULL }; // todo
+
+
+static Per_String_Constraint NumericString_per_cons_(Per_String_Constraint::PER_NumericString, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t NumericString_per_ = { &NumericString_per_cons_ };
+
+static Per_String_Constraint PrintableString_per_cons_(Per_String_Constraint::PER_PrintableString, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t PrintableString_per_ = { &PrintableString_per_cons_ };
+
+static Per_String_Constraint VisibleString_per_cons_(Per_String_Constraint::PER_VisibleString, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t VisibleString_per_ = { &VisibleString_per_cons_ };
+
+static Per_String_Constraint IA5String_per_cons_(Per_String_Constraint::PER_IA5String, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t IA5String_per_ = { &IA5String_per_cons_ };
+
+static Per_String_Constraint BMPString_per_cons_(Per_String_Constraint::PER_BMPString, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t BMPString_per_ = { &BMPString_per_cons_ };
+
+static Per_String_Constraint UniversalString_per_cons_(Per_String_Constraint::PER_UniversalString, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t UniversalString_per_ = { &UniversalString_per_cons_ };
+
 const ASN_PERdescriptor_t GraphicString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t IA5String_per_ = { NULL }; // todo
+const ASN_PERdescriptor_t UTF8String_per_ = { NULL }; // todo
+const ASN_PERdescriptor_t GeneralString_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t TeletexString_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t VideotexString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t VisibleString_per_ = { NULL }; // todo
+
 const ASN_PERdescriptor_t ASN_NULL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t OBJID_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t ASN_ROID_per_ = { NULL }; // todo
