@@ -211,6 +211,7 @@ struct ASN_BER_TLV_t {
               unsigned coding);
   /** Puts the TLV in buffer \a p_buf. */
   void put_in_buffer(TTCN_Buffer& p_buf);
+  void PER_put_in_buffer(TTCN_Buffer& p_buf) const;
   /** Gets the octet in position \a pos. Works also for constructed TLVs. */
   unsigned char get_pos(size_t pos) const;
 private:

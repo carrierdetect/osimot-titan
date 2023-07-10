@@ -118,11 +118,10 @@ public:
     PER_IA5String,
     PER_BMPString,
     PER_UniversalString,
-    PER_UTF8String,
-    PER_TeletexString,
-    PER_VideotexString,
-    PER_GraphicString,
-    PER_GeneralString
+    /** The rest of the restricted string types (i.e. UTF8String,
+      * TeletexString, VideotexString, GraphicString, and GeneralString)
+      * are grouped into one, since all of their constraints are ignored. */
+    PER_UnknownMultiplierCharacterString
   };
   struct PER_String_Char_Set_Node {
     unsigned long char_code;
@@ -143,6 +142,7 @@ private:
   unsigned long* decode_table[2][2];
   void init(boolean p_ext_bit);
 public:
+  Per_String_Constraint();
   Per_String_Constraint(PER_String_Type p_string_type, PER_String_Char_Set* p_char_set,
     const Per_Integer_Constraint* p_size_constraint);
   ~Per_String_Constraint();

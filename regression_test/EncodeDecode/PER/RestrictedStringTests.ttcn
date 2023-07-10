@@ -64,6 +64,20 @@ external function enc_uni3_a(in UniStr3 x) return bitstring with { extension "pr
 external function enc_uni4_a(in UniStr4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_uni5_a(in UniStr5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
+// basic
+external function enc_utf(in UtfStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_tel(in TelStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_vid(in VidStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_gra(in GraStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_gen(in GenStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+// canonical
+external function enc_utf_c(in UtfStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+external function enc_tel_c(in TelStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+external function enc_vid_c(in VidStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+external function enc_gra_c(in GraStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+external function enc_gen_c(in GenStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+
 testcase tc_per_numericstring_encode_unaligned() runs on CT {
   // zero length
   var NumStr1 x1 := "";
@@ -402,6 +416,77 @@ testcase tc_per_universalstring_encode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_utf8string_encode() runs on CT {
+  var UtfStr x1 := "Űrhajó";
+  var bitstring enc_exp := '000010001100010110110000011100100110100001100001011010101100001110110011'B;
+  var bitstring enc := enc_utf(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTF8String #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  enc := enc_utf_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTF8String #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_teletexstring_encode() runs on CT {
+  var TelStr x1 := "John";
+  var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
+  var bitstring enc := enc_tel(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding TeletexString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  enc := enc_tel_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding TeletexString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_videotexstring_encode() runs on CT {
+  var VidStr x1 := "John";
+  var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
+  var bitstring enc := enc_vid(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VideotexString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  enc := enc_vid_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding VideotexString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_graphicstring_encode() runs on CT {
+  var GraStr x1 := "John";
+  var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
+  var bitstring enc := enc_gra(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GraphicString #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  enc := enc_gra_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GraphicString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalstring_encode() runs on CT {
+  var GenStr x1;
+  var bitstring enc_exp;
+  f_gen_str(x1, enc_exp);
+  var bitstring enc := enc_gen(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralString #1 failed.");
+  }
+  enc := enc_gen_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralString #2 failed.");
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_per_numericstring_encode_unaligned());
   execute(tc_per_numericstring_encode_aligned());
@@ -415,6 +500,11 @@ control {
   execute(tc_per_bmpstring_encode_aligned());
   execute(tc_per_universalstring_encode_unaligned());
   execute(tc_per_universalstring_encode_aligned());
+  execute(tc_per_utf8string_encode());
+  execute(tc_per_teletexstring_encode());
+  execute(tc_per_videotexstring_encode());
+  execute(tc_per_graphicstring_encode());
+  execute(tc_per_generalstring_encode());
 }
 
 }

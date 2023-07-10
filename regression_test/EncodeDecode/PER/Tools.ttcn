@@ -99,4 +99,17 @@ function f_vis_str(out VisStr1 p_str, out bitstring p_enc) {
   }
 }
 
+function f_gen_str(out GenStr p_str, out bitstring p_enc) {
+  // creates a GenStr of 35168 characters and its encoding
+  p_str := "";
+  p_enc := '11000010'B;
+  for (var integer i := 0; i < 8792; i := i + 1) {
+    p_str := p_str & "John";
+    if (i * 2 == c_16K) {
+      p_enc := p_enc & '1000100101100000'B;
+    }
+    p_enc := p_enc & '01001010011011110110100001101110'B;
+  }
+}
+
 }

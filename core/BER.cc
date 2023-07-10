@@ -398,6 +398,18 @@ void ASN_BER_TLV_t::put_in_buffer(TTCN_Buffer& p_buf)
       V.tlvs.tlvs[i]->put_in_buffer(p_buf);
 }
 
+void ASN_BER_TLV_t::PER_put_in_buffer(TTCN_Buffer& p_buf) const
+{
+  if (V_tlvs_selected) {
+    for (size_t i = 0; i < V.tlvs.n_tlvs; ++i) {
+      V.tlvs.tlvs[i]->PER_put_in_buffer(p_buf);
+    }
+  }
+  else {
+    p_buf.PER_put_bits(V.str.Vlen * 8, V.str.Vstr);
+  }
+}
+
 unsigned char ASN_BER_TLV_t::get_pos(size_t p_pos) const
 {
   size_t pos=p_pos;

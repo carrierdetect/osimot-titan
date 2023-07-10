@@ -1919,6 +1919,12 @@ void CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       "Internal error: Invalid constraint in PER descriptor.");
     return;
   }
+  if (cons->get_string_type() == Per_String_Constraint::PER_UnknownMultiplierCharacterString) {
+    // all the unknown multiplier character strings are handled by UNIVERSAL_CHARSTRING
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid string type in PER descriptor.");
+    return;
+  }
   if (!is_bound()) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
       "Encoding an unbound %s value.", cons->get_string_type_name());

@@ -67,6 +67,12 @@ UniStr3 ::= UniversalString (UniStr1 ^ (FROM("a".."z" | "A".."Z")))
 UniStr4 ::= UniversalString (FROM("a".."z") | FROM("A".."Z"))
 UniStr5 ::= UniversalString
 
+UtfStr ::= UTF8String
+TelStr ::= TeletexString
+VidStr ::= VideotexString
+GraStr ::= GraphicString
+GenStr ::= GeneralString
+
 Seq1 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,

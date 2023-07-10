@@ -410,22 +410,44 @@ void Per_String_Constraint::init(boolean p_ext_bit)
   }
 }
 
+Per_String_Constraint::Per_String_Constraint()
+: Per_Constraint(FALSE), string_type(PER_UnknownMultiplierCharacterString),
+  char_set(NULL), size_constraint(NULL)
+{
+}
+
 Per_String_Constraint::Per_String_Constraint(PER_String_Type p_string_type, PER_String_Char_Set* p_char_set,
                                              const Per_Integer_Constraint* p_size_constraint)
 : Per_Constraint(p_size_constraint->has_extension_marker()), string_type(p_string_type),
   char_set(p_char_set != NULL ? p_char_set : base_char_sets + string_type), size_constraint(p_size_constraint)
 {
-  init(FALSE);
-  init(TRUE);
+  switch (string_type) {
+  case PER_NumericString:
+  case PER_PrintableString:
+  case PER_VisibleString:
+  case PER_IA5String:
+  case PER_BMPString:
+  case PER_UniversalString:
+    init(FALSE);
+    init(TRUE);
+    break;
+  default:
+    string_type = PER_UnknownMultiplierCharacterString;
+    TTCN_error("Internal error: Invalid string type in "
+      "PER known-multiplier character string constraint");
+    break;
+  }
 }
 
 Per_String_Constraint::~Per_String_Constraint()
 {
-  for (int i = 0; i < 2; ++i) {
-    for (int j = 0; j < 2; ++j) {
-      if (!use_original_char_code[i][j]) {
-        delete[] encode_table[i][j];
-        delete[] decode_table[i][j];
+  if (string_type != PER_UnknownMultiplierCharacterString) {
+    for (int i = 0; i < 2; ++i) {
+      for (int j = 0; j < 2; ++j) {
+        if (!use_original_char_code[i][j]) {
+          delete[] encode_table[i][j];
+          delete[] decode_table[i][j];
+        }
       }
     }
   }
@@ -446,24 +468,19 @@ const char* Per_String_Constraint::get_string_type_name() const
     return "BMPString";
   case PER_UniversalString:
     return "UniversalString";
-  case PER_UTF8String:
-    return "UTF8String";
-  case PER_TeletexString:
-    return "TeletexString";
-  case PER_VideotexString:
-    return "VideotexString";
-  case PER_GraphicString:
-    return "GraphicString";
-  case PER_GeneralString:
-    return "GeneralString";
   default:
-    TTCN_error("Internal error: Invalid string type name requested");
+    TTCN_error("Internal error: PER string type name requested for "
+      "unknown multiplier character string");
     return NULL;
   }
 }
 
 boolean Per_String_Constraint::is_valid_char(unsigned long p_char_code) const
 {
+  if (string_type == PER_UnknownMultiplierCharacterString) {
+    TTCN_error("Internal error: PER character validation requested for "
+      "unknown multiplier character string");
+  }
   boolean in_interval = FALSE;
   PER_String_Char_Set_Node* nodes = char_set->nodes;
   for (int i = 0; i < char_set->nof_nodes; ++i) {
@@ -478,12 +495,20 @@ boolean Per_String_Constraint::is_valid_char(unsigned long p_char_code) const
 
 int Per_String_Constraint::get_char_needed_bits(int p_options, boolean p_ext_bit) const
 {
+  if (string_type == PER_UnknownMultiplierCharacterString) {
+    TTCN_error("Internal error: PER character bit count requested for "
+      "unknown multiplier character string");
+  }
   return char_needed_bits[p_ext_bit ? 1 : 0][(p_options & PER_ALIGNED) ? 1 : 0];
 }
 
 void Per_String_Constraint::encode(TTCN_Buffer& p_buf, unsigned long p_char_code,
                                             int p_options, boolean p_ext_bit) const
 {
+  if (string_type == PER_UnknownMultiplierCharacterString) {
+    TTCN_error("Internal error: PER character encoding requested for "
+      "unknown multiplier character string");
+  }
   int a = (p_options & PER_ALIGNED) ? 1 : 0;
   int x = p_ext_bit ? 1 : 0;
   if (!use_original_char_code[x][a]) {
@@ -562,11 +587,12 @@ const ASN_PERdescriptor_t BMPString_per_ = { &BMPString_per_cons_ };
 static Per_String_Constraint UniversalString_per_cons_(Per_String_Constraint::PER_UniversalString, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t UniversalString_per_ = { &UniversalString_per_cons_ };
 
-const ASN_PERdescriptor_t GraphicString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t UTF8String_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t GeneralString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t TeletexString_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t VideotexString_per_ = { NULL }; // todo
+static Per_String_Constraint unknown_multiplier_character_string_per_cons_;
+const ASN_PERdescriptor_t GraphicString_per_ = { &unknown_multiplier_character_string_per_cons_ };
+const ASN_PERdescriptor_t UTF8String_per_ = { &unknown_multiplier_character_string_per_cons_ };
+const ASN_PERdescriptor_t GeneralString_per_ = { &unknown_multiplier_character_string_per_cons_ };
+const ASN_PERdescriptor_t TeletexString_per_ = { &unknown_multiplier_character_string_per_cons_ };
+const ASN_PERdescriptor_t VideotexString_per_ = { &unknown_multiplier_character_string_per_cons_ };
 
 const ASN_PERdescriptor_t ASN_NULL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t OBJID_per_ = { NULL }; // todo
