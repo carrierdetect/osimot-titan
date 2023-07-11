@@ -159,6 +159,8 @@ namespace Asn {
     virtual void chk() =0;
     virtual Setting* get_default() =0;
     virtual FieldSpec* get_last() {return this;}
+    /** Only the fixed type value field specification has this attribute */
+    virtual bool get_unique() {return false;}
     virtual void generate_code(output_struct *target) =0;
   };
 
@@ -246,6 +248,7 @@ namespace Asn {
     virtual void set_my_oc(OC_defn *p_oc);
     virtual bool has_default() {return defval;}
     virtual Value* get_default();
+    virtual bool get_unique() {return is_unique;}
     Type* get_type() {return fixtype;}
     virtual void chk();
     virtual void generate_code(output_struct *target);
@@ -345,6 +348,8 @@ namespace Asn {
     FieldSpec* get_fs_byIndex(size_t p_i);
     FieldSpec* get_fs_error();
     size_t get_nof_fss() {return fss.size();}
+    FieldSpec* get_unique();
+    bool has_unique();
     void chk();
     void generate_code(output_struct *target);
     virtual void dump(unsigned level) const;
@@ -621,6 +626,8 @@ namespace Asn {
     virtual bool has_fs_withName_dflt(const Identifier& p_name);
     /** Returns the setting (or default if absent) */
     virtual Setting* get_setting_byName_dflt(const Identifier& p_name);
+    /** Returns the value of the id (unique) field setting (if has any) */
+    virtual Value* get_unique_fs_value();
     virtual void generate_code(output_struct *target);
     virtual void dump(unsigned level) const;
   private:
@@ -700,6 +707,7 @@ namespace Asn {
     OSEV_objcollctr(const Location *p_loc, ObjectClass *p_governor);
     virtual ~OSEV_objcollctr();
     virtual void visit_Object(Object& p);
+    void visit_Object_from_ObjectSet(Object& p, ObjectSet* os=NULL);
     virtual void visit_OS_refd(OS_refd& p);
     void visit_ObjectSet(ObjectSet& p, bool force=false);
     Objects* get_objs() {return objs;}

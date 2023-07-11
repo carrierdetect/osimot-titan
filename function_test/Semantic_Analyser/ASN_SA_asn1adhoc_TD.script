@@ -411,5 +411,120 @@ END
 <END_TC>
 :exmp.
 
+.*---------------------------------------------------------------------*
+:h3.ASN1::Identifier (UNIQUE) field in ObjectSet - Positive test
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+<TC - ASN1::Identifier (UNIQUE) field in ObjectSet - Positive test>
+<COMPILE>
+<VERDICT_LEAF PASS>
+<MODULE ASN Module-A ModuleA.asn>
+Module-A DEFINITIONS ::=
+BEGIN
+IMPORTS ;
+ERROR ::= CLASS
+{
+	&errorCode INTEGER UNIQUE
+}
+determinantIsZero ERROR ::=
+{
+	&errorCode 1
+}
+nonsquare ERROR ::=
+{
+	&errorCode 2
+}
+SetofErrors ERROR ::= { nonsquare | determinantIsZero }
+ErrorSet1 ERROR ::= { determinantIsZero }
+ErrorSet2 ERROR ::= { nonsquare }
+SetofSetofErrors ERROR ::= { ErrorSet1 | ErrorSet2 }
+END
+<END_MODULE>
+<RESULT IF_PASS NEGATIVE>
+(?is)\berror:
+<END_RESULT>
+<RESULT IF_PASS POSITIVE>
+(?im)Notify: File `Module_A.hh' was generated.
+<END_RESULT>
+<END_TC>
+:exmp.
+
+.*---------------------------------------------------------------------*
+:h3.ASN1::Identifier (UNIQUE) field in ObjectSet - Negative test 1
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+<TC - ASN1::Identifier (UNIQUE) field in ObjectSet - Negative test 1>
+<COMPILE>
+<VERDICT_LEAF FAIL>
+<MODULE ASN Module-A ModuleA.asn>
+Module-A DEFINITIONS ::=
+BEGIN
+IMPORTS ;
+ERROR ::= CLASS
+{
+	&errorCode INTEGER UNIQUE
+}
+determinantIsZero ERROR ::=
+{
+	&errorCode 1
+}
+nonsquare ERROR ::=
+{
+	&errorCode 1
+}
+SetofErrors ERROR ::= { nonsquare | determinantIsZero }
+END
+<END_MODULE>
+<RESULT IF_PASS COUNT 1>
+(?im)\berror\b.+?have.+?the.+?same.+?identifier.+?\(UNIQUE\).+?field.+?value
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+(?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
+<END_RESULT>
+<END_TC>
+:exmp.
+
+.*---------------------------------------------------------------------*
+:h3.ASN1::Identifier (UNIQUE) field in ObjectSet - Negative test 2
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+<TC - ASN1::Identifier (UNIQUE) field in ObjectSet - Negative test 2>
+<COMPILE>
+<VERDICT_LEAF FAIL>
+<MODULE ASN Module-A ModuleA.asn>
+Module-A DEFINITIONS ::=
+BEGIN
+IMPORTS ;
+ERROR ::= CLASS
+{
+	&errorCode INTEGER UNIQUE
+}
+determinantIsZero ERROR ::=
+{
+	&errorCode 1
+}
+nonsquare ERROR ::=
+{
+	&errorCode 2
+}
+SetofErrors ERROR ::= { nonsquare | determinantIsZero }
+ErrorSet1 ERROR ::= { determinantIsZero }
+ErrorSet2 ERROR ::= { nonsquare | SetofErrors }
+ErrorSet3 ERROR ::= { SetofErrors | determinantIsZero }
+SetofSetofErrors ERROR ::= { ErrorSet1 | SetofErrors }
+END
+<END_MODULE>
+<RESULT IF_PASS COUNT 2>
+(?im)\berror\b.+?already.+?contains.+?object.+?with.+?identifier.+?\(UNIQUE\).+?field.+?value
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+(?im)\berror\b.+?with.+?identifier.+?\(UNIQUE\).+?field.+?is.+?already.+?in.+?the.+?set
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+(?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
+<END_RESULT>
+<END_TC>
+:exmp.
+
 :etext.
 

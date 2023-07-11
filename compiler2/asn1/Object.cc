@@ -916,7 +916,7 @@ namespace Asn {
     if(!p_fs)
       FATAL_ERROR("NULL parameter: Asn::FieldSpecs::add_fs()");
     if(fss.has_key(p_fs->get_id().get_name())) {
-      p_fs->error("A fieldspec with identifier `%s' already exists",
+      p_fs->error("A fieldspec with name `%s' already exists",
                   p_fs->get_id().get_dispname().c_str());
       delete p_fs;
       return;
@@ -956,8 +956,34 @@ namespace Asn {
     return fs_error;
   }
 
+  FieldSpec* FieldSpecs::get_unique()
+  {
+    for(size_t i=0; i<fss_v.size(); i++) {
+      FieldSpec *fs=fss_v[i];
+      if (fs->get_unique()) {
+        return fs;
+      }
+    }
+    return NULL;
+  }
+
+  bool FieldSpecs::has_unique()
+  {
+    return get_unique() != NULL;
+  }
+
   void FieldSpecs::chk()
   {
+    FieldSpec* fs_unique = get_unique();
+    if(fs_unique) {
+      for(size_t i=0; i<fss_v.size(); i++) {
+        FieldSpec *fs=fss_v[i];
+        if(fs_unique != fs && fs->get_unique()) {
+          fs->error("Identifier (UNIQUE) fieldspec with name `%s' already exists",
+                    fs_unique->get_id().get_dispname().c_str());
+        }
+      }
+    }
     for(size_t i=0; i<fss_v.size(); i++) {
       FieldSpec *fs=fss_v[i];
       Error_Context ec(fs, "In fieldspec `%s'",
@@ -1551,6 +1577,22 @@ namespace Asn {
     return 0;
   }
 
+  Value* Obj_defn::get_unique_fs_value()
+  {
+    FieldSpec* fspec = my_governor->get_fss()->get_unique();
+    if (!fspec) return NULL;
+
+    FieldSetting* fs = get_fs_byName(fspec->get_id());
+    if(!fs) return NULL;
+
+    Setting* s = fs->get_setting();
+    if(!s) return NULL;
+
+    if(s->get_st() != Setting::S_V) return NULL;
+
+    return dynamic_cast<Value*>(s);
+  }
+
   void Obj_defn::parse_block()
   {
     if(!block) return;
@@ -1772,9 +1814,23 @@ namespace Asn {
 
   void OSEV_objcollctr::visit_Object(Object& p)
   {
+    visit_Object_from_ObjectSet(p);
+  }
+
+  void OSEV_objcollctr::visit_Object_from_ObjectSet(Object& p, ObjectSet* os)
+  {
     Obj_defn *o = p.get_refd_last();
     if(o->get_is_erroneous()) return;
-    if(visdes.has_key(o)) return;
+    if(visdes.has_key(o)) {
+      Value* v = o->get_unique_fs_value();
+      if(v && dynamic_cast<Obj_refd*>(&p))
+        p.error("The object `%s' with identifier (UNIQUE) field is "
+                "already in the set", p.get_fullname().c_str());
+      else if(v && os && dynamic_cast<OS_refd*>(os))
+        os->error("Object set `%s' already contains object "
+                  "with identifier (UNIQUE) field", os->get_fullname().c_str());
+      return;
+    }
     if(o->get_my_governor()->get_refd_last()!=governor) {
       loc->error("Objects of objectclass `%s' are expected; "
                  "`%s' is object of class `%s'",
@@ -1809,7 +1865,7 @@ namespace Asn {
     else visdes.add(&os, 0);
     Objects *other_objs=os.get_objs();
     for(size_t i=0; i<other_objs->get_nof_objs(); i++)
-      visit_Object(*other_objs->get_obj_byIndex(i));
+      visit_Object_from_ObjectSet(*other_objs->get_obj_byIndex(i), &p);
   }
 
   Objects* OSEV_objcollctr::give_objs()
@@ -2004,7 +2060,23 @@ namespace Asn {
       ose->accept(osev);
     }
     checked=true;
-    //create_objs();
+    if(!objs) create_objs();
+    if(!objs) return;
+    size_t size = objs->get_nof_objs();
+    if(size == 0) return;
+    for(size_t i=0; i<size-1; i++) {
+      Value* v1 = objs->get_obj_byIndex(i)->get_unique_fs_value();
+      if(!v1) continue;
+
+      for(size_t j=i+1; j<size; j++) {
+        Value* v2 = objs->get_obj_byIndex(j)->get_unique_fs_value();
+        if(!v2) continue;
+
+        if((*v2) == (*v1))
+          error("Two objects in the set have the same "
+                "identifier (UNIQUE) field value");
+      }
+    }
   }
 
   void OS_defn::create_objs()
