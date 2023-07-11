@@ -3591,29 +3591,39 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
     break;
   case ST_CHARSTRING:
     if (root != NULL && root->charstring_st != NULL) {
-      size_limit_t sl;
-      tribool ret = root->charstring_st->get_size_limit(false, sl);
-      int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
-      ret = root->charstring_st->get_size_limit(true, sl);
-      int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
-      char* size_cons_name = mprintf("%s_size", descr_name);
-      generate_per_size_constraint(target, size_cons_name, min_limit, max_limit,
-        asn_constraints->get_PER_visible_extensibility());
-      expression_struct_t expr;
-      Code::init_expr(&expr);
-      SubtypeConstraint* alpha_cons = asn_constraints->get_PER_visible_alphabet_constraint();
-      if (alpha_cons != NULL) {
-        alpha_cons->charstring_st->generate_PER_char_set(&expr, descr_name);
-        delete alpha_cons;
+      switch (my_owner->get_type_refd_last()->get_typetype()) {
+      case Type::T_NUMERICSTRING:
+      case Type::T_PRINTABLESTRING:
+      case Type::T_VISIBLESTRING:
+      case Type::T_IA5STRING: {
+        size_limit_t sl;
+        tribool ret = root->charstring_st->get_size_limit(false, sl);
+        int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
+        ret = root->charstring_st->get_size_limit(true, sl);
+        int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
+        char* size_cons_name = mprintf("%s_size", descr_name);
+        generate_per_size_constraint(target, size_cons_name, min_limit, max_limit,
+          asn_constraints->get_PER_visible_extensibility());
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        SubtypeConstraint* alpha_cons = asn_constraints->get_PER_visible_alphabet_constraint();
+        if (alpha_cons != NULL) {
+          alpha_cons->charstring_st->generate_PER_char_set(&expr, descr_name);
+          delete alpha_cons;
+        }
+        if (expr.preamble != NULL) {
+          src = mputstr(src, expr.preamble);
+        }
+        src = mputprintf(src,
+          "static Per_String_Constraint %s_per_cons_(Per_String_Constraint::PER_%s, %s, &%s_per_cons_);\n",
+          descr_name, my_owner->get_typename().c_str(), expr.expr != NULL ? expr.expr : "NULL", size_cons_name);
+        Code::free_expr(&expr);
+        Free(size_cons_name);
+        break; }
+      default:
+        src = mputprintf(src, "static Per_String_Constraint %s_per_cons_;\n", descr_name);
+        break;
       }
-      if (expr.preamble != NULL) {
-        src = mputstr(src, expr.preamble);
-      }
-      src = mputprintf(src,
-        "static Per_String_Constraint %s_per_cons_(Per_String_Constraint::PER_%s, %s, &%s_per_cons_);\n",
-        descr_name, my_owner->get_typename().c_str(), expr.expr != NULL ? expr.expr : "NULL", size_cons_name);
-      Code::free_expr(&expr);
-      Free(size_cons_name);
       return;
     }
     break;
@@ -3647,7 +3657,7 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
         Free(size_cons_name);
         break; }
       default:
-        src = mputprintf(src, "static Per_String_Constraint %s_per_cons_();\n", descr_name);
+        src = mputprintf(src, "static Per_String_Constraint %s_per_cons_;\n", descr_name);
         break;
       }
       return;
