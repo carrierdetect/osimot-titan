@@ -43,6 +43,7 @@ namespace Asn {
   class AtNotation : public Node {
   private:
     int levels; /**< number of "."s in \@...compid.compid */
+    bool correction_needed;
     FieldName *cids; /**< ComponentIds */
 
     Identifier *oc_fieldname; /**< ObjectClass fieldname */
@@ -55,6 +56,8 @@ namespace Asn {
     virtual ~AtNotation();
     virtual AtNotation* clone() const {return new AtNotation(*this);}
     int get_levels() {return levels;}
+    bool get_correction_needed() {return correction_needed;}
+    void set_correction_needed() {correction_needed=true;}
     FieldName* get_cids() {return cids;}
     void set_oc_fieldname(const Identifier& p_oc_fieldname);
     Identifier *get_oc_fieldname() {return oc_fieldname;}

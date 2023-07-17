@@ -33,25 +33,75 @@ with { extension "encode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(AL
 external function dec_ber_ErrorReturn(in octetstring r) return ErrorReturn
 with { extension "decode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
 
+external function enc_ber_ErrorReturn2(in ErrorReturn2 r) return octetstring
+with { extension "encode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
+external function dec_ber_ErrorReturn2(in octetstring r) return ErrorReturn2
+with { extension "decode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
+external function enc_ber_ErrorMessage(in ErrorMessage r) return octetstring
+with { extension "encode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
+external function dec_ber_ErrorMessage(in octetstring r) return ErrorMessage
+with { extension "decode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
+external function enc_ber_ErrorMessage2(in ErrorMessage2 r) return octetstring
+with { extension "encode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
+external function dec_ber_ErrorMessage2(in octetstring r) return ErrorMessage2
+with { extension "decode(BER:BER_ENCODE_DER) prototype(convert) errorbehavior(ALL:WARNING)" }
+
 testcase TC0a() runs on CT {
   var octetstring d := enc_ber_ErrorReturn(errorReturn1);
-  f_compare_octetstring(d,ber_errorReturn1);
-  
-  
+  f_compare_octetstring(d, ber_errorReturn1);
 }
 
 testcase TC0b() runs on CT {
   var ErrorReturn d := dec_ber_ErrorReturn(ber_errorReturn1);
-  if ( d==errorReturn1) {
+  if (d == errorReturn1) {
     setverdict(pass)
   } else {
     setverdict(fail, "expected: ", errorReturn1, " got: ", d);
   }
 }
+
+testcase TC1a() runs on CT {
+  var octetstring d := enc_ber_ErrorReturn2(errorReturn3);
+  var ErrorReturn2 d2 := dec_ber_ErrorReturn2(d);
+  if (d2 == errorReturn3) {
+    setverdict(pass)
+  } else {
+    setverdict(fail, "expected: ", errorReturn3, " got: ", d);
+  }
+}
+
+testcase TC1b() runs on CT {
+  var octetstring d := enc_ber_ErrorMessage(errorMessage1);
+  var ErrorMessage d2 := dec_ber_ErrorMessage(d);
+  if (d2 == errorMessage1) {
+    setverdict(pass)
+  } else {
+    setverdict(fail, "expected: ", errorMessage1, " got: ", d);
+  }
+}
+
+testcase TC1c() runs on CT {
+  var octetstring d := enc_ber_ErrorMessage2(errorMessage2);
+  var ErrorMessage2 d2 := dec_ber_ErrorMessage2(d);
+  if (d2 == errorMessage2) {
+    setverdict(pass)
+  } else {
+    setverdict(fail, "expected: ", errorMessage2, " got: ", d);
+  }
+}
+
 control
 {
   execute(TC0a());
   execute(TC0b());
+  execute(TC1a());
+  execute(TC1b());
+  execute(TC1c());
 }
 
 }

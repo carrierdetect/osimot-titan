@@ -30,7 +30,7 @@ namespace Asn {
 
   AtNotation::AtNotation(int p_levels, FieldName *p_cids)
     : Node(), levels(p_levels), cids(p_cids), oc_fieldname(0),
-      firstcomp(0), lastcomp(0)
+      firstcomp(0), lastcomp(0), correction_needed(false)
   {
     if(!p_cids)
       FATAL_ERROR("NULL parameter: Asn::AtNotation::AtNotation()");
@@ -190,11 +190,14 @@ namespace Asn {
             // start at the innermost textually enclosing SEQ or SET
             parent=my_type;
             do {
+              parent = parent->get_parent_type();
               if (parent->get_typetype() == Common::Type::T_SEQ_A ||
                   parent->get_typetype() == Common::Type::T_SET_A) {
                 break;
               }
-              parent = parent->get_parent_type();
+              // handling the special case, when "@." is used from
+              // a structured type other than SEQ or SET
+              if(an->get_levels()==1) an->set_correction_needed();
             } while (parent != outermostparent);
             // ... then move up one level in the structure hierarchy for each "." after "@."
             for(int level=an->get_levels(); level>1; level--) {

@@ -1716,7 +1716,8 @@ Opentype_t *Type::generate_code_ot(stringpool& pool)
     AtNotation *an=ans->get_an_byIndex(i);
     AtNotation_t *an_t = ot->anl.elements + i;
     an_t->dispname = pool.add(an->get_dispname());
-    an_t->parent_level=an->get_levels();
+    an_t->parent_level=an->get_correction_needed() ?
+      an->get_levels()+1 : an->get_levels();
     an_t->parent_typename =
       pool.add(an->get_firstcomp()->get_genname_value(my_scope));
     an_t->type_name =
