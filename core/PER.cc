@@ -331,29 +331,30 @@ Per_String_Constraint::PER_String_Char_Set Per_String_Constraint::base_char_sets
   { sizeof(VisibleString_Char_Set) / sizeof(VisibleString_Char_Set[0]), VisibleString_Char_Set },
   { sizeof(IA5String_Char_Set) / sizeof(IA5String_Char_Set[0]), IA5String_Char_Set },
   { sizeof(BMPString_Char_Set) / sizeof(BMPString_Char_Set[0]), BMPString_Char_Set },
-  { sizeof(UniversalString_Char_Set) / sizeof(UniversalString_Char_Set[0]), UniversalString_Char_Set }
+  { sizeof(UniversalString_Char_Set) / sizeof(UniversalString_Char_Set[0]), UniversalString_Char_Set },
+  { sizeof(VisibleString_Char_Set) / sizeof(VisibleString_Char_Set[0]), VisibleString_Char_Set }, // PER_GeneralizedTime
+  { sizeof(VisibleString_Char_Set) / sizeof(VisibleString_Char_Set[0]), VisibleString_Char_Set } // PER_UTCTime
 };
 
 void Per_String_Constraint::init(boolean p_ext_bit)
 {
   PER_String_Char_Set* current_char_set = p_ext_bit ? base_char_sets + string_type : char_set;
   // calculate the number of possible character values
-  long long int nof_char_values = 0;
+  int idx = p_ext_bit ? 1 : 0;
   boolean in_interval = FALSE;
   PER_String_Char_Set_Node* nodes = current_char_set->nodes;
   for (int i = 0; i < current_char_set->nof_nodes; ++i) {
     if (in_interval) {
-      nof_char_values += nodes[i].char_code - nodes[i - 1].char_code + 1;
+      nof_char_values[idx] += nodes[i].char_code - nodes[i - 1].char_code + 1;
     }
     else if (!nodes[i].starts_interval) {
-      ++nof_char_values;
+      ++nof_char_values[idx];
     }
     in_interval = nodes[i].starts_interval;
   }
-  int idx = p_ext_bit ? 1 : 0;
   // store the number of bits needed to encode all possible characters (unaligned)
   INTEGER nof_char_values_i;
-  nof_char_values_i.set_long_long_val(nof_char_values);
+  nof_char_values_i.set_long_long_val(nof_char_values[idx]);
   char_needed_bits[idx][0] = nof_char_values_i.PER_min_bits(TRUE, FALSE);
   // for the aligned version we need the lowest power of 2 bits that can encode all possible characters
   char_needed_bits[idx][1] = 1;
@@ -372,11 +373,11 @@ void Per_String_Constraint::init(boolean p_ext_bit)
       (!use_original_char_code[idx][0] || !use_original_char_code[idx][1])) {
     if (!use_original_char_code[idx][0]) { // unaligned
       encode_table[idx][0] = new unsigned long[largest_char + 1];
-      decode_table[idx][0] = new unsigned long[nof_char_values];
+      decode_table[idx][0] = new unsigned long[nof_char_values[idx]];
     }
     if (!use_original_char_code[idx][1]) { // aligned
       encode_table[idx][1] = new unsigned long[largest_char + 1];
-      decode_table[idx][1] = new unsigned long[nof_char_values];
+      decode_table[idx][1] = new unsigned long[nof_char_values[idx]];
     }
     unsigned long current_code = 0;
     in_interval = FALSE;
@@ -418,8 +419,7 @@ Per_String_Constraint::Per_String_Constraint()
 
 Per_String_Constraint::Per_String_Constraint(PER_String_Type p_string_type, PER_String_Char_Set* p_char_set,
                                              const Per_Integer_Constraint* p_size_constraint)
-: Per_Constraint(p_size_constraint->has_extension_marker()), string_type(p_string_type),
-  char_set(p_char_set != NULL ? p_char_set : base_char_sets + string_type), size_constraint(p_size_constraint)
+: Per_Constraint(p_size_constraint->has_extension_marker()), string_type(p_string_type), size_constraint(p_size_constraint)
 {
   switch (string_type) {
   case PER_NumericString:
@@ -428,6 +428,9 @@ Per_String_Constraint::Per_String_Constraint(PER_String_Type p_string_type, PER_
   case PER_IA5String:
   case PER_BMPString:
   case PER_UniversalString:
+  case PER_GeneralizedTime:
+  case PER_UTCTime:
+    char_set = p_char_set != NULL ? p_char_set : base_char_sets + string_type;
     init(FALSE);
     init(TRUE);
     break;
@@ -468,6 +471,10 @@ const char* Per_String_Constraint::get_string_type_name() const
     return "BMPString";
   case PER_UniversalString:
     return "UniversalString";
+  case PER_GeneralizedTime:
+    return "GeneralizedTime";
+  case PER_UTCTime:
+    return "UTCTime";
   default:
     TTCN_error("Internal error: PER string type name requested for "
       "unknown multiplier character string");
@@ -475,15 +482,16 @@ const char* Per_String_Constraint::get_string_type_name() const
   }
 }
 
-boolean Per_String_Constraint::is_valid_char(unsigned long p_char_code) const
+boolean Per_String_Constraint::is_valid_char(unsigned long p_char_code, boolean p_ext_bit) const
 {
   if (string_type == PER_UnknownMultiplierCharacterString) {
     TTCN_error("Internal error: PER character validation requested for "
       "unknown multiplier character string");
   }
+  PER_String_Char_Set* current_char_set = p_ext_bit ? base_char_sets + string_type : char_set;
   boolean in_interval = FALSE;
-  PER_String_Char_Set_Node* nodes = char_set->nodes;
-  for (int i = 0; i < char_set->nof_nodes; ++i) {
+  PER_String_Char_Set_Node* nodes = current_char_set->nodes;
+  for (int i = 0; i < current_char_set->nof_nodes; ++i) {
     if (nodes[i].char_code == p_char_code || (in_interval &&
         p_char_code >= nodes[i - 1].char_code && p_char_code < nodes[i].char_code)) {
       return TRUE;
@@ -503,7 +511,7 @@ int Per_String_Constraint::get_char_needed_bits(int p_options, boolean p_ext_bit
 }
 
 void Per_String_Constraint::encode(TTCN_Buffer& p_buf, unsigned long p_char_code,
-                                            int p_options, boolean p_ext_bit) const
+                                   int p_options, boolean p_ext_bit) const
 {
   if (string_type == PER_UnknownMultiplierCharacterString) {
     TTCN_error("Internal error: PER character encoding requested for "
@@ -523,8 +531,8 @@ void Per_String_Constraint::encode(TTCN_Buffer& p_buf, unsigned long p_char_code
       unsigned long current_code = 0;
       for (int i = 0; i < current_char_set->nof_nodes; ++i) {
         if (in_interval) {
-          unsigned char start = nodes[i - 1].char_code;
-          unsigned char end = nodes[i].char_code;
+          unsigned long start = nodes[i - 1].char_code;
+          unsigned long end = nodes[i].char_code;
           if (p_char_code >= start && p_char_code <= end) {
             p_char_code = current_code + (p_char_code - start);
             break;
@@ -547,12 +555,75 @@ void Per_String_Constraint::encode(TTCN_Buffer& p_buf, unsigned long p_char_code
       break;
     }
   }
-  INTEGER(p_char_code).PER_encode_unaligned_constrained(p_buf, char_needed_bits[x][a]);
+  INTEGER char_int;
+  char_int.set_long_long_val(p_char_code);
+  char_int.PER_encode_unaligned_constrained(p_buf, char_needed_bits[x][a]);
+}
+
+unsigned long Per_String_Constraint::decode(TTCN_Buffer& p_buf, int p_options, boolean p_ext_bit) const
+{
+  if (string_type == PER_UnknownMultiplierCharacterString) {
+    TTCN_error("Internal error: PER character decoding requested for "
+      "unknown multiplier character string");
+  }
+  int a = (p_options & PER_ALIGNED) ? 1 : 0;
+  int x = p_ext_bit ? 1 : 0;
+  INTEGER char_int;
+  char_int.PER_decode_unaligned_constrained(p_buf, char_needed_bits[x][a], FALSE);
+  unsigned long char_code = static_cast<unsigned long>(char_int.get_long_long_val());
+  if (!use_original_char_code[x][a]) {
+    if (char_code >= nof_char_values[x]) {
+      TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
+        "Decoded invalid character in %s value (character encoded as %lu, expected 0 to %lu).",
+        get_string_type_name(), char_code, static_cast<unsigned long>(nof_char_values[x] - 1));
+    }
+    switch (string_type) {
+    case PER_UniversalString:
+    case PER_BMPString: {
+      // these don't have decode tables, because they might take up too much space;
+      // go through the character set and find its position
+      PER_String_Char_Set* current_char_set = p_ext_bit ? base_char_sets + string_type : char_set;
+      boolean in_interval = FALSE;
+      PER_String_Char_Set_Node* nodes = current_char_set->nodes;
+      unsigned long current_code = 0;
+      for (int i = 0; i < current_char_set->nof_nodes; ++i) {
+        if (in_interval) {
+          unsigned long start = nodes[i - 1].char_code;
+          unsigned long len = nodes[i].char_code - start + 1;
+          if (current_code + len > char_code) {
+            char_code = start + (char_code - current_code);
+            break;
+          }
+          current_code += len;
+        }
+        else if (!nodes[i].starts_interval) {
+          if (current_code == char_code) {
+            char_code = nodes[i].char_code;
+            break;
+          }
+          ++current_code;
+        }
+        in_interval = nodes[i].starts_interval;
+      }
+      break; }
+    default:
+      // an encoding table has already been prepared for the rest of the types
+      char_code = decode_table[x][a][char_code];
+      break;
+    }
+  }
+  return char_code;
 }
 
 unsigned long Per_String_Constraint::get_uchar_code(const universal_char& p_uchar)
 {
   return (p_uchar.uc_group << 24) | (p_uchar.uc_plane << 16) | (p_uchar.uc_row << 8) | p_uchar.uc_cell;
+}
+
+universal_char Per_String_Constraint::get_uchar_from_code(unsigned long p_code)
+{
+  return { static_cast<unsigned char>(p_code >> 24), static_cast<unsigned char>((p_code >> 16) & 0xFF),
+    static_cast<unsigned char>((p_code >> 8) & 0xFF), static_cast<unsigned char>(p_code & 0xFF) };
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -566,8 +637,6 @@ const ASN_PERdescriptor_t BITSTRING_per_ = { NULL }; // todo
 
 static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
-
-
 
 static Per_String_Constraint NumericString_per_cons_(Per_String_Constraint::PER_NumericString, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t NumericString_per_ = { &NumericString_per_cons_ };
@@ -593,6 +662,13 @@ const ASN_PERdescriptor_t UTF8String_per_ = { &unknown_multiplier_character_stri
 const ASN_PERdescriptor_t GeneralString_per_ = { &unknown_multiplier_character_string_per_cons_ };
 const ASN_PERdescriptor_t TeletexString_per_ = { &unknown_multiplier_character_string_per_cons_ };
 const ASN_PERdescriptor_t VideotexString_per_ = { &unknown_multiplier_character_string_per_cons_ };
+const ASN_PERdescriptor_t ObjectDescriptor_per_ = { &unknown_multiplier_character_string_per_cons_ };
+
+static Per_String_Constraint GeneralizedTime_per_cons_(Per_String_Constraint::PER_GeneralizedTime, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t ASN_GeneralizedTime_per_ = { &GeneralizedTime_per_cons_ };
+
+static Per_String_Constraint UTCTTime_per_cons_(Per_String_Constraint::PER_UTCTime, NULL, &default_size_per_cons_);
+const ASN_PERdescriptor_t ASN_UTCTime_per_ = { &UTCTTime_per_cons_ };
 
 const ASN_PERdescriptor_t ASN_NULL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t OBJID_per_ = { NULL }; // todo
@@ -602,5 +678,3 @@ const ASN_PERdescriptor_t ENUMERATED_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t EXTERNAL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t EMBEDDED_PDV_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t CHARACTER_STRING_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t ObjectDescriptor_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t ASN_GeneralizedTime_per_ = { NULL }; // todo

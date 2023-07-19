@@ -17,21 +17,39 @@ import from Tools all;
 // unaligned
 external function enc_num1(in NumStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_num2(in NumStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
-external function enc_num3(in NumStr3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_num3(in NumStr3 x) return bitstring with { extension "prototype(convert) encode(PER) errorbehavior(ALL:ERROR)" }
 external function enc_num4(in NumStr4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_num1(in bitstring x) return NumStr1 with { extension "prototype(convert) decode(PER)" }
+external function dec_num2(in bitstring x) return NumStr2 with { extension "prototype(convert) decode(PER)" }
+external function dec_num3(in bitstring x) return NumStr3 with { extension "prototype(convert) decode(PER) errorbehavior(ALL:ERROR)" }
+external function dec_num4(in bitstring x) return NumStr4 with { extension "prototype(convert) decode(PER)" }
 
 external function enc_pri1(in PriStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_pri2(in PriStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
+external function dec_pri1(in bitstring x) return PriStr1 with { extension "prototype(convert) decode(PER)" }
+external function dec_pri2(in bitstring x) return PriStr2 with { extension "prototype(convert) decode(PER)" }
+
 external function enc_vis1(in VisStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_vis2(in VisStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_vis1(in bitstring x) return VisStr1 with { extension "prototype(convert) decode(PER)" }
+external function dec_vis2(in bitstring x) return VisStr2 with { extension "prototype(convert) decode(PER)" }
 
 external function enc_ia51(in Ia5Str1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_ia52(in Ia5Str2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
+external function dec_ia51(in bitstring x) return Ia5Str1 with { extension "prototype(convert) decode(PER)" }
+external function dec_ia52(in bitstring x) return Ia5Str2 with { extension "prototype(convert) decode(PER)" }
+
 external function enc_bmp1(in BmpStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_bmp2(in BmpStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_bmp3(in BmpStr3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_bmp1(in bitstring x) return BmpStr1 with { extension "prototype(convert) decode(PER)" }
+external function dec_bmp2(in bitstring x) return BmpStr2 with { extension "prototype(convert) decode(PER)" }
+external function dec_bmp3(in bitstring x) return BmpStr3 with { extension "prototype(convert) decode(PER)" }
 
 external function enc_uni1(in UniStr1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_uni2(in UniStr2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
@@ -39,30 +57,72 @@ external function enc_uni3(in UniStr3 x) return bitstring with { extension "prot
 external function enc_uni4(in UniStr4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_uni5(in UniStr5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
+external function dec_uni1(in bitstring x) return UniStr1 with { extension "prototype(convert) decode(PER)" }
+external function dec_uni2(in bitstring x) return UniStr2 with { extension "prototype(convert) decode(PER)" }
+external function dec_uni3(in bitstring x) return UniStr3 with { extension "prototype(convert) decode(PER)" }
+external function dec_uni4(in bitstring x) return UniStr4 with { extension "prototype(convert) decode(PER)" }
+external function dec_uni5(in bitstring x) return UniStr5 with { extension "prototype(convert) decode(PER)" }
+
+external function enc_gentime(in GenTime x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_utctime(in UtcTime x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_gentime(in bitstring x) return GenTime with { extension "prototype(convert) decode(PER)" }
+external function dec_utctime(in bitstring x) return UtcTime with { extension "prototype(convert) decode(PER)" }
+
 // aligned
 external function enc_num1_a(in NumStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_num2_a(in NumStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_num3_a(in NumStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_num4_a(in NumStr4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
+external function dec_num1_a(in bitstring x) return NumStr1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_num2_a(in bitstring x) return NumStr2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_num3_a(in bitstring x) return NumStr3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_num4_a(in bitstring x) return NumStr4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
 external function enc_pri1_a(in PriStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_pri2_a(in PriStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_pri1_a(in bitstring x) return PriStr1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_pri2_a(in bitstring x) return PriStr2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 external function enc_vis1_a(in VisStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_vis2_a(in VisStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
+external function dec_vis1_a(in bitstring x) return VisStr1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_vis2_a(in bitstring x) return VisStr2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
 external function enc_ia51_a(in Ia5Str1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_ia52_a(in Ia5Str2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_ia51_a(in bitstring x) return Ia5Str1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_ia52_a(in bitstring x) return Ia5Str2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 external function enc_bmp1_a(in BmpStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_bmp2_a(in BmpStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_bmp3_a(in BmpStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_bmp1_a(in bitstring x) return BmpStr1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_bmp2_a(in bitstring x) return BmpStr2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_bmp3_a(in bitstring x) return BmpStr3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 external function enc_uni1_a(in UniStr1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_uni2_a(in UniStr2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_uni3_a(in UniStr3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_uni4_a(in UniStr4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_uni5_a(in UniStr5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_uni1_a(in bitstring x) return UniStr1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_uni2_a(in bitstring x) return UniStr2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_uni3_a(in bitstring x) return UniStr3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_uni4_a(in bitstring x) return UniStr4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_uni5_a(in bitstring x) return UniStr5 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+external function enc_gentime_a(in GenTime x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_utctime_a(in UtcTime x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_gentime_a(in bitstring x) return GenTime with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_utctime_a(in bitstring x) return UtcTime with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 // basic
 external function enc_utf(in UtfStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
@@ -71,12 +131,32 @@ external function enc_vid(in VidStr x) return bitstring with { extension "protot
 external function enc_gra(in GraStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_gen(in GenStr x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
+external function dec_utf(in bitstring x) return UtfStr with { extension "prototype(convert) decode(PER)" }
+external function dec_tel(in bitstring x) return TelStr with { extension "prototype(convert) decode(PER)" }
+external function dec_vid(in bitstring x) return VidStr with { extension "prototype(convert) decode(PER)" }
+external function dec_gra(in bitstring x) return GraStr with { extension "prototype(convert) decode(PER)" }
+external function dec_gen(in bitstring x) return GenStr with { extension "prototype(convert) decode(PER)" }
+
+external function enc_objdes(in ObjDes x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_objdes(in bitstring x) return ObjDes with { extension "prototype(convert) decode(PER)" }
+
 // canonical
 external function enc_utf_c(in UtfStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
 external function enc_tel_c(in TelStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
 external function enc_vid_c(in VidStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
 external function enc_gra_c(in GraStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
 external function enc_gen_c(in GenStr x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+
+external function dec_utf_c(in bitstring x) return UtfStr with { extension "prototype(convert) decode(PER:CANONICAL)" }
+external function dec_tel_c(in bitstring x) return TelStr with { extension "prototype(convert) decode(PER:CANONICAL)" }
+external function dec_vid_c(in bitstring x) return VidStr with { extension "prototype(convert) decode(PER:CANONICAL)" }
+external function dec_gra_c(in bitstring x) return GraStr with { extension "prototype(convert) decode(PER:CANONICAL)" }
+external function dec_gen_c(in bitstring x) return GenStr with { extension "prototype(convert) decode(PER:CANONICAL)" }
+
+external function enc_objdes_c(in ObjDes x) return bitstring with { extension "prototype(convert) encode(PER:CANONICAL)" }
+
+external function dec_objdes_c(in bitstring x) return ObjDes with { extension "prototype(convert) decode(PER:CANONICAL)" }
 
 testcase tc_per_numericstring_encode_unaligned() runs on CT {
   // zero length
@@ -148,6 +228,76 @@ testcase tc_per_numericstring_encode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_numericstring_decode_unaligned() runs on CT {
+  // zero length
+  var bitstring enc := ''B;
+  var NumStr1 x1 := dec_num1(enc);
+  var NumStr1 x1_exp := "";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding NumericString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // 4 length
+  enc := '1010000001010010'B;
+  var NumStr2 x2 := dec_num2(enc);
+  var NumStr2 x2_exp := "9 41";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding NumericString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // "0".."6" alphabet, 1..3 length
+  enc := '1001010100100000'B;
+  var NumStr3 x3 := dec_num3(enc);
+  var NumStr3 x3_exp := "251";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding NumericString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // "0".."6" alphabet, 1..8 length
+  enc := '101010101001011000100000'B;
+  var NumStr4 x4 := dec_num4(enc);
+  var NumStr4 x4_exp := "251304";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding NumericString #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_numericstring_decode_aligned() runs on CT {
+  // zero length
+  var bitstring enc := ''B;
+  var NumStr1 x1 := dec_num1_a(enc);
+  var NumStr1 x1_exp := "";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding NumericString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // 4 length
+  enc := '1010000001010010'B;
+  var NumStr2 x2 := dec_num2_a(enc);
+  var NumStr2 x2_exp := "9 41";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding NumericString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // "0".."6" alphabet, 1..3 length
+  enc := '1000100101000100'B;
+  var NumStr3 x3 := dec_num3_a(enc);
+  var NumStr3 x3_exp := "251";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding NumericString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // "0".."6" alphabet, 1..8 length
+  enc := '10100000001001010001001100000100'B;
+  var NumStr4 x4 := dec_num4_a(enc);
+  var NumStr4 x4_exp := "251304";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding NumericString #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_printablestring_encode_unaligned() runs on CT {
   // semi-constrainted length
   var PriStr1 x1 := "A, (p+1)";
@@ -198,6 +348,56 @@ testcase tc_per_printablestring_encode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_printablestring_decode_unaligned() runs on CT {
+  // semi-constrainted length
+  var bitstring enc := '0000100010000010101100010000001010001110000010101101100010101001'B;
+  var PriStr1 x1 := dec_pri1(enc);
+  var PriStr1 x1_exp := "A, (p+1)";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding PrintableString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // "a".."z" alphabet, 2..4 length, extendable
+  enc := '001011000000011000000000'B;
+  var PriStr2 x2 := dec_pri2(enc);
+  var PriStr2 x2_exp := "may";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding PrintableString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '100000101111000011000011101001110111011101000000'B;
+  var PriStr2 x3 := dec_pri2(enc);
+  var PriStr2 x3_exp := "paint";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding PrintableString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_printablestring_decode_aligned() runs on CT {
+  // semi-constrainted length
+  var bitstring enc := '000010000100000100101100001000000010100001110000001010110011000100101001'B;
+  var PriStr1 x1 := dec_pri1_a(enc);
+  var PriStr1 x1_exp := "A, (p+1)";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding PrintableString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // "a".."z" alphabet, 2..4 length, extendable
+  enc := '00100000011011010110000101111001'B;
+  var PriStr2 x2 := dec_pri2_a(enc);
+  var PriStr2 x2_exp := "may";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding PrintableString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '10000000000001010111000001100001011010010110111001110100'B;
+  var PriStr2 x3 := dec_pri2_a(enc);
+  var PriStr2 x3_exp := "paint";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding PrintableString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_visiblestring_encode_unaligned() runs on CT {
   // "a".."d" alphabet; large, unconstrained length
   var VisStr1 x1;
@@ -238,6 +438,46 @@ testcase tc_per_visiblestring_encode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_visiblestring_decode_unaligned() runs on CT {
+  // "a".."d" alphabet; large, unconstrained length
+  var bitstring enc;
+  var VisStr1 x1_exp;
+  f_vis_str(x1_exp, enc);
+  var VisStr1 x1 := dec_vis1(enc);
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding VisibleString #1 failed.");
+  }
+  
+  // "a".."z", "A".."Z", "-", "." alphabet, 1..64 length, extendable
+  enc := '00000110010111010101000111010010'B;
+  var VisStr2 x2 := dec_vis2(enc);
+  var VisStr2 x2_exp := "John";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding VisibleString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_visiblestring_decode_aligned() runs on CT {
+  // "a".."d" alphabet; large, unconstrained length
+  var bitstring enc;
+  var VisStr1 x1_exp;
+  f_vis_str(x1_exp, enc);
+  var VisStr1 x1 := dec_vis1_a(enc);
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding VisibleString #1 failed.");
+  }
+  
+  // "a".."z", "A".."Z", "-", "." alphabet, 1..64 length, extendable
+  enc := '0000011001001010011011110110100001101110'B;
+  var VisStr2 x2 := dec_vis2_a(enc);
+  var VisStr2 x2_exp := "John";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding VisibleString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_ia5string_encode_unaligned() runs on CT {
   // unconstrained
   var Ia5Str1 x1 := "abcd";
@@ -272,6 +512,44 @@ testcase tc_per_ia5string_encode_aligned() runs on CT {
   enc := enc_ia52_a(x2);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding IA5String #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_ia5string_decode_unaligned() runs on CT {
+  // unconstrained
+  var bitstring enc := '0000010011000011100010110001111001000000'B;
+  var Ia5Str1 x1 := dec_ia51(enc);
+  var Ia5Str1 x1_exp := "abcd";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding IA5String #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // extendable alphabet constraint is not PER-visible, so this one is unconstrained, too
+  enc := '0000010011000011100010110001111001000000'B;
+  var Ia5Str2 x2 := dec_ia52(enc);
+  var Ia5Str2 x2_exp := "abcd";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding IA5String #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_ia5string_decode_aligned() runs on CT {
+  // unconstrained
+  var bitstring enc := '0000010001100001011000100110001101100100'B;
+  var Ia5Str1 x1 := dec_ia51_a(enc);
+  var Ia5Str1 x1_exp := "abcd";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding IA5String #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // extendable alphabet constraint is not PER-visible, so this one is unconstrained, too
+  enc := '0000010001100001011000100110001101100100'B;
+  var Ia5Str2 x2 := dec_ia52_a(enc);
+  var Ia5Str2 x2_exp := "abcd";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding IA5String #2 failed. Got: ", x2, ", expected: ", x2_exp);
   }
   setverdict(pass);
 }
@@ -326,6 +604,60 @@ testcase tc_per_bmpstring_encode_aligned() runs on CT {
   enc := enc_bmp3_a(x3);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding BMPString #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_bmpstring_decode_unaligned() runs on CT {
+  // " ".."z" alphabet, 2..12 length, extendable
+  var bitstring enc := '001001100101010110111011011100001110100111011000'B;
+  var BmpStr1 x1 := dec_bmp1(enc);
+  var BmpStr1 x1_exp := "e-mail";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding BMPString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // type alias, so its encoding is exactly the same
+  enc := '001001100101010110111011011100001110100111011000'B;
+  var BmpStr2 x2 := dec_bmp2(enc);
+  var BmpStr2 x2_exp := "e-mail";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding BMPString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // "a".."z", "-" alphabet, 2..12 length (inherited from the referenced type; however, extensibility is not inherited)
+  enc := '0100001010000001101000010100101100000000'B;
+  var BmpStr3 x3 := dec_bmp3(enc);
+  var BmpStr3 x3_exp := "e-mail";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding BMPString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_bmpstring_decode_aligned() runs on CT {
+  // " ".."z" alphabet, 2..12 length, extendable
+  var bitstring enc := '00100000011001010010110101101101011000010110100101101100'B;
+  var BmpStr1 x1 := dec_bmp1_a(enc);
+  var BmpStr1 x1_exp := "e-mail";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding BMPString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // type alias, so its encoding is exactly the same
+  enc := '00100000011001010010110101101101011000010110100101101100'B;
+  var BmpStr2 x2 := dec_bmp2_a(enc);
+  var BmpStr2 x2_exp := "e-mail";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding BMPString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // "a".."z", "-" alphabet, 2..12 length (inherited from the referenced type; however, extensibility is not inherited)
+  enc := '01000000011001010010110101101101011000010110100101101100'B;
+  var BmpStr3 x3 := dec_bmp3_a(enc);
+  var BmpStr3 x3_exp := "e-mail";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding BMPString #3 failed. Got: ", x3, ", expected: ", x3_exp);
   }
   setverdict(pass);
 }
@@ -416,6 +748,92 @@ testcase tc_per_universalstring_encode_aligned() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_universalstring_decode_unaligned() runs on CT {
+  // "a".."z", "A".."Z", "-", "." alphabet, 0..6 length, extendable
+  var bitstring enc := '01000011100111001011011101000000'B;
+  var UniStr1 x1 := dec_uni1(enc);
+  var UniStr1 x1_exp := "Mary";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding UniversalString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // contained subtype (doesn't inherit extensibility)
+  enc := '10000111001110010110111010000000'B;
+  var UniStr2 x2 := dec_uni2(enc);
+  var UniStr2 x2_exp := "Mary";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding UniversalString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // contained subtype intersected with an "a".."z", "A".."Z" alphabet constraint
+  enc := '10000110001101010101111001000000'B;
+  var UniStr3 x3 := dec_uni3(enc);
+  var UniStr3 x3_exp := "Mary";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding UniversalString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // union of 2 constraints is not PER-visible, so it's treated as unconstrained
+  enc := '00000011000000000000000000000000011000010000000000000000000000000110001000000000000000000000000001100011'B;
+  var UniStr4 x4 := dec_uni4(enc);
+  var UniStr4 x4_exp := "abc";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding UniversalString #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  
+  // unconstrained
+  enc := '00000011000000010000001000000011000001000001011011000010110010010100011101100110000010011010011111111111'B;
+  var UniStr5 x5 := dec_uni5(enc);
+  var UniStr5 x5_exp := char(1, 2, 3, 4) & char(22, 194, 201, 71) & char(102, 9, 167, 255);
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding UniversalString #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_universalstring_decode_aligned() runs on CT {
+  // "a".."z", "A".."Z", "-", "." alphabet, 0..6 length, extendable
+  var bitstring enc := '0100000001001101011000010111001001111001'B;
+  var UniStr1 x1 := dec_uni1_a(enc);
+  var UniStr1 x1_exp := "Mary";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding UniversalString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  
+  // contained subtype (doesn't inherit extensibility)
+  enc := '1000000001001101011000010111001001111001'B;
+  var UniStr2 x2 := dec_uni2_a(enc);
+  var UniStr2 x2_exp := "Mary";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding UniversalString #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  
+  // contained subtype intersected with an "a".."z", "A".."Z" alphabet constraint
+  enc := '1000000001001101011000010111001001111001'B;
+  var UniStr3 x3 := dec_uni3_a(enc);
+  var UniStr3 x3_exp := "Mary";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding UniversalString #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // union of 2 constraints is not PER-visible, so it's treated as unconstrained
+  enc := '00000011000000000000000000000000011000010000000000000000000000000110001000000000000000000000000001100011'B;
+  var UniStr4 x4 := dec_uni4_a(enc);
+  var UniStr4 x4_exp := "abc";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding UniversalString #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  
+  // unconstrained
+  enc := '00000011000000010000001000000011000001000001011011000010110010010100011101100110000010011010011111111111'B;
+  var UniStr5 x5 := dec_uni5_a(enc);
+  var UniStr5 x5_exp := char(1, 2, 3, 4) & char(22, 194, 201, 71) & char(102, 9, 167, 255);
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding UniversalString #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_utf8string_encode() runs on CT {
   var UtfStr x1 := "Űrhajó";
   var bitstring enc_exp := '000010001100010110110000011100100110100001100001011010101100001110110011'B;
@@ -426,6 +844,20 @@ testcase tc_per_utf8string_encode() runs on CT {
   enc := enc_utf_c(x1);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding UTF8String #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utf8string_decode() runs on CT {
+  var bitstring enc := '000010001100010110110000011100100110100001100001011010101100001110110011'B;
+  var UtfStr x1 := dec_utf(enc);
+  var UtfStr x1_exp := "Űrhajó";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding UTF8String #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  var UtfStr x2 := dec_utf_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding UTF8String #2 failed. Got: ", x2, ", expected: ", x1_exp);
   }
   setverdict(pass);
 }
@@ -444,6 +876,20 @@ testcase tc_per_teletexstring_encode() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_teletexstring_decode() runs on CT {
+  var bitstring enc := '0000010001001010011011110110100001101110'B;
+  var TelStr x1 := dec_tel(enc);
+  var TelStr x1_exp := "John";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding TeletexString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  var TelStr x2 := dec_tel_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding TeletexString #2 failed. Got: ", x2, ", expected: ", x1_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_videotexstring_encode() runs on CT {
   var VidStr x1 := "John";
   var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
@@ -458,6 +904,20 @@ testcase tc_per_videotexstring_encode() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_videotexstring_decode() runs on CT {
+  var bitstring enc := '0000010001001010011011110110100001101110'B;
+  var VidStr x1 := dec_vid(enc);
+  var VidStr x1_exp := "John";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding VideotexString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  var VidStr x2 := dec_vid_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding VideotexString #2 failed. Got: ", x2, ", expected: ", x1_exp);
+  }
+  setverdict(pass);
+}
+
 testcase tc_per_graphicstring_encode() runs on CT {
   var GraStr x1 := "John";
   var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
@@ -468,6 +928,20 @@ testcase tc_per_graphicstring_encode() runs on CT {
   enc := enc_gra_c(x1);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding GraphicString #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_graphicstring_decode() runs on CT {
+  var bitstring enc := '0000010001001010011011110110100001101110'B;
+  var GraStr x1 := dec_gra(enc);
+  var GraStr x1_exp := "John";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding GraphicString #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  var GraStr x2 := dec_gra_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding GraphicString #2 failed. Got: ", x2, ", expected: ", x1_exp);
   }
   setverdict(pass);
 }
@@ -487,24 +961,694 @@ testcase tc_per_generalstring_encode() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_per_generalstring_decode() runs on CT {
+  var bitstring enc;
+  var GenStr x1_exp;
+  f_gen_str(x1_exp, enc);
+  var GenStr x1 := dec_gen(enc);
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding GeneralString #1 failed.");
+  }
+  var GenStr x2 := dec_gen_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding GeneralString #2 failed.");
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_objectdescriptor_encode() runs on CT {
+  var ObjDes x1 := "John";
+  var bitstring enc_exp := '0000010001001010011011110110100001101110'B;
+  var bitstring enc := enc_objdes(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding ObjectDescriptor #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  enc := enc_objdes_c(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding ObjectDescriptor #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_objectdescriptor_decode() runs on CT {
+  var bitstring enc := '0000010001001010011011110110100001101110'B;
+  var ObjDes x1 := dec_objdes(enc);
+  var ObjDes x1_exp := "John";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding ObjectDescriptor #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  var ObjDes x2 := dec_objdes_c(enc);
+  if (x2 != x1_exp) {
+    setverdict(fail, "Decoding ObjectDescriptor #2 failed. Got: ", x2, ", expected: ", x1_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalizedtime_encode_unaligned() runs on CT {
+  var GenTime x1 := "2023071117"; // 00 minutes and 00 seconds are also encoded
+  var bitstring enc_exp := '0000111001100100110000011001001100110110000011011101100010110001011000101101110110000011000001100000110000000000'B;
+  var bitstring enc := enc_gentime(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x2 := "202307111722"; // 00 seconds is also encoded
+  enc_exp := '0000111001100100110000011001001100110110000011011101100010110001011000101101110110010011001001100000110000000000'B;
+  enc := enc_gentime(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x3 := "20230711172254.000Z"; // .000 is not encoded
+  enc_exp := '000011110110010011000001100100110011011000001101110110001011000101100010110111011001001100100110101011010010110100000000'B;
+  enc := enc_gentime(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x4 := "20230711172254.893+1230"; // remains untouched
+  enc_exp := '00010111011001001100000110010011001101100000110111011000101100010110001011011101100100110010011010101101000101110011100001110010110011010101101100010110010011001101100000000000'B;
+  enc := enc_gentime(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x5 := "20230711172254.8930000+1230"; // same as x4 (the zeros at the end of the fraction are not encoded)
+  enc_exp := '00010111011001001100000110010011001101100000110111011000101100010110001011011101100100110010011010101101000101110011100001110010110011010101101100010110010011001101100000000000'B;
+  enc := enc_gentime(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x6 := "202307111722.68-0400"; // .68 minutes = 40.8 seconds
+  enc_exp := '0001010101100100110000011001001100110110000011011101100010110001011000101101110110010011001001101000110000010111001110000101101011000001101000110000011000000000'B;
+  enc := enc_gentime(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x7 := "2023071117.68Z"; // .68 hours = 40 minutes, 48 seconds
+  enc_exp := '000011110110010011000001100100110011011000001101110110001011000101100010110111011010001100000110100011100010110100000000'B;
+  enc := enc_gentime(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalizedtime_encode_aligned() runs on CT {
+  var GenTime x1 := "2023071117"; // 00 minutes and 00 seconds are also encoded
+  var bitstring enc_exp := '000011100011001000110000001100100011001100110000001101110011000100110001001100010011011100110000001100000011000000110000'B;
+  var bitstring enc := enc_gentime_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x2 := "202307111722"; // 00 seconds is also encoded
+  enc_exp := '000011100011001000110000001100100011001100110000001101110011000100110001001100010011011100110010001100100011000000110000'B;
+  enc := enc_gentime_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x3 := "20230711172254.000Z"; // .000 is not encoded
+  enc_exp := '00001111001100100011000000110010001100110011000000110111001100010011000100110001001101110011001000110010001101010011010001011010'B;
+  enc := enc_gentime_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x4 := "20230711172254.893+1230"; // remains untouched
+  enc_exp := '000101110011001000110000001100100011001100110000001101110011000100110001001100010011011100110010001100100011010100110100001011100011100000111001001100110010101100110001001100100011001100110000'B;
+  enc := enc_gentime_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x5 := "20230711172254.8930000+1230"; // same as x4 (the zeros at the end of the fraction are not encoded)
+  enc_exp := '000101110011001000110000001100100011001100110000001101110011000100110001001100010011011100110010001100100011010100110100001011100011100000111001001100110010101100110001001100100011001100110000'B;
+  enc := enc_gentime_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x6 := "202307111722.68-0400"; // .68 minutes = 40.8 seconds
+  enc_exp := '00010101001100100011000000110010001100110011000000110111001100010011000100110001001101110011001000110010001101000011000000101110001110000010110100110000001101000011000000110000'B;
+  enc := enc_gentime_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var GenTime x7 := "2023071117.68Z"; // .68 hours = 40 minutes, 48 seconds
+  enc_exp := '00001111001100100011000000110010001100110011000000110111001100010011000100110001001101110011010000110000001101000011100001011010'B;
+  enc := enc_gentime_a(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding GeneralizedTime #7 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalizedtime_decode_unaligned() runs on CT {
+  var bitstring enc := '0000111001100100110000011001001100110110000011011101100010110001011000101101110110000011000001100000110000000000'B;
+  var GenTime x1 := dec_gentime(enc);
+  var GenTime x1_exp := "20230711170000";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '0000111001100100110000011001001100110110000011011101100010110001011000101101110110010011001001100000110000000000'B;
+  var GenTime x2 := dec_gentime(enc);
+  var GenTime x2_exp := "20230711172200";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '000011110110010011000001100100110011011000001101110110001011000101100010110111011001001100100110101011010010110100000000'B;
+  var GenTime x3 := dec_gentime(enc);
+  var GenTime x3_exp := "20230711172254Z";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  enc := '00010111011001001100000110010011001101100000110111011000101100010110001011011101100100110010011010101101000101110011100001110010110011010101101100010110010011001101100000000000'B;
+  var GenTime x4 := dec_gentime(enc);
+  var GenTime x4_exp := "20230711172254.893+1230";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalizedtime_decode_aligned() runs on CT {
+  var bitstring enc := '000011100011001000110000001100100011001100110000001101110011000100110001001100010011011100110000001100000011000000110000'B;
+  var GenTime x1 := dec_gentime_a(enc);
+  var GenTime x1_exp := "20230711170000";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '000011100011001000110000001100100011001100110000001101110011000100110001001100010011011100110010001100100011000000110000'B;
+  var GenTime x2 := dec_gentime_a(enc);
+  var GenTime x2_exp := "20230711172200";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '00001111001100100011000000110010001100110011000000110111001100010011000100110001001101110011001000110010001101010011010001011010'B;
+  var GenTime x3 := dec_gentime_a(enc);
+  var GenTime x3_exp := "20230711172254Z";
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  enc := '000101110011001000110000001100100011001100110000001101110011000100110001001100010011011100110010001100100011010100110100001011100011100000111001001100110010101100110001001100100011001100110000'B;
+  var GenTime x4 := dec_gentime_a(enc);
+  var GenTime x4_exp := "20230711172254.893+1230";
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding GeneralizedTime #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utctime_encode_unaligned() runs on CT {
+  var UtcTime x1 := "2307111722+0200"; // 00 seconds is also encoded
+  var bitstring enc_exp := '00010001011001001100110110000011011101100010110001011000101101110110010011001001100000110000010101101100000110010011000001100000'B;
+  var bitstring enc := enc_utctime(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTCTime #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var UtcTime x2 := "230711172254Z"; // remains untouched
+  enc_exp := '00001101011001001100110110000011011101100010110001011000101101110110010011001001101010110100101101000000'B;
+  enc := enc_utctime(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTCTime #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utctime_encode_aligned() runs on CT {
+  var UtcTime x1 := "2307111722+0200"; // 00 seconds is also encoded
+  var bitstring enc_exp := '000100010011001000110011001100000011011100110001001100010011000100110111001100100011001000110000001100000010101100110000001100100011000000110000'B;
+  var bitstring enc := enc_utctime_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTCTime #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var UtcTime x2 := "230711172254Z"; // remains untouched
+  enc_exp := '0000110100110010001100110011000000110111001100010011000100110001001101110011001000110010001101010011010001011010'B;
+  enc := enc_utctime_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding UTCTime #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utctime_decode_unaligned() runs on CT {
+  var bitstring enc := '00010001011001001100110110000011011101100010110001011000101101110110010011001001100000110000010101101100000110010011000001100000'B;
+  var UtcTime x1 := dec_utctime(enc);
+  var UtcTime x1_exp := "230711172200+0200";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding UTCTime #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '00001101011001001100110110000011011101100010110001011000101101110110010011001001101010110100101101000000'B;
+  var UtcTime x2 := dec_utctime(enc);
+  var UtcTime x2_exp := "230711172254Z";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding UTCTime #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utctime_decode_aligned() runs on CT {
+  var bitstring enc := '000100010011001000110011001100000011011100110001001100010011000100110111001100100011001000110000001100000010101100110000001100100011000000110000'B;
+  var UtcTime x1 := dec_utctime_a(enc);
+  var UtcTime x1_exp := "230711172200+0200";
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding UTCTime #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '0000110100110010001100110011000000110111001100010011000100110001001101110011001000110010001101010011010001011010'B;
+  var UtcTime x2 := dec_utctime_a(enc);
+  var UtcTime x2_exp := "230711172254Z";
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding UTCTime #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_restricted_string_negtest() runs on CT {
+  var charstring x;
+  var bitstring buf;
+  @try {
+    buf := enc_num3(x);
+    setverdict(fail, "Restricted character string #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound NumericString value.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  x := "12345";
+  @try {
+    buf := enc_num3(x);
+    setverdict(fail, "Restricted character string #2 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an invalid NumericString value \(does not match PER-visible constraints\).")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  x := "1a3";
+  @try {
+    buf := enc_num3(x);
+    setverdict(fail, "Restricted character string #3 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an invalid NumericString value \(does not match PER-visible constraints\).")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  buf := ''B;
+  @try {
+    x := dec_ia51(buf);
+    setverdict(fail, "Restricted character string #4 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  buf := '10011011'B;
+  @try {
+    x := dec_num3(buf);
+    setverdict(fail, "Restricted character string #5 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 3, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  buf := '1101101101101100'B;
+  @try {
+    x := dec_num3(buf);
+    setverdict(fail, "Restricted character string #6 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded NumericString value does not match PER-visible constraints.")) {
+      setverdict(fail, "Invalid error message received (#6): ", msg);
+    }
+  }
+  buf := '00111000'B;
+  @try {
+    x := dec_num3(buf);
+    setverdict(fail, "Restricted character string #7 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded invalid character in NumericString value \(character encoded as 7, expected 0 to 6\).")) {
+      setverdict(fail, "Invalid error message received (#7): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_generalizedtime_negtest() runs on CT {
+  var GenTime x := "234";
+  var bitstring buf;
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*GeneralizedTime value is too short.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  x := "12a6112211";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #2 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The year in GeneralizedTime value is not a number.")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  x := "9999241122";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #3 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The month in GeneralizedTime value must be between 00 and 12.")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  x := "9999092x15";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #4 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The day in GeneralizedTime value must be between 00 and 31.")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  x := "9999092924";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #5 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The hour in GeneralizedTime value must be between 00 and 23.")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  x := "9999092919Z ";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #6 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The date and time in a GeneralizedTime value can only be followed by Z or \+hhmm or \-hhmm.")) {
+      setverdict(fail, "Invalid error message received (#6): ", msg);
+    }
+  }
+  x := "9999092919+6789";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #7 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The date and time in a GeneralizedTime value can only be followed by Z or \+hhmm or \-hhmm.")) {
+      setverdict(fail, "Invalid error message received (#7): ", msg);
+    }
+  }
+  x := "9999092919.9999.9";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #8 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Fraction of an hour in GeneralizedTime value can only contain digits.")) {
+      setverdict(fail, "Invalid error message received (#8): ", msg);
+    }
+  }
+  x := "99990929193";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #9 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The minute in GeneralizedTime value cannot be one character long.")) {
+      setverdict(fail, "Invalid error message received (#9): ", msg);
+    }
+  }
+  x := "999909291979";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #10 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The minute in GeneralizedTime value must be between 00 and 59.")) {
+      setverdict(fail, "Invalid error message received (#10): ", msg);
+    }
+  }
+  x := "999909291949.99x";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #11 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Fraction of a minute in GeneralizedTime value can only contain digits.")) {
+      setverdict(fail, "Invalid error message received (#11): ", msg);
+    }
+  }
+  x := "999909291949p";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #12 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The second in GeneralizedTime value cannot be one character long.")) {
+      setverdict(fail, "Invalid error message received (#12): ", msg);
+    }
+  }
+  x := "999909291949pp";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #13 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The second in GeneralizedTime value must be between 00 and 59.")) {
+      setverdict(fail, "Invalid error message received (#13): ", msg);
+    }
+  }
+  x := "99990929194959.99 99";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #14 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Fraction of a second in GeneralizedTime value can only contain digits.")) {
+      setverdict(fail, "Invalid error message received (#14): ", msg);
+    }
+  }
+  x := "99990929194959  ";
+  @try {
+    buf := enc_gentime(x);
+    setverdict(fail, "GeneralizedTime #15 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Second in GeneralizedTime value is followed by invalid character\(s\).")) {
+      setverdict(fail, "Invalid error message received (#15): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_utctime_negtest() runs on CT {
+  var UtcTime x := "234";
+  var bitstring buf;
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*UTCTime value is too short.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  x := "a611221122Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #2 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The year in UTCTime value is not a number.")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  x := "9924112211Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #3 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The month in UTCTime value must be between 00 and 12.")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  x := "99092x1525Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #4 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The day in UTCTime value must be between 00 and 31.")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  x := "9909292400Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #5 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The hour in UTCTime value must be between 00 and 23.")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  x := "9909291949Z ";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #6 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*UTCTime value must end in Z or \+hhmm or \-hhmm.")) {
+      setverdict(fail, "Invalid error message received (#6): ", msg);
+    }
+  }
+  x := "9909291949+6789";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #7 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*UTCTime value must end in Z or \+hhmm or \-hhmm.")) {
+      setverdict(fail, "Invalid error message received (#7): ", msg);
+    }
+  }
+  x := "990929194959";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #8 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*UTCTime value must end in Z or \+hhmm or \-hhmm.")) {
+      setverdict(fail, "Invalid error message received (#8): ", msg);
+    }
+  }
+  x := "99092919.9999Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #9 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The hour in UTCTime value must be a whole number.")) {
+      setverdict(fail, "Invalid error message received (#9): ", msg);
+    }
+  }
+  x := "9909291979Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #10 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The minute in UTCTime value must be between 00 and 59.")) {
+      setverdict(fail, "Invalid error message received (#10): ", msg);
+    }
+  }
+  x := "9909291949.99Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #11 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The minute in UTCTime value must be a whole number.")) {
+      setverdict(fail, "Invalid error message received (#11): ", msg);
+    }
+  }
+  x := "9909291949pZ";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #12 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The second in UTCTime value cannot be one character long.")) {
+      setverdict(fail, "Invalid error message received (#12): ", msg);
+    }
+  }
+  x := "9909291949ppZ";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #13 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The second in UTCTime value must be between 00 and 59.")) {
+      setverdict(fail, "Invalid error message received (#13): ", msg);
+    }
+  }
+  x := "990929194959.9999Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #14 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*The second in UTCTime value must be a whole number.")) {
+      setverdict(fail, "Invalid error message received (#14): ", msg);
+    }
+  }
+  x := "990929194959  Z";
+  @try {
+    buf := enc_utctime(x);
+    setverdict(fail, "UTCTime #15 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Second in UTCTime value is followed by invalid character\(s\).")) {
+      setverdict(fail, "Invalid error message received (#15): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_per_numericstring_encode_unaligned());
   execute(tc_per_numericstring_encode_aligned());
+  execute(tc_per_numericstring_decode_unaligned());
+  execute(tc_per_numericstring_decode_aligned());
   execute(tc_per_printablestring_encode_unaligned());
   execute(tc_per_printablestring_encode_aligned());
+  execute(tc_per_printablestring_decode_unaligned());
+  execute(tc_per_printablestring_decode_aligned());
   execute(tc_per_visiblestring_encode_unaligned());
   execute(tc_per_visiblestring_encode_aligned());
+  execute(tc_per_visiblestring_decode_unaligned());
+  execute(tc_per_visiblestring_decode_aligned());
   execute(tc_per_ia5string_encode_unaligned());
   execute(tc_per_ia5string_encode_aligned());
+  execute(tc_per_ia5string_decode_unaligned());
+  execute(tc_per_ia5string_decode_aligned());
   execute(tc_per_bmpstring_encode_unaligned());
   execute(tc_per_bmpstring_encode_aligned());
+  execute(tc_per_bmpstring_decode_unaligned());
+  execute(tc_per_bmpstring_decode_aligned());
   execute(tc_per_universalstring_encode_unaligned());
   execute(tc_per_universalstring_encode_aligned());
+  execute(tc_per_universalstring_decode_unaligned());
+  execute(tc_per_universalstring_decode_aligned());
   execute(tc_per_utf8string_encode());
+  execute(tc_per_utf8string_decode());
   execute(tc_per_teletexstring_encode());
+  execute(tc_per_teletexstring_decode());
   execute(tc_per_videotexstring_encode());
+  execute(tc_per_videotexstring_decode());
   execute(tc_per_graphicstring_encode());
+  execute(tc_per_graphicstring_decode());
   execute(tc_per_generalstring_encode());
+  execute(tc_per_generalstring_decode());
+  execute(tc_per_objectdescriptor_encode());
+  execute(tc_per_objectdescriptor_decode());
+  execute(tc_per_generalizedtime_encode_unaligned());
+  execute(tc_per_generalizedtime_encode_aligned());
+  execute(tc_per_generalizedtime_decode_unaligned());
+  execute(tc_per_generalizedtime_decode_aligned());
+  execute(tc_per_utctime_encode_unaligned());
+  execute(tc_per_utctime_encode_aligned());
+  execute(tc_per_utctime_decode_unaligned());
+  execute(tc_per_utctime_decode_aligned());
+  execute(tc_per_restricted_string_negtest());
+  execute(tc_per_generalizedtime_negtest());
+  execute(tc_per_utctime_negtest());
 }
 
 }

@@ -2250,40 +2250,45 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   }
 }
 
+struct PER_buffer {
+  int len;
+  unsigned char* data;
+  PER_buffer(int p_len): len(p_len), data(new unsigned char[len]) { }
+  ~PER_buffer() { delete[] data; }
+};
+
 void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value)
 {
   int bytes_used = (p_bits_used + 7) / 8;
-  unsigned char* raw_data = new unsigned char[bytes_used];
-  p_buf.PER_get_bits(p_bits_used, raw_data);
-  p_value = (p_signed && (raw_data[0] & 0x80) != 0) ? -1 : 0;
+  PER_buffer per_buf(bytes_used);
+  p_buf.PER_get_bits(p_bits_used, per_buf.data);
+  p_value = (p_signed && (per_buf.data[0] & 0x80) != 0) ? -1 : 0;
   for (int i = 0; i < bytes_used; ++i) {
     if (i == bytes_used - 1 && (p_bits_used % 8 != 0)) {
       int shift_count = p_bits_used % 8;
       p_value <<= shift_count;
-      p_value |= raw_data[i] >> (8 - shift_count);
+      p_value |= per_buf.data[i] >> (8 - shift_count);
     }
     else {
       p_value <<= 8;
-      p_value |= raw_data[i];
+      p_value |= per_buf.data[i];
     }
   }
-  
-  delete[] raw_data;
 }
 
 void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, BIGNUM*& p_value)
 {
   int bytes_used = (p_bits_used + 7) / 8;
-  unsigned char* raw_data = new unsigned char[bytes_used];
-  p_buf.PER_get_bits(p_bits_used, raw_data);
-  boolean negative = p_signed && (raw_data[0] & 0x80) != 0;
+  PER_buffer per_buf(bytes_used);
+  p_buf.PER_get_bits(p_bits_used, per_buf.data);
+  boolean negative = p_signed && (per_buf.data[0] & 0x80) != 0;
   if (negative) {
     for (int i = 0; i < bytes_used; ++i) {
-      raw_data[i] = ~raw_data[i];
+      per_buf.data[i] = ~per_buf.data[i];
     }
   }
   p_value = BN_new();
-  BN_bin2bn(raw_data, bytes_used, p_value);
+  BN_bin2bn(per_buf.data, bytes_used, p_value);
   if (p_bits_used % 8 != 0) {
     BN_rshift(p_value, p_value, 8 - (p_bits_used % 8));
   }
@@ -2291,7 +2296,6 @@ void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_s
     BN_add_word(p_value, 1);
     BN_set_negative(p_value, 1);
   }
-  delete[] raw_data;
 }
 
 void INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed)

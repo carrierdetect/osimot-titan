@@ -118,8 +118,10 @@ public:
     PER_IA5String,
     PER_BMPString,
     PER_UniversalString,
-    /** The rest of the restricted string types (i.e. UTF8String,
-      * TeletexString, VideotexString, GraphicString, and GeneralString)
+    PER_GeneralizedTime,
+    PER_UTCTime,
+    /** The rest of the restricted string types (i.e. UTF8String, TeletexString,
+      * VideotexString, GraphicString, GeneralString and ObjectDescriptor)
       * are grouped into one, since all of their constraints are ignored. */
     PER_UnknownMultiplierCharacterString
   };
@@ -135,9 +137,10 @@ private:
   PER_String_Type string_type;
   PER_String_Char_Set* char_set;
   const Per_Integer_Constraint* size_constraint;
-  static PER_String_Char_Set base_char_sets[6];
+  static PER_String_Char_Set base_char_sets[PER_UnknownMultiplierCharacterString];
   int char_needed_bits[2][2];
   boolean use_original_char_code[2][2];
+  long long int nof_char_values[2];
   unsigned long* encode_table[2][2];
   unsigned long* decode_table[2][2];
   void init(boolean p_ext_bit);
@@ -149,10 +152,13 @@ public:
   PER_String_Type get_string_type() const { return string_type; }
   const Per_Integer_Constraint* get_size_constraint() const { return size_constraint; }
   const char* get_string_type_name() const;
-  boolean is_valid_char(unsigned long p_char_code) const;
+  boolean is_valid_char(unsigned long p_char_code, boolean p_ext_bit) const;
   int get_char_needed_bits(int p_options, boolean p_ext_bit) const;
+  unsigned long get_largest_char() const { return char_set->nodes[char_set->nof_nodes - 1].char_code; }
   void encode(TTCN_Buffer& p_buf, unsigned long p_char_code, int p_options, boolean p_ext_bit) const;
+  unsigned long decode(TTCN_Buffer& p_buf, int p_options, boolean p_ext_bit) const;
   static unsigned long get_uchar_code(const universal_char& p_uchar);
+  static universal_char get_uchar_from_code(unsigned long p_code);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -187,5 +193,6 @@ extern const ASN_PERdescriptor_t EMBEDDED_PDV_per_;
 extern const ASN_PERdescriptor_t CHARACTER_STRING_per_;
 extern const ASN_PERdescriptor_t ObjectDescriptor_per_;
 extern const ASN_PERdescriptor_t ASN_GeneralizedTime_per_;
+extern const ASN_PERdescriptor_t ASN_UTCTime_per_;
 
 #endif // _PER_HH

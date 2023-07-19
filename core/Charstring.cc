@@ -49,6 +49,8 @@
 #include <string.h>
 #include <ctype.h>
 #include <limits.h>
+#include <cstdlib>
+#include <cmath>
 
 #define ERRMSG_BUFSIZE 500
 
@@ -1911,6 +1913,309 @@ int CHARSTRING::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf
   return 0;
 }
 
+void CHARSTRING::PER_encode_charstring(const Per_String_Constraint* p_cons, TTCN_Buffer& p_buf, int p_options) const
+{
+  INTEGER length(val_ptr->n_chars);
+  boolean extendable = p_cons->has_extension_marker();
+  const Per_Integer_Constraint* size_cons = p_cons->get_size_constraint();
+  boolean within_ext_root = size_cons->is_within_extension_root(length);
+  boolean constraint_check = within_ext_root || extendable;
+  boolean ext_bit = extendable && !within_ext_root;
+  if (constraint_check) {
+    for (int i = 0; i < val_ptr->n_chars; ++i) {
+      if (!p_cons->is_valid_char(val_ptr->chars_ptr[i], ext_bit)) {
+        constraint_check = FALSE;
+        break;
+      }
+    }
+  }
+  if (!constraint_check) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Encoding an invalid %s value (does not match PER-visible constraints).",
+      p_cons->get_string_type_name());
+    return;
+  }
+  if (extendable) {
+    p_buf.PER_put_bit(ext_bit);
+  }
+  int char_needed_bits = p_cons->get_char_needed_bits(p_options, ext_bit);
+  INTEGER length_ub = size_cons->has_upper_bound() ? size_cons->get_upper_bound() : INTEGER(-1);
+  INTEGER range = ext_bit ? INTEGER(0) : size_cons->get_nof_values();
+  if (range == 1 && length < PER_64K) { // length is constrained to a single value
+    if (length == 0) {
+      return; // nothing to encode
+    }
+    if (length_ub * char_needed_bits > 16 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    for (int i = 0; i < val_ptr->n_chars; ++i) {
+      p_cons->encode(p_buf, val_ptr->chars_ptr[i], p_options, ext_bit);
+    }
+    return;
+  }
+
+  int mul_16k;
+  int start_pos = 0;
+  do {
+    mul_16k = length.PER_encode_length(p_buf, p_options, range, size_cons->get_lower_bound(), length_ub);
+    int chars_encoded = mul_16k == 0 ? (int) length : mul_16k * PER_16K;
+    int end_pos = start_pos + chars_encoded;
+    if (mul_16k > 0) {
+      // encode mul * 16k octets (partial value)
+      length = length - chars_encoded;
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else if ((length_ub < 0 || length_ub * char_needed_bits >= 16) && (p_options & PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    for (int i = start_pos; i < end_pos; ++i) {
+      p_cons->encode(p_buf, val_ptr->chars_ptr[i], p_options, ext_bit);
+    }
+    start_pos = end_pos;
+  }
+  while (mul_16k > 0);
+}
+
+boolean is_hour(const char* p_str)
+{
+  return isdigit(p_str[1]) && p_str[0] >= '0' && p_str[0] <= '2' &&
+    (p_str[0] != '2' || p_str[1] <= '3');
+}
+
+boolean is_min_sec(const char* p_str)
+{
+  return isdigit(p_str[1]) && p_str[0] >= '0' && p_str[0] <= '5';
+}
+
+boolean are_all_digits(const char* p_str, int p_start, int p_end)
+{
+  for (int i = p_start; i < p_end; ++i) {
+    if (!isdigit(p_str[i])) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+double str_to_fraction(const char* p_str, int p_start, int p_end)
+{
+  char* str = mcopystrn(p_str + p_start, p_end - p_start);
+  double ret = strtod(str, NULL) / pow(10, p_end - p_start);
+  Free(str);
+  return ret;
+}
+
+char* fraction_to_str(double p_frac)
+{
+  char* str = mprintf("%lf", p_frac);
+  size_t len = mstrlen(str);
+  // ignore zeros at the end (the decimal point, too, if the whole fraction is zero)
+  size_t last_idx = 1;
+  for (size_t i = 2; i < len; ++i) {
+    if (str[i] != '0') {
+      last_idx = i;
+    }
+    else if (i - last_idx > 6) {
+      break; // there have been more than 6 zeros in a row, so just ignore the rest of the fraction
+    }
+  }
+  char* ret = (last_idx == 1) ? NULL : mcopystrn(str + 1, last_idx);
+  Free(str);
+  return ret;
+}
+
+void CHARSTRING::PER_encode_time(const Per_String_Constraint* p_cons, TTCN_Buffer& p_buf, int p_options) const
+{
+  // The encoding of a GeneralizedTime or UTCTime value always contains the minute and second part of the time,
+  // even if these are not present in the value. If the hour or minute in the value are not whole numbers,
+  // then these have to be converted into minutes and/or seconds.
+  // This function also checks whether the string is a valid GeneralizedTime or UTCTime value.
+  boolean gen_time = p_cons->get_string_type() == Per_String_Constraint::PER_GeneralizedTime;
+  int year_length = gen_time ? 4 : 2;
+  int time_start = year_length + 4;
+  if (val_ptr->n_chars < time_start + (gen_time ? 2 : 5)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "%s value is too short.", p_cons->get_string_type_name());
+    return;
+  }
+  if (!isdigit(val_ptr->chars_ptr[0]) || !isdigit(val_ptr->chars_ptr[1]) ||
+      (gen_time && (!isdigit(val_ptr->chars_ptr[2]) || !isdigit(val_ptr->chars_ptr[3])))) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "The year in %s value is not a number.", p_cons->get_string_type_name());
+    return;
+  }
+  if (!isdigit(val_ptr->chars_ptr[year_length + 1]) ||
+      val_ptr->chars_ptr[year_length] < '0' || val_ptr->chars_ptr[year_length] > '1' ||
+      (val_ptr->chars_ptr[year_length] == '1' && val_ptr->chars_ptr[year_length + 1] > '2')) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "The month in %s value must be between 00 and 12.", p_cons->get_string_type_name());
+    return;
+  }
+  if (!isdigit(val_ptr->chars_ptr[year_length + 3]) ||
+      val_ptr->chars_ptr[year_length + 2] < '0' || val_ptr->chars_ptr[year_length + 2] > '3' ||
+      (val_ptr->chars_ptr[year_length + 2] == '3' && val_ptr->chars_ptr[year_length + 3] > '1')) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "The day in %s value must be between 00 and 31.", p_cons->get_string_type_name());
+    return;
+  }
+  if (!is_hour(val_ptr->chars_ptr + time_start)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "The hour in %s value must be between 00 and 23.", p_cons->get_string_type_name());
+    return;
+  }
+  int time_end = val_ptr->n_chars;
+  for (int i = time_start + (gen_time ? 2 : 4); i < val_ptr->n_chars; ++i) {
+    if (val_ptr->chars_ptr[i] == 'Z' || val_ptr->chars_ptr[i] == '+' || val_ptr->chars_ptr[i] == '-') {
+      time_end = i;
+      break;
+    }
+  }
+  if ((time_end == val_ptr->n_chars && !gen_time) || (time_end != val_ptr->n_chars &&
+      ((val_ptr->chars_ptr[time_end] == 'Z' && time_end != val_ptr->n_chars - 1) ||
+       ((val_ptr->chars_ptr[time_end] == '+' || val_ptr->chars_ptr[time_end] == '-') && 
+        (time_end != val_ptr->n_chars - 5 || !is_hour(val_ptr->chars_ptr + time_end + 1) ||
+         !is_min_sec(val_ptr->chars_ptr + time_end + 3)))))) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, gen_time ?
+      "The date and time in a %s value can only be followed by Z or +hhmm or -hhmm." :
+      "%s value must end in Z or +hhmm or -hhmm.", p_cons->get_string_type_name());
+    return;
+  }
+  int end_len = val_ptr->n_chars - time_end;
+  if (time_end == time_start + 2 || val_ptr->chars_ptr[time_start + 2] == '.') {
+    if (!gen_time) {
+      TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+        "The hour in %s value must be a whole number.", p_cons->get_string_type_name());
+      return;
+    }
+    int whole_minutes = 0;
+    int whole_seconds = 0;
+    char* fraction_str = NULL;
+    if (time_end > time_start + 2 && val_ptr->chars_ptr[time_start + 2] == '.') { // hour is a fraction
+      if (!are_all_digits(val_ptr->chars_ptr, time_start + 3, time_end)) {
+        TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+          "Fraction of an hour in %s value can only contain digits.", p_cons->get_string_type_name());
+        return;
+      }
+      double minutes = str_to_fraction(val_ptr->chars_ptr, time_start + 3, time_end) * 60;
+      whole_minutes = minutes;
+      double seconds = (minutes - whole_minutes) * 60;
+      whole_seconds = seconds;
+      fraction_str = fraction_to_str(seconds - whole_seconds);
+    }
+    int fraction_len = mstrlen(fraction_str);
+    CHARSTRING final_cstr(time_start + 6 + fraction_len + end_len);
+    memcpy(final_cstr.val_ptr->chars_ptr, val_ptr->chars_ptr, time_start + 2);
+    final_cstr.val_ptr->chars_ptr[time_start + 2] = '0' + whole_minutes / 10;
+    final_cstr.val_ptr->chars_ptr[time_start + 3] = '0' + whole_minutes % 10;
+    final_cstr.val_ptr->chars_ptr[time_start + 4] = '0' + whole_seconds / 10;
+    final_cstr.val_ptr->chars_ptr[time_start + 5] = '0' + whole_seconds % 10;
+    if (fraction_len != 0) {
+      memcpy(final_cstr.val_ptr->chars_ptr + time_start + 6, fraction_str, fraction_len);
+      Free(fraction_str);
+    }
+    if (end_len != 0) {
+      memcpy(final_cstr.val_ptr->chars_ptr + time_start + 6 + fraction_len, val_ptr->chars_ptr + time_end, end_len);
+    }
+    final_cstr.PER_encode_charstring(p_cons, p_buf, p_options);
+  }
+  else { // minute is present
+    if (time_end == time_start + 3) {
+      TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+        "The minute in %s value cannot be one character long.", p_cons->get_string_type_name());
+      return;
+    }
+    if (!is_min_sec(val_ptr->chars_ptr + time_start + 2)) {
+      TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+        "The minute in %s value must be between 00 and 59.", p_cons->get_string_type_name());
+      return;
+    }
+    if (time_end == time_start + 4 || val_ptr->chars_ptr[time_start + 4] == '.') {
+      int whole_seconds = 0;
+      char* fraction_str = NULL;
+      if (time_end > time_start + 4 && val_ptr->chars_ptr[time_start + 4] == '.') { // minute is a fraction
+        if (!gen_time) {
+          TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+            "The minute in %s value must be a whole number.", p_cons->get_string_type_name());
+          return;
+        }
+        if (!are_all_digits(val_ptr->chars_ptr, time_start + 5, time_end)) {
+          TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+            "Fraction of a minute in %s value can only contain digits.", p_cons->get_string_type_name());
+          return;
+        }
+        double seconds = str_to_fraction(val_ptr->chars_ptr, time_start + 5, time_end) * 60;
+        whole_seconds = seconds;
+        fraction_str = fraction_to_str(seconds - whole_seconds);
+      }
+      int fraction_len = mstrlen(fraction_str);
+      CHARSTRING final_cstr(time_start + 6 + fraction_len + end_len);
+      memcpy(final_cstr.val_ptr->chars_ptr, val_ptr->chars_ptr, time_start + 4);
+      final_cstr.val_ptr->chars_ptr[time_start + 4] = '0' + whole_seconds / 10;
+      final_cstr.val_ptr->chars_ptr[time_start + 5] = '0' + whole_seconds % 10;
+      if (fraction_len != 0) {
+        memcpy(final_cstr.val_ptr->chars_ptr + time_start + 6, fraction_str, fraction_len);
+        Free(fraction_str);
+      }
+      if (end_len != 0) {
+        memcpy(final_cstr.val_ptr->chars_ptr + time_start + 6 + fraction_len, val_ptr->chars_ptr + time_end, end_len);
+      }
+      final_cstr.PER_encode_charstring(p_cons, p_buf, p_options);
+    }
+    else { // second is present
+      if (time_end == time_start + 5) {
+        TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+          "The second in %s value cannot be one character long.", p_cons->get_string_type_name());
+        return;
+      }
+      if (!is_min_sec(val_ptr->chars_ptr + time_start + 4)) {
+        TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+          "The second in %s value must be between 00 and 59.", p_cons->get_string_type_name());
+        return;
+      }
+      if (time_end == time_start + 6) {
+        PER_encode_charstring(p_cons, p_buf, p_options); // no need to change anything
+      }
+      else {
+        if (val_ptr->chars_ptr[time_start + 6] == '.') { // second is a fraction
+          if (!gen_time) {
+            TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+              "The second in %s value must be a whole number.", p_cons->get_string_type_name());
+            return;
+          }
+          if (!are_all_digits(val_ptr->chars_ptr, time_start + 7, time_end)) {
+            TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+              "Fraction of a second in %s value can only contain digits.", p_cons->get_string_type_name());
+            return;
+          }
+          if (val_ptr->chars_ptr[time_end - 1] == '0') {
+            // ignore zeros at the end (the decimal point, too, if the whole fraction is zero)
+            int last_idx = time_start + 5;
+            for (int i = time_end - 2; i > time_start + 6; --i) {
+              if (val_ptr->chars_ptr[i] != '0') {
+                last_idx = i;
+                break;
+              }
+            }
+            CHARSTRING final_cstr(last_idx + 1 + end_len);
+            memcpy(final_cstr.val_ptr->chars_ptr, val_ptr->chars_ptr, last_idx + 1);
+            if (end_len != 0) {
+              memcpy(final_cstr.val_ptr->chars_ptr + last_idx + 1, val_ptr->chars_ptr + time_end, end_len);
+            }
+            final_cstr.PER_encode_charstring(p_cons, p_buf, p_options);
+          }
+          else {
+            PER_encode_charstring(p_cons, p_buf, p_options); // no need to change anything
+          }
+        }
+        else { // there's something other that a fraction after the second
+          TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+            "Second in %s value is followed by invalid character(s).", p_cons->get_string_type_name());
+        }
+      }
+    }
+  }
+}
+
 void CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
 {
   const Per_String_Constraint* cons = dynamic_cast<const Per_String_Constraint*>(p_td.per->c);
@@ -1919,7 +2224,8 @@ void CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       "Internal error: Invalid constraint in PER descriptor.");
     return;
   }
-  if (cons->get_string_type() == Per_String_Constraint::PER_UnknownMultiplierCharacterString) {
+  Per_String_Constraint::PER_String_Type st = cons->get_string_type();
+  if (st == Per_String_Constraint::PER_UnknownMultiplierCharacterString) {
     ASN_BER_TLV_t* tlv = BER_encode_TLV(p_td, (p_options & PER_CANONICAL) ? BER_ENCODE_CER : BER_ENCODE_DER);
     TTCN_Buffer ber_buf;
     tlv->PER_put_in_buffer(ber_buf);
@@ -1944,14 +2250,93 @@ void CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
       "Encoding an unbound %s value.", cons->get_string_type_name());
     return;
   }
-  INTEGER length(val_ptr->n_chars);
+  switch (st) {
+  case Per_String_Constraint::PER_GeneralizedTime:
+  case Per_String_Constraint::PER_UTCTime:
+    PER_encode_time(cons, p_buf, p_options);
+    break;
+  default:
+    PER_encode_charstring(cons, p_buf, p_options);
+    break;
+  }
+}
+
+void CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  const Per_String_Constraint* cons = dynamic_cast<const Per_String_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  if (cons->get_string_type() == Per_String_Constraint::PER_UnknownMultiplierCharacterString) {
+    TTCN_Buffer ber_buf;
+    INTEGER length;
+    int mul_16k;
+    do {
+      mul_16k = length.PER_decode_length(p_buf, p_options);
+      unsigned char* data = new unsigned char[length];
+      p_buf.PER_get_bits(length * 8, data);
+      ber_buf.PER_put_bits(length * 8, data);
+      delete[] data;
+    }
+    while (mul_16k > 0);
+    if (ber_buf.get_len() > 0) {
+      OCTETSTRING ostr;
+      ber_buf.get_string(ostr);
+      ASN_BER_TLV_t* tlv = ostr.BER_encode_TLV(p_td, BER_ENCODE_DER);
+      BER_decode_TLV(p_td, *tlv, BER_ACCEPT_ALL);
+      ASN_BER_TLV_t::destruct(tlv);
+    }
+    return;
+  }
+  clean_up();
   boolean extendable = cons->has_extension_marker();
+  boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
   const Per_Integer_Constraint* size_cons = cons->get_size_constraint();
-  boolean within_ext_root = size_cons->is_within_extension_root(length);
-  boolean constraint_check = within_ext_root || extendable;
+  INTEGER range = ext_bit ? INTEGER(0) : size_cons->get_nof_values();
+  INTEGER length_ub = size_cons->has_upper_bound() ? size_cons->get_upper_bound() : INTEGER(-1);
+  int char_needed_bits = cons->get_char_needed_bits(p_options, ext_bit);
+  if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
+    if (length_ub * char_needed_bits > 16 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    init_struct(length_ub);
+    if (length_ub > 0) {
+      for (int i = 0; i < val_ptr->n_chars; ++i) {
+        val_ptr->chars_ptr[i] = cons->decode(p_buf, p_options, ext_bit);
+      }
+    }
+    return;
+  }
+
+  int mul_16k;
+  INTEGER length;
+  do {
+    mul_16k = length.PER_decode_length(p_buf, p_options, range, size_cons->get_lower_bound(), length_ub);
+    if (mul_16k != 0) {
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else if ((length_ub < 0 || length_ub * char_needed_bits >= 16) && (p_options & PER_ALIGNED)) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    CHARSTRING dec_val(length);
+    for (int i = 0; i < dec_val.val_ptr->n_chars; ++i) {
+      dec_val.val_ptr->chars_ptr[i] = cons->decode(p_buf, p_options, ext_bit);
+    }
+    if (is_bound()) {
+      *this += dec_val;
+    }
+    else {
+      *this = dec_val;
+    }
+  }
+  while (mul_16k > 0);
+
+  boolean constraint_check = ext_bit || size_cons->is_within_extension_root(val_ptr->n_chars);
   if (constraint_check) {
     for (int i = 0; i < val_ptr->n_chars; ++i) {
-      if (!cons->is_valid_char(val_ptr->chars_ptr[i])) {
+      if (!cons->is_valid_char(val_ptr->chars_ptr[i], ext_bit)) {
         constraint_check = FALSE;
         break;
       }
@@ -1959,55 +2344,8 @@ void CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
   }
   if (!constraint_check) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
-      "Encoding an invalid %s value (does not match PER-visible constraints).",
-      cons->get_string_type_name());
-    return;
+      "Decoded %s value does not match PER-visible constraints.", cons->get_string_type_name());
   }
-  boolean ext_bit = extendable && !within_ext_root;
-  if (extendable) {
-    p_buf.PER_put_bit(ext_bit);
-  }
-  int char_needed_bits = cons->get_char_needed_bits(p_options, ext_bit);
-  INTEGER length_ub = size_cons->has_upper_bound() ? size_cons->get_upper_bound() : INTEGER(-1);
-  INTEGER range = ext_bit ? INTEGER(0) : size_cons->get_nof_values();
-  if (range == 1 && length < PER_64K) { // length is constrained to a single value
-    if (length == 0) {
-      return; // nothing to encode
-    }
-    if ((length_ub < 0 || length_ub * char_needed_bits > 16) && (p_options && PER_ALIGNED)) {
-      p_buf.PER_octet_align(TRUE);
-    }
-    for (int i = 0; i < val_ptr->n_chars; ++i) {
-      cons->encode(p_buf, val_ptr->chars_ptr[i], p_options, ext_bit);
-    }
-    return;
-  }
-
-  int mul_16k;
-  int start_pos = 0;
-  do {
-    mul_16k = length.PER_encode_length(p_buf, p_options, range, size_cons->get_lower_bound(), length_ub);
-    int chars_encoded = mul_16k == 0 ? (int) length : mul_16k * PER_16K;
-    int end_pos = start_pos + chars_encoded;
-    if (mul_16k > 0) {
-      // encode mul * 16k octets (partial value)
-      length = length - chars_encoded;
-      range = 0; // make sure future partial lengths are not encoded as constrained integers
-    }
-    else if ((length_ub < 0 || length_ub * char_needed_bits >= 16) && (p_options & PER_ALIGNED)) {
-      p_buf.PER_octet_align(TRUE);
-    }
-    for (int i = start_pos; i < end_pos; ++i) {
-      cons->encode(p_buf, val_ptr->chars_ptr[i], p_options, ext_bit);
-    }
-    start_pos = end_pos;
-  }
-  while (mul_16k > 0);
-}
-
-void CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
-{
-  
 }
 
 CHARSTRING_ELEMENT::CHARSTRING_ELEMENT(boolean par_bound_flag,

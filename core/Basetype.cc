@@ -1239,7 +1239,7 @@ const TTCN_Typedescriptor_t ASN_GeneralizedTime_descr_={"GeneralizedTime",
   &ASN_GeneralizedTime_ber_, NULL, NULL, NULL, NULL, NULL, &ASN_GeneralizedTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t ASN_UTCTime_descr_={"UTCTime", &ASN_UTCTime_ber_,
-  NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+  NULL, NULL, NULL, NULL, NULL, &ASN_UTCTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t GraphicString_descr_={"GraphicString",
   &GraphicString_ber_, NULL, NULL, &GraphicString_xer_, &GraphicString_json_, &GraphicString_oer_, &GraphicString_per_, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING};

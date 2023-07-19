@@ -51,6 +51,8 @@ class Module_Param;
 template<typename T>
 class OPTIONAL;
 
+class Per_String_Constraint;
+
 /** Runtime class for character strings.
  *
  * Memory is reserved for the terminating null character
@@ -293,6 +295,10 @@ public:
   int JSON_encode_negtest_raw(JSON_Tokenizer&) const;
 #endif
   
+  void PER_encode_charstring(const Per_String_Constraint* p_cons, TTCN_Buffer& p_buf, int p_options) const;
+
+  void PER_encode_time(const Per_String_Constraint* p_cons, TTCN_Buffer& p_buf, int p_options) const;
+
   /** Encodes accordingly to the PER encoding rules. */
   void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
   

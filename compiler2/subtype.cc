@@ -3620,6 +3620,14 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
         Code::free_expr(&expr);
         Free(size_cons_name);
         break; }
+      case Type::T_GENERALIZEDTIME:
+      case Type::T_UTCTIME:
+        // constraints for these types are ignored
+        src = mputprintf(src,
+          "static Per_Integer_Constraint %s_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);\n"
+          "static Per_String_Constraint %s_per_cons_(Per_String_Constraint::PER_%s, NULL, &%s_size_per_cons_);\n",
+          descr_name, descr_name, my_owner->get_typename().c_str(), descr_name);
+        break;
       default:
         src = mputprintf(src, "static Per_String_Constraint %s_per_cons_;\n", descr_name);
         break;

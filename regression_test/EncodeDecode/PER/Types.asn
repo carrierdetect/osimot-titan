@@ -73,6 +73,10 @@ VidStr ::= VideotexString
 GraStr ::= GraphicString
 GenStr ::= GeneralString
 
+ObjDes ::= ObjectDescriptor
+GenTime ::= GeneralizedTime
+UtcTime ::= UTCTime
+
 Seq1 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,
