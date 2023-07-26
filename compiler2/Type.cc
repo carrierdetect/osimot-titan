@@ -2676,41 +2676,63 @@ namespace Common {
           }
           if (rawpar->lengthto_num) {
             Type *ft = field_type;
-            if (ft->get_typetype() == T_REFD) ft = ft->get_type_refd_last();
-            typetype_t ftt = ft->get_typetype();
+            typetype_t ftt = ft->get_type_refd_last()->get_typetype();
             switch (ftt) {
             case T_INT:
             case T_INT_A:
               break;
             case T_BSTR:
             case T_BSTR_A:
-            case T_OSTR:
-              if ((rawpar->fieldlength < 1 && ft->get_sub_type() == NULL) ||
-                  (rawpar->fieldlength < 1 && ft->get_sub_type()->get_length_restriction() < 1)) {
-                    error("The length of `%s' field must be specified either with `length()` "
-                      "subtyping or with the `FIELDLENGTH` attribute",
-                      field_id.get_dispname().c_str());
-                  }
+            case T_OSTR: {
+              bool is_ok = false;
+              while (!is_ok) {
+                if (rawpar->fieldlength > 0 ||
+                    (ft->get_sub_type() && ft->get_sub_type()->get_length_restriction() > 0)) {
+                  is_ok = true;
+                  break;
+                } else if (ft->is_ref()) {
+                  ft = ft->get_type_refd();
+                } else {
+                  break;
+                }
+              }
+              if (!is_ok) {
+                error("The length of `%s' field must be specified either with `length()` "
+                  "subtyping or with the `FIELDLENGTH` attribute",
+                  field_id.get_dispname().c_str());
+              }
+              }
               break;
             case T_CHOICE_T:
             case T_CHOICE_A:
+              ft = ft->get_type_refd_last();
               for (size_t fi = 0; fi < ft->get_nof_comps(); fi++) {
                 Type *uft = ft->get_comp_byIndex(fi)->get_type();                
-                typetype_t uftt = uft->get_typetype();
+                typetype_t uftt = uft->get_type_refd_last()->get_typetype();
                 switch (uftt) {
                   case T_INT:
                   case T_INT_A:
                     break;
                   case T_BSTR:
                   case T_BSTR_A:
-                  case T_OSTR:
-                    if ((uft->rawattrib == NULL && ft->get_sub_type() == NULL) ||
-                        (uft->rawattrib == NULL && ft->get_sub_type()->get_length_restriction() < 1) ||
-                        (uft->rawattrib->fieldlength < 1 && ft->get_sub_type() == NULL) ||
-                        (uft->rawattrib->fieldlength < 1 && ft->get_sub_type()->get_length_restriction() < 1)) {
+                  case T_OSTR: {
+                    bool is_ok = false;
+                    while (!is_ok) {
+                      if ((uft->rawattrib && uft->rawattrib->fieldlength > 0) ||
+                          (ft->get_sub_type() && ft->get_sub_type()->get_length_restriction() > 0)) {
+                        is_ok = true;
+                        break;
+                      } else if (uft->is_ref()) {
+                        uft = uft->get_type_refd();
+                      } else {
+                        break;
+                      }
+                    }
+                    if (!is_ok) {
                           error("The length of `%s' field must be specified either with `length()` "
                             "subtyping or with the `FIELDLENGTH` attribute",
                             ft->get_comp_byIndex(fi)->get_name().get_dispname().c_str());
+                    }
                     }
                     break;
                   default:

@@ -7710,9 +7710,23 @@ testcase tc_sizeof_lengthof_standard1() runs on CT {
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
-type union myu_ok { integer a, integer b }
-type union myu_nok { integer a, charstring b }
-type record of integer mylist
+type octetstring OCT1 length(1);
+type bitstring BIT8 with { variant "FIELDLENGTH(8)" };
+type octetstring OCT2;
+type OCT2 myOCT2 with { variant "FIELDLENGTH(2)" };
+type bitstring BIT16;
+type BIT16 myBIT16 length(16);
+type union myu_ok { integer a, integer b, octetstring o length (2),
+  OCT1 o1, bitstring b1 length(16), BIT8 b2, myOCT2 o2, myBIT16 b3 }
+type union myu_ok2 { octetstring o, BIT16 b2 } with {
+  variant (o) "FIELDLENGTH(1)"
+  variant (b2) "FIELDLENGTH(16)"
+};
+type union myu_nok { integer a, charstring b, octetstring o, OCT2 o2, bitstring b1, BIT16 b2 }
+type union myu_nok2 { bitstring b, OCT2 o }
+type myu_ok2 myu_ok_alias;
+type myu_nok2 myu_nok_alias;
+type record of integer mylist;
 type record myr1 {
   boolean f1,
   integer f2,
@@ -7747,6 +7761,90 @@ type record myr5 {
 } with {
   variant (f1) "LENGTHTO (f2)"
 }
+type record myr6 {
+  boolean f1,
+  octetstring f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr7 {
+  boolean f1,
+  bitstring f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr8 {
+  boolean f1,
+  OCT1 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr9 {
+  boolean f1,
+  BIT8 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr10 {
+  boolean f1,
+  OCT2 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr11 {
+  boolean f1,
+  BIT16 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr12 {
+  boolean f1,
+  myu_nok2 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr13 {
+  boolean f1,
+  myu_ok2 f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr14 {
+  boolean f1,
+  myu_ok_alias f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record myr15 {
+  boolean f1,
+  myu_nok_alias f2,
+  charstring f3
+} with {
+  variant (f2) "LENGTHTO (f3)"
+}
+type record my_attribute {
+  myOCT      attribute_length,
+  octetstring  attribute_value
+} with {
+  variant (attribute_length) "FIELDLENGTH(8)"
+  variant (attribute_length) "LENGTHTO(attribute_value)"
+}
+type record my_attribute2 {
+  myOCT      attribute_length length(1),
+  octetstring  attribute_value
+} with {
+  variant (attribute_length) "LENGTHTO(attribute_value)"
+}
+type octetstring myOCT
 } with { encode "RAW" }
 <END_MODULE>
 <RESULT IF_PASS COUNT 1>
@@ -7758,7 +7856,10 @@ type record myr5 {
 <RESULT IF_PASS COUNT 1>
 (?is)\berror: The LENGTHTO field must be an integer, bitstring, octetstring or union type instead of `charstring'
 <END_RESULT>
-<RESULT IF_PASS COUNT 3>
+<RESULT IF_PASS COUNT 12>
+(?is)\berror.+?length.+?field must be specified either with `length\(\)` subtyping or with the `FIELDLENGTH` attribute
+<END_RESULT>
+<RESULT IF_PASS COUNT 15>
 (?is)\berror:
 <END_RESULT>
 <END_TC>
