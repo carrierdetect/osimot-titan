@@ -3380,15 +3380,17 @@ void Type::chk_per()
     perattrib->extendable = t->u.enums.ellipsis;
     size_t nof_eis = t->u.enums.eis->get_nof_eis();
     if (nof_eis > 0) {
-      map<int, const EnumItem> root_ei_map;
-      map<int, const EnumItem> ext_ei_map;
+      map<int, EnumItem> root_ei_map;
+      map<int, EnumItem> ext_ei_map;
       for (size_t i = 0; i < nof_eis; ++i) {
-        const EnumItem* ei = t->u.enums.eis->get_ei_byIndex(i);
-        if (ei->is_ext_add()) {
-          ext_ei_map.add(ei->get_int_val()->get_val(), ei);
-        }
-        else {
-          root_ei_map.add(ei->get_int_val()->get_val(), ei);
+        EnumItem* ei = t->u.enums.eis->get_ei_byIndex(i);
+        if (ei->calculate_int_value()) {
+          if (ei->is_ext_add()) {
+            ext_ei_map.add(ei->get_int_val()->get_val(), ei);
+          }
+          else {
+            root_ei_map.add(ei->get_int_val()->get_val(), ei);
+          }
         }
       }
       perattrib->nof_ext_adds = ext_ei_map.size();
@@ -3399,7 +3401,7 @@ void Type::chk_per()
         perattrib->enum_values[i] = root_ei_map.get_nth_key(i);
         perattrib->enum_codes[i] = i;
       }
-      for (size_t i = 0; i < perattrib->nof_ext_adds; ++i) {
+      for (int i = 0; i < perattrib->nof_ext_adds; ++i) {
         perattrib->enum_values[nof_root_eis + i] = ext_ei_map.get_nth_key(i);
         perattrib->enum_codes[nof_root_eis + i] = i;
       }

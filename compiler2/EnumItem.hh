@@ -35,6 +35,7 @@ private:
   string descaped_text; ///< made from text variable but replaces all the escaped values
   int_val_t *int_value;
   bool ext_add; ///< indicates whether this is an extension addition or part of the root
+  bool int_value_calculated;
   /** Copy constructor not implemented */
   EnumItem(const EnumItem&);
   /** Assignment disabled */

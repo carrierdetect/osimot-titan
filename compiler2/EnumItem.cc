@@ -24,7 +24,8 @@ namespace Common {
 // =================================
 
 EnumItem::EnumItem(Identifier *p_name, Value *p_value)
-: Node(), Location(), name(p_name), value(p_value), int_value(NULL), ext_add(false)
+: Node(), Location(), name(p_name), value(p_value), int_value(NULL), ext_add(false),
+  int_value_calculated(false)
 {
   if (!p_name) FATAL_ERROR("NULL parameter: Common::EnumItem::EnumItem()");
 }
@@ -36,8 +37,10 @@ EnumItem::EnumItem(const EnumItem& p)
   value=p.value?p.value->clone():0;
   if (p.int_value) {
     int_value = new int_val_t(*p.int_value);
+    int_value_calculated = true;
   } else {
     int_value = 0;
+    int_value_calculated = false;
   }
   ext_add = p.ext_add;
 }
@@ -116,9 +119,10 @@ void EnumItem::set_text(const string& p_text)
 }
 
 bool EnumItem::calculate_int_value() {
-  if (int_value) {
-    return true;
+  if (int_value_calculated) {
+    return int_value != NULL;
   }
+  int_value_calculated = true;
   Value *v = NULL;
   value->set_lowerid_to_ref();
   if (value->get_valuetype() == Value::V_REFD || value->get_valuetype() == Value::V_EXPR) {
