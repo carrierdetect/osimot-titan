@@ -217,6 +217,16 @@ public:
   /** Decodes accordingly to the OER decoding rules.
     * Returns the length of the encoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);
+
+  void PER_encode_bits(TTCN_Buffer& p_buf, int p_start, int p_end) const;
+  
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+
+  void PER_decode_bits(TTCN_Buffer& p_buf, int p_len);
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
 class BITSTRING_ELEMENT {

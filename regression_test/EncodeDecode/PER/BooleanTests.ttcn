@@ -1,0 +1,84 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module BooleanTests {
+
+import from Types all;
+import from Tools all;
+
+external function enc_bool(in Bool x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_bool(in bitstring x) return Bool with { extension "prototype(convert) decode(PER)" }
+
+testcase tc_per_boolean_encode() runs on CT {
+  var Bool x1 := true;
+  var bitstring enc_exp := '10000000'B;
+  var bitstring enc := enc_bool(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding boolean #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Bool x2 := false;
+  enc_exp := '00000000'B;
+  enc := enc_bool(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding boolean #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_boolean_decode() runs on CT {
+  var bitstring enc := '10000000'B;
+  var Bool x1 := dec_bool(enc);
+  var Bool x1_exp := true;
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding octetstring #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '00000000'B;
+  var Bool x2 := dec_bool(enc);
+  var Bool x2_exp := false;
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding octetstring #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_boolean_negtest() runs on CT {
+  var Bool x;
+  var bitstring buf;
+  @try {
+    buf := enc_bool(x);
+    setverdict(fail, "Boolean #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound BOOLEAN value.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  buf := ''B;
+  @try {
+    x := dec_bool(buf);
+    setverdict(fail, "Boolean #2 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+  
+control {
+  execute(tc_per_boolean_encode());
+  execute(tc_per_boolean_decode());
+  execute(tc_per_boolean_negtest());
+}
+
+}

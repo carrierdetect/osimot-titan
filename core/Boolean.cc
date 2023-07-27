@@ -256,6 +256,13 @@ void BOOLEAN::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -356,6 +363,14 @@ void BOOLEAN::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -830,6 +845,22 @@ int BOOLEAN::OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, OER_st
   }
   bound_flag = TRUE;
   return 1;
+}
+
+void BOOLEAN::PER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound BOOLEAN value.");
+    return;
+  }
+  p_buf.PER_put_bit(boolean_value);
+}
+
+void BOOLEAN::PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int)
+{
+  boolean_value = p_buf.PER_get_bit();
+  bound_flag = TRUE;
 }
 
 

@@ -171,6 +171,12 @@ public:
   /** Decodes accordingly to the OER encoding rules.
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);
+  
+  /** Encodes accordingly to the PER encoding rules. */
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
+  
+  /** Decodes accordingly to the PER encoding rules. */
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
 extern double operator+(double double_value, const FLOAT& other_value);

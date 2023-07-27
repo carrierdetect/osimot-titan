@@ -218,6 +218,8 @@ public:
   int PER_encode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
     const INTEGER& p_ub, boolean p_normally_small = FALSE) const;
   int PER_encode_length(TTCN_Buffer& p_buf, int p_options, boolean p_normally_small = FALSE) const;
+  void PER_encode_unconstrained(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, boolean p_semi_cons) const;
+  void PER_encode_normally_small(TTCN_Buffer& p_buf, int p_options) const;
   
   /** Encodes accordingly to the PER encoding rules. */
   void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
@@ -229,6 +231,8 @@ public:
   int PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, const INTEGER& p_lb,
     const INTEGER& p_ub, boolean p_normally_small = FALSE);
   int PER_decode_length(TTCN_Buffer& p_buf, int p_options, boolean p_normally_small = FALSE);
+  void PER_decode_unconstrained(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, boolean p_signed);
+  void PER_decode_normally_small(TTCN_Buffer& p_buf, int p_options);
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);

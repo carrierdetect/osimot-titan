@@ -3376,6 +3376,37 @@ void Type::chk_per()
       }
     }
     break; }
+  case T_ENUM_A: {
+    perattrib->extendable = t->u.enums.ellipsis;
+    size_t nof_eis = t->u.enums.eis->get_nof_eis();
+    if (nof_eis > 0) {
+      map<int, const EnumItem> root_ei_map;
+      map<int, const EnumItem> ext_ei_map;
+      for (size_t i = 0; i < nof_eis; ++i) {
+        const EnumItem* ei = t->u.enums.eis->get_ei_byIndex(i);
+        if (ei->is_ext_add()) {
+          ext_ei_map.add(ei->get_int_val()->get_val(), ei);
+        }
+        else {
+          root_ei_map.add(ei->get_int_val()->get_val(), ei);
+        }
+      }
+      perattrib->nof_ext_adds = ext_ei_map.size();
+      perattrib->enum_values = new int[nof_eis];
+      perattrib->enum_codes = new int[nof_eis];
+      size_t nof_root_eis = root_ei_map.size();
+      for (size_t i = 0; i < nof_root_eis; ++i) {
+        perattrib->enum_values[i] = root_ei_map.get_nth_key(i);
+        perattrib->enum_codes[i] = i;
+      }
+      for (size_t i = 0; i < perattrib->nof_ext_adds; ++i) {
+        perattrib->enum_values[nof_root_eis + i] = ext_ei_map.get_nth_key(i);
+        perattrib->enum_codes[nof_root_eis + i] = i;
+      }
+      root_ei_map.clear();
+      ext_ei_map.clear();
+    }
+    break; }
   default:
     delete perattrib;
     perattrib = NULL;
@@ -3489,6 +3520,9 @@ void Type::chk_Enum_item(EnumItem *ei, bool after_ellipsis,
   } else if (!name.get_has_valid(Identifier::ID_TTCN)) {
     ei->warning("The identifier `%s' is not reachable from TTCN-3",
       dispname_str);
+  }
+  if (after_ellipsis) {
+    ei->set_ext_add();
   }
   u.enums.eis->add_ei(ei);
   Int& first_unused=u.enums.first_unused;

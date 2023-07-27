@@ -1,0 +1,276 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module EnumeratedTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_enum1(in Enum1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_enum2(in Enum2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_enum1(in bitstring x) return Enum1 with { extension "prototype(convert) decode(PER)" }
+external function dec_enum2(in bitstring x) return Enum2 with { extension "prototype(convert) decode(PER)" }
+
+// aligned
+external function enc_enum1_a(in Enum1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_enum2_a(in Enum2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_enum1_a(in bitstring x) return Enum1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_enum2_a(in bitstring x) return Enum2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+testcase tc_per_enumerated_encode_unaligned() runs on CT {
+  // not extendable
+  var Enum1 x1 := two;
+  var bitstring enc_exp := '01000000'B;
+  var bitstring enc := enc_enum1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum1 x2 := seven;
+  enc_exp := '10000000'B;
+  enc := enc_enum1(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum1 x3 := other;
+  enc_exp := '01100000'B;
+  enc := enc_enum1(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // extendable
+  var Enum2 x4 := twelve;
+  enc_exp := '01000000'B;
+  enc := enc_enum2(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum2 x5 := forty;
+  enc_exp := '10000001'B;
+  enc := enc_enum2(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum2 x6 := last;
+  enc_exp := '110000000101000010000000'B;
+  enc := enc_enum2(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_enumerated_encode_aligned() runs on CT {
+  // not extendable
+  var Enum1 x1 := two;
+  var bitstring enc_exp := '01000000'B;
+  var bitstring enc := enc_enum1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum1 x2 := seven;
+  enc_exp := '10000000'B;
+  enc := enc_enum1_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum1 x3 := other;
+  enc_exp := '01100000'B;
+  enc := enc_enum1_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // extendable
+  var Enum2 x4 := twelve;
+  enc_exp := '01000000'B;
+  enc := enc_enum2_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum2 x5 := forty;
+  enc_exp := '10000001'B;
+  enc := enc_enum2_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Enum2 x6 := last;
+  enc_exp := '110000000000000101000010'B;
+  enc := enc_enum2_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding enumerated #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_enumerated_decode_unaligned() runs on CT {
+  // not extendable
+  var bitstring enc := '01000000'B;
+  var Enum1 x1 := dec_enum1(enc);
+  var Enum1 x1_exp := two;
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding enumerated #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '10000000'B;
+  var Enum1 x2 := dec_enum1(enc);
+  var Enum1 x2_exp := seven;
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding enumerated #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '01100000'B;
+  var Enum1 x3 := dec_enum1(enc);
+  var Enum1 x3_exp := other;
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding enumerated #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // extendable
+  enc := '01000000'B;
+  var Enum2 x4 := dec_enum2(enc);
+  var Enum2 x4_exp := twelve;
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding enumerated #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  enc := '10000001'B;
+  var Enum2 x5 := dec_enum2(enc);
+  var Enum2 x5_exp := forty;
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding enumerated #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  enc := '110000000101000010000000'B;
+  var Enum2 x6 := dec_enum2(enc);
+  var Enum2 x6_exp := last;
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding enumerated #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_enumerated_decode_aligned() runs on CT {
+  // not extendable
+  var bitstring enc := '01000000'B;
+  var Enum1 x1 := dec_enum1_a(enc);
+  var Enum1 x1_exp := two;
+  if (x1 != x1_exp) {
+    setverdict(fail, "Decoding enumerated #1 failed. Got: ", x1, ", expected: ", x1_exp);
+  }
+  enc := '10000000'B;
+  var Enum1 x2 := dec_enum1_a(enc);
+  var Enum1 x2_exp := seven;
+  if (x2 != x2_exp) {
+    setverdict(fail, "Decoding enumerated #2 failed. Got: ", x2, ", expected: ", x2_exp);
+  }
+  enc := '01100000'B;
+  var Enum1 x3 := dec_enum1_a(enc);
+  var Enum1 x3_exp := other;
+  if (x3 != x3_exp) {
+    setverdict(fail, "Decoding enumerated #3 failed. Got: ", x3, ", expected: ", x3_exp);
+  }
+  
+  // extendable
+  enc := '01000000'B;
+  var Enum2 x4 := dec_enum2_a(enc);
+  var Enum2 x4_exp := twelve;
+  if (x4 != x4_exp) {
+    setverdict(fail, "Decoding enumerated #4 failed. Got: ", x4, ", expected: ", x4_exp);
+  }
+  enc := '10000001'B;
+  var Enum2 x5 := dec_enum2_a(enc);
+  var Enum2 x5_exp := forty;
+  if (x5 != x5_exp) {
+    setverdict(fail, "Decoding enumerated #5 failed. Got: ", x5, ", expected: ", x5_exp);
+  }
+  enc := '110000000000000101000010'B;
+  var Enum2 x6 := dec_enum2_a(enc);
+  var Enum2 x6_exp := last;
+  if (x6 != x6_exp) {
+    setverdict(fail, "Decoding enumerated #6 failed. Got: ", x6, ", expected: ", x6_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_enumerated_negtest() runs on CT {
+  var Enum1 x1;
+  var bitstring buf;
+  @try {
+    buf := enc_enum1(x1);
+    setverdict(fail, "Enumerated #1 encoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Encoding an unbound or unknown value of enumerated type @Types.Enum1.")) {
+      setverdict(fail, "Invalid error message received (#1): ", msg);
+    }
+  }
+  buf := ''B;
+  @try {
+    x1 := dec_enum1(buf);
+    setverdict(fail, "Enumerated #2 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 3, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#2): ", msg);
+    }
+  }
+  var Enum2 x2;
+  @try {
+    x2 := dec_enum2(buf);
+    setverdict(fail, "Enumerated #3 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0")) {
+      setverdict(fail, "Invalid error message received (#3): ", msg);
+    }
+  }
+  buf := '11000000'B;
+  @try {
+    x1 := dec_enum1(buf);
+    setverdict(fail, "Enumerated #4 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded invalid number 6 for enumerated type @Types.Enum1.")) {
+      setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  buf := '01100000'B;
+  @try {
+    x2 := dec_enum2(buf);
+    setverdict(fail, "Enumerated #5 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded invalid number 3 for enumerated type @Types.Enum2 \(extension root\).")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  buf := '110000000101011001000000'B;
+  @try {
+    x2 := dec_enum2(buf);
+    setverdict(fail, "Enumerated #5 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Decoded invalid number 89 for enumerated type @Types.Enum2 \(extension addition\).")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
+    }
+  }
+  setverdict(pass);
+}
+  
+control {
+  execute(tc_per_enumerated_encode_unaligned());
+  execute(tc_per_enumerated_encode_aligned());
+  execute(tc_per_enumerated_decode_unaligned());
+  execute(tc_per_enumerated_decode_aligned());
+  execute(tc_per_enumerated_negtest());
+}
+
+}

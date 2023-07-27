@@ -184,6 +184,8 @@ typedef struct {
     const char *text; /* modified by TEXT */
     const char *descaped_text; /* text but the escaped characters are descaped */
     int value;
+    int PER_code;
+    boolean PER_ext_add;
 } enum_field;
 
 typedef struct {
@@ -201,6 +203,8 @@ typedef struct {
     size_t nElements;
     enum_field *elements;
     int firstUnused, secondUnused;
+    boolean PER_extendable;
+    int PER_root_bits_needed;
 } enum_def;
 
 /* for function, altstep, testcase reference types */

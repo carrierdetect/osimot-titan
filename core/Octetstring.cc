@@ -1481,7 +1481,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
 {
   if (!is_bound()) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
-      "Encoding an unbound octetstring value.");
+      "Encoding an unbound OCTET STRING value.");
     return;
   }
   // use integer constraint, since PER-visible constraints can only constrain the length of the octetstring
@@ -1496,7 +1496,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   boolean within_ext_root = cons->is_within_extension_root(length);
   if (!within_ext_root && !extendable) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
-      "Encoding an invalid octetstring value (does not match PER-visible constraints).");
+      "Encoding an invalid OCTET STRING value (does not match PER-visible constraints).");
     return;
   }
   boolean ext_bit = extendable && !within_ext_root;
@@ -1586,7 +1586,7 @@ void OCTETSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
 
   if (!ext_bit && !cons->is_within_extension_root(val_ptr->n_octets)) {
     TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
-      "Decoded octetstring value does not match PER-visible constraints.");
+      "Decoded OCTET STRING value does not match PER-visible constraints.");
   }
 }
 

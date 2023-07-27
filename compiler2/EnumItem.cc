@@ -24,7 +24,7 @@ namespace Common {
 // =================================
 
 EnumItem::EnumItem(Identifier *p_name, Value *p_value)
-: Node(), Location(), name(p_name), value(p_value), int_value(NULL)
+: Node(), Location(), name(p_name), value(p_value), int_value(NULL), ext_add(false)
 {
   if (!p_name) FATAL_ERROR("NULL parameter: Common::EnumItem::EnumItem()");
 }
@@ -39,6 +39,7 @@ EnumItem::EnumItem(const EnumItem& p)
   } else {
     int_value = 0;
   }
+  ext_add = p.ext_add;
 }
 
 EnumItem::~EnumItem()

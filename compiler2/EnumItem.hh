@@ -34,6 +34,7 @@ private:
   string text; ///< for TEXT encoding instruction
   string descaped_text; ///< made from text variable but replaces all the escaped values
   int_val_t *int_value;
+  bool ext_add; ///< indicates whether this is an extension addition or part of the root
   /** Copy constructor not implemented */
   EnumItem(const EnumItem&);
   /** Assignment disabled */
@@ -52,6 +53,8 @@ public:
   virtual void set_my_scope(Scope *p_scope);
   bool calculate_int_value();
   int_val_t* get_int_val() const;
+  void set_ext_add() { ext_add = true; }
+  bool is_ext_add() const { return ext_add; }
   virtual void dump(unsigned level) const;
 };
 

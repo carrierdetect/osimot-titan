@@ -77,6 +77,33 @@ ObjDes ::= ObjectDescriptor
 GenTime ::= GeneralizedTime
 UtcTime ::= UTCTime
 
+Bool ::= BOOLEAN
+
+Enum1 ::= ENUMERATED { one(1), zero(0), two(2), seven(7), other }
+Enum2 ::= ENUMERATED { one(1), two(2), twelve(12), ..., six(6), forty(40),
+  e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19, e20,
+  e21, e22, e23, e24, e25, e26, e27, e28, e29, e30, e31, e32, e33, e34, e35, e36, e37, e38, e39, e40,
+  e41, e42, e43, e44, e45, e46, e47, e48, e49, e50, e51, e52, e53, e54, e55, e56, e57, e58, e59, e60, 
+  e61, e62, e63, e64, last }
+
+Real ::= REAL
+
+Bit1 ::= BIT STRING (SIZE(0))
+Bit2 ::= BIT STRING (SIZE(1))
+Bit3 ::= BIT STRING (SIZE(18, ...))
+Bit4 ::= BIT STRING (SIZE(4, ..., 6))
+Bit5 ::= BIT STRING (SIZE(3..6))
+Bit6 ::= BIT STRING (SIZE(3..MAX))
+Bit7 ::= BIT STRING
+Bit8 ::= BIT STRING (SIZE(65800))
+Bit9 ::= BIT STRING { first(0), fourth(3), seventh(6) }
+Bit10 ::= BIT STRING { first(0), fourth(3), seventh(6) } (SIZE(6..10))
+
+bit-val1 Bit9 ::= { first, seventh }
+bit-val2 Bit10 ::= { first, fourth }
+
+Null ::= NULL
+
 Seq1 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,

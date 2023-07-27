@@ -37,6 +37,7 @@
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
+#include "PER.hh"
 
 // bitstring value class
 
@@ -700,6 +701,13 @@ void BITSTRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -775,6 +783,14 @@ void BITSTRING::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -1343,6 +1359,130 @@ int BITSTRING::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
   }
   p_buf.increase_pos(bytes);
   return 0;
+}
+
+void BITSTRING::PER_encode_bits(TTCN_Buffer& p_buf, int p_start, int p_end) const
+{
+  for (int i = p_start; i < p_end; ++i) {
+    p_buf.PER_put_bit(get_bit(i));
+  }
+}
+
+void BITSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound BIT STRING value.");
+    return;
+  }
+  // use integer constraint, since PER-visible constraints can only constrain the length of the octetstring
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  INTEGER length(val_ptr->n_bits);
+  boolean extendable = cons->has_extension_marker();
+  boolean within_ext_root = cons->is_within_extension_root(length);
+  if (!within_ext_root && !extendable) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Encoding an invalid BIT STRING value (does not match PER-visible constraints).");
+    return;
+  }
+  boolean ext_bit = extendable && !within_ext_root;
+  if (extendable) {
+    p_buf.PER_put_bit(ext_bit);
+  }
+  INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
+  if (range == 1 && length < PER_64K) { // length is constrained to a single value
+    if (length == 0) {
+      return; // nothing to encode
+    }
+    if (length > 16 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    PER_encode_bits(p_buf, 0, val_ptr->n_bits);
+    return;
+  }
+
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  int mul_16k;
+  int pos = 0;
+  do {
+    mul_16k = length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+    if (mul_16k == 0) {
+      if (p_options & PER_ALIGNED) {
+        p_buf.PER_octet_align(TRUE);
+      }
+      PER_encode_bits(p_buf, pos, pos + (int)length);
+    }
+    else {
+      // encode mul * 16k octets (partial value)
+      int bits_encoded = mul_16k * PER_16K;
+      PER_encode_bits(p_buf, pos, pos + bits_encoded);
+      pos += bits_encoded;
+      length = length - bits_encoded;
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+  }
+  while (mul_16k > 0);
+}
+
+void BITSTRING::PER_decode_bits(TTCN_Buffer& p_buf, int p_len)
+{
+  init_struct(p_len);
+  for (int i = 0; i < p_len; ++i) {
+    set_bit(i, p_buf.PER_get_bit());
+  }
+}
+
+void BITSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  clean_up();
+  boolean extendable = cons->has_extension_marker();
+  boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
+  INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
+  INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
+  if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
+    if (length_ub > 16 && (p_options && PER_ALIGNED)) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    PER_decode_bits(p_buf, length_ub);
+    return;
+  }
+
+  int mul_16k;
+  INTEGER length;
+  do {
+    mul_16k = length.PER_decode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+    if (mul_16k != 0) {
+      range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else if (p_options & PER_ALIGNED) {
+      p_buf.PER_octet_align(FALSE);
+    }
+    BITSTRING dec_val;
+    dec_val.PER_decode_bits(p_buf, length);
+    if (is_bound()) {
+      *this = *this + dec_val;
+    }
+    else {
+      *this = dec_val;
+    }
+  }
+  while (mul_16k > 0);
+
+  if (!ext_bit && !cons->is_within_extension_root(val_ptr->n_bits)) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Decoded BIT STRING value does not match PER-visible constraints.");
+  }
 }
 
 // bitstring element class

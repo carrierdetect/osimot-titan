@@ -1416,6 +1416,28 @@ void Type::generate_code_Enum(output_struct *target)
     e_def.elements[i].value = ei->get_int_val()->get_val();
   }
 
+  if (perattrib != NULL) {
+    e_def.PER_extendable = perattrib->extendable;
+    int ext_add_start = e_def.nElements - perattrib->nof_ext_adds;
+    e_def.PER_root_bits_needed = 0;
+    int largest_val = ext_add_start - 1;
+    do {
+      ++e_def.PER_root_bits_needed;
+      largest_val /= 2;
+    }
+    while (largest_val != 0);
+    for (size_t i = 0; i < e_def.nElements; ++i) {
+      for (int j = 0; j < e_def.nElements; ++j) {
+        if (u.enums.eis->get_ei_byIndex(i)->get_int_val()->get_val() ==
+            perattrib->enum_values[j]) {
+          e_def.elements[i].PER_code = perattrib->enum_codes[j];
+          e_def.elements[i].PER_ext_add = j >= ext_add_start;
+          break;
+        }
+      }
+    }
+  }
+
   defEnumClass(&e_def, target);
   defEnumTemplate(&e_def, target);
 

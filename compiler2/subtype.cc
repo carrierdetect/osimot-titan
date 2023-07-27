@@ -2007,6 +2007,15 @@ bool SubType::has_per_visible_constraints() const
       }
     }
     break;
+  case ST_BITSTRING:
+    if (root != NULL && root->bitstring_st != NULL) {
+      size_limit_t sl;
+      if (root->bitstring_st->get_size_limit(false, sl) == TTRUE ||
+          root->bitstring_st->get_size_limit(true, sl) == TTRUE) {
+        return true;
+      }
+    }
+    break;
   case ST_CHARSTRING:
     if (root != NULL && root->charstring_st != NULL) {
       size_limit_t sl;
@@ -3572,6 +3581,18 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
       tribool ret = root->octetstring_st->get_size_limit(false, sl);
       int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
       ret = root->octetstring_st->get_size_limit(true, sl);
+      int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
+      generate_per_size_constraint(target, descr_name, min_limit, max_limit, extendable);
+      return;
+    }
+    break;
+  case ST_BITSTRING:
+    if (root != NULL && root->bitstring_st != NULL) {
+      // create a PER integer constraint from the length restrictions
+      size_limit_t sl;
+      tribool ret = root->bitstring_st->get_size_limit(false, sl);
+      int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
+      ret = root->bitstring_st->get_size_limit(true, sl);
       int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
       generate_per_size_constraint(target, descr_name, min_limit, max_limit, extendable);
       return;

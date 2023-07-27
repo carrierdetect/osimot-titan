@@ -34,8 +34,6 @@
 #include "error.h"
 #include "ttcn3/compiler.h"
 
-static const int PER_16K = 16384;
-
 static void defEmptyRecordClass(const struct_def *sdef,
                                 output_struct *output);
 

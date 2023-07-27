@@ -14,7 +14,8 @@
 #include <cstddef>
 
 PerAST::PerAST()
-: extendable(FALSE), field_order(NULL), nof_ext_adds(0), ext_add_indexes(NULL)
+: extendable(FALSE), field_order(NULL), nof_ext_adds(0), ext_add_indexes(NULL),
+  enum_values(NULL), enum_codes(NULL)
 {
 }
 
@@ -22,4 +23,6 @@ PerAST::~PerAST()
 {
   delete[] field_order;
   delete[] ext_add_indexes;
+  delete[] enum_values;
+  delete[] enum_codes;
 }

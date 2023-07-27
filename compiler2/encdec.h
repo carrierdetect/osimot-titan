@@ -46,6 +46,8 @@ extern "C" {
                   const rawAST_coding_taglist *taglist, boolean is_equal);
   char *genRawTagChecker(char *src, const rawAST_coding_taglist *taglist);
 
+  static const int PER_16K = 16384;
+
 #ifdef __cplusplus
 }; /* extern "C" */
 #endif

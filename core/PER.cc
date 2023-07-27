@@ -572,7 +572,7 @@ unsigned long Per_String_Constraint::decode(TTCN_Buffer& p_buf, int p_options, b
   char_int.PER_decode_unaligned_constrained(p_buf, char_needed_bits[x][a], FALSE);
   unsigned long char_code = static_cast<unsigned long>(char_int.get_long_long_val());
   if (!use_original_char_code[x][a]) {
-    if (char_code >= nof_char_values[x]) {
+    if (static_cast<long long int>(char_code) >= nof_char_values[x]) {
       TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
         "Decoded invalid character in %s value (character encoded as %lu, expected 0 to %lu).",
         get_string_type_name(), char_code, static_cast<unsigned long>(nof_char_values[x] - 1));
@@ -628,15 +628,17 @@ universal_char Per_String_Constraint::get_uchar_from_code(unsigned long p_code)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static Per_Constraint default_empty_per_cons_;
+const ASN_PERdescriptor_t FLOAT_per_ = { &default_empty_per_cons_ };
+const ASN_PERdescriptor_t BOOLEAN_per_ = { &default_empty_per_cons_ };
+const ASN_PERdescriptor_t ASN_NULL_per_ = { &default_empty_per_cons_ };
+
 static Per_Integer_Constraint INTEGER_per_cons_;
 const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 
-const ASN_PERdescriptor_t FLOAT_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t BOOLEAN_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t BITSTRING_per_ = { NULL }; // todo
-
 static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
+const ASN_PERdescriptor_t BITSTRING_per_ = { &default_size_per_cons_ };
 
 static Per_String_Constraint NumericString_per_cons_(Per_String_Constraint::PER_NumericString, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t NumericString_per_ = { &NumericString_per_cons_ };
@@ -670,7 +672,6 @@ const ASN_PERdescriptor_t ASN_GeneralizedTime_per_ = { &GeneralizedTime_per_cons
 static Per_String_Constraint UTCTTime_per_cons_(Per_String_Constraint::PER_UTCTime, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t ASN_UTCTime_per_ = { &UTCTTime_per_cons_ };
 
-const ASN_PERdescriptor_t ASN_NULL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t OBJID_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t ASN_ROID_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t ASN_ANY_per_ = { NULL }; // todo

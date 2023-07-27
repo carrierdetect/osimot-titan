@@ -2166,6 +2166,57 @@ int INTEGER::PER_encode_length(TTCN_Buffer& p_buf, int p_options, boolean p_norm
   return PER_encode_length(p_buf, p_options, zero, zero, zero, p_normally_small);
 }
 
+void INTEGER::PER_encode_unconstrained(TTCN_Buffer& p_buf, int p_options,
+                                       const INTEGER& p_range, boolean p_semi_cons) const
+{
+  // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
+  int bits_needed = PER_min_bits(FALSE, !p_semi_cons);
+  INTEGER length = (bits_needed + 7) / 8;
+  int length_lb = p_range > 0 ? 1 : 0;
+  int length_ub = p_range > 0 ? ((p_range.PER_min_bits(TRUE, FALSE) + 7) / 8) : -1;
+  int length_range = p_range > 0 ? (length_ub - length_lb + 1) : 0;
+
+  int mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
+  if (mul_16k == 0) {
+    if (p_range > 0) {
+      p_buf.PER_octet_align(TRUE);
+    }
+    PER_encode_unaligned_constrained(p_buf, length * 8);
+  }
+  else {
+    // split the encoding up into parts
+    // the length of each part is a multiple of 16K (up to 64K), and the final part is the remainder
+    TTCN_Buffer tmp_buf;
+    PER_encode_unaligned_constrained(tmp_buf, length * 8);
+    int partial_len = mul_16k * PER_16K;
+    p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data());
+    int buf_pos = partial_len;
+    length = length - partial_len;
+    length_range = 0; // make sure future partial lengths are not encoded as constrained integers
+    while (mul_16k > 0) {
+      mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
+      if (length > 0) { // the length of the final part might be zero, in which case nothing more is added
+        partial_len = mul_16k > 0 ? mul_16k * PER_16K : (int)length;
+        p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data() + buf_pos);
+        buf_pos += partial_len;
+        length = length - partial_len;
+      }
+    }
+  }
+}
+
+void INTEGER::PER_encode_normally_small(TTCN_Buffer& p_buf, int p_options) const
+{
+  if (*this < 64) {
+    p_buf.PER_put_bit(FALSE);
+    PER_encode_int(p_buf, val.native, 6);
+  }
+  else {
+    p_buf.PER_put_bit(TRUE);
+    PER_encode_unconstrained(p_buf, p_options, INTEGER(-1), TRUE);
+  }
+}
+
 void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
 {
   if (!is_bound()) {
@@ -2214,40 +2265,7 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
 
   // semi-constrained or unconstrained integer, or constrained & aligned with range > 64k
   INTEGER enc_val = (!ext_bit && cons->has_lower_bound()) ? (*this - cons->get_lower_bound()) : *this;
-  // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
-  int bits_needed = enc_val.PER_min_bits(FALSE, !cons->has_lower_bound());
-  INTEGER length = (bits_needed + 7) / 8;
-  int length_lb = range > 0 ? 1 : 0;
-  int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
-  int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
-
-  int mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
-  if (mul_16k == 0) {
-    if (range > 0) {
-      p_buf.PER_octet_align(TRUE);
-    }
-    enc_val.PER_encode_unaligned_constrained(p_buf, length * 8);
-  }
-  else {
-    // split the encoding up into parts
-    // the length of each part is a multiple of 16K (up to 64K), and the final part is the remainder
-    TTCN_Buffer tmp_buf;
-    enc_val.PER_encode_unaligned_constrained(tmp_buf, length * 8);
-    int partial_len = mul_16k * PER_16K;
-    p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data());
-    int buf_pos = partial_len;
-    length = length - partial_len;
-    length_range = 0; // make sure future partial lengths are not encoded as constrained integers
-    while (mul_16k > 0) {
-      mul_16k = length.PER_encode_length(p_buf, p_options, length_range, length_lb, length_ub);
-      if (length > 0) { // the length of the final part might be zero, in which case nothing more is added
-        partial_len = mul_16k > 0 ? mul_16k * PER_16K : (int)length;
-        p_buf.PER_put_bits(partial_len * 8, tmp_buf.get_data() + buf_pos);
-        buf_pos += partial_len;
-        length = length - partial_len;
-      }
-    }
-  }
+  enc_val.PER_encode_unconstrained(p_buf, p_options, range, cons->has_lower_bound());
 }
 
 struct PER_buffer {
@@ -2331,8 +2349,7 @@ int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, const INTEGER&
                                const INTEGER& p_lb, const INTEGER& p_ub, boolean p_normally_small)
 {
   if (p_normally_small) {
-    boolean start_bit = p_buf.PER_get_bit();
-    if (!start_bit) {
+    if (!p_buf.PER_get_bit()) {
       bound_flag = TRUE;
       native_flag = TRUE;
       PER_decode_int(p_buf, 6, FALSE, val.native);
@@ -2392,6 +2409,66 @@ int INTEGER::PER_decode_length(TTCN_Buffer& p_buf, int p_options, boolean p_norm
   return PER_decode_length(p_buf, p_options, zero, zero, zero, p_normally_small);
 }
 
+void INTEGER::PER_decode_unconstrained(TTCN_Buffer& p_buf, int p_options, const INTEGER& p_range, boolean p_signed)
+{
+  // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
+  INTEGER length;
+  int length_lb = p_range > 0 ? 1 : 0;
+  int length_ub = p_range > 0 ? ((p_range.PER_min_bits(TRUE, FALSE) + 7) / 8) : -1;
+  int length_range = p_range > 0 ? (length_ub - length_lb + 1) : 0;
+  int mul_16k;
+  boolean first_length = TRUE;
+
+  do {
+    mul_16k = length.PER_decode_length(p_buf, p_options, length_range, length_lb, length_ub);
+    if (mul_16k > 0) {
+      // decode mul * 16k octets (partial value)
+      int bits_decoded = mul_16k * PER_16K * 8;
+      if (first_length) {
+        PER_decode_unaligned_constrained(p_buf, bits_decoded, p_signed);
+        first_length = FALSE;
+      }
+      else {
+        INTEGER partial_val;
+        partial_val.PER_decode_unaligned_constrained(p_buf, bits_decoded, FALSE);
+        BN_lshift(val.openssl, val.openssl, bits_decoded); // *this = *this << bits_decoded
+        *this = *this + partial_val;
+      }
+      length_range = 0; // make sure future partial lengths are not encoded as constrained integers
+    }
+    else {
+      // decode the remaining value
+      if (p_range > 0) {
+        p_buf.PER_octet_align(FALSE);
+      }
+      if (first_length) {
+        PER_decode_unaligned_constrained(p_buf, length * 8, p_signed);
+      }
+      else if (length != 0) {
+        INTEGER partial_val;
+        partial_val.PER_decode_unaligned_constrained(p_buf, length * 8, FALSE);
+        BN_lshift(val.openssl, val.openssl, length * 8); // *this = *this << (length * 8)
+        *this = *this + partial_val;
+      }
+    }
+  }
+  while (mul_16k > 0);
+}
+
+void INTEGER::PER_decode_normally_small(TTCN_Buffer& p_buf, int p_options)
+{
+  if (p_buf.PER_get_bit()) {
+    // start bit is 1
+    PER_decode_unconstrained(p_buf, p_options, INTEGER(-1), FALSE);
+  }
+  else {
+    // start bit is 0
+    bound_flag = TRUE;
+    native_flag = TRUE;
+    PER_decode_int(p_buf, 6, FALSE, val.native);
+  }
+}
+
 void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
 {
   const Per_Integer_Constraint* cons = dynamic_cast<const Per_Integer_Constraint*>(p_td.per->c);
@@ -2404,7 +2481,6 @@ void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   // bits needed to encode all possible values
-  int range_bits = range.PER_min_bits(TRUE, FALSE);
   if (range == 1) { // single value
     *this = cons->get_lower_bound();
     return;
@@ -2421,7 +2497,7 @@ void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
       
     }
     else { // unaligned
-      PER_decode_unaligned_constrained(p_buf, range_bits, FALSE);
+      PER_decode_unaligned_constrained(p_buf, range.PER_min_bits(TRUE, FALSE), FALSE);
     }
     if (completed) {
       // we've actually decoded the original number minus the lower bound
@@ -2435,50 +2511,8 @@ void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   }
 
   // semi-constrained or unconstrained integer, or constrained & aligned with range > 64k
-  // todo: use INTEGERs instead of ints, in case someone encodes a number that doesn't fit in 2 billion bits ...
-  INTEGER length;
-  int length_lb = range > 0 ? 1 : 0;
-  int length_ub = range > 0 ? ((range_bits + 7) / 8) : -1;
-  int length_range = range > 0 ? (length_ub - length_lb + 1) : 0;
-  int mul_16k;
-  boolean first_length = TRUE;
   boolean signed_ = ext_bit || !cons->has_lower_bound();
-
-  do {
-    mul_16k = length.PER_decode_length(p_buf, p_options, length_range, length_lb, length_ub);
-    if (mul_16k > 0) {
-      // decode mul * 16k octets (partial value)
-      int bits_decoded = mul_16k * PER_16K * 8;
-      if (first_length) {
-        PER_decode_unaligned_constrained(p_buf, bits_decoded, signed_);
-        first_length = FALSE;
-      }
-      else {
-        INTEGER partial_val;
-        partial_val.PER_decode_unaligned_constrained(p_buf, bits_decoded, FALSE);
-        BN_lshift(val.openssl, val.openssl, bits_decoded); // *this = *this << bits_decoded
-        *this = *this + partial_val;
-      }
-      length_range = 0; // make sure future partial lengths are not encoded as constrained integers
-    }
-    else {
-      // decode the remaining value
-      if (range > 0) {
-        p_buf.PER_octet_align(FALSE);
-      }
-      if (first_length) {
-        PER_decode_unaligned_constrained(p_buf, length * 8, signed_);
-      }
-      else if (length != 0) {
-        INTEGER partial_val;
-        partial_val.PER_decode_unaligned_constrained(p_buf, length * 8, FALSE);
-        BN_lshift(val.openssl, val.openssl, length * 8); // *this = *this << (length * 8)
-        *this = *this + partial_val;
-      }
-    }
-  }
-  while (mul_16k > 0);
-
+  PER_decode_unconstrained(p_buf, p_options, range, signed_);
   if (!signed_) {
     *this = *this + cons->get_lower_bound();
   }
