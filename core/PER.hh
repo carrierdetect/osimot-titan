@@ -187,7 +187,6 @@ extern const ASN_PERdescriptor_t ASN_NULL_per_;
 extern const ASN_PERdescriptor_t OBJID_per_;
 extern const ASN_PERdescriptor_t ASN_ROID_per_;
 extern const ASN_PERdescriptor_t ASN_ANY_per_;
-extern const ASN_PERdescriptor_t ENUMERATED_per_;
 extern const ASN_PERdescriptor_t EXTERNAL_per_;
 extern const ASN_PERdescriptor_t EMBEDDED_PDV_per_;
 extern const ASN_PERdescriptor_t CHARACTER_STRING_per_;

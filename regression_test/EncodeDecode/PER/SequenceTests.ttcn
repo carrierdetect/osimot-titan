@@ -17,20 +17,24 @@ import from Tools all;
 // unaligned
 external function enc_seq1(in Seq1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_seq2(in Seq2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_seq3(in Seq3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_emptyseq1(in EmptySeq1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_emptyseq2(in EmptySeq2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
 external function dec_seq1(in bitstring x) return Seq1 with { extension "prototype(convert) decode(PER)" }
 external function dec_seq2(in bitstring x) return Seq2 with { extension "prototype(convert) decode(PER)" }
+external function dec_seq3(in bitstring x) return Seq3 with { extension "prototype(convert) decode(PER)" }
 external function dec_emptyseq1(in bitstring x) return EmptySeq1 with { extension "prototype(convert) decode(PER)" }
 external function dec_emptyseq2(in bitstring x) return EmptySeq2 with { extension "prototype(convert) decode(PER)" }
 
 // aligned
 external function enc_seq1_a(in Seq1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_seq2_a(in Seq2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_seq3_a(in Seq3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
 external function dec_seq1_a(in bitstring x) return Seq1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_seq2_a(in bitstring x) return Seq2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_seq3_a(in bitstring x) return Seq3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_emptyseq2_a(in bitstring x) return EmptySeq2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 testcase tc_per_sequence_encode_unaligned() runs on CT {
@@ -84,6 +88,14 @@ testcase tc_per_sequence_encode_unaligned() runs on CT {
   enc := enc_seq2(x8);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding sequence #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // sequence with embedded untagged choices
+  var Seq3 x9 := { a1 := 20, a2 := { be := '11011'B }, a3 := { c2 := { d1 := 'AB'O } } };
+  enc_exp := '000000010001010010000000000000100000010111011000010000000110101011000000'B;
+  enc := enc_seq3(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #9 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }
@@ -139,6 +151,14 @@ testcase tc_per_sequence_encode_aligned() runs on CT {
   enc := enc_seq2_a(x8);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding sequence #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // sequence with embedded untagged choices
+  var Seq3 x9 := { a1 := 20, a2 := { be := '11011'B }, a3 := { c2 := { d1 := 'AB'O } } };
+  enc_exp := '000000010001010010000000000000100000010111011000010000000000000110101011'B;
+  enc := enc_seq3_a(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding sequence #9 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }

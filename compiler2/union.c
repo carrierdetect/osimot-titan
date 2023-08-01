@@ -83,7 +83,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   boolean xer_needed = sdef->hasXer&& !sdef->containsClass && enable_xer();
   boolean json_needed = sdef->hasJson&& !sdef->containsClass && enable_json();
   boolean oer_needed = sdef->hasOer&& !sdef->containsClass && enable_oer();
-  boolean per_needed = FALSE;//sdef->hasPer && !sdef->containsClass && enable_oer();
+  boolean per_needed = sdef->hasPer && !sdef->containsClass && enable_oer();
 
   char *selection_type, *unbound_value, *selection_prefix;
   selection_type = mcopystr("union_selection_type");
@@ -2695,6 +2695,88 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
       src = mputstr(src, "}\n"
 	"\n");
     } /* if sdef->ot || sdef->has_opentypes */
+  }
+
+  if (per_needed) {
+    int ext_add_start = sdef->nElements - sdef->perExtAddCount;
+    int root_sel_bits = 0;
+    if (ext_add_start > 1) {
+      int largest_val = ext_add_start - 1;
+      do {
+        ++root_sel_bits;
+        largest_val /= 2;
+      }
+      while (largest_val != 0);
+    }
+    // PER encode
+    src = mputprintf(src,
+      "void %s::PER_encode(const TTCN_Typedescriptor_t&%s, TTCN_Buffer& p_buf, int p_options) const\n"
+      "{\n"
+      "if (!is_bound()) {\n" 
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, "
+      "\"Encoding an unbound CHOICE value.\");\n"
+      "return;\n"
+      "}\n", name, use_runtime_2 ? " p_td" : "");
+
+    /*if (use_runtime_2) {
+      src = mputstr(src, "  if (err_descr) return PER_encode_negtest(err_descr, p_td, p_buf, p_options);\n");
+    }*/
+
+    if (sdef->perExtendable) {
+      if (sdef->perExtAddCount != 0) {
+        src = mputprintf(src,
+          "boolean ext_bit = union_selection > %d;\n"
+          "p_buf.PER_put_bit(ext_bit);\n"
+          "if (ext_bit) {\n"
+          "INTEGER sel_code;\n"
+          "TTCN_Buffer ext_add_buf;\n"
+          "switch (union_selection) {\n", ext_add_start);
+        for (i = ext_add_start; i < sdef->nElements; ++i) {
+          src = mputprintf(src,
+            "case %s_%s: {\n"
+            "sel_code = %d;\n"
+            "field_%s->PER_encode(%s_descr_, ext_add_buf, p_options);\n"
+            "break; }\n", selection_prefix, sdef->elements[i].name,
+            (int)i - ext_add_start, sdef->elements[i].name, sdef->elements[i].typedescrname);
+        }
+        src = mputstr(src,
+          "default:\n"
+          "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, "
+          "\"Invalid CHOICE selection, expected an extension addition field.\");\n"
+          "return;\n"
+          "}\n"
+          "sel_code.PER_encode_normally_small(p_buf, p_options);\n"
+          "PER_encode_opentype(p_buf, ext_add_buf, p_options);\n"
+          "}\n"
+          "else ");
+      }
+      else {
+        src = mputstr(src, "p_buf.PER_put_bit(FALSE);\n");
+      }
+    }
+    src = mputstr(src, "switch (union_selection) {\n");
+    for (i = 0; i < ext_add_start; ++i) {
+      src = mputprintf(src, "case %s_%s:\n", selection_prefix, sdef->elements[sdef->perFieldOrder[i]].name);
+      if (ext_add_start > 1) {
+        src = mputprintf(src, "INTEGER::PER_encode_int(p_buf, %d, %d);\n",
+          (int)i, root_sel_bits);
+      }
+      src = mputprintf(src,
+        "field_%s->PER_encode(%s_descr_, p_buf, p_options);\n"
+        "break;\n", sdef->elements[sdef->perFieldOrder[i]].name, sdef->elements[sdef->perFieldOrder[i]].typedescrname);
+    }
+    src = mputstr(src,
+      "default:\n"
+      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, "
+      "\"Invalid CHOICE selection, expected an extension root field.\");\n"
+      "break;\n"
+      "}\n"
+      "}\n\n");
+
+    // PER decode
+    src = mputprintf(src,
+      "void %s::PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int p_options)\n"
+      "{}\n", name);
   }
 
   /* end of class definition */

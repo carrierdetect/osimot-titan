@@ -138,6 +138,23 @@ Seq2 ::= SEQUENCE {
   f4 [15] OCTET STRING DEFAULT ''H
 }
 
+Seq3 ::= SEQUENCE {
+  a1 [3] INTEGER,
+  a2 CHOICE {
+    b1 [4] INTEGER,
+    b2 [2] OCTET STRING,
+    ...,
+    be [0] BIT STRING
+  },
+  a3 CHOICE {
+    c1 [5] BOOLEAN,
+    c2 CHOICE {
+      d1 [6] OCTET STRING,
+      d2 [1] INTEGER
+    }
+  }
+}
+
 Set2 ::= SET {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,
@@ -158,6 +175,23 @@ Set2 ::= SET {
   f4 [15] OCTET STRING DEFAULT ''H
 }
 
+Set3 ::= SET {
+  a1 [3] INTEGER,
+  a2 CHOICE {
+    b1 [4] INTEGER,
+    b2 [2] OCTET STRING,
+    ...,
+    be [0] BIT STRING
+  },
+  a3 CHOICE {
+    c1 [5] BOOLEAN,
+    c2 CHOICE {
+      d1 [6] OCTET STRING,
+      d2 [1] INTEGER
+    }
+  }
+}
+
 EmptySeq1 ::= SEQUENCE { }
 EmptySeq2 ::= SEQUENCE { ... }
 
@@ -172,6 +206,42 @@ SetOf2 ::= SET (SIZE(3..6, ..., 8..MAX)) OF Oct2
 SetOf3 ::= SET (SIZE(3..80000)) OF OCTET STRING
 SetOf4 ::= SET OF Seq1
 SetOf5 ::= SET OF Int2
+
+Choice1 ::= CHOICE {
+  a1 [1] INTEGER,
+  a2 [0] OCTET STRING,
+  a3 [2] BOOLEAN
+}
+
+Choice2 ::= CHOICE {
+  a1 [1] INTEGER,
+  a2 [0] OCTET STRING,
+  a3 [2] BOOLEAN,
+  ...,
+  e1 [3] INTEGER,
+  e2 [4] OCTET STRING,
+  [[ e3 [5] OCTET STRING, e4 [6] INTEGER (1) ]]
+}
+
+Choice3 ::= CHOICE { a INTEGER }
+Choice4 ::= CHOICE { a INTEGER, ... }
+
+Choice5 ::= CHOICE {
+  a1 [3] INTEGER,
+  a2 CHOICE {
+    b1 [4] INTEGER,
+    b2 [2] OCTET STRING,
+    ...,
+    be [0] BIT STRING
+  },
+  a3 CHOICE {
+    c1 [5] BOOLEAN,
+    c2 CHOICE {
+      d1 [6] OCTET STRING,
+      d2 [1] INTEGER
+    }
+  }
+}
 
 
 END

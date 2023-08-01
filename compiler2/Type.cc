@@ -6785,20 +6785,20 @@ namespace Common {
     else return get_default_tag();
   }
 
-  void Type::get_tags(TagCollection& coll, map<Type*, void>& chain)
+  void Type::get_tags(TagCollection& coll, map<Type*, void>& chain, bool ignore_ext)
   {
     if(typetype!=T_CHOICE_A)
       FATAL_ERROR("Type::get_tags()");
     if (chain.has_key(this)) return;
     chain.add(this, 0);
     if(u.secho.block) parse_block_Choice();
-    size_t n_alts = u.secho.ctss->get_nof_comps();
+    size_t n_alts = ignore_ext ? u.secho.ctss->get_nof_root_comps() : u.secho.ctss->get_nof_comps();
     for(size_t i=0; i<n_alts; i++) {
-      CompField *cf = u.secho.ctss->get_comp_byIndex(i);
+      CompField *cf = ignore_ext ? u.secho.ctss->get_root_comp_byIndex(i) : u.secho.ctss->get_comp_byIndex(i);
       Type *type = cf->get_type();
       if(type->has_multiple_tags()) {
         type=type->get_type_refd_last();
-        type->get_tags(coll, chain);
+        type->get_tags(coll, chain, ignore_ext);
       }
       else {
         const Tag *tag=type->get_tag();
@@ -6811,13 +6811,13 @@ namespace Common {
     if(u.secho.ctss->has_ellipsis()) coll.setExtensible();
   }
 
-  Tag *Type::get_smallest_tag()
+  Tag *Type::get_smallest_tag(bool ignore_ext)
   {
     if(!has_multiple_tags()) return get_tag()->clone();
     Type *t=get_type_refd_last();
     TagCollection tagcoll;
     map<Type*, void> chain;
-    t->get_tags(tagcoll, chain);
+    t->get_tags(tagcoll, chain, ignore_ext);
     chain.clear();
     return tagcoll.getSmallestTag()->clone();
   }

@@ -1259,11 +1259,11 @@ namespace Common {
     /** Returns the tag of type. If this type is tagged, then the
      * outermost tag is returned. */
     Tag *get_tag();
-    void get_tags(TagCollection& coll, map<Type*, void>& chain);
+    void get_tags(TagCollection& coll, map<Type*, void>& chain, bool ignore_ext = false);
     /** Returns the smallest possible tag. If !has_multiple_tags()
      * then returns get_tag(). Used is SET CER encoding, see X.690
      * 9.3... */
-    Tag *get_smallest_tag();
+    Tag *get_smallest_tag(bool ignore_ext = false);
     /** Returns whether the type needs explicit tagging. */
     bool needs_explicit_tag();
     /** Removes the tag(s) from the type that was added during

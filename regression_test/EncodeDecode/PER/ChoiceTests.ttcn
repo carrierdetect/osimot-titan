@@ -1,0 +1,253 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+module ChoiceTests {
+
+import from Types all;
+import from Tools all;
+
+// unaligned
+external function enc_cho1(in Choice1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_cho2(in Choice2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_cho3(in Choice3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_cho4(in Choice4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_cho5(in Choice5 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+
+external function dec_cho1(in bitstring x) return Choice1 with { extension "prototype(convert) decode(PER)" }
+external function dec_cho2(in bitstring x) return Choice2 with { extension "prototype(convert) decode(PER)" }
+external function dec_cho3(in bitstring x) return Choice3 with { extension "prototype(convert) decode(PER)" }
+external function dec_cho4(in bitstring x) return Choice4 with { extension "prototype(convert) decode(PER)" }
+external function dec_cho5(in bitstring x) return Choice5 with { extension "prototype(convert) decode(PER)" }
+
+// aligned
+external function enc_cho1_a(in Choice1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_cho2_a(in Choice2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_cho3_a(in Choice3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_cho4_a(in Choice4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_cho5_a(in Choice5 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+
+external function dec_cho1_a(in bitstring x) return Choice1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_cho2_a(in bitstring x) return Choice2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_cho3_a(in bitstring x) return Choice3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_cho4_a(in bitstring x) return Choice4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_cho5_a(in bitstring x) return Choice5 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+
+testcase tc_per_choice_encode_unaligned() runs on CT {
+  // choice with 3 alternatives, not extendable
+  var Choice1 x1 := { a1 := 10 };
+  var bitstring enc_exp := '010000000100001010000000'B;
+  var bitstring enc := enc_cho1(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice1 x2 := { a2 := '1B'O };
+  enc_exp := '000000000100011011000000'B;
+  enc := enc_cho1(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice1 x3 := { a3 := true };
+  enc_exp := '10100000'B;
+  enc := enc_cho1(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 3 alternatives and 4 extension additions
+  var Choice2 x4 := { a1 := 10 };
+  enc_exp := '001000000010000101000000'B;
+  enc := enc_cho2(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x5 := { e1 := 15 };
+  enc_exp := '10000000000000100000000100001111'B;
+  enc := enc_cho2(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x6 := { e2 := 'DF'O };
+  enc_exp := '10000001000000100000000111011111'B;
+  enc := enc_cho2(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x7 := { e3 := f_DFE(20000, false) }; // 20000 = 16K + 3616
+  // here the segmenting of large values is done twice: once when encoding the octetstring of 20000 octets,
+  // and again, when the encoded octetstring is transformed into an open type encoding
+  enc_exp := '100000101100000111000001'B & oct2bit(substr(x7.e3, 0, c_16K - 1)) &
+    '1000111000100011'B & oct2bit(substr(x7.e3, c_16K - 1, 1)) & '1000111000100000'B &
+    oct2bit(substr(x7.e3, c_16K, 3616));
+  enc := enc_cho2(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #7 failed.");
+  }
+  var Choice2 x8 := { e4 := 1 };
+  enc_exp := '100000110000000100000000'B;
+  enc := enc_cho2(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 1 alternative, not extendable
+  var Choice3 x9 := { a := 2 };
+  enc_exp := '0000000100000010'B;
+  enc := enc_cho3(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #9 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 1 alternative, extendable
+  var Choice4 x10 := { a := 2 };
+  enc_exp := '000000001000000100000000'B;
+  enc := enc_cho4(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #10 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with embedded untagged choices
+  var Choice5 x11 := { a1 := 20 };
+  enc_exp := '100000000100010100000000'B;
+  enc := enc_cho5(x11);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #11 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice5 x12 := { a2 := { be := '11011'B } };
+  enc_exp := '0110000000000000100000010111011000000000'B;
+  enc := enc_cho5(x12);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #12 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice5 x13 := { a3 := { c2 := { d1 := 'AB'O } } };
+  enc_exp := '000100000001101010110000'B;
+  enc := enc_cho5(x13);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #13 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_choice_encode_aligned() runs on CT {
+  // choice with 3 alternatives, not extendable
+  var Choice1 x1 := { a1 := 10 };
+  var bitstring enc_exp := '010000000000000100001010'B;
+  var bitstring enc := enc_cho1_a(x1);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #1 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice1 x2 := { a2 := '1B'O };
+  enc_exp := '000000000000000100011011'B;
+  enc := enc_cho1_a(x2);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #2 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice1 x3 := { a3 := true };
+  enc_exp := '10100000'B;
+  enc := enc_cho1_a(x3);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #3 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 3 alternatives and 4 extension additions
+  var Choice2 x4 := { a1 := 10 };
+  enc_exp := '001000000000000100001010'B;
+  enc := enc_cho2_a(x4);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #4 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x5 := { e1 := 15 };
+  enc_exp := '10000000000000100000000100001111'B;
+  enc := enc_cho2_a(x5);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #5 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x6 := { e2 := 'DF'O };
+  enc_exp := '10000001000000100000000111011111'B;
+  enc := enc_cho2_a(x6);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #6 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice2 x7 := { e3 := f_DFE(20000, false) }; // 20000 = 16K + 3616
+  // here the segmenting of large values is done twice: once when encoding the octetstring of 20000 octets,
+  // and again, when the encoded octetstring is transformed into an open type encoding
+  enc_exp := '100000101100000111000001'B & oct2bit(substr(x7.e3, 0, c_16K - 1)) &
+    '1000111000100011'B & oct2bit(substr(x7.e3, c_16K - 1, 1)) & '1000111000100000'B &
+    oct2bit(substr(x7.e3, c_16K, 3616));
+  enc := enc_cho2_a(x7);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #7 failed.");
+  }
+  var Choice2 x8 := { e4 := 1 };
+  enc_exp := '100000110000000100000000'B;
+  enc := enc_cho2_a(x8);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #8 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 1 alternative, not extendable
+  var Choice3 x9 := { a := 2 };
+  enc_exp := '0000000100000010'B;
+  enc := enc_cho3_a(x9);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #9 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with 1 alternative, extendable
+  var Choice4 x10 := { a := 2 };
+  enc_exp := '000000000000000100000010'B;
+  enc := enc_cho4_a(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #10 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // choice with embedded untagged choices
+  var Choice5 x11 := { a1 := 20 };
+  enc_exp := '100000000000000100010100'B;
+  enc := enc_cho5_a(x11);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #11 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice5 x12 := { a2 := { be := '11011'B } };
+  enc_exp := '0110000000000000000000100000010111011000'B;
+  enc := enc_cho5_a(x12);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #12 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Choice5 x13 := { a3 := { c2 := { d1 := 'AB'O } } };
+  enc_exp := '000100000000000110101011'B;
+  enc := enc_cho5_a(x13);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding choice #13 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_choice_decode_unaligned() runs on CT {
+  
+}
+
+testcase tc_per_choice_decode_aligned() runs on CT {
+  
+}
+
+testcase tc_per_choice_negtest() runs on CT {
+  
+}
+  
+control {
+  execute(tc_per_choice_encode_unaligned());
+  execute(tc_per_choice_encode_aligned());
+  /*execute(tc_per_choice_decode_unaligned());
+  execute(tc_per_choice_decode_aligned());
+  execute(tc_per_choice_negtest());*/
+}
+
+}

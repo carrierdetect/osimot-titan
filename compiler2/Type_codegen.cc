@@ -1427,11 +1427,11 @@ void Type::generate_code_Enum(output_struct *target)
     }
     while (largest_val != 0);
     for (size_t i = 0; i < e_def.nElements; ++i) {
-      for (int j = 0; j < e_def.nElements; ++j) {
+      for (size_t j = 0; j < e_def.nElements; ++j) {
         if (u.enums.eis->get_ei_byIndex(i)->get_int_val()->get_val() ==
             perattrib->enum_values[j]) {
           e_def.elements[i].PER_code = perattrib->enum_codes[j];
-          e_def.elements[i].PER_ext_add = j >= ext_add_start;
+          e_def.elements[i].PER_ext_add = (int)j >= ext_add_start;
           break;
         }
       }
@@ -1473,6 +1473,16 @@ void Type::generate_code_Choice(output_struct *target)
   if (oerattrib) {
     sdef.oerExtendable = oerattrib->extendable;
     sdef.oerNrOrRootcomps = oerattrib->nr_of_root_comps;
+  }
+  if (perattrib != NULL) {
+    sdef.perExtendable = perattrib->extendable;
+    sdef.perFieldOrder = perattrib->field_order;
+    sdef.perExtAddCount = perattrib->nof_ext_adds;
+  }
+  else {
+    sdef.perExtendable = FALSE;
+    sdef.perFieldOrder = NULL;
+    sdef.perExtAddCount = 0;
   }
   sdef.has_opentypes = get_has_opentypes();
   sdef.opentype_outermost = get_is_opentype_outermost();

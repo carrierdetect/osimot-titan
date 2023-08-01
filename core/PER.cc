@@ -675,7 +675,6 @@ const ASN_PERdescriptor_t ASN_UTCTime_per_ = { &UTCTTime_per_cons_ };
 const ASN_PERdescriptor_t OBJID_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t ASN_ROID_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t ASN_ANY_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t ENUMERATED_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t EXTERNAL_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t EMBEDDED_PDV_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t CHARACTER_STRING_per_ = { NULL }; // todo
