@@ -3341,16 +3341,31 @@ void Type::chk_per()
       }
       else { // CHOICE
         for (int i = 0; i < nof_root_comps; ++i) {
-          Tag* tag = t->u.secho.ctss->get_root_comp_byIndex(i)->get_type()->get_smallest_tag(true);
-          field_order_map.add(*tag, new int(i));
+          CompField* cf = t->u.secho.ctss->get_root_comp_byIndex(i);
+          Tag* tag = cf->get_type()->get_smallest_tag(true);
+          if (!field_order_map.has_key(*tag)) {
+            field_order_map.add(*tag, new int(i));
+          }
+          else {
+            t->warning("CHOICE alternatives `%s' and `%s' have the same tag. "
+              "PER codec will not be generated for this type.",
+              cf->get_name().get_dispname().c_str(),
+              t->u.secho.ctss->get_root_comp_byIndex(*field_order_map[*tag])->get_name().get_dispname().c_str());
+          }
           delete tag;
         }
       }
-      for (int i = 0; i < nof_root_comps; ++i) {
+      int map_size = field_order_map.size();
+      for (int i = 0; i < map_size; ++i) {
         perattrib->field_order[i] = *field_order_map.get_nth_elem(i);
         delete field_order_map.get_nth_elem(i);
       }
       field_order_map.clear();
+      if (map_size != nof_root_comps) {
+        delete perattrib;
+        perattrib = NULL;
+        return;
+      }
       for (int i = 0; i < nof_ext_add_fields; ++i) {
         CompField* cf = ext_adds->get_comp_byIndex(i);
         if (t->typetype == T_SET_A) {
