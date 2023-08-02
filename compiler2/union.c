@@ -83,7 +83,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   boolean xer_needed = sdef->hasXer&& !sdef->containsClass && enable_xer();
   boolean json_needed = sdef->hasJson&& !sdef->containsClass && enable_json();
   boolean oer_needed = sdef->hasOer&& !sdef->containsClass && enable_oer();
-  boolean per_needed = sdef->hasPer && !sdef->containsClass && enable_oer();
+  boolean per_needed = sdef->hasPer && !sdef->containsClass && enable_oer() && sdef->perFieldOrder != NULL;
 
   char *selection_type, *unbound_value, *selection_prefix;
   selection_type = mcopystr("union_selection_type");
@@ -2742,7 +2742,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
         src = mputstr(src,
           "default:\n"
           "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, "
-          "\"Invalid CHOICE selection, expected an extension addition field.\");\n"
+          "\"Internal error: Invalid CHOICE selection, expected an extension addition field.\");\n"
           "return;\n"
           "}\n"
           "sel_code.PER_encode_normally_small(p_buf, p_options);\n"
@@ -2768,7 +2768,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     src = mputstr(src,
       "default:\n"
       "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND, "
-      "\"Invalid CHOICE selection, expected an extension root field.\");\n"
+      "\"Internal error: Invalid CHOICE selection, expected an extension root field.\");\n"
       "break;\n"
       "}\n"
       "}\n\n");
@@ -2776,7 +2776,69 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     // PER decode
     src = mputprintf(src,
       "void %s::PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int p_options)\n"
-      "{}\n", name);
+      "{\n"
+      "clean_up();\n", name);
+
+    if (sdef->perExtendable) {
+      src = mputstr(src,
+        "boolean ext_bit = p_buf.PER_get_bit();\n"
+        "if (ext_bit) {\n"
+        "INTEGER sel_code;\n"
+        "sel_code.PER_decode_normally_small(p_buf, p_options);\n");
+      if (sdef->perExtAddCount != 0) {
+        src = mputstr(src,
+          "int sel_int = sel_code;\n"
+          "switch (sel_int) {\n");
+        for (i = ext_add_start; i < sdef->nElements; ++i) {
+          src = mputprintf(src,
+            "case %d: {\n"
+            "TTCN_Buffer ext_add_buf;\n"
+            "PER_decode_opentype(p_buf, ext_add_buf, p_options);\n"
+            "%s%s().PER_decode(%s_descr_, ext_add_buf, p_options);\n"
+            "break; }\n",
+            (int)i - ext_add_start,
+            at_field, sdef->elements[i].name, sdef->elements[i].typedescrname);
+        }
+        src = mputstr(src,
+          "default:\n" // the value of the CHOICE remains unbound in this case
+          "PER_skip_opentype(p_buf, p_options);\n"
+          "break;\n"
+          "}\n");
+      }
+      else {
+        src = mputstr(src, "PER_skip_opentype(p_buf, p_options);\n");
+      }
+      src = mputstr(src, "} else {\n");
+    }
+    if (ext_add_start > 1) {
+      src = mputprintf(src,
+        "int sel_int;\n"
+        "INTEGER::PER_decode_int(p_buf, %d, FALSE, sel_int);\n"
+        "switch (sel_int) {\n",
+        root_sel_bits);
+      for (i = 0; i < ext_add_start; ++i) {
+        src = mputprintf(src,
+          "case %d: {\n"
+          "%s%s().PER_decode(%s_descr_, p_buf, p_options);\n"
+          "break; }\n",
+          (int)i, at_field, sdef->elements[sdef->perFieldOrder[i]].name,
+          sdef->elements[sdef->perFieldOrder[i]].typedescrname);
+      }
+      src = mputstr(src,
+        "default:\n"
+        "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG, "
+        "\"Decoded invalid CHOICE selection (%d).\", sel_int);\n"
+        "break;\n"
+        "}\n");
+    }
+    else {
+      src = mputprintf(src, "%s%s().PER_decode(%s_descr_, p_buf, p_options);\n",
+        at_field, sdef->elements[0].name, sdef->elements[0].typedescrname);
+    }
+    if (sdef->perExtendable) {
+      src = mputstr(src, "}\n");
+    }
+    src = mputstr(src, "}\n\n");
   }
 
   /* end of class definition */

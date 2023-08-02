@@ -154,6 +154,13 @@ testcase tc_per_enumerated_decode_unaligned() runs on CT {
   if (x6 != x6_exp) {
     setverdict(fail, "Decoding enumerated #6 failed. Got: ", x6, ", expected: ", x6_exp);
   }
+  
+  // same type, decoding an unknown extension addition
+  enc := '110000000101011001000000'B;
+  var Enum2 x7 := dec_enum2(enc);
+  if (isbound(x7)) {
+    setverdict(fail, "Decoding enumerated #7 failed. Got: ", x7, ", expected unbound value.");
+  }
   setverdict(pass);
 }
 
@@ -197,6 +204,13 @@ testcase tc_per_enumerated_decode_aligned() runs on CT {
   if (x6 != x6_exp) {
     setverdict(fail, "Decoding enumerated #6 failed. Got: ", x6, ", expected: ", x6_exp);
   }
+  
+  // same type, decoding an unknown extension addition
+  enc := '110000000000000101011001'B;
+  var Enum2 x7 := dec_enum2_a(enc);
+  if (isbound(x7)) {
+    setverdict(fail, "Decoding enumerated #7 failed. Got: ", x7, ", expected unbound value.");
+  }
   setverdict(pass);
 }
 
@@ -238,7 +252,7 @@ testcase tc_per_enumerated_negtest() runs on CT {
     setverdict(fail, "Enumerated #4 decoded successfully.");
   }
   @catch (msg) {
-    if (not match(msg, pattern "*Decoded invalid number 6 for enumerated type @Types.Enum1.")) {
+    if (not match(msg, pattern "*Decoded invalid number \(6\) for enumerated type @Types.Enum1.")) {
       setverdict(fail, "Invalid error message received (#4): ", msg);
     }
   }
@@ -248,17 +262,7 @@ testcase tc_per_enumerated_negtest() runs on CT {
     setverdict(fail, "Enumerated #5 decoded successfully.");
   }
   @catch (msg) {
-    if (not match(msg, pattern "*Decoded invalid number 3 for enumerated type @Types.Enum2 \(extension root\).")) {
-      setverdict(fail, "Invalid error message received (#5): ", msg);
-    }
-  }
-  buf := '110000000101011001000000'B;
-  @try {
-    x2 := dec_enum2(buf);
-    setverdict(fail, "Enumerated #5 decoded successfully.");
-  }
-  @catch (msg) {
-    if (not match(msg, pattern "*Decoded invalid number 89 for enumerated type @Types.Enum2 \(extension addition\).")) {
+    if (not match(msg, pattern "*Decoded invalid number \(3\) for enumerated type @Types.Enum2.")) {
       setverdict(fail, "Invalid error message received (#5): ", msg);
     }
   }

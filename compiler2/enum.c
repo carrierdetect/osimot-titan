@@ -1034,12 +1034,9 @@ void defEnumClass(const enum_def *edef, output_struct *output)
         }
       }
       src = mputprintf(src,
-        "default:\n"
-        "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,\n"
-        " \"Decoded invalid number %%d for enumerated type %s (extension addition).\", dec_int);\n"
-        "break;\n"
+        "default: enum_value = %s; break;\n"
         "}\n"
-        "else ", edef->dispname);
+        "else ", unbound_value);
     }
     src = mputstr(src, "switch (dec_int) {\n");
     for (i = 0; i < edef->nElements; ++i) {
@@ -1051,10 +1048,10 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     src = mputprintf(src,
       "default:\n"
       "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,\n"
-      " \"Decoded invalid number %%d for enumerated type %s%s.\", dec_int);\n"
+      " \"Decoded invalid number (%%d) for enumerated type %s.\", dec_int);\n"
       "break;\n"
       "}\n"
-      "}\n\n", edef->dispname, edef->PER_extendable ? " (extension root)" : "");
+      "}\n\n", edef->dispname);
   }
 
   /* end of class */

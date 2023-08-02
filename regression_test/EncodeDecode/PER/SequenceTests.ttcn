@@ -250,6 +250,14 @@ testcase tc_per_sequence_decode_unaligned() runs on CT {
   if (x10 != x10_exp) {
     setverdict(fail, "Decoding sequence #10 failed. Got: ", x10, ", expected: ", x10_exp);
   }
+  
+  // sequence with embedded untagged choices
+  enc := '000000010001010010000000000000100000010111011000010000000110101011000000'B;
+  var Seq3 x11 := dec_seq3(enc);
+  var Seq3 x11_exp := { a1 := 20, a2 := { be := '11011'B }, a3 := { c2 := { d1 := 'AB'O } } };
+  if (x11 != x11_exp) {
+    setverdict(fail, "Decoding sequence #11 failed. Got: ", x11, ", expected: ", x11_exp);
+  }
   setverdict(pass);
 }
 
@@ -320,6 +328,14 @@ testcase tc_per_sequence_decode_aligned() runs on CT {
   var Seq2 x10_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, e2 := 'CD'O, g1 := '21'O, g2 := '43'O, g3 := '65'O, g4 := ''O, e3 := 2, f4 := '78'O };
   if (x10 != x10_exp) {
     setverdict(fail, "Decoding sequence #10 failed. Got: ", x10, ", expected: ", x10_exp);
+  }
+  
+  // sequence with embedded untagged choices
+  enc := '000000010001010010000000000000100000010111011000010000000000000110101011'B;
+  var Seq3 x11 := dec_seq3_a(enc);
+  var Seq3 x11_exp := { a1 := 20, a2 := { be := '11011'B }, a3 := { c2 := { d1 := 'AB'O } } };
+  if (x11 != x11_exp) {
+    setverdict(fail, "Decoding sequence #11 failed. Got: ", x11, ", expected: ", x11_exp);
   }
   setverdict(pass);
 }
