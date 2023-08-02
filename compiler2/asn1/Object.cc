@@ -2063,7 +2063,7 @@ namespace Asn {
     if(!objs) create_objs();
     if(!objs) return;
     size_t size = objs->get_nof_objs();
-    if(size == 0) return;
+    if(size == 0 || size != oses->size()) return;
     for(size_t i=0; i<size-1; i++) {
       Value* v1 = objs->get_obj_byIndex(i)->get_unique_fs_value();
       if(!v1) continue;
@@ -2072,9 +2072,16 @@ namespace Asn {
         Value* v2 = objs->get_obj_byIndex(j)->get_unique_fs_value();
         if(!v2) continue;
 
-        if((*v2) == (*v1))
-          error("Two objects in the set have the same "
-                "identifier (UNIQUE) field value");
+        if((*v2) == (*v1)) {
+          Object *o1 = dynamic_cast<Object*>((*oses)[i]);
+          Object *o2 = dynamic_cast<Object*>((*oses)[j]);
+          warning("Objects `%s' and `%s' in the set have the same "
+            "identifier (UNIQUE) field value",
+            o1->get_fullname().c_str(), o2->get_fullname().c_str());
+          note("If this is intentional, consider removing the UNIQUE "
+            "keyword from the information object class definition");
+          note("BER and OER decoding of this set might fail due to this conflict");
+        }
       }
     }
   }

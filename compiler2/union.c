@@ -729,39 +729,39 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     src = mputstr(src, "  return TRUE;\n"
       "}\n\n");
 
-    if (sdef->ot || sdef->has_opentypes) { /* theoretically, these are
-                                             mutually exlusive */
+    /* theoretically, these are mutually exlusive */
+    if (sdef->ot || sdef->has_opentypes) {
       /* BER_decode_opentypes() */
       def = mputstr(def, "void BER_decode_opentypes("
-	  "TTCN_Type_list& p_typelist, unsigned L_form);\n");
+        "TTCN_Type_list& p_typelist, unsigned L_form);\n");
       src = mputprintf(src, "void %s::BER_decode_opentypes("
-	  "TTCN_Type_list& p_typelist, unsigned L_form)\n"
-	"{\n", name);
+        "TTCN_Type_list& p_typelist, unsigned L_form)\n"
+        "{\n", name);
       if (sdef->ot) {
-	AtNotationList_t *anl = &sdef->ot->anl;
-	OpentypeAlternativeList_t *oal = &sdef->ot->oal;
+        AtNotationList_t *anl = &sdef->ot->anl;
+        OpentypeAlternativeList_t *oal = &sdef->ot->oal;
         src = mputprintf(src,
-	  "  if (union_selection != %s) return;\n"
-	  "  TTCN_EncDec_ErrorContext ec_0(\"While decoding open type '%s': "
-	    "\");\n", unbound_value, dispname);
+          "  if (union_selection != %s) return;\n"
+          "  TTCN_EncDec_ErrorContext ec_0(\"While decoding open type '%s': "
+          "\");\n", unbound_value, dispname);
         if (oal->nElements > 0) {
-	  size_t oal_i, anl_i;
-	  char *s2;
+          size_t oal_i, anl_i;
+          char *s2;
           /* variable declarations - the referenced components */
           for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
             AtNotation_t *an = anl->elements + anl_i;
             src = mputprintf(src, "  const %s& f_%lu = static_cast<const %s*>"
-	      "(p_typelist.get_nth(%lu))->%s;\n", an->type_name,
+              "(p_typelist.get_nth(%lu))->%s;\n", an->type_name,
               (unsigned long) (anl_i + 1), an->parent_typename,
-	      (unsigned long) an->parent_level, an->sourcecode);
+              (unsigned long) an->parent_level, an->sourcecode);
           } /* for anl_i */
           src = mputstr(src, "  {\n"
-	    "    TTCN_EncDec_ErrorContext ec_1(\"Alternative '\");\n"
-	    "    TTCN_EncDec_ErrorContext ec_2;\n");
+            "    TTCN_EncDec_ErrorContext ec_1(\"Alternative '\");\n"
+            "    TTCN_EncDec_ErrorContext ec_2;\n");
           s2 = mprintf("%*s", (int)(anl->nElements + 2) * 2, "");
           for (oal_i = 0; oal_i < oal->nElements; oal_i++) {
-	    size_t if_level;
-	    OpentypeAlternative_t *oa = oal->elements + oal_i;
+            size_t if_level;
+            OpentypeAlternative_t *oa = oal->elements + oal_i;
             if (oal_i > 0) {
               for (if_level = 0; if_level < anl->nElements; if_level++)
                 if (oa->const_valuenames[if_level]) break;
@@ -770,69 +770,68 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             } /* if oal_i */
             else if_level = 0;
             for (anl_i = if_level; anl_i < anl->nElements; anl_i++) {
-	      src = mputprintf(src, "%*s%sif (f_%lu == %s) {\n",
-		(int)(anl_i + 2) * 2, "",
-		oal_i && anl_i <= if_level ? "else " : "",
+              src = mputprintf(src, "%*s%sif (f_%lu == %s) {\n",
+                (int)(anl_i + 2) * 2, "",
+                oal_i && anl_i <= if_level ? "else " : "",
                 (unsigned long) (anl_i + 1), oa->const_valuenames[anl_i]);
             } /* for anl_i */
-	    src = mputprintf(src, "%sunion_selection = %s_%s;\n"
-	      "%sfield_%s = new %s;\n"
-	      "%sec_2.set_msg(\"%s': \");\n"
-	      "%sfield_%s->BER_decode_TLV(%s_descr_, tlv_opentype, L_form);\n",
-	      s2, selection_prefix, oa->alt, s2, oa->alt, oa->alt_typename, s2,
-	      oa->alt_dispname, s2, oa->alt, oa->alt_typedescrname);
+            src = mputprintf(src, "%sunion_selection = %s_%s;\n"
+              "%sfield_%s = new %s;\n"
+              "%sec_2.set_msg(\"%s': \");\n"
+              "%sfield_%s->BER_decode_TLV(%s_descr_, tlv_opentype, L_form);\n",
+              s2, selection_prefix, oa->alt, s2, oa->alt, oa->alt_typename, s2,
+              oa->alt_dispname, s2, oa->alt, oa->alt_typedescrname);
           } /* for oal_i */
           Free(s2);
           if (oal->nElements > 0)
             for (i = anl->nElements; i > 0; i--)
               src = mputprintf(src, "%*s}\n", (int)(i+1)*2, "");
           src = mputprintf(src, "  }\n"
-	    "  if (union_selection == %s) {\n"
-	    "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
-	      "open type: broken component relation constraint.\");\n"
-	    "    if (TTCN_EncDec::get_error_behavior("
-	      "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
-	    "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
-	    " constraining component%s:\");\n", unbound_value,
-	    anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
+            "  if (union_selection == %s) {\n"
+            "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
+              "open type: broken component relation constraint.\");\n"
+            "    if (TTCN_EncDec::get_error_behavior("
+              "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
+            "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
+            " constraining component%s:\");\n", unbound_value,
+            anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
           for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
             AtNotation_t *an = anl->elements + anl_i;
             src = mputprintf(src,
-	      "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
-	      "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
-	      "      f_%lu.log();\n"
-	      "      TTCN_Logger::end_event();\n", an->dispname,
+              "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
+              "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
+              "      f_%lu.log();\n"
+              "      TTCN_Logger::end_event();\n", an->dispname,
               (unsigned long) (anl_i + 1));
           } /* for anl_i */
           src = mputstr(src, "    }\n"
-	    "  }\n");
+            "  }\n");
         } /* if oal->nElements>0 */
         else {
           src = mputstr(src, "  ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, "
-	      "\"Cannot decode open type: the constraining object set is "
-	      "empty.\");\n");
+            "\"Cannot decode open type: the constraining object set is "
+            "empty.\");\n");
         } /* oal->nElements==0 */
       } /* if sdef->ot */
       else { /* if !sdef->ot (but has_opentypes) */
         src = mputstr(src,
-	  "  p_typelist.push(this);\n"
-	  "  TTCN_EncDec_ErrorContext ec_0(\"Alternative '\");\n"
-	  "  TTCN_EncDec_ErrorContext ec_1;\n"
-	  "  switch (union_selection) {\n");
+          "  p_typelist.push(this);\n"
+          "  TTCN_EncDec_ErrorContext ec_0(\"Alternative '\");\n"
+          "  TTCN_EncDec_ErrorContext ec_1;\n"
+          "  switch (union_selection) {\n");
         for (i = 0; i < sdef->nElements; i++) {
           src = mputprintf(src, "  case %s_%s:\n"
-	    "    ec_1.set_msg(\"%s': \");\n"
-	    "    field_%s->BER_decode_opentypes(p_typelist, L_form);\n"
-	    "    break;\n", selection_prefix, sdef->elements[i].name,
-	    sdef->elements[i].dispname, sdef->elements[i].name);
+            "    ec_1.set_msg(\"%s': \");\n"
+            "    field_%s->BER_decode_opentypes(p_typelist, L_form);\n"
+            "    break;\n", selection_prefix, sdef->elements[i].name,
+            sdef->elements[i].dispname, sdef->elements[i].name);
         } /* for i */
         src = mputstr(src, "  default:\n"
-	  "    break;\n"
-	  "  }\n"
-	  "  p_typelist.pop();\n");
+          "    break;\n"
+          "  }\n"
+          "  p_typelist.pop();\n");
       } /* if has opentypes */
-      src = mputstr(src, "}\n"
-	"\n");
+      src = mputstr(src, "}\n\n");
     } /* if sdef->ot || sdef->has_opentypes */
   } /* if ber_needed */
 
@@ -2585,39 +2584,39 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     }
     src = mputstr(src, "  return 0;\n}\n");
       
-    if (sdef->ot || sdef->has_opentypes) { /* theoretically, these are
-                                             mutually exlusive */
+    /* theoretically, these are mutually exlusive */
+    if (sdef->ot || sdef->has_opentypes) {
       /* OER_decode_opentypes() */
       def = mputstr(def, "void OER_decode_opentypes("
-	  "TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);\n");
+        "TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);\n");
       src = mputprintf(src, "void %s::OER_decode_opentypes("
-	  "TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer)\n"
-	"{\n", name);
+        "TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer)\n"
+        "{\n", name);
       if (sdef->ot) {
-	AtNotationList_t *anl = &sdef->ot->anl;
-	OpentypeAlternativeList_t *oal = &sdef->ot->oal;
+        AtNotationList_t *anl = &sdef->ot->anl;
+        OpentypeAlternativeList_t *oal = &sdef->ot->oal;
         src = mputprintf(src,
-	  "  if (union_selection != %s) return;\n"
-	  "  TTCN_EncDec_ErrorContext ec_0(\"While decoding open type '%s': "
-	    "\");\n", unbound_value, dispname);
+          "  if (union_selection != %s) return;\n"
+          "  TTCN_EncDec_ErrorContext ec_0(\"While decoding open type '%s': "
+          "\");\n", unbound_value, dispname);
         if (oal->nElements > 0) {
-	  size_t oal_i, anl_i;
-	  char *s2;
+          size_t oal_i, anl_i;
+          char *s2;
           /* variable declarations - the referenced components */
           for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
             AtNotation_t *an = anl->elements + anl_i;
             src = mputprintf(src, "  const %s& f_%lu = static_cast<const %s*>"
-	      "(p_typelist.get_nth(%lu))->%s;\n", an->type_name,
+              "(p_typelist.get_nth(%lu))->%s;\n", an->type_name,
               (unsigned long) (anl_i + 1), an->parent_typename,
-	      (unsigned long) an->parent_level, an->sourcecode);
+              (unsigned long) an->parent_level, an->sourcecode);
           } /* for anl_i */
           src = mputstr(src, "  {\n"
-	    "    TTCN_EncDec_ErrorContext ec_1(\"Alternative '\");\n"
-	    "    TTCN_EncDec_ErrorContext ec_2;\n");
+            "    TTCN_EncDec_ErrorContext ec_1(\"Alternative '\");\n"
+            "    TTCN_EncDec_ErrorContext ec_2;\n");
           s2 = mprintf("%*s", (int)(anl->nElements + 2) * 2, "");
           for (oal_i = 0; oal_i < oal->nElements; oal_i++) {
-	    size_t if_level;
-	    OpentypeAlternative_t *oa = oal->elements + oal_i;
+            size_t if_level;
+            OpentypeAlternative_t *oa = oal->elements + oal_i;
             if (oal_i > 0) {
               for (if_level = 0; if_level < anl->nElements; if_level++)
                 if (oa->const_valuenames[if_level]) break;
@@ -2626,76 +2625,77 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
             } /* if oal_i */
             else if_level = 0;
             for (anl_i = if_level; anl_i < anl->nElements; anl_i++) {
-	      src = mputprintf(src, "%*s%sif (f_%lu == %s) {\n",
-		(int)(anl_i + 2) * 2, "",
-		oal_i && anl_i <= if_level ? "else " : "",
+              src = mputprintf(src, "%*s%sif (f_%lu == %s) {\n",
+  	            (int)(anl_i + 2) * 2, "",
+                oal_i && anl_i <= if_level ? "else " : "",
                 (unsigned long) (anl_i + 1), oa->const_valuenames[anl_i]);
             } /* for anl_i */
-	    src = mputprintf(src, "%sunion_selection = %s_%s;\n"
-	      "%sfield_%s = new %s;\n"
-	      "%sec_2.set_msg(\"%s': \");\n"
-        "size_t pos = p_buf.get_pos();\n"
-        "p_buf.set_pos(p_oer.opentype_poses.at(0));\n"
-        "p_oer.opentype_poses.erase_at(0);\n"
-        "OER_struct tmp_oer;\n"
-	      "%sfield_%s->OER_decode(%s_descr_, p_buf, tmp_oer);\n"
-        "p_buf.set_pos(pos);\n",
-	      s2, selection_prefix, oa->alt, s2, oa->alt, oa->alt_typename, s2,
-	      oa->alt_dispname, s2, oa->alt, oa->alt_typedescrname);
+            unsigned long tmpNo = (unsigned long) (oal_i + 1);
+            src = mputprintf(src, "%sunion_selection = %s_%s;\n"
+              "%sfield_%s = new %s;\n"
+              "%sec_2.set_msg(\"%s': \");\n"
+              "size_t pos_%lu = p_buf.get_pos();\n"
+              "p_buf.set_pos(p_oer.opentype_poses.at(0));\n"
+              "p_oer.opentype_poses.erase_at(0);\n"
+              "OER_struct tmp_oer_%lu;\n"
+              "%sfield_%s->OER_decode(%s_descr_, p_buf, tmp_oer_%lu);\n"
+              "p_buf.set_pos(pos_%lu);\n",
+              s2, selection_prefix, oa->alt, s2, oa->alt, oa->alt_typename, s2,
+              oa->alt_dispname, tmpNo, tmpNo, s2, oa->alt, oa->alt_typedescrname,
+              tmpNo, tmpNo);
           } /* for oal_i */
           Free(s2);
           if (oal->nElements > 0)
             for (i = anl->nElements; i > 0; i--)
               src = mputprintf(src, "%*s}\n", (int)(i+1)*2, "");
           src = mputprintf(src, "  }\n"
-	    "  if (union_selection == %s) {\n"
-	    "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
-	      "open type: broken component relation constraint.\");\n"
-	    "    if (TTCN_EncDec::get_error_behavior("
-	      "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
-	    "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
-	    " constraining component%s:\");\n", unbound_value,
-	    anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
+            "  if (union_selection == %s) {\n"
+            "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
+              "open type: broken component relation constraint.\");\n"
+            "    if (TTCN_EncDec::get_error_behavior("
+              "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
+            "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
+            " constraining component%s:\");\n", unbound_value,
+            anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
           for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
             AtNotation_t *an = anl->elements + anl_i;
             src = mputprintf(src,
-	      "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
-	      "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
-	      "      f_%lu.log();\n"
-	      "      TTCN_Logger::end_event();\n", an->dispname,
+              "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
+              "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
+              "      f_%lu.log();\n"
+              "      TTCN_Logger::end_event();\n", an->dispname,
               (unsigned long) (anl_i + 1));
           } /* for anl_i */
           src = mputstr(src, "    }\n"
-	    "  }\n");
+            "  }\n");
         } /* if oal->nElements>0 */
         else {
           src = mputstr(src, "  ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, "
-	      "\"Cannot decode open type: the constraining object set is "
-	      "empty.\");\n");
+            "\"Cannot decode open type: the constraining object set is "
+            "empty.\");\n");
         } /* oal->nElements==0 */
       } /* if sdef->ot */
       else { /* if !sdef->ot (but has_opentypes) */
         src = mputstr(src,
-	  "  p_typelist.push(this);\n"
-	  "  TTCN_EncDec_ErrorContext ec_0(\"Alternative '\");\n"
-	  "  TTCN_EncDec_ErrorContext ec_1;\n"
-	  "  switch (union_selection) {\n");
+          "  p_typelist.push(this);\n"
+          "  TTCN_EncDec_ErrorContext ec_0(\"Alternative '\");\n"
+          "  TTCN_EncDec_ErrorContext ec_1;\n"
+          "  switch (union_selection) {\n");
         for (i = 0; i < sdef->nElements; i++) {
           src = mputprintf(src, "  case %s_%s:\n"
-	    "    ec_1.set_msg(\"%s': \");\n"
-	    "    field_%s->OER_decode_opentypes(p_typelist, p_buf, p_oer);\n"
-	    "    break;\n", selection_prefix, sdef->elements[i].name,
-	    sdef->elements[i].dispname, sdef->elements[i].name);
+            "    ec_1.set_msg(\"%s': \");\n"
+            "    field_%s->OER_decode_opentypes(p_typelist, p_buf, p_oer);\n"
+            "    break;\n", selection_prefix, sdef->elements[i].name,
+            sdef->elements[i].dispname, sdef->elements[i].name);
         } /* for i */
         src = mputstr(src, "  default:\n"
-	  "    break;\n"
-	  "  }\n"
-	  "  p_typelist.pop();\n");
+          "    break;\n"
+          "  }\n"
+          "  p_typelist.pop();\n");
       } /* if has opentypes */
-      src = mputstr(src, "}\n"
-	"\n");
+      src = mputstr(src, "}\n\n");
     } /* if sdef->ot || sdef->has_opentypes */
-  }
+  } /* if (oer_needed) */
 
   if (per_needed) {
     int ext_add_start = sdef->nElements - sdef->perExtAddCount;
