@@ -7693,7 +7693,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   int root_opt_def_count; // out parameter of PER_create_opt_def_list
   int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
   OptDefFieldList root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, TRUE, root_opt_def_count);
-  if (root_opt_def_count != 0) {
+  if (root_end_idx != 0) {
     PER_encode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
   }
 
@@ -7816,7 +7816,7 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   int root_opt_def_count; // out parameter of PER_create_opt_def_list
   int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
   OptDefFieldList root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, FALSE, root_opt_def_count);
-  if (root_opt_def_count != 0) {
+  if (root_end_idx != 0) {
     PER_decode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
   }
 
