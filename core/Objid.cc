@@ -27,8 +27,10 @@
 #include <limits.h>
 #include "../common/static_check.h"
 #include "Integer.hh"
+#include "Octetstring.hh"
 #include "Optional.hh"
 #include "OER.hh"
+#include "PER.hh"
 
 static const size_t MIN_COMPONENTS = 2;
 
@@ -316,6 +318,13 @@ void OBJID::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
                p_td.name);
@@ -376,6 +385,14 @@ void OBJID::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
                p_td.name);
@@ -757,6 +774,54 @@ int OBJID::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, OER
              "The last component (#%d) is unterminated.", i+1);
   p_buf.increase_pos(bytes);
   return 0;
+}
+
+void OBJID::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound object identifier value.");
+    return;
+  }
+  ASN_BER_TLV_t* tlv = BER_encode_TLV(p_td, BER_ENCODE_DER);
+  TTCN_Buffer ber_buf;
+  tlv->PER_put_in_buffer(ber_buf);
+  ASN_BER_TLV_t::destruct(tlv);
+  INTEGER length(ber_buf.get_len());
+  int pos = 0;
+  int mul_16k;
+  do {
+    mul_16k = length.PER_encode_length(p_buf, p_options);
+    int encoded_octets = mul_16k == 0 ? (int)length : (mul_16k * PER_16K);
+    p_buf.PER_put_bits(encoded_octets * 8, ber_buf.get_data() + pos);
+    if (mul_16k > 0) {
+      length = length - encoded_octets;
+      pos += encoded_octets;
+    }
+  }
+  while (mul_16k > 0);
+}
+
+void OBJID::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  TTCN_Buffer ber_buf;
+  INTEGER length;
+  int mul_16k;
+  do {
+    mul_16k = length.PER_decode_length(p_buf, p_options);
+    unsigned char* data = new unsigned char[length];
+    p_buf.PER_get_bits(length * 8, data);
+    ber_buf.PER_put_bits(length * 8, data);
+    delete[] data;
+  }
+  while (mul_16k > 0);
+  if (ber_buf.get_len() > 0) {
+    OCTETSTRING ostr;
+    ber_buf.get_string(ostr);
+    ASN_BER_TLV_t* tlv = ostr.BER_encode_TLV(p_td, BER_ENCODE_DER);
+    BER_decode_TLV(p_td, *tlv, BER_ACCEPT_ALL);
+    ASN_BER_TLV_t::destruct(tlv);
+  }
 }
 
 void OBJID_template::clean_up()

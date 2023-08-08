@@ -104,6 +104,13 @@ bit-val2 Bit10 ::= { first, fourth }
 
 Null ::= NULL
 
+ObjId ::= OBJECT IDENTIFIER
+RelObjId ::= RELATIVE-OID
+
+objid-val ObjId ::= { itu-t(0) recommendation(0) a(1) b(3) }
+rel-objid-val1 RelObjId ::= { a(2) b(6) }
+rel-objid-val2 RelObjId ::= { rel-objid-val1 c(12) d(1) }
+
 Seq1 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,

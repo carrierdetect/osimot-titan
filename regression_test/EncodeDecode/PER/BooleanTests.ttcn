@@ -39,13 +39,13 @@ testcase tc_per_boolean_decode() runs on CT {
   var Bool x1 := dec_bool(enc);
   var Bool x1_exp := true;
   if (x1 != x1_exp) {
-    setverdict(fail, "Decoding octetstring #1 failed. Got: ", x1, ", expected: ", x1_exp);
+    setverdict(fail, "Decoding boolean #1 failed. Got: ", x1, ", expected: ", x1_exp);
   }
   enc := '00000000'B;
   var Bool x2 := dec_bool(enc);
   var Bool x2_exp := false;
   if (x2 != x2_exp) {
-    setverdict(fail, "Decoding octetstring #2 failed. Got: ", x2, ", expected: ", x2_exp);
+    setverdict(fail, "Decoding boolean #2 failed. Got: ", x2, ", expected: ", x2_exp);
   }
   setverdict(pass);
 }
