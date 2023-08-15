@@ -124,6 +124,8 @@ namespace Common {
 
     virtual SubtypeConstraint* get_PER_visible_alphabet_constraint() const { return NULL; }
     virtual bool get_PER_visible_extensibility() const { return false; }
+
+    virtual bool get_PER_embedded_pdv_predefined(Value** ptr) const { return false; }
   };
 
   /**
@@ -161,6 +163,7 @@ namespace Common {
     SubtypeConstraint* get_extension() const { return extension; }
     SubtypeConstraint* get_PER_visible_alphabet_constraint() const;
     bool get_PER_visible_extensibility() const;
+    bool get_PER_embedded_pdv_predefined(Value** ptr) const;
   };
 
   /** @} end of Constraint group */
@@ -224,6 +227,7 @@ namespace Common {
     void chk();
     const char* get_name() const { return "single value constraint"; }
     void set_fullname(const string& p_fullname);
+    Value* get_value() const { return value; }
   };
 
   // =================================
@@ -489,6 +493,7 @@ namespace Common {
     void set_fullname(const string& p_fullname);
     const char* get_name() const { return "inner type constraint"; }
     bool is_ignored() const { return true; }
+    bool get_PER_embedded_pdv_predefined(Value** ptr) const;
   };
 
   // =================================
@@ -510,6 +515,7 @@ namespace Common {
     void set_fullname(const string& p_fullname);
     const char* get_name() const { return "inner type constraint"; }
     bool is_ignored() const { return true; }
+    bool get_PER_embedded_pdv_predefined(Value** ptr) const;
   };
   
   

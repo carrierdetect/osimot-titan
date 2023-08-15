@@ -2818,9 +2818,9 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
         root_sel_bits);
       for (i = 0; i < ext_add_start; ++i) {
         src = mputprintf(src,
-          "case %d: {\n"
+          "case %d:\n"
           "%s%s().PER_decode(%s_descr_, p_buf, p_options);\n"
-          "break; }\n",
+          "break;\n",
           (int)i, at_field, sdef->elements[sdef->perFieldOrder[i]].name,
           sdef->elements[sdef->perFieldOrder[i]].typedescrname);
       }

@@ -31,6 +31,7 @@
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
+#include "PER.hh"
 
 /*
 
@@ -942,6 +943,71 @@ int EMBEDDED_PDV_identification::OER_decode(const TTCN_Typedescriptor_t& p_td, T
     break;
   }
   return 0;
+}
+
+void EMBEDDED_PDV_identification::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  switch (union_selection) {
+  case ALT_syntaxes:
+    INTEGER::PER_encode_int(p_buf, 0, 3);
+    field_syntaxes->PER_encode(p_td, p_buf, p_options);
+    break;
+  case ALT_syntax:
+    INTEGER::PER_encode_int(p_buf, 1, 3);
+    field_syntax->PER_encode(OBJID_descr_, p_buf, p_options);
+    break;
+  case ALT_presentation__context__id:
+    INTEGER::PER_encode_int(p_buf, 2, 3);
+    field_presentation__context__id->PER_encode(INTEGER_descr_, p_buf, p_options);
+    break;
+  case ALT_context__negotiation:
+    INTEGER::PER_encode_int(p_buf, 3, 3);
+    field_context__negotiation->PER_encode(p_td, p_buf, p_options);
+    break;
+  case ALT_transfer__syntax:
+    INTEGER::PER_encode_int(p_buf, 4, 3);
+    field_transfer__syntax->PER_encode(OBJID_descr_, p_buf, p_options);
+    break;
+  case ALT_fixed:
+    INTEGER::PER_encode_int(p_buf, 5, 3);
+    field_fixed->PER_encode(p_td, p_buf, p_options);
+    break;
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Internal error: Invalid CHOICE selection, expected an extension root field.");
+    break;
+  }
+}
+
+void EMBEDDED_PDV_identification::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  clean_up();
+  int sel_int;
+  INTEGER::PER_decode_int(p_buf, 3, FALSE, sel_int);
+  switch (sel_int) {
+  case 0:
+    syntaxes().PER_decode(p_td, p_buf, p_options);
+    break;
+  case 1:
+    syntax().PER_decode(OBJID_descr_, p_buf, p_options);
+    break;
+  case 2:
+    presentation__context__id().PER_decode(INTEGER_descr_, p_buf, p_options);
+    break;
+  case 3:
+    context__negotiation().PER_decode(p_td, p_buf, p_options);
+    break;
+  case 4:
+    transfer__syntax().PER_decode(OBJID_descr_, p_buf, p_options);
+    break;
+  case 5:
+    fixed().PER_decode(p_td, p_buf, p_options);
+    break;
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
+     "Decoded invalid CHOICE selection (%d).", sel_int);
+    break;
+  }
 }
 
 /******************** EMBEDDED_PDV_identification_template ********************/
@@ -1902,6 +1968,19 @@ int EMBEDDED_PDV_identification_syntaxes::OER_decode(const TTCN_Typedescriptor_t
   return 0;
 }
 
+void EMBEDDED_PDV_identification_syntaxes::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  field_abstract.PER_encode(OBJID_descr_, p_buf, p_options);
+  field_transfer.PER_encode(OBJID_descr_, p_buf, p_options);
+}
+
+void EMBEDDED_PDV_identification_syntaxes::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  clean_up();
+  field_abstract.PER_decode(OBJID_descr_, p_buf, p_options);
+  field_transfer.PER_decode(OBJID_descr_, p_buf, p_options);
+}
+
 /******************** EMBEDDED_PDV_identification_syntaxes_template ********************/
 
 struct EMBEDDED_PDV_identification_syntaxes_template::single_value_struct {
@@ -2658,6 +2737,19 @@ int EMBEDDED_PDV_identification_context__negotiation::OER_decode(const TTCN_Type
   return 0;
 }
 
+void EMBEDDED_PDV_identification_context__negotiation::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  field_presentation__context__id.PER_encode(INTEGER_descr_, p_buf, p_options);
+  field_transfer__syntax.PER_encode(OBJID_descr_, p_buf, p_options);
+}
+
+void EMBEDDED_PDV_identification_context__negotiation::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  clean_up();
+  field_presentation__context__id.PER_decode(INTEGER_descr_, p_buf, p_options);
+  field_transfer__syntax.PER_decode(OBJID_descr_, p_buf, p_options);
+}
+
 struct EMBEDDED_PDV_identification_context__negotiation_template::single_value_struct {
   INTEGER_template field_presentation__context__id;
   OBJID_template field_transfer__syntax;
@@ -3366,6 +3458,13 @@ void EMBEDDED_PDV::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'", p_td.name);
   }
@@ -3421,6 +3520,14 @@ void EMBEDDED_PDV::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'", p_td.name);
   }
@@ -3560,6 +3667,57 @@ int EMBEDDED_PDV::OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   field_identification.OER_decode(p_td, p_buf, p_oer);
   field_data__value.OER_decode(OCTETSTRING_descr_, p_buf, p_oer);
   return 0;
+}
+
+void EMBEDDED_PDV::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound EMBEDDED PDV value.");
+    return;
+  }
+  const Per_Embedded_Pdv_Constraint* cons = dynamic_cast<const Per_Embedded_Pdv_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  if (cons->get_case() == Per_Embedded_Pdv_Constraint::PER_EPDV_GENERAL) {
+    // in the 'general' case the 'identification' field is encoded,
+    // in the 'predefined' case it is omitted (since its value is fixed);
+    // the 'data-value-descriptor' field is never encoded; there is also no optional bit-map
+    field_identification.PER_encode(p_td, p_buf, p_options);
+  }
+  field_data__value.PER_encode(OCTETSTRING_descr_, p_buf, p_options);
+}
+
+void EMBEDDED_PDV::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  const Per_Embedded_Pdv_Constraint* cons = dynamic_cast<const Per_Embedded_Pdv_Constraint*>(p_td.per->c);
+  if (cons == NULL) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid constraint in PER descriptor.");
+    return;
+  }
+  clean_up();
+  switch (cons->get_case()) {
+  case Per_Embedded_Pdv_Constraint::PER_EPDV_GENERAL:
+    field_identification.PER_decode(p_td, p_buf, p_options);
+    break;
+  case Per_Embedded_Pdv_Constraint::PER_EPDV_PREDEFINED_FIXED:
+    field_identification.fixed() = ASN_NULL_VALUE;
+    break;
+  case Per_Embedded_Pdv_Constraint::PER_EPDV_PREDEFINED_SYNTAXES:
+    field_identification.syntaxes().abstract() = *cons->get_objid(TRUE);
+    field_identification.syntaxes().transfer() = *cons->get_objid(FALSE);
+    break;
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INTERNAL,
+      "Internal error: Invalid encoding case in EMBEDDED PDV PER constraint.");
+    return;
+  }
+  field_data__value__descriptor = OMIT_VALUE;
+  field_data__value.PER_decode(OCTETSTRING_descr_, p_buf, p_options);
 }
 
 struct EMBEDDED_PDV_template::single_value_struct {

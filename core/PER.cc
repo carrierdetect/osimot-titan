@@ -13,6 +13,7 @@
 #include "Integer.hh"
 #include "Encdec.hh"
 #include <cstdlib>
+#include "Objid.hh"
 
 const unsigned char FrontBitMask[9] = {
   0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
@@ -628,6 +629,31 @@ universal_char Per_String_Constraint::get_uchar_from_code(unsigned long p_code)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+Per_Embedded_Pdv_Constraint::Per_Embedded_Pdv_Constraint(PER_EPDV_Case p_case)
+: Per_Constraint(FALSE), enc_case(p_case), objid1(NULL), objid2(NULL)
+{
+  switch (enc_case) {
+  case PER_EPDV_GENERAL:
+  case PER_EPDV_PREDEFINED_FIXED:
+    break; // OK
+  default:
+    TTCN_error("Internal error: Invalid PER embedded pdv constraint type: %d", (int) enc_case);
+  }
+}
+
+Per_Embedded_Pdv_Constraint::Per_Embedded_Pdv_Constraint(OBJID* p_objid1, OBJID* p_objid2)
+: Per_Constraint(FALSE), enc_case(PER_EPDV_PREDEFINED_SYNTAXES), objid1(p_objid1), objid2(p_objid2)
+{
+}
+
+Per_Embedded_Pdv_Constraint::~Per_Embedded_Pdv_Constraint()
+{
+  delete objid1;
+  delete objid2;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static Per_Constraint default_empty_per_cons_;
 const ASN_PERdescriptor_t FLOAT_per_ = { &default_empty_per_cons_ };
 const ASN_PERdescriptor_t BOOLEAN_per_ = { &default_empty_per_cons_ };
@@ -674,7 +700,9 @@ const ASN_PERdescriptor_t ASN_GeneralizedTime_per_ = { &GeneralizedTime_per_cons
 static Per_String_Constraint UTCTTime_per_cons_(Per_String_Constraint::PER_UTCTime, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t ASN_UTCTime_per_ = { &UTCTTime_per_cons_ };
 
+static Per_Embedded_Pdv_Constraint EMBEDDED_PDV_per_cons_(Per_Embedded_Pdv_Constraint::PER_EPDV_GENERAL);
+const ASN_PERdescriptor_t EMBEDDED_PDV_per_ = { &EMBEDDED_PDV_per_cons_ };
+const ASN_PERdescriptor_t CHARACTER_STRING_per_ = { &EMBEDDED_PDV_per_cons_ };
+
 const ASN_PERdescriptor_t ASN_ANY_per_ = { NULL }; // todo
 const ASN_PERdescriptor_t EXTERNAL_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t EMBEDDED_PDV_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t CHARACTER_STRING_per_ = { NULL }; // todo

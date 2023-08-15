@@ -250,5 +250,13 @@ Choice5 ::= CHOICE {
   }
 }
 
+EmbPdv1 ::= EMBEDDED PDV ( WITH COMPONENTS { identification ( fixed : NULL ) } )
+EmbPdv2 ::= EMBEDDED PDV ( WITH COMPONENTS { identification ( syntaxes : { abstract objid-val, transfer objid-val } ) } )
+EmbPdv3 ::= EMBEDDED PDV ( WITH COMPONENTS { data-value (SIZE(1..10)) } )
+
+CharStr1 ::= CHARACTER STRING ( WITH COMPONENTS { identification ( fixed : NULL ) } )
+CharStr2 ::= CHARACTER STRING ( WITH COMPONENTS { identification ( syntaxes : { abstract objid-val, transfer objid-val } ) } )
+CharStr3 ::= CHARACTER STRING ( WITH COMPONENTS { string-value (SIZE(1..10)) } )
+
 
 END

@@ -20,6 +20,7 @@
 class INTEGER;
 struct default_struct;
 class TTCN_Buffer;
+class OBJID;
 
 enum PER_OPTIONS {
   PER_ALIGNED = 0x1,
@@ -159,6 +160,27 @@ public:
   unsigned long decode(TTCN_Buffer& p_buf, int p_options, boolean p_ext_bit) const;
   static unsigned long get_uchar_code(const universal_char& p_uchar);
   static universal_char get_uchar_from_code(unsigned long p_code);
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+class Per_Embedded_Pdv_Constraint : public Per_Constraint {
+public:
+  enum PER_EPDV_Case {
+    PER_EPDV_GENERAL,
+    PER_EPDV_PREDEFINED_FIXED,
+    PER_EPDV_PREDEFINED_SYNTAXES
+  };
+private:
+  PER_EPDV_Case enc_case;
+  OBJID* objid1;
+  OBJID* objid2;
+public:
+  Per_Embedded_Pdv_Constraint(PER_EPDV_Case p_case);
+  Per_Embedded_Pdv_Constraint(OBJID* p_objid1, OBJID* p_objid2);
+  ~Per_Embedded_Pdv_Constraint();
+  PER_EPDV_Case get_case() const { return enc_case; }
+  OBJID* get_objid(boolean p_first) const { return p_first ? objid1 : objid2; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////

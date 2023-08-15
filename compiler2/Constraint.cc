@@ -182,12 +182,24 @@ namespace Common {
 
   bool Constraints::get_PER_visible_extensibility() const
   {
-    bool ext = false;;
     size_t nof_cons = cons.size();
     for (size_t i = 0; i < nof_cons; i++) {
-      ext = ext || cons[i]->get_PER_visible_extensibility();
+      if (cons[i]->get_PER_visible_extensibility()) {
+        return true;
+      }
     }
-    return ext;
+    return false;
+  }
+
+  bool Constraints::get_PER_embedded_pdv_predefined(Value** ptr) const
+  {
+    size_t nof_cons = cons.size();
+    for (size_t i = 0; i < nof_cons; i++) {
+      if (cons[i]->get_PER_embedded_pdv_predefined(ptr)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // =================================
@@ -1184,6 +1196,37 @@ namespace Common {
     }
   }
 
+  bool MultipleInnerTypeConstraint::get_PER_embedded_pdv_predefined(Value** ptr) const
+  {
+    static string id_str("identification");
+    for (size_t i = 0; i < named_con_vec.size(); ++i) {
+      NamedConstraint* nc = named_con_vec[i];
+      if (nc->get_id().get_name() == id_str &&
+          nc->get_value_constraint()->get_constrtype() == CT_SINGLEVALUE) {
+        SingleValueConstraint* svc = dynamic_cast<SingleValueConstraint*>(nc->get_value_constraint());
+        if (svc == NULL) {
+          FATAL_ERROR("MultipleInnerTypeConstraint::get_PER_embedded_pdv_predefined()");
+        }
+        Value* v = svc->get_value();
+        static string syntaxes_str("syntaxes");
+        static string fixed_str("fixed");
+        if (v != NULL && v->get_valuetype() == Value::V_CHOICE) {
+          const string& alt_name = v->get_alt_name().get_name();
+          if (alt_name == fixed_str) {
+            return true;
+          }
+          if (alt_name == syntaxes_str) {
+            if (ptr != NULL) {
+              *ptr = v->get_alt_value();
+            }
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   // =================================
   // ===== UnparsedMultipleInnerTypeConstraint
   // =================================
@@ -1243,6 +1286,11 @@ namespace Common {
     Node::set_fullname(p_fullname);
     block->set_fullname(p_fullname);
     if (constraint) constraint->set_fullname(p_fullname);
+  }
+
+  bool UnparsedMultipleInnerTypeConstraint::get_PER_embedded_pdv_predefined(Value** ptr) const
+  {
+    return constraint->get_PER_embedded_pdv_predefined(ptr);
   }
   
   // =================================

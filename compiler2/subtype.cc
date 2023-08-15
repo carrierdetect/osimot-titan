@@ -2040,6 +2040,13 @@ bool SubType::has_per_visible_constraints() const
       }
     }
     break;
+  case ST_RECORD:
+    if ((my_owner->get_typetype() == Type::T_EMBEDDED_PDV ||
+         my_owner->get_typetype() == Type::T_UNRESTRICTEDSTRING) &&
+        asn_constraints->get_PER_embedded_pdv_predefined(NULL)) {
+      return true;
+    }
+    break;
   default:
     break;
   }
@@ -3689,6 +3696,32 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
         src = mputprintf(src, "static Per_String_Constraint %s_per_cons_;\n", descr_name);
         break;
       }
+      return;
+    }
+    break;
+  case ST_RECORD:
+    if (my_owner->get_typetype() == Type::T_EMBEDDED_PDV ||
+        my_owner->get_typetype() == Type::T_UNRESTRICTEDSTRING) {
+      char* param_str;
+      Value* v = NULL;
+      if (asn_constraints->get_PER_embedded_pdv_predefined(&v)) {
+        if (v != NULL) {
+          src = mputprintf(src,
+            "static OBJID* %s_per_objid1 = new OBJID(%s);\n"
+            "static OBJID* %s_per_objid2 = new OBJID(%s);\n",
+            descr_name, v->get_se_comp_byIndex(0)->get_value()->get_single_expr().c_str(),
+            descr_name, v->get_se_comp_byIndex(1)->get_value()->get_single_expr().c_str());
+          param_str = mprintf("%s_per_objid1, %s_per_objid2", descr_name, descr_name);
+        }
+        else {
+          param_str = mcopystr("Per_Embedded_Pdv_Constraint::PER_EPDV_PREDEFINED_FIXED");
+        }
+      }
+      else {
+        param_str = mcopystr("Per_Embedded_Pdv_Constraint::PER_EPDV_GENERAL");
+      }
+      src = mputprintf(src, "static Per_Embedded_Pdv_Constraint %s_per_cons_(%s);\n", descr_name, param_str);
+      Free(param_str);
       return;
     }
     break;
