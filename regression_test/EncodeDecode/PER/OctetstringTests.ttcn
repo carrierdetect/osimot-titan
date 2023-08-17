@@ -23,6 +23,7 @@ external function enc_oct5(in Oct5 x) return bitstring with { extension "prototy
 external function enc_oct6(in Oct6 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_oct7(in Oct7 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_oct8(in Oct8 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_any(in Any x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
 external function dec_oct1(in bitstring x) return Oct1 with { extension "prototype(convert) decode(PER)" }
 external function dec_oct2(in bitstring x) return Oct2 with { extension "prototype(convert) decode(PER)" }
@@ -32,6 +33,7 @@ external function dec_oct5(in bitstring x) return Oct5 with { extension "prototy
 external function dec_oct6(in bitstring x) return Oct6 with { extension "prototype(convert) decode(PER) errorbehavior(ALL:ERROR)" }
 external function dec_oct7(in bitstring x) return Oct7 with { extension "prototype(convert) decode(PER)" }
 external function dec_oct8(in bitstring x) return Oct8 with { extension "prototype(convert) decode(PER)" }
+external function dec_any(in bitstring x) return Any with { extension "prototype(convert) decode(PER)" }
 
 // aligned
 external function enc_oct1_a(in Oct1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
@@ -412,6 +414,26 @@ testcase tc_per_octetstring_negtest() runs on CT {
   }
   setverdict(pass);
 }
+
+testcase tc_per_any_encode() runs on CT {
+  var Any x := '1234'O;
+  var bitstring enc_exp := '000000100001001000110100'B;
+  var bitstring enc := enc_any(x);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding any failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_per_any_decode() runs on CT {
+  var bitstring enc := '000000100001001000110100'B;
+  var Any x := dec_any(enc);
+  var Any x_exp := '1234'O;
+  if (x != x_exp) {
+    setverdict(fail, "Decoding any failed. Got: ", x, ", expected: ", x_exp);
+  }
+  setverdict(pass);
+}
   
 control {
   execute(tc_per_octetstring_encode_unaligned());
@@ -419,6 +441,8 @@ control {
   execute(tc_per_octetstring_decode_unaligned());
   execute(tc_per_octetstring_decode_aligned());
   execute(tc_per_octetstring_negtest());
+  execute(tc_per_any_encode());
+  execute(tc_per_any_decode());
 }
 
 }

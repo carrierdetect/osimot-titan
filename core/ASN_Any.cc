@@ -43,6 +43,13 @@ void ASN_ANY::encode(const TTCN_Typedescriptor_t& p_td,
     JSON_encode(p_td, tok, FALSE);
     p_buf.put_s(tok.get_buffer_length(), (const unsigned char*)tok.get_buffer());
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   case TTCN_EncDec::CT_RAW:
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'",
@@ -79,6 +86,14 @@ void ASN_ANY::decode(const TTCN_Typedescriptor_t& p_td,
                , p_td.name);
     p_buf.set_pos(tok.get_buf_pos());
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   case TTCN_EncDec::CT_RAW:
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",

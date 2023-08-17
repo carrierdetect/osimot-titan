@@ -17,7 +17,7 @@ include $(TOPDIR)/Makefile.regression
 
 TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
-TTCN3_MODULES := IntegerTests.ttcn OctetstringTests.ttcn Tools.ttcn SequenceTests.ttcn SetTests.ttcn SequenceOfTests.ttcn SetOfTests.ttcn RestrictedStringTests.ttcn BooleanTests.ttcn EnumeratedTests.ttcn RealTests.ttcn BitstringTests.ttcn NullTests.ttcn ChoiceTests.ttcn ObjIdTests.ttcn EmbeddedPdvTests.ttcn UnrestrictedStringTests.ttcn
+TTCN3_MODULES := IntegerTests.ttcn OctetstringTests.ttcn Tools.ttcn SequenceTests.ttcn SetTests.ttcn SequenceOfTests.ttcn SetOfTests.ttcn RestrictedStringTests.ttcn BooleanTests.ttcn EnumeratedTests.ttcn RealTests.ttcn BitstringTests.ttcn NullTests.ttcn ChoiceTests.ttcn ObjIdTests.ttcn EmbeddedPdvTests.ttcn UnrestrictedStringTests.ttcn ExternalTests.ttcn
 
 ASN1_MODULES = Types.asn
 

@@ -660,6 +660,7 @@ const ASN_PERdescriptor_t BOOLEAN_per_ = { &default_empty_per_cons_ };
 const ASN_PERdescriptor_t ASN_NULL_per_ = { &default_empty_per_cons_ };
 const ASN_PERdescriptor_t OBJID_per_ = { &default_empty_per_cons_ };
 const ASN_PERdescriptor_t ASN_ROID_per_ = { &default_empty_per_cons_ };
+const ASN_PERdescriptor_t EXTERNAL_per_ = { &default_empty_per_cons_ };
 
 static Per_Integer_Constraint INTEGER_per_cons_;
 const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
@@ -667,6 +668,7 @@ const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
 const ASN_PERdescriptor_t BITSTRING_per_ = { &default_size_per_cons_ };
+const ASN_PERdescriptor_t ASN_ANY_per_ = { &default_size_per_cons_ };
 
 static Per_String_Constraint NumericString_per_cons_(Per_String_Constraint::PER_NumericString, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t NumericString_per_ = { &NumericString_per_cons_ };
@@ -703,6 +705,3 @@ const ASN_PERdescriptor_t ASN_UTCTime_per_ = { &UTCTTime_per_cons_ };
 static Per_Embedded_Pdv_Constraint EMBEDDED_PDV_per_cons_(Per_Embedded_Pdv_Constraint::PER_EPDV_GENERAL);
 const ASN_PERdescriptor_t EMBEDDED_PDV_per_ = { &EMBEDDED_PDV_per_cons_ };
 const ASN_PERdescriptor_t CHARACTER_STRING_per_ = { &EMBEDDED_PDV_per_cons_ };
-
-const ASN_PERdescriptor_t ASN_ANY_per_ = { NULL }; // todo
-const ASN_PERdescriptor_t EXTERNAL_per_ = { NULL }; // todo

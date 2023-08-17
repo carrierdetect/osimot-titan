@@ -2319,7 +2319,8 @@ void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_s
 void INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed)
 {
   bound_flag = TRUE;
-  if (p_bits_used < static_cast<int>(sizeof(RInt) * 8)) {
+  int native_bits = static_cast<int>(sizeof(RInt) * 8);
+  if (p_bits_used < (p_signed ? native_bits - 1 : native_bits)) {
     native_flag = TRUE;
     PER_decode_int(p_buf, p_bits_used, p_signed, val.native);
   }

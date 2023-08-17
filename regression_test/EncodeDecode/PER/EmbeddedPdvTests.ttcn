@@ -283,7 +283,7 @@ testcase tc_per_embedded_pdv_negtest() runs on CT {
   buf := '11100000'B;
   @try {
     x := dec_embpdv3(buf);
-    setverdict(fail, "EmbPdv #2 decoded successfully.");
+    setverdict(fail, "EmbPdv #3 decoded successfully.");
   }
   @catch (msg) {
     if (not match(msg, pattern "*Decoded invalid CHOICE selection \(7\).")) {

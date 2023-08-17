@@ -258,5 +258,9 @@ CharStr1 ::= CHARACTER STRING ( WITH COMPONENTS { identification ( fixed : NULL 
 CharStr2 ::= CHARACTER STRING ( WITH COMPONENTS { identification ( syntaxes : { abstract objid-val, transfer objid-val } ) } )
 CharStr3 ::= CHARACTER STRING ( WITH COMPONENTS { string-value (SIZE(1..10)) } )
 
+External ::= EXTERNAL
+
+Any ::= ANY
+
 
 END

@@ -1383,7 +1383,6 @@ void EXTERNAL_identification::decode_text(Text_Buf& text_buf)
   }
 }
 
-
 void EXTERNAL_identification_template::clean_up()
 {
   switch (template_selection) {
@@ -3581,6 +3580,13 @@ void EXTERNAL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
       "No OER descriptor available for type '%s'.", p_td.name);
     OER_encode(p_td, p_buf);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-encoding type '%s': ", p_td.name);
+    if (!p_td.per) TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_encode(p_td, p_buf, opt);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to encode type '%s'", p_td.name);
   }
@@ -3636,10 +3642,105 @@ void EXTERNAL::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     OER_struct p_oer;
     OER_decode(p_td, p_buf, p_oer);
     break;}
+  case TTCN_EncDec::CT_PER: {
+    TTCN_EncDec_ErrorContext ec("While PER-decoding type '%s': ", p_td.name);
+    if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
+      "No PER descriptor available for type '%s'.", p_td.name);
+    int opt = va_arg(pvar, int);
+    PER_decode(p_td, p_buf, opt);
+    p_buf.PER_octet_align(FALSE);
+    break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'", p_td.name);
   }
   va_end(pvar);
+}
+
+void EXTERNAL::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const
+{
+  if (!is_bound()) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Encoding an unbound EXTERNAL value.");
+    return;
+  }
+  //
+  const OBJID* direct_ref = NULL;
+  const INTEGER* indirect_ref = NULL;
+  switch (field_identification.get_selection()) {
+  case EXTERNAL_identification::ALT_syntax:
+    direct_ref = &field_identification.syntax();
+    break;
+  case EXTERNAL_identification::ALT_presentation__context__id:
+    indirect_ref = &field_identification.presentation__context__id();
+    break;
+  case EXTERNAL_identification::ALT_context__negotiation:
+    direct_ref = &field_identification.context__negotiation().transfer__syntax();
+    indirect_ref = &field_identification.context__negotiation().presentation__context__id();
+    break;
+  case EXTERNAL_identification::ALT_transfer__syntax:
+  case EXTERNAL_identification::ALT_fixed:
+  case EXTERNAL_identification::ALT_syntaxes:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT,
+      "Invalid alternative selected in 'EXTERNAL.identification', "
+      "expected 'syntax', 'presentation-context-id' or 'context-negotiation'.");
+    return;
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,
+      "Internal error: Invalid CHOICE selection, expected an extension root field.");
+    return;
+  }
+  p_buf.PER_put_bit(direct_ref != NULL);
+  p_buf.PER_put_bit(indirect_ref != NULL);
+  p_buf.PER_put_bit(field_data__value__descriptor.is_present());
+  if (direct_ref != NULL) {
+    direct_ref->PER_encode(OBJID_descr_, p_buf, p_options);
+  }
+  if (indirect_ref != NULL) {
+    indirect_ref->PER_encode(INTEGER_descr_, p_buf, p_options);
+  }
+  field_data__value__descriptor.PER_encode(ObjectDescriptor_descr_, p_buf, p_options);
+  unsigned char choice_sel_bits = 0x40; // 01
+  p_buf.PER_put_bits(2, &choice_sel_bits);
+  field_data__value.PER_encode(OCTETSTRING_descr_, p_buf, p_options);
+}
+
+void EXTERNAL::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
+{
+  clean_up();
+  unsigned char opt_bits = 0x00;
+  p_buf.PER_get_bits(2, &opt_bits);
+  boolean descr_present = p_buf.PER_get_bit();
+  switch (opt_bits) {
+  case 0x80: // 10
+    field_identification.syntax().PER_decode(OBJID_descr_, p_buf, p_options);
+    break;
+  case 0x40: // 01
+    field_identification.presentation__context__id().PER_decode(INTEGER_descr_, p_buf, p_options);
+    break;
+  case 0xC0: // 11
+    field_identification.context__negotiation().transfer__syntax().PER_decode(OBJID_descr_, p_buf, p_options);
+    field_identification.context__negotiation().presentation__context__id().PER_decode(INTEGER_descr_, p_buf, p_options);
+    break;
+  default:
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
+      "Invalid optional bit-map decoded for EXTERNAL value. "
+      "The 'direct-reference' and 'indirect-reference' fields can't both be omitted.");
+    return;
+  }
+  if (descr_present) {
+    field_data__value__descriptor.PER_decode(ObjectDescriptor_descr_, p_buf, p_options);
+  }
+  else {
+    field_data__value__descriptor = OMIT_VALUE;
+  }
+  unsigned char choice_sel_bits = 0x00;
+  p_buf.PER_get_bits(2, &choice_sel_bits);
+  if (choice_sel_bits != 0x40) {
+    TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,
+      "Decoded invalid CHOICE selection in EXTERNAL value. Only the 'octet-aligned' alternative is supported.");
+    return;
+  }
+  field_data__value.PER_decode(OCTETSTRING_descr_, p_buf, p_options);
 }
 
 struct EXTERNAL_template::single_value_struct {
