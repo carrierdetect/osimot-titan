@@ -3663,7 +3663,18 @@ void EXTERNAL::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "Encoding an unbound EXTERNAL value.");
     return;
   }
-  //
+  // this structure is encoded as if it had the following definition:
+  // [UNIVERSAL 8] IMPLICIT SEQUENCE {
+  //   direct-reference OBJECT IDENTIFIER OPTIONAL,
+  //   indirect-reference INTEGER OPTIONAL,
+  //   data-value-descriptor ObjectDescriptor OPTIONAL,
+  //   encoding CHOICE {
+  //     single-ASN1-type [0] ABSTRACT-SYNTAX.&Type,
+  //     octet-aligned [1] IMPLICIT OCTET STRING,
+  //     arbitrary [2] IMPLICIT BIT STRING } }
+
+  // the first two fields are taken from the alternatives of the 'identification' field;
+  // the third field is the same as this structure's 'data-value-descriptor' field
   const OBJID* direct_ref = NULL;
   const INTEGER* indirect_ref = NULL;
   switch (field_identification.get_selection()) {
@@ -3689,16 +3700,22 @@ void EXTERNAL::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       "Internal error: Invalid CHOICE selection, expected an extension root field.");
     return;
   }
+  // the sequence's optional bit-map is encoded first
   p_buf.PER_put_bit(direct_ref != NULL);
   p_buf.PER_put_bit(indirect_ref != NULL);
   p_buf.PER_put_bit(field_data__value__descriptor.is_present());
+  // encoding the first field, if it is present
   if (direct_ref != NULL) {
     direct_ref->PER_encode(OBJID_descr_, p_buf, p_options);
   }
+  // encoding the second field, if it is present
   if (indirect_ref != NULL) {
     indirect_ref->PER_encode(INTEGER_descr_, p_buf, p_options);
   }
+  // encoding the third field
   field_data__value__descriptor.PER_encode(ObjectDescriptor_descr_, p_buf, p_options);
+  // in the 'encoding' field the 'octet-aligned' alternative is always chosen, since
+  // this structure's value is always an octetstring
   unsigned char choice_sel_bits = 0x40; // 01
   p_buf.PER_put_bits(2, &choice_sel_bits);
   field_data__value.PER_encode(OCTETSTRING_descr_, p_buf, p_options);
