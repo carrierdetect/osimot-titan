@@ -5741,7 +5741,36 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       src = mputstr(src, "}\n"); // end of 'if (ext_bit)'
     }
     
+    if (sdef->opentype_outermost) {
+      src = mputstr(src,
+        "TTCN_EncDec_ErrorContext ec_1(\"While decoding opentypes: \");"
+        "TTCN_Type_list p_typelist;\n"
+        "PER_decode_opentypes(p_typelist, p_options);\n");
+    }
+
     src = mputstr(src, "}\n\n"); // end of function
+
+    if (sdef->has_opentypes) {
+      /* PER_decode_opentypes() */
+      def = mputstr(def,
+        "void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);\n");
+      src = mputprintf(src,
+        "void %s::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)\n"
+        "{\n"
+        "p_typelist.push(this);\n"
+        "TTCN_EncDec_ErrorContext ec_0(\"Component '\");\n"
+        "TTCN_EncDec_ErrorContext ec_1;\n", name);
+      for (i = 0; i < sdef->nElements; ++i) {
+        src = mputprintf(src,
+          "ec_1.set_msg(\"%s': \");\n"
+          "field_%s.PER_decode_opentypes(p_typelist, p_options);\n",
+          sdef->elements[i].dispname, sdef->elements[i].name);
+      }
+      src = mputstr(src,
+        "p_typelist.pop();\n"
+        "}\n"
+        "\n");
+    } /* if sdef->has_opentypes */
   }
   
   /* end of class definition */

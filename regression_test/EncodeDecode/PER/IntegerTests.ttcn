@@ -664,6 +664,14 @@ testcase tc_per_integer_decode_unaligned() runs on CT {
   if (x26 != x26_exp) {
     setverdict(fail, "Decoding integer #26 failed. Got: ", x26, ", expected: ", x26_exp);
   }
+  
+  // decoding an unconstrained integer with zero length
+  enc := '00000000'B;
+  var Int11 x27 := dec_int11(enc);
+  var Int11 x27_exp := 0;
+  if (x27 != x27_exp) {
+    setverdict(fail, "Decoding integer #27 failed. Got: ", x27, ", expected: ", x26_exp);
+  }
   setverdict(pass);
 }
 
@@ -854,6 +862,14 @@ testcase tc_per_integer_decode_aligned() runs on CT {
   if (x26 != x26_exp) {
     setverdict(fail, "Decoding integer #26 failed. Got: ", x26, ", expected: ", x26_exp);
   }
+  
+  // decoding an unconstrained integer with zero length
+  enc := '00000000'B;
+  var Int11 x27 := dec_int11_a(enc);
+  var Int11 x27_exp := 0;
+  if (x27 != x27_exp) {
+    setverdict(fail, "Decoding integer #27 failed. Got: ", x27, ", expected: ", x26_exp);
+  }
   setverdict(pass);
 }
 
@@ -897,6 +913,16 @@ testcase tc_per_integer_negtest() runs on CT {
   @catch (msg) {
     if (not match(msg, pattern "*Decoded integer value does not match PER-visible constraints.")) {
       setverdict(fail, "Invalid error message received (#4): ", msg);
+    }
+  }
+  buf := '000010100000111100001111'B;
+  @try {
+    x := dec_int11(buf);
+    setverdict(fail, "Integer #5 decoded successfully.");
+  }
+  @catch (msg) {
+    if (not match(msg, pattern "*Buffer overflow while PER-decoding. Requested bits: 80, remaining bits in buffer: 16")) {
+      setverdict(fail, "Invalid error message received (#5): ", msg);
     }
   }
   setverdict(pass);

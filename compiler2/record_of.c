@@ -1839,6 +1839,25 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
       "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT, "
       "\"Decoded %s OF value does not match PER-visible constraints.\");\n"
       "}\n\n", name, sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+    
+    if (sdef->has_opentypes) {
+      /* PER_decode_opentypes() */
+      def = mputstr(def,
+        "void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);\n");
+      src = mputprintf(src,
+        "void %s::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)\n"
+        "{\n"
+        "p_typelist.push(this);\n"
+        "TTCN_EncDec_ErrorContext ec_0(\"Component #\");\n"
+        "TTCN_EncDec_ErrorContext ec_1;\n"
+        "for (int elem_i = 0; elem_i < val_ptr->n_elements; ++elem_i) {\n"
+        "ec_1.set_msg(\"%%d: \", elem_i);\n"
+        "(*this)[elem_i].PER_decode_opentypes(p_typelist, p_options);\n"
+        "}\n"
+        "p_typelist.pop();\n"
+        "}\n"
+        "\n", name);
+    }
   }
 
   /* end of class */
@@ -3474,6 +3493,25 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
       "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_CONSTRAINT, "
       "\"Decoded %s OF value does not match PER-visible constraints.\");\n"
       "}\n\n", name, sdef->kind == SET_OF ? "SET" : "SEQUENCE");
+    
+    if (sdef->has_opentypes) {
+      /* PER_decode_opentypes() */
+      def = mputstr(def,
+        "void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);\n");
+      src = mputprintf(src,
+        "void %s::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)\n"
+        "{\n"
+        "p_typelist.push(this);\n"
+        "TTCN_EncDec_ErrorContext ec_0(\"Component #\");\n"
+        "TTCN_EncDec_ErrorContext ec_1;\n"
+        "for (int elem_i = 0; elem_i < n_elements; ++elem_i) {\n"
+        "ec_1.set_msg(\"%%d: \", elem_i);\n"
+        "(*this)[elem_i].PER_decode_opentypes(p_typelist, p_options);\n"
+        "}\n"
+        "p_typelist.pop();\n"
+        "}\n"
+        "\n", name);
+    }
   }
 
   /* end of class */

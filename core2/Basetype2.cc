@@ -1939,6 +1939,18 @@ void Record_Of_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& 
   }
 }
 
+void Record_Of_Type::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)
+{
+  p_typelist.push(this);
+  TTCN_EncDec_ErrorContext ec_0("Component #");
+  TTCN_EncDec_ErrorContext ec_1;
+  for (int elem_i = 0; elem_i < get_nof_elements(); ++elem_i) {
+    ec_1.set_msg("%d: ", elem_i);
+    get_at(elem_i)->PER_decode_opentypes(p_typelist, p_options);
+  }
+  p_typelist.pop();
+}
+
 void Record_Of_Type::encode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& p_buf, int p_coding, ...) const
 {
@@ -7877,6 +7889,25 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       }
     }
   }
+  
+  if (is_opentype_outermost()) {
+    TTCN_EncDec_ErrorContext ec_1("While decoding opentypes: ");
+    TTCN_Type_list p_typelist;
+    PER_decode_opentypes(p_typelist, p_options);
+  }
+}
+
+void Record_Type::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)
+{
+  p_typelist.push(this);
+  TTCN_EncDec_ErrorContext ec_0("Component '");
+  TTCN_EncDec_ErrorContext ec_1;
+  int field_cnt = get_count();
+  for (int i = 0; i < field_cnt; ++i) {
+    ec_1.set_msg("%s': ", fld_name(i));
+    get_at(i)->PER_decode_opentypes(p_typelist, p_options);
+  }
+  p_typelist.pop();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

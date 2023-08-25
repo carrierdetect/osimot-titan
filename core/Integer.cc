@@ -2277,6 +2277,10 @@ struct PER_buffer {
 
 void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value)
 {
+  if (p_bits_used == 0) {
+    p_value = 0;
+    return;
+  }
   int bytes_used = (p_bits_used + 7) / 8;
   PER_buffer per_buf(bytes_used);
   p_buf.PER_get_bits(p_bits_used, per_buf.data);
@@ -2318,7 +2322,6 @@ void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_s
 
 void INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed)
 {
-  bound_flag = TRUE;
   int native_bits = static_cast<int>(sizeof(RInt) * 8);
   if (p_bits_used < (p_signed ? native_bits - 1 : native_bits)) {
     native_flag = TRUE;
@@ -2328,6 +2331,7 @@ void INTEGER::PER_decode_unaligned_constrained(TTCN_Buffer& p_buf, int p_bits_us
     native_flag = FALSE;
     PER_decode_bignum(p_buf, p_bits_used, p_signed, val.openssl);
   }
+  bound_flag = TRUE;
 }
 
 void INTEGER::PER_decode_aligned_constrained(TTCN_Buffer& p_buf, const INTEGER& p_range, boolean p_signed)

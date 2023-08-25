@@ -350,13 +350,15 @@ public:
     * Returns the length of the decoded data. */
   int OER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&, OER_struct&);
 
+  void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
+
   /** Encodes accordingly to the PER encoding rules. */
   void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const;
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
   
-  void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer);
+  void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);
   
 #ifdef TITAN_RUNTIME_2
   /** Called before an element of an optional record of/set of is indexed and passed as an
@@ -988,6 +990,19 @@ void OPTIONAL<T_type>::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer
 {
   set_to_present();
   optional_value->PER_decode(p_td, p_buf, p_options);
+}
+
+template<typename T_type>
+void OPTIONAL<T_type>::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)
+{
+#ifdef TITAN_RUNTIME_2
+  if (is_present()) {
+    optional_selection = OPTIONAL_PRESENT;
+#else
+  if (optional_selection==OPTIONAL_PRESENT) {
+#endif
+    optional_value->PER_decode_opentypes(p_typelist, p_options);
+  }
 }
 
 #ifdef TITAN_RUNTIME_2

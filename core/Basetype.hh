@@ -641,6 +641,8 @@ public:
   /** Decode PER.
    * @note Basetype::PER_decode throws an error. */
   VIRTUAL_IF_RUNTIME_2 void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
+
+  VIRTUAL_IF_RUNTIME_2 void PER_decode_opentypes(TTCN_Type_list& /*p_typelist*/, int /*p_options*/) {}
    
    #ifdef TITAN_RUNTIME_2
   /** Encode with OER encoding negative test.
@@ -899,6 +901,8 @@ public:
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
+  
+  virtual void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);
 
   /** @returns \c true  if this is a set-of type,
    *           \c false if this is a record-of type */
@@ -1107,6 +1111,8 @@ public:
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
+  
+  virtual void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options);
 
   void set_err_descr(Erroneous_descriptor_t* p_err_descr) { err_descr=p_err_descr; }
   Erroneous_descriptor_t* get_err_descr() const { return err_descr; }

@@ -263,4 +263,31 @@ External ::= EXTERNAL
 Any ::= ANY
 
 
+ERROR-CLASS ::= CLASS
+{
+  &category PrintableString (SIZE(1)),
+  &code INTEGER,
+  &Type
+}
+WITH SYNTAX { &category &code &Type }
+
+ErrorSet ERROR-CLASS ::=
+{
+  {"A" 1 INTEGER} |
+  {"A" 2 REAL} |
+  {"B" 1 CHARACTER STRING} |
+  {"B" 2 GeneralString}
+}
+
+ErrorReturn ::= SEQUENCE
+{
+  errorCategory ERROR-CLASS.&category ({ErrorSet}) OPTIONAL,
+  errors SEQUENCE OF SEQUENCE
+  {
+    errorCode ERROR-CLASS.&code ({ErrorSet}{@errorCategory}),
+    errorInfo ERROR-CLASS.&Type ({ErrorSet}{@errorCategory,@.errorCode})
+  } OPTIONAL
+}
+
+
 END
