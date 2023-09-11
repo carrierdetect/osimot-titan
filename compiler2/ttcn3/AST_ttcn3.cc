@@ -1333,6 +1333,51 @@ namespace Ttcn {
       ".<sub_reference" + Int2string(subrefs.get_nof_refs()) + ">");
     subrefs.add(alt_ref);
   }
+
+  char* Reference::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    Common::Assignment* ass = get_refd_assignment_last();
+    switch (ass->get_asstype()) {
+    case Common::Assignment::A_CONST:
+    case Common::Assignment::A_VAR:
+    case Common::Assignment::A_EXCEPTION:
+      if (ass->get_Value() != NULL) {
+        str = ass->get_Value()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case Common::Assignment::A_TEMPLATE:
+    case Common::Assignment::A_VAR_TEMPLATE:
+      if (ass->get_Template() != NULL) {
+        str = ass->get_Template()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case Common::Assignment::A_ALTSTEP: {
+      AltGuards* alt_guards = ass->get_AltGuards();
+      for (size_t i = 0; i < alt_guards->get_nof_ags(); ++i) {
+        str = alt_guards->get_ag_byIndex(i)->rearrange_init_code(str, usage_mod);
+      }
+      /* no break */ }
+    case Common::Assignment::A_FUNCTION:
+    case Common::Assignment::A_FUNCTION_RTEMP:
+    case Common::Assignment::A_FUNCTION_RVAL:
+    case Common::Assignment::A_EXT_FUNCTION:
+    case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+    case Common::Assignment::A_EXT_FUNCTION_RVAL: {
+      ActualParList* actual_parlist = get_parlist();
+      if (actual_parlist != NULL) {
+        str = actual_parlist->rearrange_init_code(str, usage_mod);
+      }
+      StatementBlock* statement_block = ass->get_StatementBlock();
+      if (statement_block != NULL)
+        str = statement_block->rearrange_init_code(str, usage_mod);
+      }
+      
+      break;
+    default:
+      break;
+    }
+    return str;
+  }
   
   void Reference::set_code_section(
     GovernedSimple::code_section_t p_code_section)
@@ -7496,6 +7541,12 @@ namespace Ttcn {
     return port_type;
   }
 
+  StatementBlock* Def_Function::get_StatementBlock()
+  {
+    if (!checked) chk();
+    return block;
+  }
+
   RunsOnScope *Def_Function::get_runs_on_scope(Type *comptype)
   {
     Module *my_module = dynamic_cast<Module*>(my_scope->get_scope_mod());
@@ -9115,6 +9166,18 @@ namespace Ttcn {
   {
     if (!checked) chk();
     return fp_list;
+  }
+
+  StatementBlock* Def_Altstep::get_StatementBlock()
+  {
+    if (!checked) chk();
+    return sb;
+  }
+
+  AltGuards* Def_Altstep::get_AltGuards()
+  {
+    if (!checked) chk();
+    return ags;
   }
 
   RunsOnScope *Def_Altstep::get_runs_on_scope(Type *comptype)

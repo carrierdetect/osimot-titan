@@ -190,6 +190,7 @@ namespace Ttcn {
     char* generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars, AltGuards* alt_guards = NULL);
     char* generate_code_finally(char* str, char*& def_glob_vars, char*& src_glob_vars);
     void ilt_generate_code(ILT *ilt);
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
 
     virtual void set_parent_path(WithAttribPath* p_path);
   };
@@ -882,6 +883,7 @@ namespace Ttcn {
     /** Needed by implicit omit. Pushes attrib path down to definitions
      */
     virtual void set_parent_path(WithAttribPath* p_path);
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   private:
     char *generate_code_standalone(char *str);
     /** used for function and altstep instances */
@@ -1023,6 +1025,7 @@ namespace Ttcn {
      * to \a p_code_section. */
     void set_code_section(GovernedSimple::code_section_t p_code_section);
     char *generate_code(char *str);
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   };
 
   /**
@@ -1346,6 +1349,7 @@ namespace Ttcn {
     void chk_recursions(ReferenceChain& refch);
     bool has_single_expr();
     void generate_code_expr(expression_struct *expr, bool in_log2str);
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   };
 
   /**
@@ -1762,6 +1766,7 @@ namespace Ttcn {
     void set_code_section(GovernedSimple::code_section_t p_code_section);
     /** generates altstep instantiation call */
     void generate_code_invoke_instance(expression_struct *p_expr);
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   };
 
   /**

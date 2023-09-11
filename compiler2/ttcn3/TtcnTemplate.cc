@@ -4462,6 +4462,7 @@ end:
         // the referencing template is a part of a non-parameterized template
         Common::Assignment *ass = u.ref.ref->get_refd_assignment();
         if (ass->get_asstype() == Common::Assignment::A_TEMPLATE ||
+            ass->get_asstype() == Common::Assignment::A_FUNCTION_RTEMP ||
             (get_code_section() == CS_INIT_CLASS &&
              ass->get_asstype() == Common::Assignment::A_VAR_TEMPLATE)) {
           // the reference points to (a field of) a template
@@ -6025,6 +6026,9 @@ compile_time:
       str = actual_parlist->rearrange_init_code(str, usage_mod);
     }
     // do nothing if the reference does not point to a template definition
+    if (ass->get_asstype() == Common::Assignment::A_FUNCTION_RTEMP) {
+      return ass->get_StatementBlock()->rearrange_init_code(str, usage_mod);
+    }
     if (ass->get_asstype() != Common::Assignment::A_TEMPLATE) return str;
     Template *t = ass->get_Template();
     FormalParList *formal_parlist = ass->get_FormalParList();

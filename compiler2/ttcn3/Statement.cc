@@ -822,6 +822,14 @@ namespace Ttcn {
     if(has_def) str=mputstr(str, "}\n");
   }
 
+  char* StatementBlock::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    for (size_t i = 0; i < stmts.size(); i++) {
+      str = stmts[i]->rearrange_init_code(str, usage_mod);
+    }
+    return str;
+  }
+
   void StatementBlock::set_parent_path(WithAttribPath* p_path)
   {
     for (size_t i = 0; i < stmts.size(); i++)
@@ -7340,6 +7348,133 @@ error:
 
     return str;
   }
+
+  char* Statement::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    switch (statementtype) {
+    case S_DEF:
+      str = def->rearrange_init_code(str, usage_mod);
+      break;
+    case S_ASSIGNMENT:
+      str = ass->rearrange_init_code(str, usage_mod);
+      break;
+    case S_BLOCK:
+      str = block->rearrange_init_code(str, usage_mod);
+      break;
+    case S_FUNCTION_INSTANCE:
+    case S_ALTSTEP_INSTANCE:
+    case S_ACTIVATE:
+      str = ref_pard->rearrange_init_code(str, usage_mod);
+      break;
+    case S_LOG:
+    case S_ACTION:
+      if (logargs != NULL) {
+        for (size_t i = 0; i < logargs->get_nof_logargs(); ++i) {
+          str = logargs->get_logarg_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      break;
+    case S_IF:
+      for (size_t i = 0; i < if_stmt.ics->get_nof_ics(); ++i) {
+        IfClause* ic = if_stmt.ics->get_ic_byIndex(i);
+        str = ic->get_expr()->rearrange_init_code(str, usage_mod);
+        str = ic->get_block()->rearrange_init_code(str, usage_mod);
+      }
+      if (if_stmt.elseblock != NULL) {
+        str = if_stmt.elseblock->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_FOR:
+      if (loop.for_stmt.varinst) {
+        for (size_t i = 0; i < loop.for_stmt.init_varinst->get_nof_asss(); ++i) {
+          str = loop.for_stmt.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      else {
+        str = loop.for_stmt.init_ass->rearrange_init_code(str, usage_mod);
+      }
+      str = loop.for_stmt.finalexpr->rearrange_init_code(str, usage_mod);
+      str = loop.for_stmt.step->rearrange_init_code(str, usage_mod);
+      str = loop.block->rearrange_init_code(str, usage_mod);
+      break;
+    case S_WHILE:
+    case S_DOWHILE:
+      str = loop.expr->rearrange_init_code(str, usage_mod);
+      str = loop.block->rearrange_init_code(str, usage_mod);
+      break;
+    case S_SELECT:
+      str = select.expr->rearrange_init_code(str, usage_mod);
+      for (size_t i = 0; i < select.scs->get_nof_scs(); ++i) {
+        SelectCase* sc = select.scs->get_sc_byIndex(i);
+        TemplateInstances* tis = sc->get_tis();
+        for (size_t j = 0; j < tis->get_nof_tis(); ++j) {
+          str = tis->get_ti_byIndex(j)->rearrange_init_code(str, usage_mod);
+        }
+        str = sc->get_block()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_SELECTUNION:
+      str = select_union.expr->rearrange_init_code(str, usage_mod);
+      for (size_t i = 0; i < select_union.sus->get_nof_sus(); ++i) {
+        str = select_union.sus->get_su_byIndex(i)->get_block()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_SELECT_CLASS:
+      for (size_t i = 0; i < select_class.sccs->get_nof_sccs(); ++i) {
+        str = select_class.sccs->get_scc_byIndex(i)->get_block()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_ALT:
+    case S_INTERLEAVE:
+      for (size_t i = 0; i < ags->get_nof_ags(); ++i) {
+        str = ags->get_ag_byIndex(i)->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_RETURN:
+      if (returnexpr.v != NULL) {
+        str = returnexpr.v->rearrange_init_code(str, usage_mod);
+      }
+      else if (returnexpr.t != NULL) {
+        str = returnexpr.t->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_DEACTIVATE:
+      if (deactivate != NULL) {
+        str = deactivate->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_START_TIMER:
+      if (timer_op.value != NULL) {
+        str = timer_op.value->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_ACTIVATE_REFD:
+    case S_FUNCTION_INVOKED:
+    case S_ALTSTEP_INVOKED:
+      str = fau_refd.value->rearrange_init_code(str, usage_mod);
+      if (fau_refd.ap_list2 != NULL) {
+        str = fau_refd.ap_list2->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case S_STRING2TTCN:
+    case S_INT2ENUM:
+      str = convert_op.val->rearrange_init_code(str, usage_mod);
+      str = convert_op.ref->rearrange_init_code(str, usage_mod);
+      break;
+    case S_UPDATE:
+      str = update_op.ref->rearrange_init_code(str, usage_mod);
+      break;
+    case S_SETENCODE:
+      str = setencode_op.encoding->rearrange_init_code(str, usage_mod);
+      break;
+    case S_RAISE_OOP:
+      str = raise_op.v->rearrange_init_code(str, usage_mod);
+      break;
+    default:
+      break;
+    }
+    return str;
+  }
   
   void Statement::generate_code_expr(expression_struct *expr)
   {
@@ -9920,6 +10055,30 @@ error:
     default:
       FATAL_ERROR("Ttcn::Assignment::chk()");
     } // switch
+  }
+
+  char* Assignment::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    ActualParList* actual_parlist = NULL;
+    switch(asstype) {
+    case ASS_VAR:
+      actual_parlist = ref->get_parlist();
+      str = val->rearrange_init_code(str, usage_mod);
+      break;
+    case ASS_TEMPLATE:
+      actual_parlist = ref->get_parlist();
+      str = templ->rearrange_init_code(str, usage_mod);
+      break;
+    case ASS_UNKNOWN:
+    case ASS_ERROR:
+      break;
+    default:
+      FATAL_ERROR("Ttcn::Assignment::set_code_section()");
+    }
+    if (actual_parlist != NULL) {
+      str = actual_parlist->rearrange_init_code(str, usage_mod);
+    }
+    return str;
   }
 
   void Assignment::set_code_section(
@@ -12674,6 +12833,23 @@ error:
     }
   }
 
+  char* LogArgument::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    switch (logargtype) {
+    case L_UNDEF:
+    case L_TI:
+      return ti->rearrange_init_code(str, usage_mod);
+    case L_VAL:
+    case L_MATCH:
+    case L_MACRO:
+      return val->rearrange_init_code(str, usage_mod);
+    case L_REF:
+      return ref->rearrange_init_code(str, usage_mod);
+    default:
+      return str;
+    }
+  }
+
   // =================================
   // ===== LogArguments
   // =================================
@@ -14457,6 +14633,51 @@ error:
 	gov_last->get_fat_runs_on_type(), gov_last->get_fat_runs_on_self());
     }
     p_expr->expr = mputc(p_expr->expr, ')');
+  }
+
+  char* AltGuard::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    switch(altguardtype) {
+    case AG_OP:
+      if (expr != NULL) {
+        str = expr->rearrange_init_code(str, usage_mod);
+      }
+      str = stmt->rearrange_init_code(str, usage_mod);
+      str = block->rearrange_init_code(str, usage_mod);
+      break;
+    case AG_REF:
+      if (expr != NULL) {
+        str = expr->rearrange_init_code(str, usage_mod);
+      }
+      str = ref->rearrange_init_code(str, usage_mod);
+      if (block != NULL) {
+        str = block->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case AG_INVOKE:
+      if (expr != NULL) {
+        str = expr->rearrange_init_code(str, usage_mod);
+      }
+      str = invoke.v->rearrange_init_code(str, usage_mod);
+      if (invoke.t_list != NULL) {
+        for (size_t i = 0; i < invoke.t_list->get_nof_tis(); ++i) {
+          str = invoke.t_list->get_ti_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      if (invoke.ap_list != NULL) {
+        str = invoke.ap_list->rearrange_init_code(str, usage_mod);
+      }
+      if (block != NULL) {
+        str = block->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case AG_ELSE:
+      str = block->rearrange_init_code(str, usage_mod);
+      break;
+    default:
+      FATAL_ERROR("AltGuard::rearrange_init_code()");
+    }
+    return str;
   }
 
   // =================================

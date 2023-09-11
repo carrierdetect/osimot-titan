@@ -52,6 +52,8 @@ namespace Ttcn {
   class Group;
   class Module;
   class PropertyBody;
+  class StatementBlock;
+  class AltGuards;
 } // namespace Ttcn
 
 // not defined here
@@ -613,6 +615,9 @@ namespace Common {
     /** Returns the port type referred by the 'port' clause of a
      * TTCN-3 function definition */
     virtual Type *get_PortType();
+
+    virtual Ttcn::StatementBlock* get_StatementBlock();
+    virtual Ttcn::AltGuards* get_AltGuards();
     /** Semantic check */
     virtual void chk() = 0;
     /** Checks whether the assignment has a valid TTCN-3 identifier,
@@ -635,6 +640,7 @@ namespace Common {
     virtual void generate_code(CodeGenHelper& cgh); // FIXME: this should be pure virtual
     virtual void dump(unsigned level) const;
     virtual Ttcn::Group* get_parent_group();
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   };
 
   /** @} end of AST group */

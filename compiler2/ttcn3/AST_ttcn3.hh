@@ -457,6 +457,7 @@ namespace Ttcn {
     void use_default_alternative(const Identifier& p_alt_name);
     void set_gen_class_defpar_prefix() { gen_class_defpar_prefix = true; }
     bool is_gen_class_defpar_prefix() { return gen_class_defpar_prefix; }
+    char* rearrange_init_code(char *str, Common::Module* usage_mod);
   private:
     /** Detects whether the first identifier in subrefs is a module id */
     void detect_modid();
@@ -1623,6 +1624,7 @@ namespace Ttcn {
     virtual Type *get_MtcType();
     virtual Type *get_SystemType();
     virtual Type *get_PortType();
+    virtual StatementBlock* get_StatementBlock();
     /** Returns a scope that can access the definitions within component type
      * \a comptype and its parent is \a parent_scope.*/
     RunsOnScope *get_runs_on_scope(Type *comptype);
@@ -1819,6 +1821,8 @@ namespace Ttcn {
     virtual Type *get_MtcType();
     virtual Type *get_SystemType();
     virtual FormalParList *get_FormalParList();
+    virtual StatementBlock* get_StatementBlock();
+    virtual AltGuards* get_AltGuards();
     /** Returns a scope that can access the definitions within component type
      * \a comptype and its parent is \a parent_scope.*/
     RunsOnScope *get_runs_on_scope(Type *comptype);

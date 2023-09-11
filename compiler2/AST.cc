@@ -48,6 +48,7 @@
 #include <limits.h>
 #include "ttcn3/profiler.h"
 #include "ttcn3/Ttcnstuff.hh"
+#include "ttcn3/TtcnTemplate.hh"
 
 reffer::reffer(const char*) {}
 
@@ -2007,6 +2008,16 @@ namespace Common {
     return 0;
   }
 
+  Ttcn::StatementBlock* Assignment::get_StatementBlock()
+  {
+    return 0;
+  }
+
+  Ttcn::AltGuards* Assignment::get_AltGuards()
+  {
+    return 0;
+  }
+
   void Assignment::chk_ttcn_id()
   {
     if(!my_scope) return;
@@ -2087,6 +2098,28 @@ namespace Common {
   Ttcn::Group* Assignment::get_parent_group()
   {
     return NULL;
+  }
+  
+  char* Assignment::rearrange_init_code(char *str, Common::Module* usage_mod)
+  {
+    switch (asstype) {
+    case A_CONST:
+    case A_VAR:
+    case A_EXCEPTION:
+      if (get_Value() != NULL) {
+        str = get_Value()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    case A_TEMPLATE:
+    case A_VAR_TEMPLATE:
+      if (get_Template() != NULL) {
+        str = get_Template()->rearrange_init_code(str, usage_mod);
+      }
+      break;
+    default:
+      break;
+    }
+    return str;
   }
 
 } // namespace Common
