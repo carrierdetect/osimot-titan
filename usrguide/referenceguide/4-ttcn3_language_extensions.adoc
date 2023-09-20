@@ -1308,12 +1308,12 @@ The syntax of the `encode` and `decode` attributes is the following:
 
 [source]
 ----
-("encode"|"decode") "("("RAW"|"BER"|"TEXT"|"XER"|"JSON") [":" <codec_options>] ")"
+("encode"|"decode") "("("RAW"|"BER"|"TEXT"|"XER"|"JSON"|"OER"|"PER") [":" <codec_options>] ")"
 ----
 
 BER encoding can be applied only for ASN.1 types.
 
-The <`codec_options`> part specifies extra options for the particular codec. Currently it is applicable only in case of BER and XML encoding/decoding. The `codec_options` are copied transparently to the parameter list of the {cpp} encoder/decoder function call in the generated function body without checking the existence or correctness of the referenced symbols.
+The <`codec_options`> part specifies extra options for the particular codec. Currently it is applicable only in case of BER, XML and PER encoding/decoding. In case of BER and XER the `codec_options` are copied transparently to the parameter list of the {cpp} encoder/decoder function call in the generated function body without checking the existence or correctness of the referenced symbols.
 
 Example of prototype `convert`, BER encoding and decoding (the PDU is an ASN.1 type):
 [source]
@@ -1331,6 +1331,30 @@ external function encode_PDU(in PDU pdu) return octetstring
 with { extension "prototype(convert) encode(XER:XER_EXTENDED)" }
 external function decode_PDU(in octetstring os) return PDU
 with { extension "prototype(convert) decode(XER:XER_EXTENDED)" }
+----
+
+In case of PER the `codec_options` are analyzed during compilation. If they contain the text `ALIGNED` (except when that text is preceded by `UN`), then the encoder or decoder function will use the aligned version of PER, otherwise it will use the unaligned version. If the `codec_options` contain the text `CANONICAL`, then the encoder or decoder will use the canonical version of PER, otherwise it will use the basic version. All other text in the `codec_options` is ignored.
+
+Example of prototype `convert`, PER encoding and decoding (the PDU is an ASN.1 type):
+[source]
+----
+external function encode_PDU(in PDU pdu) return octetstring
+with { extension "prototype(convert) encode(PER)" } // unaligned, basic
+external function encode_PDU_a(in PDU pdu) return octetstring
+with { extension "prototype(convert) encode(PER:ALIGNED)" } // aligned, basic
+external function encode_PDU_c(in PDU pdu) return octetstring
+with { extension "prototype(convert) encode(PER:CANONICAL)" } // unaligned, canonical
+external function encode_PDU_a_c(in PDU pdu) return octetstring
+with { extension "prototype(convert) encode(PER:ALIGNED CANONICAL)" } // aligned, canonical
+
+external function decode_PDU(in octetstring os) return PDU
+with { extension "prototype(convert) decode(PER)" } // unaligned, basic
+external function decode_PDU_a(in octetstring os) return PDU
+with { extension "prototype(convert) decode(PER:ALIGNED)" } // aligned, basic
+external function decode_PDU_c(in octetstring os) return PDU
+with { extension "prototype(convert) decode(PER:CANONICAL)" } // unaligned, canonical
+external function decode_PDU_a_c(in octetstring os) return PDU
+with { extension "prototype(convert) decode(PER:ALIGNED CANONICAL)" } // aligned, canonical
 ----
 
 [[codec-error-handling]]
@@ -1380,10 +1404,10 @@ Differences from the legacy method:
 
 * `encode` and `variant` attributes can be defined for types as described in the TTCN-3 standard (although the type restrictions for built-in codecs still apply);
 * a type can have multiple `encode` attributes (this provides the option to choose from multiple codecs, even user-defined ones, when encoding values of that type);
-* ASN.1 types automatically have `BER`, `JSON`, `PER` (see section <<PER-encoding, PER encoding and decoding through user defined functions>>), and XML (if the compiler option `-a` is set) encoding (they are treated as if they had the corresponding `encode` attributes);
+* ASN.1 types automatically have `BER`, `JSON`, `PER`, and XML (if the compiler option `-a` is set) encoding (they are treated as if they had the corresponding `encode` attributes);
 * encoding-specific `variant` attributes are supported (e.g.: `variant "XML"."untagged"`);
 * the parameters `encoding_info/decoding_info` and `dynamic_encoding` of predefined functions `encvalue`, `decvalue`, `encvalue_unichar` and `decvalue_unichar` are supported (the `encoding_info`/`decoding_info` parameters are currently ignored, see also the next point)
-* the `dynamic_encoding` parameter can be used for choosing the codec to use for values of types with multiple encodings, the following values are available: `BER:2002`, `CER:2002`, `DER:2002`, `JSON`, `OER`, `RAW`, `TEXT`, `XER`, `XML`; 
+* the `dynamic_encoding` parameter can be used for choosing the codec to use for values of types with multiple encodings, the following values are available: `BER:2002`, `CER:2002`, `DER:2002`, `JSON`, `OER`, `RAW`, `TEXT`, `XER`, `XML` and `PER`; 
 * the `self.setencode` version of the `setencode` operation is supported (it can be used for choosing the codec to use for types with multiple encodings within the scope of the current component);
 * the `@local` modifier is supported for `encode` attributes;
 * a type's the default codec (used by `decmatch` templates, the @decoded modifier, and the predefined functions `encvalue`, `decvalue`, `encvalue_unichar` and `decvalue_unichar` when no dynamic encoding parameter is given) is:
@@ -1408,7 +1432,7 @@ Differences from the new method:
 
 * each codec has its own rules for defining `encode` and `variant` attributes;
 * a type can only have one `encode` attribute (if more than one is defined, then only the last one is considered), however, it can have `variant` attributes that belong to other codecs (this can make determining the default codec tricky);
-* ASN.1 types automatically have `BER`, `JSON`, `PER` (see section <<PER-encoding, PER encoding and decoding through user defined functions>>), and `XML` (if the compiler option -a is set) encoding, however the method of setting a default codec (for the predefined functions `encvalue`, `decvalue`, `encvalue_unichar`, `decvalue_unichar`, for `decmatch` templates, and for the `@decoded` modifier) is different (see section <<setting-the-default-codec-for-asn-1-types, Setting the default codec for ASN.1 types>>);
+* ASN.1 types automatically have `BER`, `JSON`, `PER`, and `XML` (if the compiler option -a is set) encoding, however the method of setting a default codec (for the predefined functions `encvalue`, `decvalue`, `encvalue_unichar`, `decvalue_unichar`, for `decmatch` templates, and for the `@decoded` modifier) is different (see section <<setting-the-default-codec-for-asn-1-types, Setting the default codec for ASN.1 types>>);
 * encoding-specific `variant` attributes are not supported (e.g.: `variant "XML"."untagged"`);
 * the parameters `encoding_info/decoding_info` and `dynamic_encoding` of predefined functions `encvalue`, `decvalue`, `encvalue_unichar` and `decvalue_unichar` are ignored;
 * the `setencode` operation is not supported;
@@ -1460,7 +1484,7 @@ The TITAN runtime does not directly call these external functions, they simply i
 
 These external functions can be declared with any prototype, and with the regular stream type of either `octetstring` or `charstring` (even though `encvalue` and `decvalue` have `bitstring` streams).
 
-The ASN.1 type cannot have several external encoder or decoded functions of different (built-in or PER) encoding types, as this way the compiler won't know which encoding to use. Multiple encoder or decoder functions of the same encoding type can be declared for one type.
+The ASN.1 type cannot have several external encoder or decoded functions of different (built-in or legacy PER) encoding types, as this way the compiler won't know which encoding to use. Multiple encoder or decoder functions of the same encoding type can be declared for one type.
 
 NOTE: These requirements are only checked if there is at least one `encvalue`, `decvalue`, `decmatch` template or decoded parameter or value redirect in the compiled modules. They are also checked separately for encoding and decoding (meaning that, for example, multiple encoder functions do not cause an error if only `decvalues` are used in the modules and no `encvalues`). +
 The compiler searches all modules when attempting to find the coder functions needed for a type (including those that are not imported to the module where the encvalue, decvalue, decmatch or @decoded is located).
@@ -1529,9 +1553,9 @@ var integer res := decvalue(bs, x); // equivalent to f_dec_value(bs, x)
 ----
 
 [[PER-encoding]]
-=== PER encoding and decoding through user defined functions
+=== Legacy PER encoding and decoding through user defined functions
 
-TITAN does not have a built-in PER codec, but it does provide the means to call user defined PER encoder and decoder external functions when using `encvalue`, `decvalue`, `decmatch` templates, and value and parameter redirects with the `@decoded` modifier.
+TITAN now has a built-in PER codec, but it also provides the means to call user defined PER encoder and decoder external functions when using `encvalue`, `decvalue`, `decmatch` templates, and value and parameter redirects with the `@decoded` modifier. This requires the use of the compiler option `-H`, otherwise these external functions will have the built-in PER encoding/decoding code generated for them.
 
 This can be achieved the same way as the custom encoder and decoder functions described in section <<calling-user-defined-encoding-functions-with-encvalue-and-decvalue, Calling user defined encoding functions with encvalue and decvalue>>, except the name of the encoding (the string specified in the encode or decode extension attribute) must be PER.
 
@@ -1620,7 +1644,7 @@ PrototypeSetting ::= "convert" | "fast" | "backtrack" | "sliding"
 TransparentAttribute ::= "transparent"
 
 EncodeAttribute ::= "encode" "(" EncodingType [":" EncodingOptions] ")"
-EncodingType ::= "BER" | "RAW" | "TEXT"| "XER" | "JSON"
+EncodingType ::= "BER" | "RAW" | "TEXT"| "XER" | "JSON" | "OER" | "PER"
 EncodingOptions ::= {ExtendedAlphaNum}
 
 DecodeAttribute ::= "decode" "(" EncodingType [":" EncodingOptions] ")"
@@ -7472,6 +7496,71 @@ The following parts of the standard are not supported:
 OER encoder / decoder functions must have the `encode(OER)` / `decode(OER)` attribute set.
 
 Faults in the OER encoding/decoding process produce errors by default, but this can be modified with the `errorbehavior` attribute. (<<codec-error-handling, Codec error handling>>)
+
+== PER Encoder and Decoder
+
+The PER (Packed Encoding Rules) encoder and decoder handles PER-based protocols. The encoder converts abstract ASN.1 structures (or types) into an octetstring representation. The decoder converts octetstring data into values of abstract ASN.1 structures. The encoding and decoding rules are described in <<13-references.adoc#_29, [29]>>.
+
+This section covers clarifications and limitations compared to the standard and the encoder / decoder external functions.
+
+=== Clarifications and limitations compared to the standard
+
+Generally, TITAN does not have full ASN.1 support, therefore some parts of the PER codec are not supported.
+
+The PER codec also uses the result of BER encoding for certain types, so certain limitations in the BER codec will affect PER encoding, too. Most notably the BER codec doesn't support the binary encoding of `REAL` values, only the string-based encoding, because of this neither does the PER codec.
+
+The `data-value` field of an `EXTERNAL` value is always encoded as an `OCTET STRING` (i.e. in the `SEQUENCE` described in clause 29 of the standard the `octet-aligned` alternative is selected in all cases).
+
+The `ANY` type is treated as an `OCTET STRING` in TITAN, so the PER encoding of its values uses the encoding rules described for the `OCTET STRING` type.
+
+While decoding an `INTEGER`, if the length determinant is zero, then the decoded `INTEGER` value will also be zero.
+
+If the decoder encounters an unknown extension addition in an `ENUMERATED`, `SEQUENCE`, `SET` or `CHOICE`, then it will skip the extension addition (without producing an error) and continue decoding the structure.
+
+In the following example the encoding of a `Seq2` value can be successfully decoded into a `Seq1` value (the extra extension addition fields are ignored):
+[source]
+----
+Seq1 ::= SEQUENCE {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [16] OCTET STRING OPTIONAL,
+  ...,
+  e1 OCTET STRING,
+  e2 [2] OCTET STRING,
+  ...,
+  f4 [15] OCTET STRING DEFAULT ''H
+}
+
+Seq2 ::= SEQUENCE {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [16] OCTET STRING OPTIONAL,
+  ...,
+  e1 OCTET STRING,
+  e2 [2] OCTET STRING,
+  [[
+    g1 [3] OCTET STRING,
+    g2 [4] OCTET STRING OPTIONAL
+  ]],
+  [[
+    g3 [5] OCTET STRING,
+    g4 [6] OCTET STRING DEFAULT ''H
+  ]],
+  e3 [7] INTEGER (2),
+  ...,
+  f4 [15] OCTET STRING DEFAULT ''H
+}
+----
+
+=== External functions
+
+PER encoder / decoder functions must have the `encode(PER)` / `decode(PER)` attribute set.
+
+The following PER coding options can be specified: `ALIGNED`, `UNALIGNED`, `BASIC`, `CANONICAL`. These can be used to set which version of PER the function should use: aligned / unaligned and basic / canonical. If no coding options are specified, then the function will use unaligned, basic PER.
+
+Most faults in the PER encoding / decoding process produce errors by default, but this can be modified with the `errorbehavior` attribute. (<<codec-error-handling, Codec error handling>>)
+
+If a value being encoded or the result of a decoding doesn't comply to subtype constraints, then a warning is produced by default.
 
 [[build-consistency-checks]]
 == Build Consistency Checks
