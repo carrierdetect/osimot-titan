@@ -3195,7 +3195,7 @@ Default value: none
 
 Can be used with: fields of a `record`.
 
-Description: Some record fields contain the distance to another encoded field. Records can be encoded in the form of: `ptr1`, `ptr2`, `ptr3`, `field1`, `field2`, `field3`, where the position of fieldN within the encoded stream can be determined from the value and position of field ptrN. The distance of the pointed field from the base field will be `ptrN` * `UNIT` + `PTROFFSET`. The default base field is the pointer itself. The base field can be set by the PTROFFSET attribute. When the pointed field is optional, the pointer value 0 indicates the absence of the pointed field.
+Description: Some record fields contain the distance to another encoded field. Records can be encoded in the form of: `ptr1`, `ptr2`, `ptr3`, `field1`, `field2`, `field3`, where the position of fieldN within the encoded stream can be determined from the value and position of field ptrN. The distance of the pointed field from the base field will be `ptrN * UNIT + PTROFFSET`. The default base field is the pointer itself. The base field can be set by the `PTROFFSET` attribute. When the pointed field is optional, the pointer value 0 indicates the absence of the pointed field.
 
 Comment: See also the description of `UNIT` (0) and `PTROFFSET` (0) attributes.
 
@@ -3244,7 +3244,8 @@ Default value: 0
 
 Can be used with: fields of a `record`.
 
-Description: This attribute specifies where the pointed field area starts and the base field of pointer calculating. The distance of the pointed field from the base field will equal `ptr_field * UNIT + PTROFFSET`.
+Description: The value of the pointer field calculated as the difference between beginning of the pointer field and the beginning of the pointed field in bits, minus the pointer offset value, expressed in whole `UNIT` (which is 8 bit, an octet by default).
+The `PTROFFSET` is measured in bits.
 
 Comment: It can be specified a base field and pointer offset for one field. See also the description of the attributes `POINTERTO` (0) and `UNIT` (0).
 
