@@ -12991,7 +12991,7 @@ namespace Ttcn {
     // add an extra copy constructor call to the referenced value and template
     // parameters if the referred definition is also passed by reference to
     // another parameter
-    bool all_in_params_shadowed = use_runtime_2 && p_fpl != NULL &&
+    bool all_in_params_shadowed = use_runtime_2 && p_fpl != NULL && p_fpl->get_my_def() != NULL &&
       p_fpl->get_my_def()->get_asstype() == Common::Assignment::A_ALTSTEP;
     for (size_t i = 0; i < nof_pars; i++) {
       if (i > 0) expr->expr = mputstr(expr->expr, ", ");
