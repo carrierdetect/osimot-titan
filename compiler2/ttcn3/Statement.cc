@@ -195,8 +195,6 @@ namespace Ttcn {
   Type *StatementBlock::get_mtc_system_comptype(bool is_system)
   {
     // return NULL outside test cases
-    if (!my_def)
-      return 0;
     Common::Assignment::asstype_t asstype = my_def->get_asstype();
     if (asstype == Common::Assignment::A_TESTCASE) {
       if (is_system) {
@@ -3710,6 +3708,9 @@ namespace Ttcn {
     case Common::Assignment::A_EXT_FUNCTION:
     case Common::Assignment::A_EXT_FUNCTION_RVAL:
     case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+    case Common::Assignment::A_CONTROL:
+    case Common::Assignment::A_CONTROL_RVAL:
+    case Common::Assignment::A_CONTROL_RTEMP:
       statementtype = S_FUNCTION_INSTANCE;
       chk_function();
       break;
@@ -3817,7 +3818,11 @@ error:
     }
     my_sb->chk_runs_on_clause(t_ass, *ref_pard, "call");
     
-    bool in_control_part = my_sb->get_my_def() == NULL;
+    Definition* my_def = my_sb->get_my_def();
+    bool in_control_part = my_def != NULL &&
+      (my_def->get_asstype() == Definition::A_CONTROL ||
+       my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+       my_def->get_asstype() == Definition::A_CONTROL_RVAL);
     my_sb->chk_mtc_clause(t_ass, *ref_pard, "call", in_control_part);
     my_sb->chk_system_clause(t_ass, *ref_pard, "call", in_control_part);
     
@@ -4089,7 +4094,11 @@ error:
     Error_Context cntxt(this, "In altstep instance");
     Common::Assignment *t_ass = ref_pard->get_refd_assignment();
     my_sb->chk_runs_on_clause(t_ass, *ref_pard, "call");
-    bool in_control_part = my_sb->get_my_def() == NULL;
+    Definition* my_def = my_sb->get_my_def();
+    bool in_control_part = my_def != NULL &&
+      (my_def->get_asstype() == Definition::A_CONTROL ||
+       my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+       my_def->get_asstype() == Definition::A_CONTROL_RVAL);
     my_sb->chk_mtc_clause(t_ass, *ref_pard, "call", in_control_part);
     my_sb->chk_system_clause(t_ass, *ref_pard, "call", in_control_part);
   }
@@ -4160,10 +4169,8 @@ error:
         error("Property setter's statement block cannot have a return statement");
         goto error;
       }
-      else { // control part
-        error("Return statement cannot be used in the control part. "
-              "It is allowed only in functions and altsteps");
-        goto error;
+      else {
+        FATAL_ERROR("Statement::chk_return()");
       }
     }
     if (my_sb->is_in_finally_block()) {
@@ -4172,36 +4179,39 @@ error:
     }
     switch (my_def->get_asstype()) {
     case Definition::A_FUNCTION:
+    case Definition::A_CONTROL:
       if (returnexpr.t) {
-        returnexpr.t->error("Unexpected return value. The function does not "
-                            "have return type");
-	goto error;
+        returnexpr.t->error("Unexpected return value. The %s does not have return type",
+          my_def->get_assname());
+	      goto error;
       }
       break;
     case Definition::A_FUNCTION_RVAL:
+    case Definition::A_CONTROL_RVAL:
       if (!returnexpr.t) {
-	error("Missing return value. The function should return a value of "
-	  "type `%s'", my_def->get_Type()->get_typename().c_str());
-	goto error;
+        error("Missing return value. The %s should return a value of "
+          "type `%s'", my_def->get_assname(), my_def->get_Type()->get_typename().c_str());
+        goto error;
       } else if (!returnexpr.t->is_Value()) {
-	returnexpr.t->error("A specific value without matching symbols was "
-                            "expected as return value");
-	goto error;
+        returnexpr.t->error("A specific value without matching symbols was "
+          "expected as return value");
+        goto error;
       } else {
-	returnexpr.v = returnexpr.t->get_Value();
-	delete returnexpr.t;
-	returnexpr.t = 0;
-	Type *return_type = my_def->get_Type();
-	returnexpr.v->set_my_governor(return_type);
-	return_type->chk_this_value_ref(returnexpr.v);
-	return_type->chk_this_value(returnexpr.v, 0, Type::EXPECTED_DYNAMIC_VALUE,
-	  INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
+        returnexpr.v = returnexpr.t->get_Value();
+        delete returnexpr.t;
+        returnexpr.t = 0;
+        Type *return_type = my_def->get_Type();
+        returnexpr.v->set_my_governor(return_type);
+        return_type->chk_this_value_ref(returnexpr.v);
+        return_type->chk_this_value(returnexpr.v, 0, Type::EXPECTED_DYNAMIC_VALUE,
+          INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
       }
       break;
     case Definition::A_FUNCTION_RTEMP:
+    case Definition::A_CONTROL_RTEMP:
       if (!returnexpr.t) {
-        error("Missing return template. The function should return a template "
-          "of type `%s'", my_def->get_Type()->get_typename().c_str());
+        error("Missing return template. The %s should return a template of type `%s'",
+          my_def->get_assname(), my_def->get_Type()->get_typename().c_str());
         goto error;
       } else {
         Type *return_type = my_def->get_Type();
@@ -4210,11 +4220,23 @@ error:
         return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
           OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
           OBJECT_NOT_ALLOWED, 0);
-        Def_Function_Base* dfb = dynamic_cast<Def_Function_Base*>(my_def);
-        if (!dfb) FATAL_ERROR("Statement::chk_return()");
+        template_restriction_t tr;
+        if (my_def->get_asstype() == Definition::A_FUNCTION_RTEMP) {
+          Def_Function_Base* dfb = dynamic_cast<Def_Function_Base*>(my_def);
+          if (dfb == NULL) {
+            FATAL_ERROR("Statement::chk_return()");
+          }
+          tr = dfb->get_template_restriction();
+        }
+        else {
+          ControlPart* cp = dynamic_cast<ControlPart*>(my_def);
+          if (cp == NULL) {
+            FATAL_ERROR("Statement::chk_return()");
+          }
+          tr = cp->get_template_restriction();
+        }
         returnexpr.gen_restriction_check =
-          returnexpr.t->chk_restriction("return template",
-            dfb->get_template_restriction(), this);
+          returnexpr.t->chk_restriction("return template", tr, this);
       }
       break;
     case Definition::A_ALTSTEP:
@@ -5837,8 +5859,12 @@ error:
   void Statement::chk_setverdict()
   {
     Error_Context cntxt(this, "In setverdict statement");
-    if(!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
+    Definition* my_def = my_sb->get_my_def();
+    if (my_def != NULL && (my_def->get_asstype() == Definition::A_CONTROL ||
+        my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+        my_def->get_asstype() == Definition::A_CONTROL_RVAL)) {
       error("Setverdict statement is not allowed in the control part");
+    }
     setverdict.verdictval->chk_expr_verdict(Type::EXPECTED_DYNAMIC_VALUE);
     Value *t_val = setverdict.verdictval->get_value_refd_last();
     if (t_val->get_valuetype() == Value::V_VERDICT &&
@@ -5955,8 +5981,12 @@ error:
 
   Type *Statement::chk_port_ref(Reference *p_ref, bool p_any_from)
   {
-    if (!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
+    Definition* my_def = my_sb->get_my_def();
+    if (my_def != NULL && (my_def->get_asstype() == Definition::A_CONTROL ||
+        my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+        my_def->get_asstype() == Definition::A_CONTROL_RVAL)) {
       error("Port operation is not allowed in the control part");
+    }
     if (!p_ref) return 0;
     Common::Assignment *t_ass = p_ref->get_refd_assignment();
     if (!t_ass) return 0;
@@ -6447,8 +6477,12 @@ error:
   Type *Statement::chk_comp_ref(Value *p_val, bool allow_mtc, bool allow_system,
                                 bool p_any_from)
   {
-    if (!my_sb->get_my_def() && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope())
+    Definition* my_def = my_sb->get_my_def();
+    if (my_def != NULL && (my_def->get_asstype() == Definition::A_CONTROL ||
+        my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+        my_def->get_asstype() == Definition::A_CONTROL_RVAL)) {
       error("Component operation is not allowed in the control part");
+    }
     if (!p_val) return 0;
     Value *v = p_val->get_value_refd_last();
     switch (v->get_valuetype()) {
@@ -6720,8 +6754,10 @@ error:
     if (!oop_features) {
       error("The compiler option `-k' must be activated to use object-oriented features such as raise statements.");
     }
-    Definition *my_def = my_sb->get_my_def();
-    if (!my_def && !my_sb->is_in_getter_scope() && !my_sb->is_in_setter_scope()) {
+    Definition* my_def = my_sb->get_my_def();
+    if (my_def != NULL && (my_def->get_asstype() == Definition::A_CONTROL ||
+        my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+        my_def->get_asstype() == Definition::A_CONTROL_RVAL)) {
       error("Raise statement cannot be used in the control part. "
             "It is allowed only in functions, altsteps and testcases.");
     }
@@ -8476,10 +8512,14 @@ error:
         expr.expr = mputprintf(expr.expr, "DEBUGGER_STORE_RETURN_VALUE(%s, ", tmp_id.c_str());
       }
       Def_Function_Base* dfb = my_def != NULL ? dynamic_cast<Def_Function_Base*>(my_def) : NULL;
+      ControlPart* cp = my_def != NULL ? dynamic_cast<ControlPart*>(my_def) : NULL;
       if (dfb != NULL && dfb->get_template_restriction() != TR_NONE &&
           returnexpr.gen_restriction_check) {
         returnexpr.t->generate_code_expr(&expr,
           dfb->get_template_restriction());
+      } else if (cp != NULL && cp->get_template_restriction() != TR_NONE &&
+                 returnexpr.gen_restriction_check) {
+        returnexpr.t->generate_code_expr(&expr, cp->get_template_restriction());
       } else {
         returnexpr.t->generate_code_expr(&expr, TR_NONE);
       }
@@ -12500,6 +12540,8 @@ error:
       if (asstype != Common::Assignment::A_TYPE) {
         ref->get_my_scope()->chk_runs_on_clause(t_ass, *this, "call");
       }
+    case Common::Assignment::A_CONTROL_RVAL:
+    case Common::Assignment::A_CONTROL_RTEMP:
     case Common::Assignment::A_CONST:
     case Common::Assignment::A_EXT_CONST:
     case Common::Assignment::A_MODULEPAR:
@@ -12547,6 +12589,7 @@ error:
       break;
     case Common::Assignment::A_FUNCTION:
     case Common::Assignment::A_EXT_FUNCTION:
+    case Common::Assignment::A_CONTROL:
       ref->error("Reference to a value, template, timer, port or class object "
 	"was expected instead of a call of %s, which does not have return type",
 	t_ass->get_description().c_str());

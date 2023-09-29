@@ -187,38 +187,6 @@ control {
 :exmp.
 
 .*---------------------------------------------------------------------*
-:h4.A declaration/statement/operation is used where it is not supposed to be used - return (in control part)
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-
-<TC - A declaration/statement/operation is used where it is not supposed to be used - return (in control part) >
-
-<COMPILE>
-<VERDICT_LEAF PASS>
-<MODULE TTCN x x.ttcn>
-module x {
-
-control {
-
-	timer T1 := 5.0;
-	T1.start;
-
-	return
-}
-
-}
-<END_MODULE>
-<RESULT IF_PASS COUNT 1>
-(?im)error.+?Return.+?statement.+?not.+?used.+?in.+?control.+?part
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?is)\berror:
-<END_RESULT>
-<END_TC>
-
-:exmp.
-
-.*---------------------------------------------------------------------*
 :h4.A declaration/statement/operation is used where it is not supposed to be used - return (in altstep)
 .*---------------------------------------------------------------------*
 :xmp tab=0.

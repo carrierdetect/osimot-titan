@@ -1112,16 +1112,13 @@ namespace Common {
     // control part
     bool has_control;
     if (output->functions.control) {
-      output->source.static_function_prototypes = mputprintf(output->source.static_function_prototypes,
-	  "%svoid module_control_part();\n", split_to_slices ? "extern " : "static ");
-      output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-	  "%svoid module_control_part()\n"
-	  "{\n", split_to_slices ? "" : "static ");
-      output->source.static_function_bodies =
-        mputstr(output->source.static_function_bodies, output->functions.control);
-      output->source.static_function_bodies =
-	mputstr(output->source.static_function_bodies, "}\n\n");
+      output->header.function_prototypes =
+        mputstr(output->header.function_prototypes, output->functions.control_decl);
+      output->source.function_bodies =
+        mputstr(output->source.function_bodies, output->functions.control);
+      Free(output->functions.control_decl);
       Free(output->functions.control);
+      output->functions.control_decl = NULL;
       output->functions.control = NULL;
       has_control = true;
     } else has_control = false;
@@ -1224,7 +1221,7 @@ namespace Common {
 	has_init_comp ? "init_comp_type" : "NULL",
 	has_init_system_port ? "init_system_port" : "NULL",
 	has_start ? "start_ptc_function" : "NULL",
-	has_control ? "module_control_part" : "NULL");
+	output->functions.basic_control ? "module_control_part" : "NULL");
     } else {
       // self checks for ASN.1 modules
       if (has_post_init)
@@ -1786,7 +1783,6 @@ namespace Common {
     : asstype(p_asstype), id(p_id), my_scope(0), checked(false),
       visibilitytype(PUBLIC)
   {
-    if (!id) FATAL_ERROR("Assignment::Assignment(): NULL parameter");
   }
 
   Assignment::Assignment(const Assignment& p)
@@ -1851,6 +1847,10 @@ namespace Common {
     case A_EXT_FUNCTION_RVAL:
     case A_EXT_FUNCTION_RTEMP:
       return "external function";
+    case A_CONTROL:
+    case A_CONTROL_RVAL:
+    case A_CONTROL_RTEMP:
+      return "control function";
     case A_ALTSTEP:
       return "altstep";
     case A_TESTCASE:

@@ -2075,13 +2075,13 @@ void TTCN_Runtime::begin_controlpart(const char *module_name)
   TTCN_Logger::log_controlpart_start_stop(module_name, 0);
 }
 
-void TTCN_Runtime::end_controlpart()
+void TTCN_Runtime::end_controlpart(const char* module_name)
 {
   TTCN_Default::deactivate_all();
   TTCN_Default::reset_counter();
   TIMER::all_stop();
-  TTCN_Logger::log_controlpart_start_stop(control_module_name, 1);
-  execute_command(end_controlpart_command, control_module_name);
+  TTCN_Logger::log_controlpart_start_stop(module_name, 1);
+  execute_command(end_controlpart_command, module_name);
   control_module_name = NULL;
 }
 

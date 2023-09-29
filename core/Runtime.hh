@@ -279,7 +279,7 @@ public:
     Map_Params& params, boolean translation = FALSE);
 
   static void begin_controlpart(const char *module_name);
-  static void end_controlpart();
+  static void end_controlpart(const char* module_name);
   static void check_begin_testcase(boolean has_timer, double timer_value);
   static void begin_testcase(
     const char *par_module_name, const char *par_testcase_name,
@@ -382,6 +382,17 @@ public:
       TTCN_Runtime::in_ttcn_try_block = FALSE;
     }
   }
+};
+
+/** Helper class. Instantiated in a control part's generated function
+  * to ensure that 'TTCN_Runtime::end_controlpart()' is called
+  * no matter how the function terminates.
+  */
+class TTCN_ControlPartEnder {
+  const char* module_name;
+public:
+  TTCN_ControlPartEnder(const char* p_module_name): module_name(p_module_name) {}
+  ~TTCN_ControlPartEnder() { TTCN_Runtime::end_controlpart(module_name); }
 };
 
 #endif

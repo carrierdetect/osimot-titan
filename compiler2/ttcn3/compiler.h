@@ -65,7 +65,9 @@ extern "C" {
       char *init_comp; /**< Code for init_comp_type() */
       char* init_system_port; /**< Code for init_system_port() */
       char *start;     /**< Code for start_ptc_function() */
+      char *control_decl; /**< Declaration for module_control_part() */
       char *control;   /**< Code for module_control_part() */
+      boolean basic_control; /**< Control part has no return type or parameters */
     } functions;
     struct {
       char* constructor_init;

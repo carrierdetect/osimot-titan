@@ -63,6 +63,7 @@ namespace Ttcn {
   class PrintingType;
   class PropertyBody;
   class Assignment; // Ttcn::Assignment is not the same as Common::Assignment
+  class ControlPart;
 
   using namespace Common;
 
@@ -395,6 +396,7 @@ namespace Ttcn {
     Reference(Identifier *p_modid, Identifier *p_id, reftype_t p_reftype = REF_BASIC);
     Reference(Identifier *p_modid, Identifier *p_id,
               ParsedActualParameters *p_params, reftype_t p_reftype = REF_BASIC);
+    Reference(Identifier* p_modid, ParsedActualParameters* p_params);
     ~Reference();
     virtual bool has_parameters() const;
     virtual Reference *clone() const;
@@ -649,31 +651,6 @@ namespace Ttcn {
     void set_parent_path(WithAttribPath* p_path);
   };
 
-  class ControlPart : public Node, public Location {
-  private:
-    StatementBlock* block;
-    WithAttribPath* w_attrib_path;
-
-    NameBridgingScope bridgeScope;
-
-    /// Copy constructor disabled
-    ControlPart(const ControlPart& p);
-    /// %Assignment disabled
-    ControlPart& operator=(const ControlPart& p);
-  public:
-    ControlPart(StatementBlock* p_block);
-    ~ControlPart();
-    virtual ControlPart* clone() const;
-    virtual void set_fullname(const string& p_fullname);
-    virtual void set_my_scope(Scope *p_scope);
-    void chk();
-    void generate_code(output_struct *target, Module *my_module);
-    void set_with_attr(MultiWithAttrib* p_attrib);
-    WithAttribPath* get_attrib_path();
-    void set_parent_path(WithAttribPath* p_path);
-    void dump(unsigned level) const;
-  };
-
   /** A TTCN-3 module */
   class Module : public Common::Module {
   private:
@@ -738,6 +715,7 @@ namespace Ttcn {
     WithAttribPath* get_attrib_path();
     void set_parent_path(WithAttribPath* p_path);
     Imports& get_imports() { return *imp; }
+    ControlPart* get_control_part() const { return controlpart; }
 
     bool is_visible(const Identifier& id, visibility_t visibility);
     
@@ -1001,6 +979,43 @@ namespace Ttcn {
     virtual void set_parent_path(WithAttribPath* p_path);
     virtual void set_parent_group(Group* p_group);
     virtual Group* get_parent_group();
+  };
+
+  class ControlPart : public Definition {
+  private:
+    StatementBlock* block;
+    WithAttribPath* w_attrib_path;
+    FormalParList* fp_list;
+    Common::Type* return_type;
+    template_restriction_t template_restriction;
+
+    NameBridgingScope bridgeScope;
+
+    asstype_t determine_asstype(bool has_return_type, bool returns_template);
+
+    /// Copy constructor disabled
+    ControlPart(const ControlPart& p);
+    /// %Assignment disabled
+    ControlPart& operator=(const ControlPart& p);
+  public:
+    ControlPart(StatementBlock* p_block);
+    ControlPart(StatementBlock* p_block, FormalParList* p_fp_list,
+      Common::Type* p_return_type, bool p_returns_template, 
+      template_restriction_t p_template_restriction);
+    ~ControlPart();
+    virtual ControlPart* clone() const;
+    virtual void set_fullname(const string& p_fullname);
+    virtual void set_my_scope(Scope *p_scope);
+    virtual Common::Type* get_Type();
+    virtual FormalParList *get_FormalParList();
+    void chk();
+    void generate_code(output_struct *target, Module *my_module);
+    void set_with_attr(MultiWithAttrib* p_attrib);
+    WithAttribPath* get_attrib_path();
+    void set_parent_path(WithAttribPath* p_path);
+    Common::Type* get_return_type() const { return return_type; }
+    template_restriction_t get_template_restriction() const { return template_restriction; }
+    void dump(unsigned level) const;
   };
 
   /**

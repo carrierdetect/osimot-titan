@@ -373,6 +373,7 @@ namespace Ttcn {
     case Common::Assignment::A_EXCEPTION:         // a Def_Exception
     case Common::Assignment::A_FUNCTION_RVAL:     // a Def_Function
     case Common::Assignment::A_EXT_FUNCTION_RVAL: // a Def_ExtFunction
+    case Common::Assignment::A_CONTROL_RVAL:      // a ControlPart
     case Common::Assignment::A_PAR_VAL_IN:        // a FormalPar
     case Common::Assignment::A_PAR_VAL_OUT:       // a FormalPar
     case Common::Assignment::A_PAR_VAL_INOUT:     // a FormalPar
@@ -394,6 +395,7 @@ namespace Ttcn {
     case Common::Assignment::A_PORT:               // a Def_Port
     case Common::Assignment::A_FUNCTION_RTEMP:     // a Def_Function
     case Common::Assignment::A_EXT_FUNCTION_RTEMP: // a Def_ExtFunction
+    case Common::Assignment::A_CONTROL_RTEMP:      // a ControlPart
     case Common::Assignment::A_PAR_TIMER:          // a FormalPar
     case Common::Assignment::A_PAR_PORT:           // a FormalPar
       // The type is not relevant (i.e. the optional fields do not require
@@ -588,8 +590,6 @@ namespace Ttcn {
     : Ref_simple(), modid(p_modid), id(p_id), params_checked(false)
       , usedInIsbound(false)
   {
-    if (!p_id)
-      FATAL_ERROR("NULL parameter: Ttcn::Ref_base::Ref_base()");
   }
 
   Ref_base::~Ref_base()
@@ -763,6 +763,14 @@ namespace Ttcn {
     subrefs.set_my_ref(this);
   }
 
+  Reference::Reference(Identifier* p_modid, ParsedActualParameters* p_params)
+  : Ref_base(p_modid, NULL), reftype(REF_CONTROL), ref_side(RHS_REF),
+    parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+  {
+    subrefs.set_my_ref(this);
+  }
+
   Reference::~Reference()
   {
     delete parlist;
@@ -824,6 +832,13 @@ namespace Ttcn {
         }
         ret_val += id->get_dispname();
         subrefs.append_stringRepr(ret_val);
+      } else if (reftype == REF_CONTROL) {
+        if (modid) {
+          ret_val += modid->get_dispname();
+          ret_val += '.';
+        }
+        ret_val += "control";
+        subrefs.append_stringRepr(ret_val);
       } else {
         subrefs.append_stringRepr(ret_val);
         // cut the leading dot
@@ -836,7 +851,7 @@ namespace Ttcn {
         ret_val += modid->get_dispname();
         ret_val += '.';
       }
-      ret_val += id->get_dispname();
+      ret_val += (reftype == REF_CONTROL) ? string("control") : id->get_dispname();
       ret_val += '(';
       if (params_checked) {
         // used after semantic analysis
@@ -861,7 +876,47 @@ namespace Ttcn {
   {
     StatementBlock* sb = my_scope != NULL ? my_scope->get_statementblock_scope() : NULL;
     Common::Assignment *ass = NULL;
-    if (reftype == REF_VALUE) {
+    if (reftype == REF_CONTROL) {
+      if (my_scope == NULL || sb == NULL ||
+          (sb->get_my_def()->get_asstype() != Common::Assignment::A_CONTROL &&
+           sb->get_my_def()->get_asstype() != Common::Assignment::A_CONTROL_RTEMP &&
+           sb->get_my_def()->get_asstype() != Common::Assignment::A_CONTROL_RVAL)) {
+        error("Reference to a control function can only be used in a control function");
+        return NULL;
+      }
+      Module* target_mod = dynamic_cast<Module*>(my_scope->get_scope_mod());
+      if (target_mod == NULL) {
+        FATAL_ERROR("Reference::get_refd_assignment");
+      }
+      if (modid != NULL) {
+        bool found = false;
+        const Imports& imp_mods = target_mod->get_imports();
+        for (size_t i = 0; i < imp_mods.get_imports_size(); ++i) {
+          ImpMod* im = imp_mods.get_impmod(i);
+          if (im->get_modid().get_name() == modid->get_name()) {
+            found = true;
+            target_mod = dynamic_cast<Module*>(im->get_mod());
+            if (target_mod == NULL) {
+              error("Module with name `%s' is not a TTCN-3 module",
+                modid->get_dispname().c_str());
+              return NULL;
+            }
+            break;
+          }
+        }
+        if (!found) {
+          error("There is no module with name `%s'", modid->get_dispname().c_str());
+          return NULL;
+        }
+      }
+      ass = target_mod->get_control_part();
+      if (ass == NULL) {
+        error("Module `%s' does not have a control function",
+          target_mod->get_modid().get_dispname().c_str());
+        return NULL;
+      }
+    }
+    else if (reftype == REF_VALUE) {
       if (sb != NULL && sb->is_in_dynamic_template()) {
         ass = sb->get_dynamic_template()->get_dynamic_formalpar();
       }
@@ -1712,7 +1767,7 @@ namespace Ttcn {
   void Reference::detect_modid()
   {
     // do nothing if detection is already performed
-    if (id || reftype == REF_THIS || reftype == REF_VALUE) return;
+    if (id || reftype == REF_THIS || reftype == REF_VALUE || reftype == REF_CONTROL) return;
     // the first element of subrefs must be an <id>
     const Identifier *first_id = subrefs.get_ref(0)->get_id(), *second_id = 0;
     const ParsedActualParameters* second_params = 0;
@@ -2926,15 +2981,49 @@ namespace Ttcn {
   // ===== ControlPart
   // =================================
 
+  ControlPart::asstype_t ControlPart::determine_asstype(bool has_return_type, bool returns_template)
+  {
+    if (has_return_type) {
+      if (returns_template) {
+        return A_CONTROL_RTEMP;
+      }
+      else {
+        return A_CONTROL_RVAL;
+      }
+    }
+    else {
+      return A_CONTROL;
+    }
+  }
+
   ControlPart::ControlPart(StatementBlock* p_block)
-    : Node(), Location(), block(p_block), w_attrib_path(0)
+    : Definition(A_CONTROL, NULL), block(p_block), w_attrib_path(0), fp_list(new FormalParList),
+    return_type(NULL), template_restriction(TR_NONE)
   {
     if (!p_block) FATAL_ERROR("ControlPart::ControlPart()");
+    p_block->set_my_def(this);
+    genname = "module_control_part";
+  }
+
+  ControlPart::ControlPart(StatementBlock* p_block, FormalParList* p_fp_list,
+                           Common::Type* p_return_type, bool p_returns_template,
+                           template_restriction_t p_template_restriction)
+    : Definition(determine_asstype(p_return_type != NULL, p_returns_template), NULL),
+    block(p_block), w_attrib_path(0), fp_list(p_fp_list),
+    return_type(p_return_type), template_restriction(p_template_restriction)
+  {
+    if (p_block == NULL || p_fp_list == NULL) {
+      FATAL_ERROR("ControlPart::ControlPart()");
+    }
+    p_block->set_my_def(this);
+    genname = "module_control_part";
   }
 
   ControlPart::~ControlPart()
   {
     delete block;
+    delete fp_list;
+    delete return_type;
     delete w_attrib_path;
   }
 
@@ -2945,7 +3034,12 @@ namespace Ttcn {
 
   void ControlPart::set_fullname(const string& p_fullname)
   {
+    Definition::set_fullname(p_fullname);
     block->set_fullname(p_fullname);
+    fp_list->set_fullname(p_fullname + ".<formal_par_list>");
+    if (return_type != NULL) {
+      return_type->set_fullname(p_fullname + ".<return_type>");
+    }
     if(w_attrib_path) w_attrib_path->set_fullname(p_fullname + ".<attribpath>");
   }
 
@@ -2955,15 +3049,59 @@ namespace Ttcn {
     string temp("control");
     bridgeScope.set_scopeMacro_name(temp);
 
-    block->set_my_scope(&bridgeScope);
+    Definition::set_my_scope(&bridgeScope);
+    fp_list->set_my_scope(&bridgeScope);
+    if (return_type != NULL) {
+      return_type->set_my_scope(&bridgeScope);
+    }
+    block->set_my_scope(fp_list);
+  }
+
+  Common::Type *ControlPart::get_Type()
+  {
+    if (!checked) chk();
+    return return_type;
+  }
+
+  FormalParList *ControlPart::get_FormalParList()
+  {
+    if (!checked) chk();
+    return fp_list;
   }
 
   void ControlPart::chk()
   {
+    if (checked) {
+      return;
+    }
+    checked = true;
     Error_Context cntxt(this, "In control part");
+    fp_list->chk(asstype);
+    if (return_type != NULL) {
+      Error_Context cntxt2(return_type, "In return type");
+      return_type->chk();
+      return_type->chk_as_return_type(asstype == A_CONTROL_RTEMP, " control function");
+    }
     block->chk();
-    if (!semantic_check_only)
+    if (return_type != NULL) {
+      // checking the presence of return statements
+      switch (block->has_return()) {
+      case StatementBlock::RS_NO:
+        error("The control function has a return type, but it does not have any return "
+          "statements");
+        break;
+      case StatementBlock::RS_MAYBE:
+        error("The control function has a return type, but control might leave it "
+          "without reaching a return statement");
+        break;
+      default:
+        break;
+      }
+    }
+    if (!semantic_check_only) {
+      fp_list->set_genname(string("control"));
       block->set_code_section(GovernedSimple::CS_INLINE);
+    }
     if (w_attrib_path) {
       w_attrib_path->chk_global_attrib();
       w_attrib_path->chk_no_qualif();
@@ -2973,12 +3111,39 @@ namespace Ttcn {
   void ControlPart::generate_code(output_struct *target, Module *my_module)
   {
     const char *module_dispname = my_module->get_modid().get_dispname().c_str();
+    string return_type_name;
+    if (return_type != NULL) {
+      return_type_name = asstype == A_CONTROL_RTEMP ? return_type->get_genname_template(my_module) :
+        return_type->get_genname_value(my_module);
+    }
+    else {
+      return_type_name = "void";
+    }
+    
+    // smart formal parameter list (names of unused parameters are omitted)
+    char *formal_par_list = fp_list->generate_code(memptystr());
+    fp_list->generate_code_defval(target);
+    char* shadow_objects = fp_list->generate_shadow_objects(memptystr());
+
+    // function declaration
+    target->functions.control_decl = mputprintf(target->functions.control_decl,
+      "extern %s module_control_part(%s);\n",
+      return_type_name.c_str(), formal_par_list);
+
+    // function body    
+    target->functions.control = mputprintf(target->functions.control,
+      "%s module_control_part(%s)\n"
+      "{\n"
+      "%s",
+      return_type_name.c_str(), formal_par_list, shadow_objects);
     target->functions.control =
       create_location_object(target->functions.control, "CONTROLPART",
       module_dispname);
     target->functions.control = mputprintf(target->functions.control,
-      "TTCN_Runtime::begin_controlpart(\"%s\");\n", module_dispname);
-    if (debugger_active) {
+      "TTCN_Runtime::begin_controlpart(\"%s\");\n"
+      "TTCN_ControlPartEnder ender_(\"%s\");\n", // calls 'TTCN_Runtime::end_controlpart()' in its destructor
+      module_dispname, module_dispname); 
+    if (debugger_active) { // todo
       target->functions.control = mputprintf(target->functions.control,
         "charstring_list no_params = NULL_VALUE;\n"
         "TTCN3_Debug_Function debug_scope(NULL, \"control\", \"%s\", no_params, no_params, NULL);\n"
@@ -2987,8 +3152,10 @@ namespace Ttcn {
     target->functions.control =
       block->generate_code(target->functions.control, target->header.global_vars,
       target->source.global_vars);
-    target->functions.control = mputstr(target->functions.control,
-      "TTCN_Runtime::end_controlpart();\n");
+    target->functions.control = mputstr(target->functions.control, "}\n\n");
+    Free(formal_par_list);
+    Free(shadow_objects);
+    target->functions.basic_control = return_type == NULL && fp_list->get_nof_fps() == 0;
   }
 
   void ControlPart::set_with_attr(MultiWithAttrib* p_attrib)
@@ -12531,6 +12698,8 @@ namespace Ttcn {
                 ass->get_asstype() != Common::Assignment::A_FUNCTION_RTEMP &&
                 ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RVAL &&
                 ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RTEMP &&
+                ass->get_asstype() != Common::Assignment::A_CONTROL_RVAL &&
+                ass->get_asstype() != Common::Assignment::A_CONTROL_RTEMP &&
                 (ass->get_asstype() != Common::Assignment::A_TEMPLATE ||
                  ass->get_FormalParList() == NULL)) {
               // reference to a deterministic value or template, generate normally

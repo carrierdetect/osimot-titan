@@ -1168,6 +1168,7 @@ namespace Ttcn {
           case Common::Assignment::A_PAR_TEMPL_INOUT:
           case Common::Assignment::A_FUNCTION_RTEMP:
           case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+          case Common::Assignment::A_CONTROL_RTEMP:
             set_templatetype(TEMPLATE_REFD);
           default:
             break;
@@ -3195,6 +3196,7 @@ end:
       case Common::Assignment::A_VAR_TEMPLATE: 
       case Common::Assignment::A_FUNCTION_RTEMP: 
       case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+      case Common::Assignment::A_CONTROL_RTEMP: 
       case Common::Assignment::A_PAR_TEMPL_IN:
       case Common::Assignment::A_PAR_TEMPL_INOUT:
       case Common::Assignment::A_PAR_TEMPL_OUT:
@@ -3206,7 +3208,8 @@ end:
       case Common::Assignment::A_PAR_VAL_INOUT:
       case Common::Assignment::A_PAR_VAL_OUT:
       case Common::Assignment::A_FUNCTION_RVAL:
-      case Common::Assignment::A_EXT_FUNCTION_RVAL: {
+      case Common::Assignment::A_EXT_FUNCTION_RVAL:
+      case Common::Assignment::A_CONTROL_RVAL: {
         Common::Type *type = ass->get_Type()->get_type_refd_last();
         if (NULL != subrefs) {
           // walk through the subreferences to determine the type of the 'all from' target
@@ -3298,6 +3301,12 @@ end:
               break;
             case Common::Assignment::A_EXT_FUNCTION_RVAL:
               descr = "An external function returning a value";
+              break;
+            case Common::Assignment::A_CONTROL_RTEMP:
+              descr = "A control function returning a template";
+              break;
+            case Common::Assignment::A_CONTROL_RVAL:
+              descr = "A control function returning a value";
               break;
             default:
               break;
@@ -3574,6 +3583,14 @@ end:
       if (!dfb) FATAL_ERROR("Template::chk_restriction_refd()");
       is_var_template = true;
       refd_tr = dfb->get_template_restriction();
+      break; }
+    case Common::Assignment::A_CONTROL_RTEMP: {
+      ControlPart* cp = dynamic_cast<ControlPart*>(ass);
+      if (cp == NULL) {
+        FATAL_ERROR("Template::chk_restriction_refd()");
+      }
+      is_var_template = true;
+      refd_tr = cp->get_template_restriction();
       break; }
     case Common::Assignment::A_PAR_TEMPL_IN:
     case Common::Assignment::A_PAR_TEMPL_OUT:
@@ -4780,6 +4797,7 @@ end:
               case Common::Assignment::A_PAR_VAL_INOUT:
               case Common::Assignment::A_FUNCTION_RVAL:
               case Common::Assignment::A_EXT_FUNCTION_RVAL:
+              case Common::Assignment::A_CONTROL_RVAL:
                 if (ass->get_Type()->field_is_optional(subrefs)) {
                   str_set_size = mputstrn(str_set_size, "()", 2);
                 }
@@ -4817,6 +4835,7 @@ end:
                     case Common::Assignment::A_PAR_VAL_INOUT:
                     case Common::Assignment::A_FUNCTION_RVAL:
                     case Common::Assignment::A_EXT_FUNCTION_RVAL:
+                    case Common::Assignment::A_CONTROL_RVAL:
                       if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
                         expr.expr = mputstrn(expr.expr, "()", 2);
                       }
@@ -4896,6 +4915,7 @@ end:
                   case Common::Assignment::A_PAR_VAL_INOUT:
                   case Common::Assignment::A_FUNCTION_RVAL:
                   case Common::Assignment::A_EXT_FUNCTION_RVAL:
+                  case Common::Assignment::A_CONTROL_RVAL:
                     if (ass->get_Type()->field_is_optional(subrefs)) {
                       str_set_size = mputstrn(str_set_size, "()", 2);
                     }
@@ -4940,6 +4960,7 @@ end:
                       case Common::Assignment::A_PAR_VAL_INOUT:
                       case Common::Assignment::A_FUNCTION_RVAL:
                       case Common::Assignment::A_EXT_FUNCTION_RVAL:
+                      case Common::Assignment::A_CONTROL_RVAL:
                         if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
                           expr.expr = mputstrn(expr.expr, "()", 2);
                         }
@@ -5124,6 +5145,7 @@ compile_time:
         case Common::Assignment::A_PAR_VAL_INOUT:
         case Common::Assignment::A_FUNCTION_RVAL:
         case Common::Assignment::A_EXT_FUNCTION_RVAL:
+        case Common::Assignment::A_CONTROL_RVAL:
           if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
             expr.expr = mputstrn(expr.expr, "()", 2);
           }
@@ -5342,6 +5364,7 @@ compile_time:
         case Common::Assignment::A_PAR_VAL_INOUT:
         case Common::Assignment::A_FUNCTION_RVAL:
         case Common::Assignment::A_EXT_FUNCTION_RVAL:
+        case Common::Assignment::A_CONTROL_RVAL:
           if (ass->get_Type()->field_is_optional(subrefs)) {
             str_set_type = mputstrn(str_set_type, "()", 2);
           }
@@ -5400,6 +5423,7 @@ compile_time:
               case Common::Assignment::A_PAR_VAL_INOUT:
               case Common::Assignment::A_FUNCTION_RVAL:
               case Common::Assignment::A_EXT_FUNCTION_RVAL:
+              case Common::Assignment::A_CONTROL_RVAL:
                 if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
                   expr.expr = mputstrn(expr.expr, "()", 2);
                 }
@@ -5562,6 +5586,7 @@ compile_time:
         case Common::Assignment::A_PAR_VAL_INOUT:
         case Common::Assignment::A_FUNCTION_RVAL:
         case Common::Assignment::A_EXT_FUNCTION_RVAL:
+        case Common::Assignment::A_CONTROL_RVAL:
           if (ass->get_Type()->field_is_optional(subrefs)) {
             str_set_type = mputstrn(str_set_type, "()", 2);
           }
@@ -5615,6 +5640,7 @@ compile_time:
               case Common::Assignment::A_PAR_VAL_INOUT:
               case Common::Assignment::A_FUNCTION_RVAL:
               case Common::Assignment::A_EXT_FUNCTION_RVAL:
+              case Common::Assignment::A_CONTROL_RVAL:
                 if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
                   expr.expr = mputstrn(expr.expr, "()", 2);
                 }
@@ -6576,7 +6602,8 @@ compile_time:
     case Common::Assignment::A_PAR_TEMPL_OUT:
     case Common::Assignment::A_PAR_TEMPL_INOUT:
     case Common::Assignment::A_FUNCTION_RTEMP:
-    case Common::Assignment::A_EXT_FUNCTION_RTEMP: {
+    case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+    case Common::Assignment::A_CONTROL_RTEMP: {
       if (!governor) governor = type;
       Type *base_template_type = ass->get_Type();
       if (governor) {
@@ -6659,6 +6686,7 @@ compile_time:
       case Common::Assignment::A_VAR_TEMPLATE:
       case Common::Assignment::A_EXT_FUNCTION_RTEMP:
       case Common::Assignment::A_FUNCTION_RTEMP:
+      case Common::Assignment::A_CONTROL_RTEMP:
       case Common::Assignment::A_PAR_TEMPL_IN:
       case Common::Assignment::A_PAR_TEMPL_OUT:
       case Common::Assignment::A_PAR_TEMPL_INOUT: {

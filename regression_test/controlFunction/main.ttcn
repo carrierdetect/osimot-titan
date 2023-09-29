@@ -1,0 +1,58 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+
+module main {
+
+import from mod1 all;
+import from mod2 all;
+import from mod3 all;
+
+testcase tc_control_function(in verdicttype p_verdict, in charstring p_message) runs on CT {
+  setverdict(p_verdict, p_message);
+}
+
+function control() {
+  var verdicttype v := pass;
+  var charstring msg := "Success!";
+  
+  var integer x1 := mod1.control(123);
+  if (x1 != 3) {
+    v := fail;
+    msg := "Test #1 failed. Expected: 3, got: " & int2str(x1);
+  }
+  
+  var integer x2 := mod1.control;
+  if (x2 != 1) {
+    v := fail;
+    msg := "Test #2 failed. Expected: 1, got: " & int2str(x2);
+  }
+  
+  var template IntList l := { ?, 4 };
+  var boolean b;
+  var charstring x3 := log2str(mod2.control(l, b));
+  if (x3 != "?" or b) {
+    v := fail;
+    msg := "Test #3 failed. Expected: ? and true, got: " & x3 & " and ";
+    if (b) {
+      msg := msg & "true";
+    }
+    else {
+      msg := msg & "false";
+    }
+  }
+  
+  mod3.control;
+  
+  execute(tc_control_function(v, msg));
+}
+
+}

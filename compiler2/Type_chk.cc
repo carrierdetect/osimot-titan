@@ -4511,6 +4511,7 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     chk_runs_on = true;
     // No break
   case Assignment::A_EXT_FUNCTION_RVAL:
+  case Assignment::A_CONTROL_RVAL:
     switch (expected_value) {
     case EXPECTED_CONSTANT:
       value->error("Reference to a constant value was expected instead of "
@@ -4532,6 +4533,7 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     chk_runs_on = true;
     // No break
   case Assignment::A_EXT_FUNCTION_RTEMP:
+  case Assignment::A_CONTROL_RTEMP:
     if (expected_value != EXPECTED_TEMPLATE) {
       value->error("Reference to a value was expected instead of a call of "
                    "%s, which returns a template",
@@ -4541,6 +4543,7 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     break;
   case Assignment::A_FUNCTION:
   case Assignment::A_EXT_FUNCTION:
+  case Assignment::A_CONTROL:
     value->error("Reference to a %s was expected instead of a call of %s, "
                  "which does not have return type",
                  expected_value == EXPECTED_TEMPLATE
@@ -6543,6 +6546,7 @@ void Type::chk_this_template_ref(Template *t)
       case Assignment::A_PAR_TEMPL_INOUT:
       case Assignment::A_FUNCTION_RTEMP:
       case Assignment::A_EXT_FUNCTION_RTEMP:
+      case Assignment::A_CONTROL_RTEMP:
         t->set_templatetype(Ttcn::Template::TEMPLATE_REFD);
       default:
         break;
@@ -6616,6 +6620,7 @@ void Type::chk_this_template_ref(Template *t)
       case Assignment::A_PAR_TEMPL_INOUT:
       case Assignment::A_FUNCTION_RTEMP:
       case Assignment::A_EXT_FUNCTION_RTEMP:
+      case Assignment::A_CONTROL_RTEMP:
         t->set_templatetype(Ttcn::Template::TEMPLATE_REFD);
       default:
         break;
@@ -6664,6 +6669,7 @@ bool Type::chk_this_template_ref_pard(Ttcn::Reference* ref_pard, Common::Assignm
         // check their parameters as well
         if (ass->get_asstype() == Assignment::A_FUNCTION_RTEMP ||
           ass->get_asstype() == Assignment::A_EXT_FUNCTION_RTEMP ||
+          ass->get_asstype() == Assignment::A_CONTROL_RTEMP ||
           ass->get_asstype() == Assignment::A_TEMPLATE) {
           if (par_ref->has_parameters() && chk_this_template_ref_pard(par_ref, lhs))
             return true;
@@ -6782,8 +6788,10 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
         break; // acceptable
       case Assignment::A_FUNCTION_RVAL:
       case Assignment::A_EXT_FUNCTION_RVAL:
+      case Assignment::A_CONTROL_RVAL:
       case Assignment::A_FUNCTION_RTEMP:
       case Assignment::A_EXT_FUNCTION_RTEMP:
+      case Assignment::A_CONTROL_RTEMP:
       case Assignment::A_TEMPLATE: {
         if (ref->has_parameters()) {
           Ttcn::Reference* ref_pard = dynamic_cast<Ttcn::Reference*>(ref);

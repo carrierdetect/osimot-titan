@@ -335,7 +335,7 @@ void Module_List::execute_control(const char *module_name)
         TTCN_Logger::log(TTCN_Logger::FUNCTION_UNQUALIFIED,
           "Control part of module %s was stopped.", module_name);
       }
-    } else TTCN_error("Module %s does not have control part.", module_name);
+    } else TTCN_error("Module %s does not have an executable control part.", module_name);
   } else TTCN_error("Module %s does not exist.", module_name);
 }
 

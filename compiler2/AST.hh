@@ -530,6 +530,9 @@ namespace Common {
       A_EXT_FUNCTION,   /**< external function without return type (TTCN-3) */
       A_EXT_FUNCTION_RVAL,  /**< ext. func that returns a value (TTCN-3) */
       A_EXT_FUNCTION_RTEMP, /**< ext. func that returns a template (TTCN-3) */
+      A_CONTROL,        /**< control function without return type (TTCN-3) */
+      A_CONTROL_RVAL,   /**< control function that returns a value (TTCN-3) */
+      A_CONTROL_RTEMP,  /**< control function that returns a template (TTCN-3) */
       A_ALTSTEP,        /**< altstep (TTCN-3) */
       A_TESTCASE,       /**< testcase (TTCN-3) */
       A_CONSTRUCTOR,    /**< constructor (TTCN-3) */

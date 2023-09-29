@@ -1114,7 +1114,7 @@ static const string anyname("anytype");
   PortType optDerivedDef DerivedDef IndexSpec Signature
   VariableRef TimerRef Port PortOrAll ValueStoreSpec
   SenderSpec ComponentType optRunsOnSpec RunsOnSpec optSystemSpec optPortSpec
-  optMtcSpec TimestampSpec optPortRedirectOutgoing
+  optMtcSpec TimestampSpec optPortRedirectOutgoing ControlFunctionInstance
 %type <reference_or_any> PortOrAny TimerRefOrAny
 %type <valuerange> Range
 %type <type> NestedEnumDef NestedRecordDef NestedRecordOfDef NestedSetDef
@@ -1315,6 +1315,7 @@ ConfigurationStatements
 ConjunctionMatch
 ConnectStatement
 ContinueStatement
+ControlFunctionInstance
 ControlStatement
 ControlStatementOrDefList
 CreateOp
@@ -2037,20 +2038,20 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 100
+%expect 103
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (96 S/R):
+XXX Source of conflicts (103 S/R):
 
-1.) 13 conflicts in one state
+1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
-For 13 tokens the parser cannot decide whether the token is a part of
+For 14 tokens the parser cannot decide whether the token is a part of
 the return expression (shift) or it is the beginning of the next statement
 (reduce).
 
-2.) 15 distinct states, each with one conflict caused by token '['
+2.) 16 distinct states, each with one conflict caused by token '['
 The local definitions in altsteps can be followed immediately by the guard
 expression. When the parser sees the '[' token it cannot decide whether it
 belongs to the local definition as array dimension or array subreference
@@ -2071,6 +2072,7 @@ The situations are the following:
 - var t v := super.function(...) <here> [
 - var t v := value<subrefs> <here> [
 - const t c <here> [
+- var t v := ref.control(...)<subrefs> <here> [
 
 3.) 1 conflict
 The '{' character after the 'objid' keyword can be the beginning of an
@@ -2088,9 +2090,9 @@ non-standard language extension.
 6.) 1 conflict in FriendModuleDef
 FriendModuleDef contains optSemicolon, which causes 1 conflict
 
-7.) 31 conflicts in one state
+7.) 32 conflicts in one state
 In the DecodedContentMatch rule a SingleExpression encased in round brackets is
-followed by an in-line template. For 31 tokens (after the ')' ) the parser cannot
+followed by an in-line template. For 32 tokens (after the ')' ) the parser cannot
 decide whether the token is the beginning of the in-line template (shift) or
 the brackets are only part of the SingleExpression itself and the conflicting
 token is the next segment in the expression (reduce).
@@ -2489,10 +2491,16 @@ ModuleDef:
   }
 | FunctionDef
   {
-    $$.nElements = 1;
-    $$.elements = static_cast<Ttcn::Definition**>(
-      Malloc(sizeof(*$$.elements)));
-    $$.elements[0] = $1;
+    if ($1 != NULL) {
+      $$.nElements = 1;
+      $$.elements = static_cast<Ttcn::Definition**>(
+        Malloc(sizeof(*$$.elements)));
+      $$.elements[0] = $1;
+    }
+    else {
+      $$.nElements = 0;
+      $$.elements = NULL;
+    }
   }
 | SignatureDef
   {
@@ -4834,6 +4842,16 @@ FunctionDef: // 164
                           $10.template_restriction, false, $11, $13);
     $$->set_location(infile, @$);
   }
+| FunctionKeyword ControlKeyword
+  '(' optFunctionFormalParList ')' optReturnType
+  '{' ModuleControlBody '}'
+  {
+    ControlPart* controlpart = new ControlPart($8, $4, $6.type,
+      $6.returns_template, $6.template_restriction);
+    controlpart->set_location(infile, @$);
+    act_ttcn3_module->add_controlpart(controlpart);
+    $$ = NULL;
+  }
 ;
 
 optDeterministicModifier:
@@ -5080,6 +5098,31 @@ FunctionRef: // 182
     $$.id = $5;
     $$.has_objid = true;
     delete $3;
+  }
+;
+
+ControlFunctionInstance:
+  ControlKeyword
+  {
+    $$ = new Ttcn::Reference(NULL, new ParsedActualParameters);
+    $$->set_location(infile, @$);
+  }
+| ControlKeyword '(' optFunctionActualParList ')'
+  {
+    $3->set_location(infile, @2, @4);
+    $$ = new Ttcn::Reference(NULL, $3);
+    $$->set_location(infile, @$);
+  }
+| IDentifier '.' ControlKeyword
+  {
+    $$ = new Ttcn::Reference($1, new ParsedActualParameters);
+    $$->set_location(infile, @$);
+  }
+| IDentifier '.' ControlKeyword '(' optFunctionActualParList ')'
+  {
+    $5->set_location(infile, @4, @6);
+    $$ = new Ttcn::Reference($1, $5);
+    $$->set_location(infile, @$);
   }
 ;
 
@@ -9222,6 +9265,14 @@ Reference: // 490 ValueReference
     $$.ref->set_location(infile, @$);
   }
 | FunctionInstance optExtendedFieldReference
+  {
+    $$.is_ref = true;
+    $$.ref = $1;
+    for (size_t i = 0; i < $2.nElements; i++) $$.ref->add($2.elements[i]);
+    Free($2.elements);
+    $$.ref->set_location(infile, @$);
+  }
+| ControlFunctionInstance optExtendedFieldReference
   {
     $$.is_ref = true;
     $$.ref = $1;

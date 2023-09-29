@@ -56,7 +56,9 @@ namespace Common {
     output->functions.init_comp = NULL;
     output->functions.init_system_port = NULL;
     output->functions.start = NULL;
+    output->functions.control_decl = NULL;
     output->functions.control = NULL;
+    output->functions.basic_control = FALSE;
     output->intervals.pre_things_size = 0;
     output->intervals.methods_size = 0;
     output->intervals.function_bodies_size = 0;
@@ -144,6 +146,8 @@ namespace Common {
       mputstr(dest->functions.init_system_port, src->functions.init_system_port);
     dest->functions.start =
       mputstr(dest->functions.start, src->functions.start);
+    dest->functions.control_decl =
+      mputstr(dest->functions.control_decl, src->functions.control_decl);
     dest->functions.control =
       mputstr(dest->functions.control, src->functions.control);
   }
@@ -175,6 +179,7 @@ namespace Common {
     Free(output->functions.init_comp);
     Free(output->functions.init_system_port);
     Free(output->functions.start);
+    Free(output->functions.control_decl);
     Free(output->functions.control);
     Free(output->intervals.methods);
     Free(output->intervals.function_bodies);

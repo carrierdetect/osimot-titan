@@ -4187,6 +4187,8 @@ namespace Common {
       case Assignment::A_FUNCTION_RTEMP:
       case Assignment::A_EXT_FUNCTION_RVAL:
       case Assignment::A_EXT_FUNCTION_RTEMP:
+      case Assignment::A_CONTROL_RVAL:
+      case Assignment::A_CONTROL_RTEMP:
       case Assignment::A_PAR_VAL_IN:
       case Assignment::A_PAR_VAL_OUT:
       case Assignment::A_PAR_VAL_INOUT:
@@ -4197,6 +4199,7 @@ namespace Common {
         break;
       case Assignment::A_FUNCTION:
       case Assignment::A_EXT_FUNCTION:
+      case Assignment::A_CONTROL:
         error("Reference to a %s was expected instead of a call of %s, which "
 	  "does not have return type",
 	  exp_val == Type::EXPECTED_TEMPLATE ? "value or template" : "value",
@@ -7120,6 +7123,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case Assignment::A_FUNCTION_RVAL:
     case Assignment::A_EXT_FUNCTION_RVAL:
+    case Assignment::A_CONTROL_RVAL:
       switch(exp_val) {
       case Type::EXPECTED_CONSTANT:
         u.expr.ti1->error("Reference to a constant value was expected instead of "
@@ -7137,6 +7141,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case Assignment::A_FUNCTION_RTEMP:
     case Assignment::A_EXT_FUNCTION_RTEMP:
+    case Assignment::A_CONTROL_RTEMP:
       if(exp_val!=Type::EXPECTED_TEMPLATE)
         u.expr.ti1->error("Reference to a value was expected instead of a call"
                    " of %s, which returns a template",
@@ -7454,9 +7459,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	get_opname());
       goto error;
     }
-    if (!allow_controlpart && !my_sb->get_my_def()) {
-      error("Operation `%s' is not allowed in the control part",
-	get_opname());
+    if (!allow_controlpart && my_sb->get_my_def() != NULL &&
+        (my_sb->get_my_def()->get_asstype() == Assignment::A_CONTROL ||
+         my_sb->get_my_def()->get_asstype() == Assignment::A_CONTROL_RTEMP ||
+         my_sb->get_my_def()->get_asstype() == Assignment::A_CONTROL_RVAL)) {
+      error("Operation `%s' is not allowed in the control part", get_opname());
       goto error;
     }
     if (!allow_runs_on && my_scope->get_scope_runs_on()) {
@@ -7561,7 +7568,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case OPTYPE_NOW: {
       Ttcn::StatementBlock* sb = my_scope->get_statementblock_scope();
-      if (sb == NULL || sb->get_my_def() == NULL) {
+      if (sb == NULL || (sb->get_my_def() != NULL &&
+          (sb->get_my_def()->get_asstype() == Assignment::A_CONTROL ||
+           sb->get_my_def()->get_asstype() == Assignment::A_CONTROL_RTEMP ||
+           sb->get_my_def()->get_asstype() == Assignment::A_CONTROL_RVAL))) {
         error("Operation `%s' can only be used in testcases, functions or "
           "altsteps", opname);
       }
@@ -9217,12 +9227,21 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         dynamic_cast<Ttcn::StatementBlock *>(my_scope);
       if (!my_sb) break;
       Ttcn::Definition *my_def = my_sb->get_my_def();
-      if (!my_def) { // In control part.
-        set_val_str(new string(""));
-        valuetype = V_CSTR;
-      } else if (my_def->get_asstype() == Assignment::A_TESTCASE) {
-        set_val_str(new string(my_def->get_id().get_dispname()));
-        valuetype = V_CSTR;
+      if (my_def != NULL) {
+        switch (my_def->get_asstype()) {
+        case Assignment::A_CONTROL:
+        case Assignment::A_CONTROL_RTEMP:
+        case Assignment::A_CONTROL_RVAL:
+          set_val_str(new string(""));
+          valuetype = V_CSTR;
+          break;
+        case Assignment::A_TESTCASE:
+          set_val_str(new string(my_def->get_id().get_dispname()));
+          valuetype = V_CSTR;
+          break;
+        default:
+          break;
+        }
       }
       break; }
     case OPTYPE_UNARYPLUS: // v1
@@ -10251,16 +10270,23 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	goto error;
       }
       Ttcn::Definition *my_def = my_sb->get_my_def();
-      if (!my_def) {
-	error("Macro %%testcaseId cannot be used in the control part. "
-	  "It is allowed only within the statement blocks of functions, "
-	  "altsteps and testcases");
-	goto error;
-      }
-      if (my_def->get_asstype() == Assignment::A_TESTCASE) {
-	// folding is possible only within testcases
-	set_val_str(new string(my_def->get_id().get_dispname()));
-	valuetype = V_CSTR;
+      if (my_def != NULL) {
+        switch (my_def->get_asstype()) {
+        case Assignment::A_CONTROL:
+        case Assignment::A_CONTROL_RTEMP:
+        case Assignment::A_CONTROL_RVAL:
+          error("Macro %%testcaseId cannot be used in the control part. "
+            "It is allowed only within the statement blocks of functions, "
+            "altsteps and testcases");
+          goto error;
+        case Assignment::A_TESTCASE:
+          // folding is possible only within testcases
+          set_val_str(new string(my_def->get_id().get_dispname()));
+          valuetype = V_CSTR;
+          break;
+        default:
+          break;
+        }
       }
       break; }
     default:
@@ -10412,6 +10438,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           case Assignment::A_EXCEPTION:
           case Assignment::A_FUNCTION_RVAL:
           case Assignment::A_EXT_FUNCTION_RVAL:
+          case Assignment::A_CONTROL_RVAL:
           case Assignment::A_PAR_VAL_IN:
           case Assignment::A_PAR_VAL_OUT:
           case Assignment::A_PAR_VAL_INOUT:
@@ -10420,6 +10447,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             break;
           case Assignment::A_FUNCTION:
           case Assignment::A_EXT_FUNCTION:
+          case Assignment::A_CONTROL:
             u.ref.ref->error("Reference to a value was expected instead of a "
               "call of %s, which does not have return type",
               ass->get_description().c_str());
@@ -10427,6 +10455,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             break;
           case Assignment::A_FUNCTION_RTEMP:
           case Assignment::A_EXT_FUNCTION_RTEMP:
+          case Assignment::A_CONTROL_RTEMP:
             u.ref.ref->error("Reference to a value was expected instead of a "
               "call of %s, which returns a template",
               ass->get_description().c_str());
@@ -14613,23 +14642,24 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         reference = dynamic_cast<Ttcn::Reference*>(u.expr.ti1->get_Template()->get_reference());
       }
       if (reference != NULL && !reference->has_parameters()) {
-	bool is_template = false;
-	switch (reference->get_refd_assignment()->get_asstype()) {
-	case Assignment::A_TEMPLATE:
-	case Assignment::A_VAR_TEMPLATE:
-	case Assignment::A_MODULEPAR_TEMP:
-	case Assignment::A_FUNCTION_RTEMP:
-	case Assignment::A_EXT_FUNCTION_RTEMP:
-	case Assignment::A_PAR_TEMPL_IN:
-	case Assignment::A_PAR_TEMPL_INOUT:
-	case Assignment::A_PAR_TEMPL_OUT:
-	  is_template = true;
-	  break;
-	default:
-	  break;
-	}
-	reference->generate_code_ispresentboundchosen(expr, is_template, u.expr.v_optype, NULL);
-	break;
+        bool is_template = false;
+        switch (reference->get_refd_assignment()->get_asstype()) {
+        case Assignment::A_TEMPLATE:
+        case Assignment::A_VAR_TEMPLATE:
+        case Assignment::A_MODULEPAR_TEMP:
+        case Assignment::A_FUNCTION_RTEMP:
+        case Assignment::A_EXT_FUNCTION_RTEMP:
+        case Assignment::A_CONTROL_RTEMP:
+        case Assignment::A_PAR_TEMPL_IN:
+        case Assignment::A_PAR_TEMPL_INOUT:
+        case Assignment::A_PAR_TEMPL_OUT:
+          is_template = true;
+          break;
+        default:
+          break;
+        }
+        reference->generate_code_ispresentboundchosen(expr, is_template, u.expr.v_optype, NULL);
+        break;
       }
     }
     // no break
@@ -15340,6 +15370,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case Assignment::A_EXCEPTION:
     case Assignment::A_FUNCTION_RVAL:
     case Assignment::A_EXT_FUNCTION_RVAL:
+    case Assignment::A_CONTROL_RVAL:
     case Assignment::A_PAR_VAL_IN:
     case Assignment::A_PAR_VAL_OUT:
     case Assignment::A_PAR_VAL_INOUT:
@@ -16930,6 +16961,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch (t_ass->get_asstype()) {
     case Assignment::A_FUNCTION_RVAL:
     case Assignment::A_EXT_FUNCTION_RVAL:
+    case Assignment::A_CONTROL_RVAL:
       // avoid unnecessary call of a function
       return true;
     case Assignment::A_CONST:

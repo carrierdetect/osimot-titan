@@ -771,10 +771,12 @@ namespace Common {
     if (refd_comptype == NULL) {
       return;
     }
-    if (get_statementblock_scope()->get_my_def() == NULL) { // in control part
+    Ttcn::Definition* def = get_statementblock_scope()->get_my_def();
+    if (def != NULL && (def->get_asstype() == Assignment::A_CONTROL ||
+        def->get_asstype() == Assignment::A_CONTROL_RTEMP ||
+        def->get_asstype() == Assignment::A_CONTROL_RVAL)) {
       p_loc.error("Cannot create value of class type `%s', which has an `mtc' "
         "clause, in the control part.", p_type->get_typename().c_str());
-      return;
     }
     Type* t_comptype = get_mtc_system_comptype(false);
     if (t_comptype != NULL) {
@@ -823,10 +825,12 @@ namespace Common {
     if (refd_comptype == NULL) {
       return;
     }
-    if (get_statementblock_scope()->get_my_def() == NULL) { // in control part
+    Ttcn::Definition* def = get_statementblock_scope()->get_my_def();
+    if (def != NULL && (def->get_asstype() == Assignment::A_CONTROL ||
+        def->get_asstype() == Assignment::A_CONTROL_RTEMP ||
+        def->get_asstype() == Assignment::A_CONTROL_RVAL)) {
       p_loc.error("Cannot create value of class type `%s', which has a `system' "
         "clause, in the control part.", p_type->get_typename().c_str());
-      return;
     }
     Type* t_comptype = get_mtc_system_comptype(true);
     if (t_comptype != NULL) {

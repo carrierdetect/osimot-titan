@@ -756,7 +756,8 @@ public:
       REF_BASIC, // basic reference (not related to a class scope or a dynamic template)
       REF_SUPER, // reference to the superclass
       REF_THIS,  // reference to the current class object
-      REF_VALUE  // reference to the value being matched in a dynamic template
+      REF_VALUE, // reference to the value being matched in a dynamic template
+      REF_CONTROL // reference to a control function
     };
     enum refside_t {
       REF_SIDE_ERROR = 0, // indicates that an error related to the reference side or visibility has already been reported
