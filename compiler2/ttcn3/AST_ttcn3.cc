@@ -4886,6 +4886,10 @@ namespace Ttcn {
       error("Type of module parameter cannot be signature `%s'",
         t->get_fullname().c_str());
       break;
+    case Type::T_DEFAULT:
+      warning("Type of module parameter cannot be default according to the TTCN-3 standard. "
+        "It is allowed in TITAN for backward compatibility");
+      break;
     case Type::T_FUNCTION:
     case Type::T_ALTSTEP:
     case Type::T_TESTCASE:

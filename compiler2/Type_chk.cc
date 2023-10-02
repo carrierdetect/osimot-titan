@@ -5472,7 +5472,8 @@ bool Type::chk_this_value_Seq_T(Value *value, Common::Assignment *lhs, expected_
   if (INCOMPLETE_ALLOWED != local_incomplete_allowed || IMPLICIT_OMIT == implicit_omit) {
     for (size_t i = 0; i < n_type_comps; i++) {
       const Identifier& id = get_comp_byIndex(i)->get_name();
-      if (!comp_map.has_key(id.get_name())) {
+      if (!comp_map.has_key(id.get_name()) ||
+          comp_map[id.get_name()]->get_value()->get_valuetype() == Value::V_NOTUSED) {
         if (get_comp_byIndex(i)->get_is_optional() && IMPLICIT_OMIT == implicit_omit) {
           value->add_se_comp(new NamedValue(new Identifier(id),
             new Value(Value::V_OMIT)));
@@ -5549,7 +5550,8 @@ bool Type::chk_this_value_Set_T(Value *value, Common::Assignment *lhs, expected_
   if (INCOMPLETE_ALLOWED != local_incomplete_allowed || IMPLICIT_OMIT == implicit_omit) {
     for (size_t i = 0; i < n_type_comps; i++) {
       const Identifier& id = get_comp_byIndex(i)->get_name();
-      if(!comp_map.has_key(id.get_name())) {
+      if (!comp_map.has_key(id.get_name()) ||
+          comp_map[id.get_name()]->get_value()->get_valuetype() == Value::V_NOTUSED) {
         if (get_comp_byIndex(i)->get_is_optional() && IMPLICIT_OMIT == implicit_omit) {
           value->add_se_comp(new NamedValue(new Identifier(id),
             new Value(Value::V_OMIT)));
