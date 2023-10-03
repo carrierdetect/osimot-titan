@@ -4881,11 +4881,11 @@ namespace Ttcn {
     case Type::T_PORT:
       error("Type of module parameter cannot be or embed port type `%s'",
         t->get_fullname().c_str());
-      break;
+      return;
     case Type::T_SIGNATURE:
       error("Type of module parameter cannot be signature `%s'",
         t->get_fullname().c_str());
-      break;
+      return;
     case Type::T_DEFAULT:
       warning("Type of module parameter cannot be default according to the TTCN-3 standard. "
         "It is allowed in TITAN for backward compatibility");
@@ -4896,32 +4896,33 @@ namespace Ttcn {
       if (t->get_fat_runs_on_self()) {
         error("Type of module parameter cannot be of function reference type"
             " `%s' which has runs on self clause", t->get_fullname().c_str());
-        break;
+        return;
       }
+      break;
     default:
+      if (t->contains_class()) {
+        error("Type of module parameter cannot be or embed a class type");
+        return;
+      }
+      break;
+    }
 #if defined(MINGW)
       checked = true;
 #else
-      if (t->contains_class()) {
-	error("Type of module parameter cannot be or embed a class type");
-	break;
+    if (def_value) {
+      Error_Context cntxt2(def_value, "In default value");
+      def_value->set_my_governor(type);
+      type->chk_this_value_ref(def_value);
+      checked = true;
+      type->chk_this_value(def_value, 0, Type::EXPECTED_CONSTANT, INCOMPLETE_ALLOWED,
+        OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr());
+      if (!semantic_check_only) {
+        def_value->set_genname_prefix("modulepar_");
+        def_value->set_genname_recursive(get_genname());
+        def_value->set_code_section(GovernedSimple::CS_PRE_INIT);
       }
-      if (def_value) {
-        Error_Context cntxt2(def_value, "In default value");
-        def_value->set_my_governor(type);
-        type->chk_this_value_ref(def_value);
-        checked = true;
-        type->chk_this_value(def_value, 0, Type::EXPECTED_CONSTANT, INCOMPLETE_ALLOWED,
-          OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr());
-        if (!semantic_check_only) {
-          def_value->set_genname_prefix("modulepar_");
-          def_value->set_genname_recursive(get_genname());
-          def_value->set_code_section(GovernedSimple::CS_PRE_INIT);
-        }
-      } else checked = true;
+    } else checked = true;
 #endif
-      break;
-    }
   }
 
   void Def_Modulepar::generate_code(output_struct *target, bool)
