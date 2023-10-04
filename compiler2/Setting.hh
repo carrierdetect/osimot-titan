@@ -631,6 +631,8 @@ public:
      * assignment with the given \a p_id. Imported symbols are not
      * searched. */
     virtual bool has_ass_withId(const Identifier& p_id);
+    virtual bool has_enum_item_withId(const Identifier& p_id);
+    virtual Location* get_enum_item_withId(const Identifier& p_id);
     virtual bool is_valid_moduleid(const Identifier& p_id);
     /** Returns the TTCN-3 component type that is associated with
      * keywords 'mtc' or 'system'. Returns NULL if the component type

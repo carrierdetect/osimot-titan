@@ -158,21 +158,30 @@ namespace Ttcn {
     } else {
       defs.add(id, p_def);
       if (parent_scope) {
-	if (parent_scope->has_ass_withId(id)) {
-    if (parent_scope->get_scope_class() == NULL) {
-      const char *dispname = id.get_dispname().c_str();
-      p_def->error("Definition with identifier `%s' is not unique"
-                         " in the scope hierarchy", dispname);
-      Reference ref(0, id.clone());
-      Common::Assignment *ass = parent_scope->get_ass_bySRef(&ref);
-      if (!ass) FATAL_ERROR("StatementBlock::register_def()");
-      ass->note("Previous definition with identifier `%s' in higher "
-                       "scope unit is here", dispname);
-    }
-	} else if (parent_scope->is_valid_moduleid(id)) {
-	  p_def->warning("Definition with name `%s' hides a module identifier",
-	    id.get_dispname().c_str());
-	}
+        if (parent_scope->has_ass_withId(id)) {
+          if (parent_scope->get_scope_class() == NULL) {
+            const char *dispname = id.get_dispname().c_str();
+            p_def->error("Definition with identifier `%s' is not unique"
+                              " in the scope hierarchy", dispname);
+            Reference ref(0, id.clone());
+            Common::Assignment *ass = parent_scope->get_ass_bySRef(&ref);
+            if (!ass) FATAL_ERROR("StatementBlock::register_def()");
+            ass->note("Previous definition with identifier `%s' in higher "
+                            "scope unit is here", dispname);
+          }
+        } else {
+          if (parent_scope->is_valid_moduleid(id)) {
+            p_def->warning("Definition with name `%s' hides a module identifier",
+              id.get_dispname().c_str());
+          }
+          if (parent_scope->has_enum_item_withId(id)) {
+            p_def->warning("Definition `%s' reuses the identifier of an enumerated value "
+              "declared in this module. This is forbidden by the TTCN-3 standard, "
+              "but is allowed in TITAN for backward compatibility",
+              id.get_dispname().c_str());
+            parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+          }
+        }
       }
     }
   }

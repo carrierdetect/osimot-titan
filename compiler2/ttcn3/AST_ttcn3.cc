@@ -48,6 +48,7 @@
 #include "../../common/JSON_Tokenizer.hh"
 #include "../DebuggerStuff.hh"
 #include "../SigParam.hh"
+#include "../EnumItem.hh"
 #include <limits.h>
 
 // implemented in coding_attrib_p.y
@@ -2726,6 +2727,17 @@ namespace Ttcn {
       }
     }
     checked = true;
+    for (size_t i = 0; i < ass_v.size(); i++) {
+      Definition *ass = ass_v[i];
+      const Identifier& id = ass->get_id();
+      if (parent_scope->has_enum_item_withId(id)) {
+        ass->warning("Definition `%s' reuses the identifier of an enumerated value "
+          "declared in this module. This is forbidden by the TTCN-3 standard, "
+          "but is allowed in TITAN for backward compatibility",
+          id.get_dispname().c_str());
+        parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+      }
+    }
   }
 
   void Definitions::chk()
@@ -2758,13 +2770,22 @@ namespace Ttcn {
                 "scope hierarchy", dispname_str);
               Reference ref(0, id.clone());
               Common::Assignment *ass = parent_scope->get_ass_bySRef(&ref);
-              if (!ass) FATAL_ERROR("OtherDefinitions::chk_for()");
+              if (!ass) FATAL_ERROR("Definitions::chk_for()");
               ass->note("Previous definition with identifier `%s' in higher "
                 "scope unit is here", dispname_str);
             }
-          } else if (parent_scope->is_valid_moduleid(id)) {
-            def->warning("Definition with name `%s' hides a module identifier",
-              id.get_dispname().c_str());
+          } else {
+            if (parent_scope->is_valid_moduleid(id)) {
+              def->warning("Definition with name `%s' hides a module identifier",
+                id.get_dispname().c_str());
+            }
+            if (parent_scope->has_enum_item_withId(id)) {
+              def->warning("Definition `%s' reuses the identifier of an enumerated value "
+                "declared in this module. This is forbidden by the TTCN-3 standard, "
+                "but is allowed in TITAN for backward compatibility",
+                id.get_dispname().c_str());
+              parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+            }
           }
         }
       }
@@ -3449,6 +3470,32 @@ namespace Ttcn {
     if (t_ass->get_asstype() != Common::Assignment::A_TYPE)
       FATAL_ERROR("Module::get_address_type(): address is not a type");
     return t_ass->get_Type();
+  }
+
+  bool Module::has_enum_item_withId(const Identifier& p_id)
+  {
+    for (size_t i = 0; i < asss->get_nof_asss(); ++i) {
+      Common::Assignment* ass = asss->get_ass_byIndex(i);
+      if (ass->get_asstype() == Common::Assignment::A_TYPE &&
+          ass->get_Type()->get_typetype() == Common::Type::T_ENUM_T &&
+          ass->get_Type()->has_ei_withName(p_id)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Common::Location* Module::get_enum_item_withId(const Identifier& p_id)
+  {
+    for (size_t i = 0; i < asss->get_nof_asss(); ++i) {
+      Common::Assignment* ass = asss->get_ass_byIndex(i);
+      if (ass->get_asstype() == Common::Assignment::A_TYPE &&
+          ass->get_Type()->get_typetype() == Common::Type::T_ENUM_T &&
+          ass->get_Type()->has_ei_withName(p_id)) {
+        return ass->get_Type()->get_ei_byName(p_id);
+      }
+    }
+    FATAL_ERROR("Module::get_enum_item_withId");
   }
 
   void Module::chk_imp(ReferenceChain& refch, vector<Common::Module>& moduleStack)
@@ -11510,17 +11557,26 @@ namespace Ttcn {
         pars_m[name]->note("Previous definition of `%s' is here", dispname);
       } else {
         pars_m.add(name, par);
-        if (parent_scope && parent_scope->has_ass_withId(id)) {
-          Reference ref(0, id.clone());
-          ref.set_my_scope(this);
-          Common::Assignment *ass = parent_scope->get_ass_bySRef(&ref);
-          if (!ass) FATAL_ERROR("FormalParList::chk()");
-          if (parent_scope->get_scope_class() == NULL ||
-              !ass->get_my_scope()->is_class_scope()) {
-            par->error("Parameter name `%s' is not unique in the scope "
-              "hierarchy", dispname);
-            ass->note("Symbol `%s' is already defined here in a higher scope "
-              "unit", dispname);
+        if (parent_scope != NULL) {
+          if (parent_scope->has_ass_withId(id)) {
+            Reference ref(0, id.clone());
+            ref.set_my_scope(this);
+            Common::Assignment *ass = parent_scope->get_ass_bySRef(&ref);
+            if (!ass) FATAL_ERROR("FormalParList::chk()");
+            if (parent_scope->get_scope_class() == NULL ||
+                !ass->get_my_scope()->is_class_scope()) {
+              par->error("Parameter name `%s' is not unique in the scope "
+                "hierarchy", dispname);
+              ass->note("Symbol `%s' is already defined here in a higher scope "
+                "unit", dispname);
+            }
+          }
+          else if (parent_scope->has_enum_item_withId(id)) {
+            par->warning("Parameter `%s' reuses the identifier of an enumerated value "
+              "declared in this module. This is forbidden by the TTCN-3 standard, "
+              "but is allowed in TITAN for backward compatibility",
+              id.get_dispname().c_str());
+            parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
           }
         }
       }

@@ -653,6 +653,22 @@ namespace Common {
     else return false;
   }
 
+  bool Scope::has_enum_item_withId(const Identifier& p_id)
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->has_enum_item_withId(p_id);
+    }
+    return false;
+  }
+
+  Location* Scope::get_enum_item_withId(const Identifier& p_id)
+  {
+    if (parent_scope != NULL) {
+      return parent_scope->get_enum_item_withId(p_id);
+    }
+    FATAL_ERROR("Scope::get_enum_item_withId");
+  }
+
   bool Scope::is_valid_moduleid(const Identifier& p_id)
   {
     if (parent_scope) return parent_scope->is_valid_moduleid(p_id);

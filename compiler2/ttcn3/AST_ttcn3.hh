@@ -687,6 +687,8 @@ namespace Ttcn {
     virtual Common::Assignments *get_asss();
     virtual bool exports_sym(const Identifier& p_id);
     virtual Type *get_address_type();
+    virtual bool has_enum_item_withId(const Identifier& p_id);
+    virtual Common::Location* get_enum_item_withId(const Identifier& p_id);
     virtual void chk_imp(ReferenceChain& refch, vector<Common::Module>& moduleStack);
     virtual void chk();
   private:
