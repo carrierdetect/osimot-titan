@@ -2724,20 +2724,16 @@ namespace Ttcn {
           ass->warning("Definition with name `%s' hides a module identifier",
             id.get_dispname().c_str());
         }
+        if (parent_scope->has_enum_item_withId(id)) {
+          ass->warning("Definition `%s' reuses the identifier of an enumerated value "
+            "declared in this module. This is forbidden by the TTCN-3 standard, "
+            "but is allowed in TITAN for backward compatibility",
+            id.get_dispname().c_str());
+          parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+        }
       }
     }
     checked = true;
-    for (size_t i = 0; i < ass_v.size(); i++) {
-      Definition *ass = ass_v[i];
-      const Identifier& id = ass->get_id();
-      if (parent_scope->has_enum_item_withId(id)) {
-        ass->warning("Definition `%s' reuses the identifier of an enumerated value "
-          "declared in this module. This is forbidden by the TTCN-3 standard, "
-          "but is allowed in TITAN for backward compatibility",
-          id.get_dispname().c_str());
-        parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
-      }
-    }
   }
 
   void Definitions::chk()
@@ -3474,11 +3470,9 @@ namespace Ttcn {
 
   bool Module::has_enum_item_withId(const Identifier& p_id)
   {
-    for (size_t i = 0; i < asss->get_nof_asss(); ++i) {
-      Common::Assignment* ass = asss->get_ass_byIndex(i);
-      if (ass->get_asstype() == Common::Assignment::A_TYPE &&
-          ass->get_Type()->get_typetype() == Common::Type::T_ENUM_T &&
-          ass->get_Type()->has_ei_withName(p_id)) {
+    for (size_t i = 0; i < asss->get_nof_raw_asss(); ++i) {
+      Common::Assignment* ass = asss->get_raw_ass_byIndex(i);
+      if (ass->has_enum_item_withId(p_id)) {
         return true;
       }
     }
@@ -3487,12 +3481,10 @@ namespace Ttcn {
 
   Common::Location* Module::get_enum_item_withId(const Identifier& p_id)
   {
-    for (size_t i = 0; i < asss->get_nof_asss(); ++i) {
-      Common::Assignment* ass = asss->get_ass_byIndex(i);
-      if (ass->get_asstype() == Common::Assignment::A_TYPE &&
-          ass->get_Type()->get_typetype() == Common::Type::T_ENUM_T &&
-          ass->get_Type()->has_ei_withName(p_id)) {
-        return ass->get_Type()->get_ei_byName(p_id);
+    for (size_t i = 0; i < asss->get_nof_raw_asss(); ++i) {
+      Common::Assignment* ass = asss->get_raw_ass_byIndex(i);
+      if (ass->has_enum_item_withId(p_id)) {
+        return ass->get_enum_item_withId(p_id);
       }
     }
     FATAL_ERROR("Module::get_enum_item_withId");
@@ -4468,6 +4460,24 @@ namespace Ttcn {
       type->set_parent_path(w_attrib_path);
     }
     w_attrib_path->set_parent(p_path);
+  }
+
+  bool Def_Type::has_enum_item_withId(const Identifier& p_id)
+  {
+    // search for the enum item without initiating any new chk calls
+    if (type->get_typetype() != Common::Type::T_ENUM_T) {
+      return false;
+    }
+    return type->has_ei_withName(p_id);
+  }
+
+  Common::Location* Def_Type::get_enum_item_withId(const Identifier& p_id)
+  {
+    // search for the enum item without initiating any new chk calls
+    if (type->get_typetype() != Common::Type::T_ENUM_T) {
+      FATAL_ERROR("Def_Type::get_enum_item_withId");
+    }
+    return type->get_ei_byName(p_id);
   }
 
   // =================================

@@ -644,6 +644,9 @@ namespace Common {
     virtual void dump(unsigned level) const;
     virtual Ttcn::Group* get_parent_group();
     char* rearrange_init_code(char *str, Common::Module* usage_mod);
+    virtual bool has_enum_item_withId(const Identifier& p_id) { return false; }
+    virtual Common::Location* get_enum_item_withId(const Identifier& p_id)
+      { FATAL_ERROR("Common::Assignment::get_enum_item_withId()"); }
   };
 
   /** @} end of AST group */

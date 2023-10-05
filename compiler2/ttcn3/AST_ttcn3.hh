@@ -1048,6 +1048,8 @@ namespace Ttcn {
     virtual void set_with_attr(MultiWithAttrib* p_attrib);
     virtual WithAttribPath* get_attrib_path();
     virtual void set_parent_path(WithAttribPath* p_path);
+    virtual bool has_enum_item_withId(const Identifier& p_id);
+    virtual Common::Location* get_enum_item_withId(const Identifier& p_id);
   };
 
   /**

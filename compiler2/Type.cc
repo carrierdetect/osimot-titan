@@ -6225,8 +6225,7 @@ namespace Common {
     switch (typetype) {
     case T_ENUM_T:
     case T_ENUM_A:
-      if (checked) break;
-      // no break
+      break;
     default:
       FATAL_ERROR("Type::has_ei_withName()");
     }
@@ -6238,8 +6237,7 @@ namespace Common {
     switch (typetype) {
     case T_ENUM_T:
     case T_ENUM_A:
-      if (checked) break;
-      // no break
+      break;
     default:
       FATAL_ERROR("Type::get_ei_byName()");
     }
