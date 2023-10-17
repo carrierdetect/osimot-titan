@@ -1250,9 +1250,9 @@ public:
   Lazy_Fuzzy_Expr(const Lazy_Fuzzy_Expr&) {
     TTCN_error("Internal error: Copying a fuzzy or lazy parameter.");
   }
-  /** Casting operator. This function is called whenever the fuzzy or lazy
+  /** This function is called whenever the fuzzy or lazy
     * expression is referenced. */
-  operator EXPR_TYPE&() {
+  EXPR_TYPE& eval() {
     if (fuzzy || !expr_evaluated) {
       eval_expr();
       expr_evaluated = TRUE;

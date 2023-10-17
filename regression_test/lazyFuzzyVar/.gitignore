@@ -1,0 +1,5 @@
+lazyFuzzyVar
+lazyFuzzyVar.exe
+*.cc
+*.hh
+*.log

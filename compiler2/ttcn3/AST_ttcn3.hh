@@ -1233,6 +1233,9 @@ namespace Ttcn {
     
     // @internal modifier (only in case of class members)
     bool internal;
+    
+    /** normal, lazy or fuzzy evaluation parametrization should be used */
+    param_eval_t eval;
 
   private:
     /// Copy constructor disabled
@@ -1241,7 +1244,8 @@ namespace Ttcn {
     Def_Var& operator=(const Def_Var& p);
 
   public:
-    Def_Var(Identifier *p_id, Type *p_type, Value *p_initial_value, bool p_internal);
+    Def_Var(Identifier *p_id, Type *p_type, Value *p_initial_value, bool p_internal,
+      param_eval_t p_eval = NORMAL_EVAL);
     virtual ~Def_Var();
     virtual Def_Var *clone() const;
     virtual void set_fullname(const string& p_fullname);
@@ -1258,6 +1262,7 @@ namespace Ttcn {
     virtual void ilt_generate_code(ILT *ilt);
     virtual char *generate_code_init_comp(char *str, Definition *base_defn);
     virtual void dump_internal(unsigned level) const;
+    virtual param_eval_t get_eval_type() const { return eval; }
   };
   
   class Def_Exception : public Def_Var {
@@ -1317,6 +1322,9 @@ namespace Ttcn {
 
     // @internal modifier (only in case of class members)
     bool internal;
+    
+    /** normal, lazy or fuzzy evaluation parametrization should be used */
+    param_eval_t eval;
 
     /// Copy constructor disabled
     Def_Var_Template(const Def_Var_Template& p);
@@ -1324,7 +1332,8 @@ namespace Ttcn {
     Def_Var_Template& operator=(const Def_Var_Template& p);
   public:
     Def_Var_Template(Identifier *p_id, Type *p_type, Template *p_initial_value,
-                     template_restriction_t p_template_restriction, bool p_internal);
+                     template_restriction_t p_template_restriction, bool p_internal,
+                     param_eval_t p_eval = NORMAL_EVAL);
     virtual ~Def_Var_Template();
     virtual Def_Var_Template *clone() const;
     virtual void set_fullname(const string& p_fullname);
@@ -1343,6 +1352,7 @@ namespace Ttcn {
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
       { return template_restriction; }
+    virtual param_eval_t get_eval_type() const { return eval; }
   };
 
   class Def_Property_Template : public Def_Var_Template {

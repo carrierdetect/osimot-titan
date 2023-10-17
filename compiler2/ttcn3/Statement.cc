@@ -10186,6 +10186,20 @@ error:
     Common::Assignment* refd_ass = ref->get_refd_assignment();
     switch (asstype) {
     case ASS_VAR: {
+      if (refd_ass->get_eval_type() != NORMAL_EVAL && t_subrefs == NULL) {
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        LazyFuzzyParamData::init(false);
+        LazyFuzzyParamData::generate_code(&expr, val, val->get_my_scope(), refd_ass->get_eval_type() == LAZY_EVAL);
+        LazyFuzzyParamData::clean();
+        if (expr.preamble != NULL) {
+          str = mputstr(str, expr.preamble);
+        }
+        str = mputprintf(str, "%s = %s;\n",
+          refd_ass->get_genname_from_scope(val->get_my_scope()).c_str(), expr.expr);
+        Code::free_expr(&expr);
+        break;
+      }
       const string& rhs_copy = val->get_temporary_id();
       string rhs_ref = rhs_copy;
       if (rhs_copied /*&& val->get_valuetype() == Value::V_CHOICE*/) {
@@ -10317,6 +10331,22 @@ error:
       }
       break; }
     case ASS_TEMPLATE: {
+      if (refd_ass->get_eval_type() != NORMAL_EVAL && t_subrefs == NULL) {
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        LazyFuzzyParamData::init(false);
+        TemplateInstance temp_inst(NULL, NULL, templ);
+        LazyFuzzyParamData::generate_code(&expr, &temp_inst, template_restriction, 
+          templ->get_my_scope(), refd_ass->get_eval_type() == LAZY_EVAL);
+        LazyFuzzyParamData::clean();
+        if (expr.preamble != NULL) {
+          str = mputstr(str, expr.preamble);
+        }
+        str = mputprintf(str, "%s = %s;\n",
+          refd_ass->get_genname_from_scope(templ->get_my_scope()).c_str(), expr.expr);
+        Code::free_expr(&expr);
+        break;
+      }
       const string& rhs_copy = templ->get_temporary_id();
       if (rhs_copied /*&& val->get_valuetype() == Value::V_CHOICE*/) {
         str = mputprintf(str, "{\n%s %s;\n",
@@ -12855,9 +12885,16 @@ error:
       } else val->generate_code_log(expr);
       break;
     case L_REF: {
-      ref->generate_code_const_ref(expr);
-      expr->expr=mputstr(expr->expr, ".log()");
-      break;}
+      Common::Assignment* ass = ref->get_refd_assignment_last();
+      if (ass->get_eval_type() != NORMAL_EVAL) {
+        expr->expr = mputprintf(expr->expr, "%s->log()",
+          ass->get_genname_from_scope(ref->get_my_scope()).c_str());
+      }
+      else {
+        ref->generate_code_const_ref(expr);
+        expr->expr = mputstr(expr->expr, ".log()");
+      }
+      break; }
     case L_STR: {
       size_t str_len = cstr->size();
       const char *str_ptr = cstr->c_str();

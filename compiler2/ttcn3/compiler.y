@@ -6324,7 +6324,7 @@ VarInstance: // 296
             "are not allowed for non-property variables");
         }
         $$.elements[i] = new Def_Var($8.elements[i].id,
-          type, $8.elements[i].initial_value, $6);
+          type, $8.elements[i].initial_value, $6, $2);
       }                            
       $$.elements[i]->set_location(infile, $8.elements[i].yyloc);
     }
@@ -6362,7 +6362,7 @@ VarInstance: // 296
             "are not allowed for non-property template variables");
         }
         $$.elements[i] = new Def_Var_Template($9.elements[i].id, type,
-          $9.elements[i].initial_value, $2, $7);
+          $9.elements[i].initial_value, $2, $7, $3);
       }
       $$.elements[i]->set_location(infile, $9.elements[i].yyloc);
     }
