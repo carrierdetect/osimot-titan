@@ -10335,8 +10335,7 @@ error:
         expression_struct_t expr;
         Code::init_expr(&expr);
         LazyFuzzyParamData::init(false);
-        TemplateInstance temp_inst(NULL, NULL, templ);
-        LazyFuzzyParamData::generate_code(&expr, &temp_inst, template_restriction, 
+        LazyFuzzyParamData::generate_code(&expr, templ, template_restriction, 
           templ->get_my_scope(), refd_ass->get_eval_type() == LAZY_EVAL);
         LazyFuzzyParamData::clean();
         if (expr.preamble != NULL) {
@@ -12885,15 +12884,8 @@ error:
       } else val->generate_code_log(expr);
       break;
     case L_REF: {
-      Common::Assignment* ass = ref->get_refd_assignment_last();
-      if (ass->get_eval_type() != NORMAL_EVAL) {
-        expr->expr = mputprintf(expr->expr, "%s->log()",
-          ass->get_genname_from_scope(ref->get_my_scope()).c_str());
-      }
-      else {
-        ref->generate_code_const_ref(expr);
-        expr->expr = mputstr(expr->expr, ".log()");
-      }
+      ref->generate_code_const_ref(expr);
+      expr->expr = mputstr(expr->expr, ".log()");
       break; }
     case L_STR: {
       size_t str_len = cstr->size();

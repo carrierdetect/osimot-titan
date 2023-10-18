@@ -17,7 +17,6 @@ type component CT {
   var integer ct_calls2 := 0;
 }
 
-const charstring not_eval_str := "<not evaluated>";
 
 function f1() runs on CT return integer {
   ct_calls1 := ct_calls1 + 1;
@@ -32,45 +31,28 @@ function f2() runs on CT return integer {
 // lazy
 
 function f_lazy(in @lazy integer p) runs on CT {
-  if (log2str(p) != not_eval_str) {
-    setverdict(fail, "#6: ", p);
-  }
-  
   if (p != 11) {
-    setverdict(fail, "#7: ", p);
+    setverdict(fail, "#3: ", p);
   }
   
   p := f2();
-  if (log2str(p) != not_eval_str) {
-    setverdict(fail, "#8: ", p);
-  }
   if (p != 2) {
-    setverdict(fail, "#9: ", p);
+    setverdict(fail, "#4: ", p);
   }
 }
 
 testcase tc_lazy() runs on CT {
   var @lazy integer x1 := f1();
-  var @lazy integer x2 := f2();
-  
-  if (log2str(x1) != not_eval_str) {
-    setverdict(fail, "#1: ", x1);
-  }
-  if (log2str(x2) != not_eval_str) {
-    setverdict(fail, "#2: ", x2);
-  }
+  var template @lazy integer x2 := f2();
   
   if (x1 != 1) {
-    setverdict(fail, "#3: ", x1);
+    setverdict(fail, "#1: ", x1);
   }
   
   x2 := f1();
-  if (log2str(x2) != not_eval_str) {
-    setverdict(fail, "#4: ", x2);
-  }
-  
-  if (x2 != 1) {
-    setverdict(fail, "#5: ", x2);
+  var template integer copy := x2;
+  if (not isvalue(copy) or valueof(copy) != 1) {
+    setverdict(fail, "#2: ", x2);
   }
   
   f_lazy(f1() + 10);
@@ -85,47 +67,31 @@ testcase tc_lazy() runs on CT {
 // fuzzy
 
 function f_fuzzy(in @fuzzy integer p) runs on CT {
-  if (log2str(p) != not_eval_str) {
-    setverdict(fail, "#6: ", p);
-  }
-  
   if (p != 11) {
-    setverdict(fail, "#7: ", p);
+    setverdict(fail, "#3: ", p);
   }
   
   p := f2();
-  if (log2str(p) != not_eval_str) {
-    setverdict(fail, "#8: ", p);
-  }
   if (p != 2) {
-    setverdict(fail, "#9: ", p);
+    setverdict(fail, "#4: ", p);
   }
 }
 
 testcase tc_fuzzy() runs on CT {
   var @fuzzy integer x1 := f1();
-  var @fuzzy integer x2 := x1 + f2();
+  var template @fuzzy integer x2 := x1 + f2();
   
-  if (log2str(x1) != not_eval_str) {
-    setverdict(fail, "#1: ", x1);
-  }
-  if (log2str(x2) != not_eval_str) {
-    setverdict(fail, "#2: ", x2);
-  }
-  
-  if (x2 != 3) {
-    setverdict(fail, "#3: ", x2);
+  var template integer copy := x2;
+  if (not isvalue(copy) or valueof(copy) != 3) {
+    setverdict(fail, "#1: ", x2);
   }
   
   x1 := f2();
-  if (log2str(x1) != not_eval_str) {
-    setverdict(fail, "#4: ", x1);
+  copy := x2;
+  if (not isvalue(copy) or valueof(copy) != 4) {
+    setverdict(fail, "#2: ", x2);
   }
-  
-  if (x2 != 4) {
-    setverdict(fail, "#5: ", x2);
-  }
-  var integer copy := x2; // calls f2() two more times
+  log(x2); // calls f2() two more times
   
   f_fuzzy(f1() + 10);
   

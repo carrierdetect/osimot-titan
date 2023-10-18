@@ -1130,13 +1130,20 @@ namespace Common {
     static string get_member_name(size_t idx);
     static string get_constr_param_name(size_t idx);
     static void generate_code_for_value(expression_struct* expr, Value* val, Scope* my_scope);
-    static void generate_code_for_template(expression_struct* expr, TemplateInstance* temp, template_restriction_t gen_restriction_check, Scope* my_scope);
     static void generate_code(expression_struct *expr, Value* value, Scope* scope, boolean lazy);
     static void generate_code(expression_struct *expr, TemplateInstance* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy);
+    static void generate_code(expression_struct *expr, Template* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy);
     static void generate_code_param_class(expression_struct *expr, expression_struct& param_expr, const string& param_id, const string& type_name, boolean lazy);
     static void generate_code_ap_default_ref(expression_struct *expr, Ttcn::Reference* ref, Scope* scope, boolean lazy);
     static void generate_code_ap_default_value(expression_struct *expr, Value* value, Scope* scope, boolean lazy);
     static void generate_code_ap_default_ti(expression_struct *expr, TemplateInstance* ti, Scope* scope, boolean lazy);
+  private:
+    union Temp_or_TempInst {
+      Template* t;
+      TemplateInstance* ti;
+    };
+    static void generate_code_for_template(expression_struct* expr, bool is_ti, Temp_or_TempInst u, template_restriction_t gen_restriction_check, Scope* my_scope);
+    static void generate_code(expression_struct *expr, bool is_ti, Temp_or_TempInst u, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy);
   };
   
 } // namespace Common

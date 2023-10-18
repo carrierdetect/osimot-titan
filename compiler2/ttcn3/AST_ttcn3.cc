@@ -1689,7 +1689,6 @@ namespace Ttcn {
   {
     Common::Assignment *ass = get_refd_assignment();
     const string& ass_id = ass->get_genname_from_scope(my_scope);
-    const char *ass_id_str = ass_id.c_str();
     
     expression_struct_t t;
     Code::init_expr(&t);
@@ -1702,10 +1701,13 @@ namespace Ttcn {
     if (t.preamble != NULL) {
       expr->preamble = mputstr(expr->preamble, t.preamble);
     }
+    if (ass->get_eval_type() != NORMAL_EVAL) {
+      ass_id2 = ass_id2 + string("->eval()");
+    }
     if (t.expr != NULL) {
       ass_id2 = ass_id2 + "(" + t.expr + ")";
-      ass_id_str = ass_id2.c_str();
     }
+    const char *ass_id_str = ass_id2.c_str();
     Code::free_expr(&t);
     
     if (subrefs.get_nof_refs() > 0) {
@@ -6514,8 +6516,7 @@ namespace Ttcn {
       Code::init_expr(&expr);
       if (eval != NORMAL_EVAL) {
         LazyFuzzyParamData::init(false);
-        TemplateInstance temp_inst(NULL, NULL, initial_value);
-        LazyFuzzyParamData::generate_code(&expr, &temp_inst, template_restriction, my_scope, eval == LAZY_EVAL);
+        LazyFuzzyParamData::generate_code(&expr, initial_value, template_restriction, my_scope, eval == LAZY_EVAL);
         LazyFuzzyParamData::clean();
       }
       else {

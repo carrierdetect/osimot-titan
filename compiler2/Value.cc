@@ -18155,22 +18155,29 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
     }
 
-    void LazyFuzzyParamData::generate_code_for_template(expression_struct* expr, TemplateInstance* temp, template_restriction_t gen_restriction_check, Scope* my_scope) {
+    void LazyFuzzyParamData::generate_code_for_template(expression_struct* expr, bool is_ti, Temp_or_TempInst u, template_restriction_t gen_restriction_check, Scope* my_scope) {
+      Template* temp = is_ti ? u.ti->get_Template() : u.t;
       // copied from ActualPar::generate_code(), TODO: remove duplication by refactoring
-      if (use_runtime_2 && TypeConv::needs_conv_refd(temp->get_Template())) {
-        const string& tmp_id = temp->get_Template()->get_temporary_id();
+      if (use_runtime_2 && TypeConv::needs_conv_refd(temp)) {
+        const string& tmp_id = temp->get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-          temp->get_Template()->get_my_governor()
+          temp->get_my_governor()
             ->get_genname_template(my_scope).c_str(), tmp_id_str);
         expr->preamble = TypeConv::gen_conv_code_refd(expr->preamble,
-          tmp_id_str, temp->get_Template());
+          tmp_id_str, temp);
         // Not incorporated into gen_conv_code() yet.
         if (gen_restriction_check != TR_NONE)
           expr->preamble = Template::generate_restriction_check_code(
             expr->preamble, tmp_id_str, gen_restriction_check);
         expr->expr = mputstr(expr->expr, tmp_id_str);
-      } else temp->generate_code(expr, gen_restriction_check);
+      }
+      else if (is_ti) {
+        u.ti->generate_code(expr, gen_restriction_check);
+      }
+      else {
+        temp->generate_code_expr(expr, gen_restriction_check);
+      }
     }
 
     void LazyFuzzyParamData::generate_code(expression_struct *expr, Value* value, Scope* scope, boolean lazy) {
@@ -18221,29 +18228,42 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     }
 
     void LazyFuzzyParamData::generate_code(expression_struct *expr, TemplateInstance* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy) {
+      Temp_or_TempInst u;
+      u.ti = temp;
+      generate_code(expr, true, u, gen_restriction_check, scope, lazy);
+    }
+
+    void LazyFuzzyParamData::generate_code(expression_struct *expr, Template* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy) {
+      Temp_or_TempInst u;
+      u.t = temp;
+      generate_code(expr, false, u, gen_restriction_check, scope, lazy);
+    }
+
+    void LazyFuzzyParamData::generate_code(expression_struct *expr, bool is_ti, Temp_or_TempInst u, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy) {
       if (depth<=0) FATAL_ERROR("LazyFuzzyParamData::generate_code()");
+      Template* temp = is_ti ? u.ti->get_Template() : u.t;
       if (depth>1) {
         // if a function with lazy parameter(s) was called inside a lazy parameter then don't generate code for
         // lazy parameter inside a lazy parameter, call the function as a normal call
         // wrap the calculated parameter value inside a special constructor which calculates the value of its cache immediately
         expression_struct tmpl_expr;
         Code::init_expr(&tmpl_expr);
-        generate_code_for_template(&tmpl_expr, temp, gen_restriction_check, scope);
+        generate_code_for_template(&tmpl_expr, is_ti, u, gen_restriction_check, scope);
         // the id of the instance of Lazy_Fuzzy_Expr which will be used as the actual parameter
-        const string& param_id = temp->get_Template()->get_temporary_id();
+        const string& param_id = temp->get_temporary_id();
         if (tmpl_expr.preamble) {
           expr->preamble = mputstr(expr->preamble, tmpl_expr.preamble);
         }
         expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n",
-          temp->get_Template()->get_my_governor()->get_genname_template(scope).c_str(), param_id.c_str(),
-          lazy ? "FALSE" : "TRUE", temp->get_Template()->get_my_governor()->get_genname_template(scope).c_str(), tmpl_expr.expr);
+          temp->get_my_governor()->get_genname_template(scope).c_str(), param_id.c_str(),
+          lazy ? "FALSE" : "TRUE", temp->get_my_governor()->get_genname_template(scope).c_str(), tmpl_expr.expr);
         Code::free_expr(&tmpl_expr);
         expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
         return;
       }
       // only if the formal parameter is *not* used as lvalue
-      if (!used_as_lvalue && temp->get_Template()->get_templatetype()==Template::TEMPLATE_REFD && temp->get_Template()->get_reference()->get_subrefs()==NULL) {
-        Assignment* refd_ass = temp->get_Template()->get_reference()->get_refd_assignment();
+      if (!used_as_lvalue && temp->get_templatetype()==Template::TEMPLATE_REFD && temp->get_reference()->get_subrefs()==NULL) {
+        Assignment* refd_ass = temp->get_reference()->get_refd_assignment();
         if (refd_ass) {
           if (refd_ass->get_eval_type() != NORMAL_EVAL) {
             string refd_str = refd_ass->get_genname_from_scope(scope, "");
@@ -18260,10 +18280,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // generate the code for template in a temporary expr structure, this code is put inside the ::eval_expr() member function
       expression_struct tmpl_expr;
       Code::init_expr(&tmpl_expr);
-      generate_code_for_template(&tmpl_expr, temp, gen_restriction_check, scope);
+      generate_code_for_template(&tmpl_expr, is_ti, u, gen_restriction_check, scope);
       // the id of the instance of Lazy_Fuzzy_Expr which will be used as the actual parameter
-      string param_id = temp->get_Template()->get_temporary_id();
-      string type_name = temp->get_Template()->get_my_governor()->get_genname_template(scope);
+      string param_id = temp->get_temporary_id();
+      string type_name = temp->get_my_governor()->get_genname_template(scope);
       generate_code_param_class(expr, tmpl_expr, param_id, type_name, lazy);
     }
 
