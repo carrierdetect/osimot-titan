@@ -1,0 +1,55 @@
+/******************************************************************************
+ * Copyright (c) 2000-2023 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module LazyFuzzy_SW { //^In TTCN-3 module//
+
+function f() return integer {
+  var integer x := 2;
+  return f_out(x);
+}
+
+function f_out(out integer p) return integer {
+  p := 1;
+  return 2;
+}
+
+function f_inout(inout template integer p) return template integer {
+  if (isvalue(p)) {
+    p := ?;
+  }
+  return p;
+}
+
+function lazy_fuzzy(in @fuzzy integer p_fuzzy, in template @lazy integer pt_lazy) { //^In function definition//
+  var integer v := 2;
+  var template integer vt := *;
+  
+  var @lazy integer v_lazy := f();
+  v_lazy := f_out(v); //^In variable assignment// //A value containing a\(n\) function with an `out' value parameter is not allowed in this context//
+  var template @fuzzy integer vt_fuzzy := f_inout(vt); //^In template variable definition// //A template containing a\(n\) function with an `inout' template parameter is not allowed in this context//
+  
+  p_fuzzy := f_out(v); //^In variable assignment// //A value containing a\(n\) function with an `out' value parameter is not allowed in this context//
+  pt_lazy := f_inout(vt); //^In variable assignment// //A template containing a\(n\) function with an `inout' template parameter is not allowed in this context//
+  
+  var integer v_ret := f_out(v_lazy); //^In variable definition// //^In actual parameter list of function// //^In parameter// //Reference to a lazy or fuzzy variable or parameter cannot be passed to an `out' or `inout' parameter//
+  var template integer vt_ret := f_inout(vt_fuzzy); //^In template variable definition// //^In actual parameter list of function// //^In parameter// //Reference to a lazy or fuzzy variable or parameter cannot be passed to an `out' or `inout' parameter//
+  
+  v_ret := f_out(p_fuzzy); //^In variable assignment// //^In actual parameter list of function// //^In parameter// //Reference to a lazy or fuzzy variable or parameter cannot be passed to an `out' or `inout' parameter//
+  vt_ret := f_inout(pt_lazy); //^In variable assignment// //^In actual parameter list of function// //^In parameter// //Reference to a lazy or fuzzy variable or parameter cannot be passed to an `out' or `inout' parameter//
+  
+  v_lazy := v_lazy + 1; //^In variable assignment// //The value assigned to a lazy or fuzzy variable cannot reference the variable itself//
+  vt_fuzzy := (3, vt_fuzzy); //^In variable assignment// //The template assigned to a lazy or fuzzy variable cannot reference the template variable itself//
+  
+  p_fuzzy := p_fuzzy + 1; //^In variable assignment// //The value assigned to a lazy or fuzzy variable cannot reference the variable itself//
+  pt_lazy := (3, pt_lazy); //^In variable assignment// //The template assigned to a lazy or fuzzy variable cannot reference the template variable itself//
+}
+
+}

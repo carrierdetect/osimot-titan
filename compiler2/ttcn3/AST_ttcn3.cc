@@ -5162,7 +5162,7 @@ namespace Ttcn {
         type->chk_this_template_ref(def_template);
         checked = true;
         type->chk_this_template_generic(def_template, INCOMPLETE_ALLOWED,
-          OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
+          OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED,
           IMPLICIT_OMIT == has_implicit_omit_attr() ? IMPLICIT_OMIT : NOT_IMPLICIT_OMIT,
           NOT_CLASS_MEMBER_INIT, OBJECT_NOT_ALLOWED, 0);
         type->chk_this_template_incorrect_field();
@@ -5390,7 +5390,7 @@ namespace Ttcn {
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
       type->chk_this_template_generic(body,
         derived_ref != NULL ? INCOMPLETE_ALLOWED : WARNING_FOR_INCOMPLETE,
-        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK,
+        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED,
         IMPLICIT_OMIT == has_implicit_omit_attr() ? IMPLICIT_OMIT : NOT_IMPLICIT_OMIT,
         class_member_init, OBJECT_NOT_ALLOWED, 0);
       erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
@@ -6013,10 +6013,12 @@ namespace Ttcn {
         type->chk_this_value_ref(initial_value);
         namedbool class_member_init = my_scope->is_class_scope() ?
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
+        namedbool out_inout_par_allowed = eval != NORMAL_EVAL ?
+          OUT_INOUT_PAR_NOT_ALLOWED : OUT_INOUT_PAR_ALLOWED;
         type->chk_this_value(initial_value, this, is_local() ?
           Type::EXPECTED_DYNAMIC_VALUE : Type::EXPECTED_STATIC_VALUE,
-          INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr(),
-          NOT_STR_ELEM, class_member_init);
+          INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
+          has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init);
         if (!semantic_check_only) {
           initial_value->set_genname_recursive(get_genname());
           initial_value->set_code_section(my_scope->is_class_scope() ?
@@ -6393,9 +6395,11 @@ namespace Ttcn {
       type->chk_this_template_ref(initial_value);
       namedbool class_member_init = my_scope->is_class_scope() ?
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
+      namedbool out_inout_par_allowed = eval != NORMAL_EVAL ?
+        OUT_INOUT_PAR_NOT_ALLOWED : OUT_INOUT_PAR_ALLOWED;
       type->chk_this_template_generic(initial_value, INCOMPLETE_ALLOWED,
-        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, class_member_init,
-        OBJECT_NOT_ALLOWED, 0);
+        OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, out_inout_par_allowed,
+        IMPLICIT_OMIT, class_member_init, OBJECT_NOT_ALLOWED, 0);
       gen_restriction_check =
         initial_value->chk_restriction("template variable definition",
                                        template_restriction, initial_value);
@@ -10795,11 +10799,15 @@ namespace Ttcn {
         delete ref;
         return new ActualPar();
       }
+      if (ass->get_eval_type() != NORMAL_EVAL) {
+        ref->error("Reference to a lazy or fuzzy variable or parameter cannot be passed "
+          "to an `out' or `inout' parameter");
+      }
       bool asstype_correct = false;
       switch (ass->get_asstype()) {
       case A_PAR_VAL_IN:
         ass->use_as_lvalue(*ref);
-        if (!inout_par) {
+        if (!inout_par && ass->get_eval_type() == NORMAL_EVAL) {
           ass->warning("Passing an `in' parameter as another function's `out' parameter");
         }
         // no break
@@ -10811,7 +10819,7 @@ namespace Ttcn {
         break;
       case A_PAR_TEMPL_IN:
         ass->use_as_lvalue(*ref);
-        if (!inout_par) {
+        if (!inout_par && ass->get_eval_type() == NORMAL_EVAL) {
           ass->warning("Passing an `in' parameter as another function's `out' parameter");
         }
         // no break

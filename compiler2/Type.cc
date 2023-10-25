@@ -3533,7 +3533,7 @@ namespace Common {
       val->set_genname(get_genname_own() + "_json_defval");
       chk_this_value_ref(val);
       chk_this_value(val, NULL, EXPECTED_CONSTANT, INCOMPLETE_NOT_ALLOWED,
-        OMIT_NOT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT);
+        OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, NOT_IMPLICIT_OMIT);
       jsonattrib->default_value.val = val;
     }
   }

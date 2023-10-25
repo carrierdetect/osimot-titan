@@ -53,7 +53,8 @@ enum namedbool { INCOMPLETE_NOT_ALLOWED = 0, INCOMPLETE_ALLOWED = 1, WARNING_FOR
   NOT_CLASS_MEMBER_INIT = 0, CLASS_MEMBER_INIT = 12,
   NOT_FROM_SUBTYPE = 0, FROM_SUBTYPE = 13,
   ASSIGNMENT_NOTATION = 14, VALUE_LIST_NOTATION = 15,
-  OBJECT_NOT_ALLOWED = 0, OBJECT_ALLOWED = 16
+  OBJECT_NOT_ALLOWED = 0, OBJECT_ALLOWED = 16,
+  OUT_INOUT_PAR_NOT_ALLOWED = 0, OUT_INOUT_PAR_ALLOWED = 17
 };
 
 namespace Asn {
@@ -984,6 +985,7 @@ namespace Common {
     bool chk_this_value(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool omit_allowed, namedbool sub_chk,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool str_elem = NOT_STR_ELEM,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
@@ -991,6 +993,7 @@ namespace Common {
     /** Checks the given referenced value */
     bool chk_this_refd_value(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, ReferenceChain *refch=0,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool str_elem = NOT_STR_ELEM,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     /** Checks the given invocation */
@@ -1015,27 +1018,32 @@ namespace Common {
     bool chk_this_value_Choice(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool omit_allowed, namedbool sub_chk,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool str_elem = NOT_STR_ELEM,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     bool chk_this_value_Se(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
       namedbool from_subtype = NOT_FROM_SUBTYPE);
     bool chk_this_value_Se_T(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
       namedbool from_subtype = NOT_FROM_SUBTYPE);
     bool chk_this_value_Seq_T(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
       namedbool from_subtype = NOT_FROM_SUBTYPE,
       namedbool notation = ASSIGNMENT_NOTATION);
     bool chk_this_value_Set_T(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
       namedbool from_subtype = NOT_FROM_SUBTYPE,
@@ -1048,15 +1056,18 @@ namespace Common {
       expected_value_t expected_value, namedbool implicit_omit);
     bool chk_this_value_SeOf(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     void chk_this_value_Verdict(Value *value);
     void chk_this_value_Default(Value *value);
     bool chk_this_value_Array(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
+      namedbool implicit_omit, namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
+      namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     bool chk_this_value_Signature(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     void chk_this_value_Component(Value *value);
     void chk_this_value_FAT(Value *value);
@@ -1074,20 +1085,21 @@ namespace Common {
     bool chk_this_template_ref_pard(Ttcn::Reference* ref_pard, Common::Assignment* lhs);
     bool chk_this_template_generic(Template *t, namedbool incomplete_allowed,
      namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-     namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-     Common::Assignment *lhs);
+     namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+     namedbool allow_object_instance, Common::Assignment *lhs);
     /** Checks if a template's type contains default or port field somehow.*/
     void chk_this_template_incorrect_field();
   private:
-    bool chk_this_refd_template(Template *t, namedbool class_member_init, Common::Assignment *lhs);
+    bool chk_this_refd_template(Template *t, namedbool out_inout_par_allowed, namedbool class_member_init,
+      Common::Assignment *lhs);
     void chk_this_template_length_restriction(Template *t);
-    bool chk_this_template_concat_operand(Template* t, namedbool implicit_omit,
+    bool chk_this_template_concat_operand(Template* t, namedbool out_inout_par_allowed, namedbool implicit_omit,
       namedbool class_member_init, namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template(Template *t, namedbool incomplete_allowed,
       namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
-    bool chk_this_template_Str(Template *t, namedbool implicit_omit,
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
+    bool chk_this_template_Str(Template *t, namedbool out_inout_par_allowed, namedbool implicit_omit,
       namedbool class_member_init, Common::Assignment *lhs);
     /** Checks whether \a v is a correct range boundary for this type.
      * Applicable to the following types: integer, float, charstring,
@@ -1105,25 +1117,26 @@ namespace Common {
     void chk_this_template_Enum(Template *t);
     bool chk_this_template_Choice(Template *t, namedbool incomplete_allowed,
       namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template_Seq(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template_Set(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template_SeqOf(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template_SetOf(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template_array(Template *t, namedbool incomplete_allowed,
-      namedbool implicit_omit, namedbool class_member_init, namedbool allow_object_instance,
-      Common::Assignment *lhs);
+      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
+      namedbool allow_object_instance, Common::Assignment *lhs);
     void chk_this_template_Fat(Template *t);
-    void chk_this_template_Signature(Template *t, namedbool incomplete_allowed, namedbool class_member_init);
+    void chk_this_template_Signature(Template *t, namedbool incomplete_allowed,
+      namedbool out_inout_par_allowed, namedbool class_member_init);
     bool chk_this_template_class(Template* t, namedbool implicit_omit, namedbool class_member_init,
       Common::Assignment *lhs);
   public:

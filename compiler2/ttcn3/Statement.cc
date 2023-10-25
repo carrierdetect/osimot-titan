@@ -4159,7 +4159,7 @@ error:
             returnexpr.t->flatten(false);
             return_type->chk_this_template_ref(returnexpr.t);
             return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
-              OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
+              OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
               OBJECT_NOT_ALLOWED, NULL);
           }
           else {
@@ -4227,8 +4227,8 @@ error:
         returnexpr.t->set_my_governor(return_type);
         return_type->chk_this_template_ref(returnexpr.t);
         return_type->chk_this_template_generic(returnexpr.t, INCOMPLETE_NOT_ALLOWED,
-          OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
-          OBJECT_NOT_ALLOWED, 0);
+          OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, NOT_IMPLICIT_OMIT,
+          NOT_CLASS_MEMBER_INIT, OBJECT_NOT_ALLOWED, 0);
         template_restriction_t tr;
         if (my_def->get_asstype() == Definition::A_FUNCTION_RTEMP) {
           Def_Function_Base* dfb = dynamic_cast<Def_Function_Base*>(my_def);
@@ -9993,10 +9993,16 @@ error:
       }
     } else {
       bool is_string_element = subrefs && subrefs->refers_to_string_element();
+      namedbool out_inout_par_allowed = lhs->get_eval_type() != NORMAL_EVAL ?
+        OUT_INOUT_PAR_NOT_ALLOWED : OUT_INOUT_PAR_ALLOWED;
       self_ref |= type->chk_this_value(val, lhs, Type::EXPECTED_DYNAMIC_VALUE,
         INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED,
-        (is_string_element ? NO_SUB_CHK : SUB_CHK), NOT_IMPLICIT_OMIT,
+        (is_string_element ? NO_SUB_CHK : SUB_CHK),
+        out_inout_par_allowed, NOT_IMPLICIT_OMIT,
         (is_string_element ? IS_STR_ELEM : NOT_STR_ELEM));
+      if (self_ref && lhs->get_eval_type() != NORMAL_EVAL) {
+        val->error("The value assigned to a lazy or fuzzy variable cannot reference the variable itself");
+      }
       if (is_string_element) {
         // The length of RHS value shall be 1.
         Value *v_last = val->get_value_refd_last();
@@ -10075,8 +10081,12 @@ error:
     self_ref |= type->chk_this_template_generic(templ, INCOMPLETE_ALLOWED,
       (type->get_parent_type() != NULL && !type->is_optional_field()) ?
       OMIT_NOT_ALLOWED : OMIT_ALLOWED,
-      ANY_OR_OMIT_ALLOWED, SUB_CHK, NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
-      OBJECT_NOT_ALLOWED, lhs);
+      ANY_OR_OMIT_ALLOWED, SUB_CHK,
+      lhs->get_eval_type() != NORMAL_EVAL ? OUT_INOUT_PAR_NOT_ALLOWED : OUT_INOUT_PAR_ALLOWED,
+      NOT_IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT, OBJECT_NOT_ALLOWED, lhs);
+    if (self_ref && lhs->get_eval_type() != NORMAL_EVAL) {
+      templ->error("The template assigned to a lazy or fuzzy variable cannot reference the template variable itself");
+    }
     chk_template_restriction();
     return;
   error:

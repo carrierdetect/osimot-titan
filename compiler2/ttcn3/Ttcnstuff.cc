@@ -6104,8 +6104,8 @@ namespace Ttcn {
         if (is_template) {
           type->chk_this_template_ref(temp);
           type->chk_this_template_generic(temp, INCOMPLETE_NOT_ALLOWED,
-            OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, IMPLICIT_OMIT, NOT_CLASS_MEMBER_INIT,
-            OBJECT_NOT_ALLOWED, NULL);
+            OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, IMPLICIT_OMIT,
+            NOT_CLASS_MEMBER_INIT, OBJECT_NOT_ALLOWED, NULL);
         }
         else {
           if (temp->is_Value()) {
