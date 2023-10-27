@@ -1229,6 +1229,8 @@ protected:
     * and the information, that the initial lazy expression was evaluated, would
     * otherwise be lost.) */
   boolean old_expr_evaluated;
+  /** Indicates whether this object uses lazy/fuzzy evaluation, or is just a static value. */
+  boolean static_value;
   /** Stores the value of the evaluated expression (in which case it is unbound
     * until the first evaluation) or a static value/template, if it is known at
     * compile-time. */
@@ -1238,13 +1240,17 @@ protected:
   virtual void eval_expr() {}
 public:
   /** Constructor called by the inheriting class. */
-  Lazy_Fuzzy_Expr(boolean p_fuzzy): fuzzy(p_fuzzy), expr_evaluated(FALSE), old_expr_evaluated(FALSE) {}
+  Lazy_Fuzzy_Expr(boolean p_fuzzy)
+  : fuzzy(p_fuzzy), expr_evaluated(FALSE), old_expr_evaluated(FALSE), static_value(FALSE) {}
   /** Dummy type used by the static value/template constructor, since the
     * inheriting class' constructor may have parameters of any type. */
   enum evaluated_state_t { EXPR_EVALED };
   /** Constructor for static values and templates. */
   Lazy_Fuzzy_Expr(boolean p_fuzzy, evaluated_state_t /*p_es*/, EXPR_TYPE p_cache)
-  : fuzzy(p_fuzzy), expr_evaluated(TRUE), old_expr_evaluated(TRUE), expr_cache(p_cache) {}
+  : fuzzy(p_fuzzy), expr_evaluated(TRUE), old_expr_evaluated(TRUE), static_value(TRUE), expr_cache(p_cache) {}
+  /** Constructor for uninitialized static values and templates. */
+  Lazy_Fuzzy_Expr(boolean p_fuzzy, evaluated_state_t /*p_es*/)
+  : fuzzy(p_fuzzy), expr_evaluated(TRUE), old_expr_evaluated(TRUE), static_value(TRUE) {}
   /** Copy constructor (can't set it to private, since it is currently used by
     * the generated default altstep classes). */
   Lazy_Fuzzy_Expr(const Lazy_Fuzzy_Expr&) {
@@ -1253,10 +1259,15 @@ public:
   /** This function is called whenever the fuzzy or lazy
     * expression is referenced. */
   EXPR_TYPE& eval() {
-    if (fuzzy || !expr_evaluated) {
+    if (!static_value && (fuzzy || !expr_evaluated)) {
       eval_expr();
       expr_evaluated = TRUE;
     }
+    return expr_cache;
+  }
+  /** This function is called whenever the static value is referenced. */
+  EXPR_TYPE& static_() {
+    static_value = TRUE;
     return expr_cache;
   }
   /** Virtual destructor. */

@@ -1498,7 +1498,7 @@ namespace Ttcn {
         }
         string lazy_fuzzy_postfix;
         if (ass->get_eval_type() != NORMAL_EVAL) {
-          lazy_fuzzy_postfix = "->eval()";
+          lazy_fuzzy_postfix = (ref_side & LHS_REF) ? "->static_()" : "->eval()";
         }
         expr->expr = mputstr(expr->expr,
           LazyFuzzyParamData::in_lazy_or_fuzzy() ?
@@ -1587,7 +1587,7 @@ namespace Ttcn {
     }
     string lazy_fuzzy_postfix;
     if (ass->get_eval_type() != NORMAL_EVAL) {
-      lazy_fuzzy_postfix = "->eval()";
+      lazy_fuzzy_postfix = (ref_side & LHS_REF) ? "->static_()" : "->eval()";
     }
     if (parlist != NULL) {
       // reference without parameters to a template that has only default formal parameters.
@@ -4618,7 +4618,7 @@ namespace Ttcn {
         namedbool class_member_init = my_scope->is_class_scope() ?
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
         type->chk_this_value(value, 0, Type::EXPECTED_STATIC_VALUE, WARNING_FOR_INCOMPLETE,
-          OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init);
+          OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init);
         value_under_check = false;
         erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
           get_fullname(), false);
@@ -4982,7 +4982,7 @@ namespace Ttcn {
       type->chk_this_value_ref(def_value);
       checked = true;
       type->chk_this_value(def_value, 0, Type::EXPECTED_CONSTANT, INCOMPLETE_ALLOWED,
-        OMIT_NOT_ALLOWED, SUB_CHK, has_implicit_omit_attr());
+        OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, has_implicit_omit_attr());
       if (!semantic_check_only) {
         def_value->set_genname_prefix("modulepar_");
         def_value->set_genname_recursive(get_genname());
@@ -6129,27 +6129,28 @@ namespace Ttcn {
     const char *genname_str = t_genname.c_str();
     string type_name = type->get_genname_value(my_scope);
     if (eval != NORMAL_EVAL) {
-      type_name = string("Lazy_Fuzzy_Expr< ") + type_name + string(" >*");
-    }
-    if (initial_value != NULL && (eval != NORMAL_EVAL || initial_value->has_single_expr())) {
-      // the initial value can be represented by a single C++ expression
-      // the object is initialized by the constructor
       expression_struct_t expr;
       Code::init_expr(&expr);
-      if (eval != NORMAL_EVAL) {
+      if (initial_value != NULL) {
         LazyFuzzyParamData::init(false);
         LazyFuzzyParamData::generate_code(&expr, initial_value, my_scope, eval == LAZY_EVAL);
         LazyFuzzyParamData::clean();
       }
       else {
-        expr.expr = mcopystr(initial_value->get_single_expr().c_str());
+        LazyFuzzyParamData::generate_code_uninitialized(&expr, type_name, my_scope, eval == LAZY_EVAL);
       }
       if (expr.preamble != NULL) {
         str = mputstr(str, expr.preamble);
       }
-      str = mputprintf(str, "%s %s(%s);\n",
+      str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >* %s(%s);\n",
         type_name.c_str(), genname_str, expr.expr);
       Code::free_expr(&expr);
+    }
+    else if (initial_value != NULL && initial_value->has_single_expr()) {
+      // the initial value can be represented by a single C++ expression
+      // the object is initialized by the constructor
+      str = mputprintf(str, "%s %s(%s);\n",
+        type_name.c_str(), genname_str, initial_value->get_single_expr().c_str());
     } else {
       // use the default constructor
       str = mputprintf(str, "%s %s;\n",
@@ -6511,27 +6512,28 @@ namespace Ttcn {
     const char *genname_str = t_genname.c_str();
     string type_name = type->get_genname_template(my_scope);
     if (eval != NORMAL_EVAL) {
-      type_name = string("Lazy_Fuzzy_Expr< ") + type_name + string(" >*");
-    }
-    if (initial_value != NULL && (eval != NORMAL_EVAL || initial_value->has_single_expr())) {
-      // The initial value can be represented by a single C++ expression
-      // the object is initialized by the constructor.
       expression_struct_t expr;
       Code::init_expr(&expr);
-      if (eval != NORMAL_EVAL) {
+      if (initial_value != NULL) {
         LazyFuzzyParamData::init(false);
         LazyFuzzyParamData::generate_code(&expr, initial_value, template_restriction, my_scope, eval == LAZY_EVAL);
         LazyFuzzyParamData::clean();
       }
       else {
-        expr.expr = mcopystr(initial_value->get_single_expr(false).c_str());
+        LazyFuzzyParamData::generate_code_uninitialized(&expr, type_name, my_scope, eval == LAZY_EVAL);
       }
       if (expr.preamble != NULL) {
         str = mputstr(str, expr.preamble);
       }
-      str = mputprintf(str, "%s %s(%s);\n",
+      str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >* %s(%s);\n",
         type_name.c_str(), genname_str, expr.expr);
       Code::free_expr(&expr);
+    }
+    else if (initial_value != NULL && initial_value->has_single_expr()) {
+      // The initial value can be represented by a single C++ expression
+      // the object is initialized by the constructor.
+      str = mputprintf(str, "%s %s(%s);\n",
+        type_name.c_str(), genname_str, initial_value->get_single_expr(false).c_str());
     } else {
       // Use the default constructor.
       str = mputprintf(str, "%s %s;\n",

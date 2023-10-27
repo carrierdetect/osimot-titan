@@ -18401,4 +18401,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
     }
 
+    void LazyFuzzyParamData::generate_code_uninitialized(expression_struct *expr, const string& type_str, Scope* scope, boolean lazy) {
+      const string& var_id = scope->get_scope_mod_gen()->get_temporary_id();
+      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED);\n",
+        type_str.c_str(), var_id.c_str(), lazy ? "FALSE" : "TRUE", type_str.c_str());
+      expr->expr = mputprintf(expr->expr, "&%s", var_id.c_str());
+    }
+
 } // namespace Common

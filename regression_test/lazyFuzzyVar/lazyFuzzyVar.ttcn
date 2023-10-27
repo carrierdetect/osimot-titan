@@ -12,9 +12,27 @@
 
 module lazyFuzzyVar {
 
+type port PT_msg message {
+  inout integer
+}
+with {
+  extension "internal";
+}
+
+signature Sig(inout integer p) return integer;
+
+type port PT_proc procedure {
+  inout Sig
+}
+with {
+  extension "internal";
+}
+
 type component CT {
   var integer ct_calls1 := 0;
   var integer ct_calls2 := 0;
+  port PT_msg pt_msg;
+  port PT_proc pt_proc;
 }
 
 
@@ -102,9 +120,64 @@ testcase tc_fuzzy() runs on CT {
   setverdict(pass);
 }
 
+// redirects
+
+testcase tc_redirect() runs on CT {
+  connect(self:pt_msg, self:pt_msg);
+  connect(self:pt_proc, self:pt_proc);
+  
+  // make sure uninitialized lazy/fuzzy variables can still be used as l-values
+  var @lazy integer v_lazy;
+  var @fuzzy integer v_fuzzy;
+  
+  pt_msg.send(1);
+  timer tmr := 0.2;
+  tmr.start;
+  alt {
+    [] pt_msg.receive(integer: ?) -> value v_lazy { tmr.stop; }
+    [] tmr.timeout { setverdict(fail, "receive timed out"); }
+  }
+  if (v_lazy != 1) {
+    setverdict(fail, "value redirected from receive operation: ", v_lazy);
+  }
+  
+  pt_proc.call(Sig: { 3 }, nowait);
+  tmr.start;
+  alt {
+    [] pt_proc.getcall(Sig: { ? }) -> param (v_fuzzy := p) { tmr.stop; }
+    [] tmr.timeout { setverdict(fail, "getcall timed out"); }
+  }
+  if (v_fuzzy != 3) {
+    setverdict(fail, "parameter redirected from getcall operation: ", v_fuzzy);
+  }
+  
+  v_lazy := f1();
+  v_fuzzy := f2();
+  
+  pt_proc.reply(Sig: { 4 } value 6);
+  tmr.start;
+  alt {
+    [] pt_proc.getreply(Sig: { ? } value ?) -> value v_lazy param (v_fuzzy) { tmr.stop; }
+    [] tmr.timeout { setverdict(fail, "getreply timed out"); }
+  }
+  if (v_fuzzy != 4) {
+    setverdict(fail, "parameter redirected from getreply operation: ", v_fuzzy);
+  }
+  if (v_lazy != 6) {
+    setverdict(fail, "value redirected from getreply operation: ", v_lazy);
+  }
+  
+  if (ct_calls1 != 0 or ct_calls2 != 0) {
+    setverdict(fail, "f1() called ", ct_calls1, " times, f2() called ", ct_calls2, " times");
+  }
+  
+  setverdict(pass);
+}
+
 control {
   execute(tc_lazy());
   execute(tc_fuzzy());
+  execute(tc_redirect());
 }
 
 }

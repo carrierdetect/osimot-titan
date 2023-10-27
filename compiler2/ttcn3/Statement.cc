@@ -6046,6 +6046,7 @@ error:
     }
     Type* ref_type = p_index_ref->chk_variable_ref();
     if (ref_type != NULL) {
+      p_index_ref->set_ref_side(Common::Ref_simple::LHS_REF);
       size_t nof_dims = p_array_dims != NULL ? p_array_dims->get_nof_dims() : 0;
       Type* ref_type_last = ref_type->get_type_refd_last();
       Type::typetype_t tt = ref_type_last->get_typetype_ttcn3();
@@ -6374,6 +6375,7 @@ error:
     Error_Context cntxt(port_op.r.redirect.sender, "In `sender' redirect");
     Type *t_var_type = port_op.r.redirect.sender->chk_variable_ref();
     if (!t_var_type) return 0;
+    port_op.r.redirect.sender->set_ref_side(Common::Ref_simple::LHS_REF);
     if (!address_type || !address_type->is_identical(t_var_type)) {
       // t_var_type must be a component type
       switch (t_var_type->get_type_refd_last()->get_typetype()) {
@@ -6399,6 +6401,7 @@ error:
     if (tr == NULL) {
       return;
     }
+    tr->set_ref_side(Common::Ref_simple::LHS_REF);
     
     if (port_type != NULL && !port_type->get_PortBody()->is_realtime()) {
       tr->error("The timestamp cannot be redirected, because port type `%s' "
@@ -10862,6 +10865,7 @@ error:
   else {
     chk_variable_ref(t_parass->get_ref(), t_par->get_type());
   }
+  t_parass->get_ref()->set_ref_side(Common::Ref_simple::LHS_REF);
       } else {
 	t_parass->error("Signature `%s' does not have parameter named `%s'",
 	  p_sig->get_typename().c_str(), dispname_str);
@@ -10921,6 +10925,7 @@ error:
           static_cast<unsigned long>(i + 1));
         chk_variable_ref(t_ve->get_ref(), 0);
       }
+      t_ve->get_ref()->set_ref_side(Common::Ref_simple::LHS_REF);
     }
   }
 
@@ -11697,6 +11702,7 @@ error:
     for (size_t i = 0; i < v.size(); ++i) {
       Reference* var_ref = v[i]->get_var_ref();
       Type* var_type = var_ref->chk_variable_ref();
+      var_ref->set_ref_side(Common::Ref_simple::LHS_REF);
       FieldOrArrayRefs* subrefs = v[i]->get_subrefs();
       Error_Context cntxt2(v[i], "In redirect #%d", static_cast<int>(i + 1));
       Type* exp_type = NULL;
