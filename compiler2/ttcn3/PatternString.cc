@@ -237,7 +237,7 @@ namespace Ttcn {
       v->set_my_scope(ref->get_my_scope());
       v->set_location(*ref);
       refcheckertype->chk_this_value(v, 0, expected_value,
-        INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK,
+        INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED,
         NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init);
       v_last = v->get_value_refd_last();
     }

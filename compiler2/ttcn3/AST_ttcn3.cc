@@ -11318,22 +11318,9 @@ namespace Ttcn {
 
   string FormalPar::get_reference_name(Scope* scope) const
   {
-    string ret_val;
+    string ret_val = get_id().get_name();
     if (eval != NORMAL_EVAL) {
-      ret_val += "((";
-      switch (asstype) {
-      case A_PAR_TEMPL_IN:
-        ret_val += type->get_genname_template(scope);
-        break;
-      default:
-        ret_val += type->get_genname_value(scope);
-        break;
-      }
-      ret_val += "&)";
-    }
-    ret_val += get_id().get_name();
-    if (eval != NORMAL_EVAL) {
-      ret_val += ")";
+      ret_val += "->eval()";
     }
     return ret_val;
   }
