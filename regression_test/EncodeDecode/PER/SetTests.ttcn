@@ -182,25 +182,25 @@ testcase tc_per_set_decode_unaligned() runs on CT {
   // set with extension additions
   enc := '011000000010011010000000001000100100000000101111000000000010101011000000'B;
   var Set2 x4 := dec_set2(enc);
-  var Set2 x4_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  var Set2 x4_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x4 != x4_exp) {
     setverdict(fail, "Decoding set #4 failed. Got: ", x4, ", expected: ", x4_exp);
   }
   enc := '11100000001001101000000000100010010000000010111100000000001010101100000100100000000001000000001101010110'B;
   var Set2 x5 := dec_set2(enc);
-  var Set2 x5_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, f4 := '78'O };
+  var Set2 x5_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x5 != x5_exp) {
     setverdict(fail, "Decoding set #5 failed. Got: ", x5, ", expected: ", x5_exp);
   }
   enc := '111000000010011010000000001000100100000000101111000000000010101011000001000100100000010000000011100110100000001000000000'B;
   var Set2 x6 := dec_set2(enc);
-  var Set2 x6_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, e3 := 2, f4 := '78'O };
+  var Set2 x6_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, g2 := omit, g4 := ''O, e3 := 2, f4 := '78'O };
   if (x6 != x6_exp) {
     setverdict(fail, "Decoding set #6 failed. Got: ", x6, ", expected: ", x6_exp);
   }
   enc := '11100000001001101000000000100010010000000010111100000000001010101100000100101000000001000000001101010110000010110000000100100001000000010100001100000000'B;
   var Set2 x7 := dec_set2(enc);
-  var Set2 x7_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, f4 := '78'O };
+  var Set2 x7_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, g4 := ''O, f4 := '78'O };
   if (x7 != x7_exp) {
     setverdict(fail, "Decoding set #7 failed. Got: ", x7, ", expected: ", x7_exp);
   }
@@ -214,7 +214,7 @@ testcase tc_per_set_decode_unaligned() runs on CT {
   // same set type, but the buffer contains fewer extension additions, than the type definition (only 2 instead of 5)
   enc := '11100000001001101000000000100010010000000010111100000000001010101100000001110000001000000001101010110000001000000001110011010000'B;
   var Set2 x9 := dec_set2(enc);
-  var Set2 x9_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, e2 := 'CD'O, f4 := '78'O };
+  var Set2 x9_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, e2 := 'CD'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x9 != x9_exp) {
     setverdict(fail, "Decoding set #9 failed. Got: ", x9, ", expected: ", x9_exp);
   }
@@ -261,25 +261,25 @@ testcase tc_per_set_decode_aligned() runs on CT {
   // set with extension additions
   enc := '011000000000000100110100000000010001001000000001011110000000000101010110'B;
   var Set2 x4 := dec_set2_a(enc);
-  var Set2 x4_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
+  var Set2 x4_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x4 != x4_exp) {
     setverdict(fail, "Decoding set #4 failed. Got: ", x4, ", expected: ", x4_exp);
   }
   enc := '1110000000000001001101000000000100010010000000010111100000000001010101100000100100000000000000100000000110101011'B;
   var Set2 x5 := dec_set2_a(enc);
-  var Set2 x5_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, f4 := '78'O };
+  var Set2 x5_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x5 != x5_exp) {
     setverdict(fail, "Decoding set #5 failed. Got: ", x5, ", expected: ", x5_exp);
   }
   enc := '11100000000000010011010000000001000100100000000101111000000000010101011000001000100100000000001000000001110011010000000100000000'B;
   var Set2 x6 := dec_set2_a(enc);
-  var Set2 x6_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, e3 := 2, f4 := '78'O };
+  var Set2 x6_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e2 := 'CD'O, g2 := omit, g4 := ''O, e3 := 2, f4 := '78'O };
   if (x6 != x6_exp) {
     setverdict(fail, "Decoding set #6 failed. Got: ", x6, ", expected: ", x6_exp);
   }
   enc := '1110000000000001001101000000000100010010000000010111100000000001010101100000100101000000000000100000000110101011000001011000000000000001001000010000000101000011'B;
   var Set2 x7 := dec_set2_a(enc);
-  var Set2 x7_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, f4 := '78'O };
+  var Set2 x7_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, g1 := '21'O, g2 := '43'O, g4 := ''O, f4 := '78'O };
   if (x7 != x7_exp) {
     setverdict(fail, "Decoding set #7 failed. Got: ", x7, ", expected: ", x7_exp);
   }
@@ -293,7 +293,7 @@ testcase tc_per_set_decode_aligned() runs on CT {
   // same set type, but the buffer contains fewer extension additions, than the type definition (only 2 instead of 5)
   enc := '1110000000000001001101000000000100010010000000010111100000000001010101100000001110000000000000100000000110101011000000100000000111001101'B;
   var Set2 x9 := dec_set2_a(enc);
-  var Set2 x9_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, e2 := 'CD'O, f4 := '78'O };
+  var Set2 x9_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := 'AB'O, e2 := 'CD'O, g2 := omit, g4 := ''O, f4 := '78'O };
   if (x9 != x9_exp) {
     setverdict(fail, "Decoding set #9 failed. Got: ", x9, ", expected: ", x9_exp);
   }

@@ -7510,6 +7510,8 @@ Generally, TITAN does not have full ASN.1 support, therefore some parts of the P
 
 The PER codec also uses the result of BER encoding for certain types, so certain limitations in the BER codec will affect PER encoding, too. Most notably the BER codec doesn't support the binary encoding of `REAL` values, only the string-based encoding, because of this neither does the PER codec.
 
+If an extension addition field (in a `SEQUENCE` or `SET`) is absent during decoding, then it will be set to `omit` (if the field is `OPTIONAL`), or to its `DEFAULT` value (if it has one), otherwise it will be left unbound.
+
 The `data-value` field of an `EXTERNAL` value is always encoded as an `OCTET STRING` (i.e. in the `SEQUENCE` described in clause 29 of the standard the `octet-aligned` alternative is selected in all cases).
 
 The `ANY` type is treated as an `OCTET STRING` in TITAN, so the PER encoding of its values uses the encoding rules described for the `OCTET STRING` type.

@@ -7847,45 +7847,65 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
       }
     }
     while (mul_16k > 0);
+  }
 
-    int nof_decoded_ext_adds = ext_presences.size();
-    if (nof_decoded_ext_adds < nof_ext_adds) {
-      // if there are fewer presence bits in the buffer than there are extension additions in this seq/set,
-      // then the remaining extension additions are not present
-      for (int i = nof_decoded_ext_adds; i < nof_ext_adds; ++i) {
-        ext_presences.push_back(FALSE);
+  int nof_decoded_ext_adds = ext_presences.size();
+  if (nof_decoded_ext_adds < nof_ext_adds) {
+    // if there are fewer presence bits in the buffer than there are extension additions in this seq/set,
+    // then the remaining extension additions are not present (including if there was no extension bit set)
+    for (int i = nof_decoded_ext_adds; i < nof_ext_adds; ++i) {
+      ext_presences.push_back(FALSE);
+    }
+  }
+
+  // decoding of extension addition fields
+  for (int i = 0; i < nof_ext_adds; ++i) {
+    int ext_add_start_idx = ext_add_indexes[i];
+    int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+    int ext_opt_def_count;
+    OptDefFieldList ext_opt_def_list = PER_create_opt_def_list(
+      field_order, ext_add_start_idx, ext_add_end_idx, FALSE, ext_opt_def_count);
+    if (ext_presences[i]) {
+      TTCN_Buffer ext_add_buf;
+      PER_decode_opentype(p_buf, ext_add_buf, p_options);
+      if (ext_add_end_idx - ext_add_start_idx == 1) {
+        // single extension addition
+        get_at(field_order[ext_add_start_idx])->PER_decode(
+          *fld_descr(field_order[ext_add_start_idx]), ext_add_buf, p_options);
+      }
+      else {
+        // extension addition group -> decode as if it was a SEQUENCE with no extensions
+        PER_decode_fields(ext_add_buf, p_options, field_order, ext_add_start_idx, ext_add_end_idx,
+          ext_opt_def_list, ext_opt_def_count);
       }
     }
-
-    // decoding of extension addition fields
-    for (int i = 0; i < nof_ext_adds; ++i) {
-      if (ext_presences[i]) {
-        int ext_add_start_idx = ext_add_indexes[i];
-        int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
-        TTCN_Buffer ext_add_buf;
-        PER_decode_opentype(p_buf, ext_add_buf, p_options);
-        if (ext_add_end_idx - ext_add_start_idx == 1) {
-          // single extension addition
-          get_at(field_order[ext_add_start_idx])->PER_decode(
-            *fld_descr(field_order[ext_add_start_idx]), ext_add_buf, p_options);
+    else {
+      // extension is not present -> set any optional or default fields to omit or to their default values
+      // (non-optional and non-default extension addition fields will remain unbound)
+      OptDefFieldList::opt_def_node* opt_def_iter = ext_opt_def_list.get_head();
+      while (opt_def_iter != NULL) {
+        if (opt_def_iter->is_opt) {
+          get_at(opt_def_iter->idx)->set_to_omit();
         }
         else {
-          // extension addition group -> decode as if it was a SEQUENCE with no extensions
-          int ext_opt_def_count;
-          OptDefFieldList ext_opt_def_list = PER_create_opt_def_list(
-            field_order, ext_add_start_idx, ext_add_end_idx, FALSE, ext_opt_def_count);
-          PER_decode_fields(ext_add_buf, p_options, field_order, ext_add_start_idx, ext_add_end_idx,
-            ext_opt_def_list, ext_opt_def_count);
+          if (get_at(opt_def_iter->idx)->is_optional()) {
+            get_at(opt_def_iter->idx)->set_to_present();
+            get_at(opt_def_iter->idx)->get_opt_value()->set_value(opt_def_iter->def_val);
+          }
+          else {
+            get_at(opt_def_iter->idx)->set_value(opt_def_iter->def_val);
+          }
         }
+        opt_def_iter = opt_def_iter->next;
       }
     }
+  }
 
-    if (nof_decoded_ext_adds > nof_ext_adds) {
-      // jump over any extra extension additions
-      for (int i = nof_ext_adds; i < nof_decoded_ext_adds; ++i) {
-        if (ext_presences[i]) {
-          PER_skip_opentype(p_buf, p_options);
-        }
+  if (nof_decoded_ext_adds > nof_ext_adds) {
+    // jump over any extra extension additions
+    for (int i = nof_ext_adds; i < nof_decoded_ext_adds; ++i) {
+      if (ext_presences[i]) {
+        PER_skip_opentype(p_buf, p_options);
       }
     }
   }
@@ -7895,6 +7915,8 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     TTCN_Type_list p_typelist;
     PER_decode_opentypes(p_typelist, p_options);
   }
+
+
 }
 
 void Record_Type::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)

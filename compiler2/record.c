@@ -5682,8 +5682,8 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     if (sdef->perExtendable) {
       // presence bits for extension additions
       src = mputstr(src,
-        "if (ext_bit) {\n"
         "Vector<boolean> ext_presences;\n"
+        "if (ext_bit) {\n"
         "INTEGER length_;\n"
         "int normally_small_length = TRUE;\n"
         "int mul_16k;\n"
@@ -5695,7 +5695,8 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
         "}\n"
         "}\n"
         "while (mul_16k > 0);\n"
-        "int nof_decoded_ext_adds = ext_presences.size();\n");
+        "}\n" // if (ext_bit)
+        "int nof_decoded_ext_adds = ext_presences.size();\n"); // will be zero if ext_bit is not set
       if (sdef->perExtAddCount != 0) {
         // if there are fewer presence bits in the buffer than there are extension additions in this seq/set,
         // then the remaining extension additions are not present
@@ -5726,7 +5727,26 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           // extension addition group -> decode as if it was a SEQUENCE with no extensions
           src = generate_per_decode_fields(src, sdef, ext_start_idx, ext_end_idx, TRUE);
         }
-        src = mputstr(src, "}\n");
+        // if the extension is not present -> set any optional or default fields to omit or to their default values
+        // (non-optional and non-default extension addition fields will remain unbound)
+        char* else_str = NULL;
+        for (int j = ext_start_idx; j < ext_end_idx; ++j) {
+          if (sdef->elements[sdef->perFieldOrder[j]].isOptionalAsn ||
+              sdef->elements[sdef->perFieldOrder[j]].isDefault) {
+            else_str = mputprintf(else_str, "field_%s = %s;\n",
+              sdef->elements[sdef->perFieldOrder[j]].name,
+              sdef->elements[sdef->perFieldOrder[j]].isOptionalAsn ? "OMIT_VALUE" :
+                sdef->elements[sdef->perFieldOrder[j]].defvalname);
+          }
+        }
+        if (else_str != NULL) {
+          src = mputprintf(src,
+            "}\n"
+            "else {\n"
+            "%s", else_str);
+          Free(else_str);
+        }
+        src = mputstr(src, "}\n"); // end of 'if (ext_presence)' or its else branch
       }
 
       // jump over any extra extension additions
@@ -5737,8 +5757,6 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
         "for (int i = %d; i < nof_decoded_ext_adds; ++i) {\n"
         "if (ext_presences[i]) PER_skip_opentype(p_buf, p_options);\n"
         "}\n", sdef->perExtAddCount);
-
-      src = mputstr(src, "}\n"); // end of 'if (ext_bit)'
     }
     
     if (sdef->opentype_outermost) {
