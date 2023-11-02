@@ -1140,7 +1140,6 @@ namespace Common {
     static void generate_code_ap_default_ref(expression_struct *expr, Ttcn::Reference* ref, Scope* scope, boolean lazy);
     static void generate_code_ap_default_value(expression_struct *expr, Value* value, Scope* scope, boolean lazy);
     static void generate_code_ap_default_ti(expression_struct *expr, TemplateInstance* ti, Scope* scope, boolean lazy);
-    static void generate_code_uninitialized(expression_struct *expr, const string& type_str, Scope* scope, boolean lazy);
   private:
     union Temp_or_TempInst {
       Template* t;

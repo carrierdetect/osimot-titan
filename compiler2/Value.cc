@@ -18116,7 +18116,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // add the Lazy_Fuzzy_Expr<> part if the referenced assignment is lazy or fuzzy
       bool refd_ass_is_lazy_or_fuzzy_fpar = ass->get_eval_type() != NORMAL_EVAL;
       if (refd_ass_is_lazy_or_fuzzy_fpar) {
-        *type_str = string("Lazy_Fuzzy_Expr<") + *type_str + string(">*");
+        *type_str = string("Lazy_Fuzzy_Var<") + *type_str + string(">");
       }
       // add the "const" part if the referenced assignment is a constant thing
       if (!refd_ass_is_lazy_or_fuzzy_fpar) {
@@ -18144,7 +18144,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       type_vec->add(type_str);
       // store the C++ reference string
       refd_vec->add(new string(ass->get_genname_from_scope(scope, ""))); // the "" parameter makes sure that no casting to type is generated into the string
-      return get_member_name(refd_vec->size()-1) + (refd_ass_is_lazy_or_fuzzy_fpar ? string("->eval()") : string());
+      return get_member_name(refd_vec->size()-1) + (refd_ass_is_lazy_or_fuzzy_fpar ? string(".eval()") : string());
     }
 
     string LazyFuzzyParamData::get_member_name(size_t idx) {
@@ -18210,11 +18210,14 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         if (value_expr.preamble) {
           expr->preamble = mputstr(expr->preamble, value_expr.preamble);
         }
-        expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n",
-          value->get_my_governor()->get_genname_value(scope).c_str(), param_id.c_str(),
-          lazy ? "FALSE" : "TRUE", value->get_my_governor()->get_genname_value(scope).c_str(), value_expr.expr);
+        const string& type_str = value->get_my_governor()->get_genname_value(scope);
+        expr->preamble = mputprintf(expr->preamble,
+          "Lazy_Fuzzy_Expr< %s >* %s_expr = new Lazy_Fuzzy_Expr< %s >(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n"
+          "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+          type_str.c_str(), param_id.c_str(), type_str.c_str(),
+          lazy ? "FALSE" : "TRUE", type_str.c_str(), value_expr.expr, type_str.c_str(), param_id.c_str(), param_id.c_str());
         Code::free_expr(&value_expr);
-        expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
+        expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
         return;
       }
       // only if the formal parameter is *not* used as lvalue
@@ -18225,8 +18228,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             string refd_str = refd_ass->get_genname_from_scope(scope, "");
             if ((refd_ass->get_eval_type() == LAZY_EVAL && !lazy) ||
                 (refd_ass->get_eval_type() == FUZZY_EVAL && lazy)) {
-              expr->preamble = mputprintf(expr->preamble, "%s->change();\n", refd_str.c_str());
-              expr->postamble = mputprintf(expr->postamble, "%s->revert();\n", refd_str.c_str());
+              expr->preamble = mputprintf(expr->preamble, "%s.change();\n", refd_str.c_str());
+              expr->postamble = mputprintf(expr->postamble, "%s.revert();\n", refd_str.c_str());
             }
             expr->expr = mputprintf(expr->expr, "%s", refd_str.c_str());
             return;
@@ -18270,11 +18273,14 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         if (tmpl_expr.preamble) {
           expr->preamble = mputstr(expr->preamble, tmpl_expr.preamble);
         }
-        expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n",
-          temp->get_my_governor()->get_genname_template(scope).c_str(), param_id.c_str(),
-          lazy ? "FALSE" : "TRUE", temp->get_my_governor()->get_genname_template(scope).c_str(), tmpl_expr.expr);
+        const string& type_str = temp->get_my_governor()->get_genname_template(scope);
+        expr->preamble = mputprintf(expr->preamble,
+          "Lazy_Fuzzy_Expr< %s >* %s_expr = new Lazy_Fuzzy_Expr< %s >(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n"
+          "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+          type_str.c_str(), param_id.c_str(), type_str.c_str(),
+          lazy ? "FALSE" : "TRUE", type_str.c_str(), tmpl_expr.expr, type_str.c_str(), param_id.c_str(), param_id.c_str());
         Code::free_expr(&tmpl_expr);
-        expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
+        expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
         return;
       }
       // only if the formal parameter is *not* used as lvalue
@@ -18285,8 +18291,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             string refd_str = refd_ass->get_genname_from_scope(scope, "");
             if ((refd_ass->get_eval_type() == LAZY_EVAL && !lazy) ||
                 (refd_ass->get_eval_type() == FUZZY_EVAL && lazy)) {
-              expr->preamble = mputprintf(expr->preamble, "%s->change();\n", refd_str.c_str());
-              expr->postamble = mputprintf(expr->postamble, "%s->revert();\n", refd_str.c_str());
+              expr->preamble = mputprintf(expr->preamble, "%s.change();\n", refd_str.c_str());
+              expr->postamble = mputprintf(expr->postamble, "%s.revert();\n", refd_str.c_str());
             }
             expr->expr = mputprintf(expr->expr, "%s", refd_str.c_str());
             return;
@@ -18317,7 +18323,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           if (i>0) expr->preamble = mputstr(expr->preamble, ", ");
           expr->preamble = mputprintf(expr->preamble, "%s& %s", (*type_vec)[i]->c_str(), get_constr_param_name(i).c_str());
       }
-      expr->preamble = mputprintf(expr->preamble, "): Lazy_Fuzzy_Expr<%s>(%s)", type_name.c_str(), lazy ? "FALSE" : "TRUE");
+      expr->preamble = mputprintf(expr->preamble, "): Lazy_Fuzzy_Expr< %s >(%s)", type_name.c_str(), lazy ? "FALSE" : "TRUE");
       for (size_t i=0; i<type_vec->size(); i++) {
         expr->preamble = mputprintf(expr->preamble, ", %s(%s)", get_member_name(i).c_str(), get_constr_param_name(i).c_str());
       }
@@ -18336,7 +18342,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       expr->preamble = mputstr(expr->preamble, "}\n"
         "};\n" // end of local class definition
       );
-      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr_%s %s", param_id.c_str(), param_id.c_str());
+      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr_%s* %s_expr = new Lazy_Fuzzy_Expr_%s",
+        param_id.c_str(), param_id.c_str(), param_id.c_str());
       if (type_vec->size()>0) {
         expr->preamble = mputc(expr->preamble, '(');
         // paramteres of the constructor are references to the objects used in the expression
@@ -18346,9 +18353,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         expr->preamble = mputc(expr->preamble, ')');
       }
-      expr->preamble = mputstr(expr->preamble, ";\n");
+      expr->preamble = mputprintf(expr->preamble,
+        ";\n"
+        "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+        type_name.c_str(), param_id.c_str(), param_id.c_str());
       // the instance of the local class Lazy_Fuzzy_Expr_tmp_xxx is used as the actual parameter
-      expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
+      expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
     }
 
     void LazyFuzzyParamData::generate_code_ap_default_ref(expression_struct *expr, Ttcn::Reference* ref, Scope* scope, boolean lazy) {
@@ -18374,38 +18384,40 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       default:
         type_str = ass->get_Type()->get_genname_value(scope);
       }
-      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n",
-        type_str.c_str(), param_id.c_str(), lazy ? "FALSE" : "TRUE", type_str.c_str(), ref_expr.expr);
+      expr->preamble = mputprintf(expr->preamble,
+        "Lazy_Fuzzy_Expr< %s >* %s_expr = new Lazy_Fuzzy_Expr< %s >(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n"
+        "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+        type_str.c_str(), param_id.c_str(), type_str.c_str(), lazy ? "FALSE" : "TRUE", type_str.c_str(), ref_expr.expr,
+        type_str.c_str(), param_id.c_str(), param_id.c_str());
       if (ref_expr.postamble) {
         expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
       }
       Code::free_expr(&ref_expr);
-      expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
+      expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
     }
 
     void LazyFuzzyParamData::generate_code_ap_default_value(expression_struct *expr, Value* value, Scope* scope, boolean lazy) {
       const string& param_id = value->get_temporary_id();
-      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr<%s> %s(%s, Lazy_Fuzzy_Expr<%s>::EXPR_EVALED, %s);\n",
-        value->get_my_governor()->get_genname_value(scope).c_str(), param_id.c_str(),
-        lazy ? "FALSE" : "TRUE", value->get_my_governor()->get_genname_value(scope).c_str(),
-        value->get_genname_own(scope).c_str());
-      expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
+      const string& type_str = value->get_my_governor()->get_genname_value(scope);
+      expr->preamble = mputprintf(expr->preamble,
+        "Lazy_Fuzzy_Expr< %s >* %s_expr = new Lazy_Fuzzy_Expr< %s >(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n"
+        "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+        type_str.c_str(), param_id.c_str(), type_str.c_str(),
+        lazy ? "FALSE" : "TRUE", type_str.c_str(), value->get_genname_own(scope).c_str(),
+        type_str.c_str(), param_id.c_str(), param_id.c_str());
+      expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
     }
 
     void LazyFuzzyParamData::generate_code_ap_default_ti(expression_struct *expr, TemplateInstance* ti, Scope* scope, boolean lazy) {
       const string& param_id = ti->get_Template()->get_temporary_id();
-      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n",
-        ti->get_Template()->get_my_governor()->get_genname_template(scope).c_str(), param_id.c_str(),
-        lazy ? "FALSE" : "TRUE", ti->get_Template()->get_my_governor()->get_genname_template(scope).c_str(), 
-        ti->get_Template()->get_genname_own(scope).c_str());
-      expr->expr = mputprintf(expr->expr, "&%s", param_id.c_str());
-    }
-
-    void LazyFuzzyParamData::generate_code_uninitialized(expression_struct *expr, const string& type_str, Scope* scope, boolean lazy) {
-      const string& var_id = scope->get_scope_mod_gen()->get_temporary_id();
-      expr->preamble = mputprintf(expr->preamble, "Lazy_Fuzzy_Expr< %s > %s(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED);\n",
-        type_str.c_str(), var_id.c_str(), lazy ? "FALSE" : "TRUE", type_str.c_str());
-      expr->expr = mputprintf(expr->expr, "&%s", var_id.c_str());
+      const string& type_str = ti->get_Template()->get_my_governor()->get_genname_template(scope);
+      expr->preamble = mputprintf(expr->preamble,
+        "Lazy_Fuzzy_Expr< %s >* %s_expr = new Lazy_Fuzzy_Expr< %s >(%s, Lazy_Fuzzy_Expr< %s >::EXPR_EVALED, %s);\n"
+        "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+        type_str.c_str(), param_id.c_str(), type_str.c_str(),
+        lazy ? "FALSE" : "TRUE", type_str.c_str(), ti->get_Template()->get_genname_own(scope).c_str(),
+        type_str.c_str(), param_id.c_str(), param_id.c_str());
+      expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
     }
 
 } // namespace Common

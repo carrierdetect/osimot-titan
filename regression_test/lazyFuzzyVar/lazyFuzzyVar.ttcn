@@ -67,7 +67,9 @@ testcase tc_lazy() runs on CT {
     setverdict(fail, "#1: ", x1);
   }
   
-  x2 := f1();
+  {
+    x2 := f1(); // make sure this can still be accessed from outside the block
+  }
   var template integer copy := x2;
   if (not isvalue(copy) or valueof(copy) != 1) {
     setverdict(fail, "#2: ", x2);

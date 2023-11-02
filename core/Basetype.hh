@@ -1299,6 +1299,73 @@ public:
   }
 };
 
+template <class EXPR_TYPE>
+class Lazy_Fuzzy_Var {
+  struct LazyFuzzyPointerStruct {
+    Lazy_Fuzzy_Expr< EXPR_TYPE >* expr;
+    int ref_count;
+  };
+  LazyFuzzyPointerStruct* ptr;
+
+  void clean_up() {
+    --ptr->ref_count;
+    if (ptr->ref_count == 0) {
+      delete ptr->expr;
+      delete ptr;
+    }
+  }
+public:
+  Lazy_Fuzzy_Var(boolean p_fuzzy): ptr(new LazyFuzzyPointerStruct) {
+    ptr->expr = new Lazy_Fuzzy_Expr< EXPR_TYPE >(p_fuzzy, Lazy_Fuzzy_Expr< EXPR_TYPE >::EXPR_EVALED);
+    ptr->ref_count = 1;
+  }
+  Lazy_Fuzzy_Var(Lazy_Fuzzy_Expr< EXPR_TYPE >* p_expr): ptr(new LazyFuzzyPointerStruct) {
+    ptr->expr = p_expr;
+    ptr->ref_count = 1;
+  }
+  Lazy_Fuzzy_Var(const Lazy_Fuzzy_Var< EXPR_TYPE >& p_other) {
+    ptr = p_other.ptr;
+    ptr->ref_count++;
+  }
+  ~Lazy_Fuzzy_Var() { clean_up(); }
+  
+  Lazy_Fuzzy_Var& operator=(const Lazy_Fuzzy_Var< EXPR_TYPE >& p_other) {
+    if (p_other.ptr != ptr) {
+      clean_up();
+      ptr = p_other.ptr;
+      ptr->ref_count++;
+    }
+    return *this;
+  }
+  
+  Lazy_Fuzzy_Var& operator=(Lazy_Fuzzy_Expr< EXPR_TYPE >* p_expr) {
+    clean_up();
+    ptr = new LazyFuzzyPointerStruct;
+    ptr->expr = p_expr;
+    ptr->ref_count = 1;
+    return *this;
+  }
+
+  EXPR_TYPE& eval() {
+    return ptr->expr->eval();
+  }
+  /** This function is called whenever the static value is referenced. */
+  EXPR_TYPE& static_() {
+    return ptr->expr->static_();
+  }
+  void log() const {
+    ptr->expr->log();
+  }
+  /** Changes the evaluation type (from lazy to fuzzy or from fuzzy to lazy). */
+  void change() {
+    ptr->expr->change();
+  }
+  /** Reverts the evaluation type back to its previous state. */
+  void revert() {
+    ptr->expr->revert();
+  }
+};
+
 /** Interface/base class for decoded content matching 
   *
   * For every decmatch template the compiler generates a new class that inherits
