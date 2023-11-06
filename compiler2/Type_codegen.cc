@@ -1418,20 +1418,19 @@ void Type::generate_code_Enum(output_struct *target)
 
   if (perattrib != NULL) {
     e_def.PER_extendable = perattrib->extendable;
-    int ext_add_start = e_def.nElements - perattrib->nof_ext_adds;
+    e_def.PER_root_elements = e_def.nElements - perattrib->nof_ext_adds;
     e_def.PER_root_bits_needed = 0;
-    int largest_val = ext_add_start - 1;
-    do {
+    int largest_val = e_def.PER_root_elements - 1;
+    while (largest_val != 0) {
       ++e_def.PER_root_bits_needed;
       largest_val /= 2;
     }
-    while (largest_val != 0);
     for (size_t i = 0; i < e_def.nElements; ++i) {
       for (size_t j = 0; j < e_def.nElements; ++j) {
         if (u.enums.eis->get_ei_byIndex(i)->get_int_val()->get_val() ==
             perattrib->enum_values[j]) {
           e_def.elements[i].PER_code = perattrib->enum_codes[j];
-          e_def.elements[i].PER_ext_add = (int)j >= ext_add_start;
+          e_def.elements[i].PER_ext_add = (int)j >= e_def.PER_root_elements;
           break;
         }
       }

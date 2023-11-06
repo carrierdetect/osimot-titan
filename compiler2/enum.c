@@ -973,58 +973,86 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     // PER encode
     src = mputprintf(src,
       "void %s::PER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int p_options) const\n"
-      "{\n"
-      "INTEGER enc_val;\n%s"
-      "switch (enum_value) {\n",
-      name, edef->PER_extendable ? "boolean ext_bit;\n" : "");
-    for (i = 0; i < edef->nElements; ++i) {
+      "{\n", name);
+    // if there is only one root enum item, then we don't need to encode it
+    // (since encoding an 'INTEGER(0)' would result in an empty buffer)
+    if (!edef->PER_extendable && edef->PER_root_bits_needed == 0) {
       src = mputprintf(src,
-        "case %s:\n"
-        "enc_val = %d;\n", edef->elements[i].name, edef->elements[i].PER_code);
-      if (edef->PER_extendable) {
-        src = mputprintf(src, "ext_bit = %s;\n", edef->elements[i].PER_ext_add ? "TRUE" : "FALSE");
+        "if (!is_bound()) {\n"
+        "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,\n"
+        " \"Encoding an unbound or unknown value of enumerated type %s.\");\n"
+        "}\n", dispname);
+    }
+    else {
+      src = mputprintf(src,
+        "INTEGER enc_val;\n%s"
+        "switch (enum_value) {\n",
+        edef->PER_extendable ? "boolean ext_bit;\n" : "");
+      for (i = 0; i < edef->nElements; ++i) {
+        src = mputprintf(src,
+          "case %s:\n"
+          "enc_val = %d;\n", edef->elements[i].name, edef->elements[i].PER_code);
+        if (edef->PER_extendable) {
+          src = mputprintf(src, "ext_bit = %s;\n", edef->elements[i].PER_ext_add ? "TRUE" : "FALSE");
+        }
+        src = mputstr(src, "break;\n");
       }
-      src = mputstr(src, "break;\n");
-    }
-    src = mputprintf(src,
-      "default:\n"
-      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,\n"
-      " \"Encoding an unbound or unknown value of enumerated type %s.\");\n"
-      "}\n", dispname);
-    if (edef->PER_extendable) {
-      src = mputstr(src,
-        "p_buf.PER_put_bit(ext_bit);\n"
-        "if (ext_bit) enc_val.PER_encode_normally_small(p_buf, p_options);\n"
-        "else ");
-    }
-    if (edef->nElements >= PER_16K * 4) {
       src = mputprintf(src,
-        "if (p_options & PER_ALIGNED) enc_val.PER_encode_unconstrained(p_buf, p_options, %d, TRUE);\n"
-        "else ", (int) edef->nElements);
+        "default:\n"
+        "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_UNBOUND,\n"
+        " \"Encoding an unbound or unknown value of enumerated type %s.\");\n"
+        "}\n", dispname);
+      if (edef->PER_extendable) {
+        src = mputprintf(src,
+          "p_buf.PER_put_bit(ext_bit);\n"
+          "if (ext_bit) enc_val.PER_encode_normally_small(p_buf, p_options);\n"
+          "%s", edef->PER_root_bits_needed > 0 ? "else " : "");
+      }
+      if (edef->PER_root_elements >= PER_16K * 4) {
+        src = mputprintf(src,
+          "if (p_options & PER_ALIGNED) enc_val.PER_encode_unconstrained(p_buf, p_options, %d, TRUE);\n"
+          "%s", edef->PER_root_elements, edef->PER_root_bits_needed > 0 ? "else " : "");
+      }
     }
-    src = mputprintf(src,
-      "INTEGER::PER_encode_int(p_buf, enc_val, %d);\n"
-      "}\n\n", edef->PER_root_bits_needed);
+    if (edef->PER_root_bits_needed > 0) {
+      src = mputprintf(src,
+        "INTEGER::PER_encode_int(p_buf, enc_val, %d);\n",
+        edef->PER_root_bits_needed);
+    }
+    src = mputstr(src, "}\n\n");
     
     // PER decode
     src = mputprintf(src,
       "void %s::PER_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf, int p_options)\n"
       "{\n"
-      "INTEGER dec_val;\n", name);
+      "%s", name,
+      (edef->PER_extendable || edef->PER_root_bits_needed > 0) ? "INTEGER dec_val;\n" : "");
     if (edef->PER_extendable) {
       src = mputstr(src,
         "boolean ext_bit = p_buf.PER_get_bit();\n"
         "if (ext_bit) dec_val.PER_decode_normally_small(p_buf, p_options);\n"
         "else ");
     }
-    if (edef->nElements >= PER_16K * 4) {
+    if (edef->PER_root_elements >= PER_16K * 4) {
       src = mputprintf(src,
         "if (p_options & PER_ALIGNED) dec_val.PER_decode_unconstrained(p_buf, p_options, %d, FALSE);\n"
-        "else ", (int) edef->nElements);
+        "else ", edef->PER_root_elements);
     }
-    src = mputprintf(src,
-      "dec_val.PER_decode_unaligned_constrained(p_buf, %d, FALSE);\n"
-      "int dec_int = dec_val;\n", edef->PER_root_bits_needed);
+    if (edef->PER_root_bits_needed == 0) {
+      // there's only one root enum item, then we need to set the value to it
+      // without decoding anything
+      src = mputprintf(src, "enum_value = %s;\n",
+        edef->elements[0].name);
+    }
+    else {
+      src = mputprintf(src,
+        "dec_val.PER_decode_unaligned_constrained(p_buf, %d, FALSE);\n",
+        edef->PER_root_bits_needed);
+    }
+    if (edef->PER_extendable || edef->PER_root_bits_needed > 0) {
+      src = mputprintf(src, "int dec_int = %s;\n",
+        edef->PER_root_bits_needed > 0 ? "dec_val" : "ext_bit ? (int)dec_val : 0");
+    }
     if (edef->PER_extendable) {
       src = mputstr(src, "if (ext_bit) switch (dec_int) {\n");
       for (i = 0; i < edef->nElements; ++i) {
@@ -1036,22 +1064,24 @@ void defEnumClass(const enum_def *edef, output_struct *output)
       src = mputprintf(src,
         "default: enum_value = %s; break;\n"
         "}\n"
-        "else ", unbound_value);
+        "%s", unbound_value, edef->PER_root_bits_needed > 0 ? "else " : "");
     }
-    src = mputstr(src, "switch (dec_int) {\n");
-    for (i = 0; i < edef->nElements; ++i) {
-      if (!edef->elements[i].PER_ext_add) {
-        src = mputprintf(src, "case %d: enum_value = %s; break;\n",
-          edef->elements[i].PER_code, edef->elements[i].name);
+    if (edef->PER_root_bits_needed > 0) {
+      src = mputstr(src, "switch (dec_int) {\n");
+      for (i = 0; i < edef->nElements; ++i) {
+        if (!edef->elements[i].PER_ext_add) {
+          src = mputprintf(src, "case %d: enum_value = %s; break;\n",
+            edef->elements[i].PER_code, edef->elements[i].name);
+        }
       }
+      src = mputprintf(src,
+        "default:\n"
+        "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,\n"
+        " \"Decoded invalid number (%%d) for enumerated type %s.\", dec_int);\n"
+        "break;\n"
+        "}\n", edef->dispname);
     }
-    src = mputprintf(src,
-      "default:\n"
-      "TTCN_EncDec_ErrorContext::error(TTCN_EncDec::ET_INVAL_MSG,\n"
-      " \"Decoded invalid number (%%d) for enumerated type %s.\", dec_int);\n"
-      "break;\n"
-      "}\n"
-      "}\n\n", edef->dispname);
+    src = mputstr(src, "}\n\n");
   }
 
   /* end of class */

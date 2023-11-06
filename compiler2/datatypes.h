@@ -204,6 +204,7 @@ typedef struct {
     enum_field *elements;
     int firstUnused, secondUnused;
     boolean PER_extendable;
+    int PER_root_elements;
     int PER_root_bits_needed;
 } enum_def;
 
