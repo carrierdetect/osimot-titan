@@ -710,6 +710,7 @@ namespace Ttcn {
     PortScope *get_port_scope(Type *porttype);
     virtual void dump(unsigned level) const;
     void set_language_spec(const char *p_language_spec);
+    string* get_language_spec() const { return language_spec; }
     void add_ass(Definition* p_ass);
     void add_impmod(ImpMod *p_impmod);
     void add_controlpart(ControlPart* p_controlpart);

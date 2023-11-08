@@ -2255,6 +2255,37 @@ namespace Ttcn {
 
       size_t state=moduleStack.size();
       moduleStack.replace(state, moduleStack.size() - state);
+
+      Ttcn::Module* ttcn_imp_mod = dynamic_cast<Ttcn::Module*>(m);
+      Ttcn::Module* ttcn_my_mod = dynamic_cast<Ttcn::Module*>(my_mod);
+      if (ttcn_imp_mod != NULL && ttcn_my_mod != NULL) {
+        string* imp_lang_spec = language_spec != NULL ? language_spec : ttcn_imp_mod->get_language_spec();
+        string* my_lang_spec = ttcn_my_mod->get_language_spec();
+        if (imp_lang_spec != NULL && my_lang_spec != NULL) {
+          const char* ttcn_lang_spec_prefix = "TTCN-3:";
+          size_t ttcn_lang_spec_prefix_len = strlen(ttcn_lang_spec_prefix);
+          if (imp_lang_spec->find(ttcn_lang_spec_prefix) == 0 &&
+              my_lang_spec->find(ttcn_lang_spec_prefix) == 0 &&
+              imp_lang_spec->size() == ttcn_lang_spec_prefix_len + 4 &&
+              my_lang_spec->size() == ttcn_lang_spec_prefix_len + 4) {
+            // both start with 'TTCN-3:' and are followed by 4 more characters (hopefully digits)
+            bool four_digits = true;
+            for (size_t i = 0; i < 4; ++i) {
+              if (!isdigit((*imp_lang_spec)[ttcn_lang_spec_prefix_len + i]) ||
+                  !isdigit((*my_lang_spec)[ttcn_lang_spec_prefix_len + i])) {
+                four_digits = false;
+                break;
+              }
+            }
+            if (four_digits &&
+                atoi(imp_lang_spec->c_str() + ttcn_lang_spec_prefix_len) >
+                atoi(my_lang_spec->c_str() + ttcn_lang_spec_prefix_len)) {
+              warning("The TTCN-3 language specification of the imported module is newer than "
+                "the language specification of the importing module");
+            }
+          }
+        }
+      }
   }
 
   bool ImpMod::has_imported_def(const Identifier& p_source_modid,
