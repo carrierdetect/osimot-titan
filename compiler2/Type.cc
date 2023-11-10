@@ -680,6 +680,7 @@ namespace Common {
     in_mappings = NULL;
     out_mappings = NULL;
     optimized_memalloc = false;
+    contains_class_cache = NULL;
   }
 
   void Type::clean_up()
@@ -863,6 +864,7 @@ namespace Common {
       delete coders_to_generate[i];
     }
     coders_to_generate.clear();
+    delete contains_class_cache;
   }
 
   Type::Type(typetype_t p_tt)
@@ -6196,27 +6198,30 @@ namespace Common {
     if (RecursionTracker::is_happening(this)) {
       return false;
     }
+    if (contains_class_cache != NULL) {
+      return *contains_class_cache;
+    }
     RecursionTracker tracker(this);
     switch (typetype) {
     case T_CLASS:
-      return true;
+      return set_contains_class_cache(true);
     case T_REFD:
-      return get_type_refd_last()->contains_class();
+      return set_contains_class_cache(get_type_refd_last()->contains_class());
     case T_SEQ_T:
     case T_SET_T:
     case T_CHOICE_T:
       for (size_t i = 0; i < u.secho.cfm->get_nof_comps(); ++i) {
 	if (u.secho.cfm->get_comp_byIndex(i)->get_type()->contains_class()) {
-	  return true;
+	  return set_contains_class_cache(true);
 	}
       }
       return false;
     case T_SEQOF:
     case T_SETOF:
     case T_ARRAY:
-      return get_ofType()->contains_class();
+      return set_contains_class_cache(get_ofType()->contains_class());
     default:
-      return false;
+      return set_contains_class_cache(false);
     }
   }
 

@@ -520,6 +520,9 @@ namespace Common {
     /** Indicates whether an 'encode' attribute modifier conflict error has
       * already been displayed for the type. */
     bool encode_attrib_mod_conflict;
+
+    /** Cache for the 'contains_class' function */
+    bool* contains_class_cache;
     
     /** Helper class that tracks the execution of recursive functions in the 
       * Type class in order to prevent infinite recursions. */
@@ -1529,6 +1532,8 @@ namespace Common {
     /** Returns true if the type is a union with the JSON "as value" attribute, or
       * if a union with this attribute is embedded in the type. */
     bool has_as_value_union();
+
+    bool set_contains_class_cache(bool p) { contains_class_cache = new bool(p); return p; }
   };
 
   /** @} end of AST_Type group */
