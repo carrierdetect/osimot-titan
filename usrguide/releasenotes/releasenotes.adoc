@@ -32,6 +32,20 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 
 This release contains some new features and bugfixes:
 
+*	C++ compiler
+  ** Bugfixes (694, 699, 700, 701, 702)
+  ** Standard uplift (647, 672, 677, 678, 679, 681, 683, 685, 686, 687, 693) 
+  **PER Encoder (691, see merge requests for details in this link)
+
+* Eclipse Plug-Ins
+  **Bugfixes (513, 514)
+
+* Language Server
+  ** Bugfixes (1, 2, 3, 4)
+
+* NextGen Plug-Ins (VSCode, Theia, LS Eclipse)
+  ** Bugfixes (1, 2, 4, 6, 11, 12)
+  
 
 [[version-9-0-0]]
 == Version 9.0.0
