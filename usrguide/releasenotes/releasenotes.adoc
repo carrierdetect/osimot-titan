@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 9.0.0
-Date: 2023-05-17
+Version: 10.0.0
+Date: 2023-11-15
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 9.0.0
-:revdate: 2023-05-17
+:revnumber: 10.0.0
+:revdate: 2023-11-15
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -26,6 +26,12 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 
 [[what-s-new-in-this-version]]
 = What’s new in this version?
+
+[[version-10-0-0]]
+== Version 10.0.0
+
+This release contains some new features and bugfixes:
+
 
 [[version-9-0-0]]
 == Version 9.0.0

@@ -1,13 +1,13 @@
 ---
 Author: Kristóf Szabados
-Version: 9.0.0
-Date: 2023-05-17
+Version: 10.0.0
+Date: 2023-11-15
 
 ---
 = Programmers' Technical Reference Guide for the Java side of the TITAN TTCN-3 Toolset
 :author: Kristóf Szabados
-:revnumber: 9.0.0
-:revdate: 2023-05-17
+:revnumber: 10.0.0
+:revdate: 2023-11-15
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
