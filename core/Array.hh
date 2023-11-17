@@ -927,11 +927,11 @@ class VALUE_ARRAY : public Base_Type
 {
   T_type array_elements[array_size];
 public:
-  // This class use the compiler-generated copy constructor and
-  // copy assignment.
     
   // User defined default constructor
   VALUE_ARRAY() : array_elements(){};
+  VALUE_ARRAY(const VALUE_ARRAY& other_value);
+  VALUE_ARRAY operator=(const VALUE_ARRAY& other_value);
   boolean operator==(const VALUE_ARRAY& other_value) const;
   inline boolean operator!=(const VALUE_ARRAY& other_value) const
     { return !(*this == other_value); }
@@ -1097,6 +1097,29 @@ public:
 };
 
 template <typename T_type, unsigned int array_size, int index_offset>
+VALUE_ARRAY<T_type,array_size,index_offset>::VALUE_ARRAY(const VALUE_ARRAY& other_value)
+{
+  for (unsigned int elem_count = 0; elem_count < array_size; ++elem_count) {
+    if (other_value.array_elements[elem_count].is_bound()) {
+      array_elements[elem_count] = other_value.array_elements[elem_count];
+    }
+  }
+}
+
+template <typename T_type, unsigned int array_size, int index_offset>
+VALUE_ARRAY<T_type,array_size,index_offset>
+VALUE_ARRAY<T_type,array_size,index_offset>::operator=(const VALUE_ARRAY& other_value)
+{
+  clean_up();
+  for (unsigned int elem_count = 0; elem_count < array_size; ++elem_count) {
+    if (other_value.array_elements[elem_count].is_bound()) {
+      array_elements[elem_count] = other_value.array_elements[elem_count];
+    }
+  }
+  return *this;
+}
+
+template <typename T_type, unsigned int array_size, int index_offset>
 boolean VALUE_ARRAY<T_type,array_size,index_offset>::operator==
   (const VALUE_ARRAY& other_value) const
 {
@@ -1132,7 +1155,9 @@ operator>>=(int rotate_count) const {
   if (rc == 0) return *this;
   VALUE_ARRAY<T_type,array_size,index_offset> ret_val;
   for (unsigned int i=0; i<array_size; i++) {
+    if (array_elements[i].is_bound()) {
       ret_val.array_elements[(i+rc)%array_size] = array_elements[i];
+    }
   }
   return ret_val;
 }

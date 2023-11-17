@@ -8813,7 +8813,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // the subreferences have already been checked by get_expr_returntype
       break; }
     case OPTYPE_ISPRESENT: // TODO: rename UsedInIsbound to better name
-    case OPTYPE_ISBOUND: {
+    case OPTYPE_ISBOUND:
+    case OPTYPE_ISVALUE: { // ti1
       Template *templ = u.expr.ti1->get_Template();
       switch (templ->get_templatetype()) {
       case Template::TEMPLATE_REFD:
@@ -8828,9 +8829,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       default:
         break;
       }
-    }
-    // no break
-    case OPTYPE_ISVALUE: {// ti1
       // This code is almost, but not quite, the same as for OPTYPE_VALUEOF
       if (exp_val == Type::EXPECTED_DYNAMIC_VALUE)
 	exp_val = Type::EXPECTED_TEMPLATE;

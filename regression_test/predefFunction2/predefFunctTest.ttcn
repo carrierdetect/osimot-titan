@@ -4824,6 +4824,28 @@ testcase tc_predef_substring_SoI10() runs on CT {
 //unichar2char
 //unichar2int
 
+
+// rotate (with partially initialized arrays)
+
+testcase tc_predef_rotate_partially_initialized() runs on CT {
+  var integer uiarray[3], rot_uiarray[3];
+  uiarray[0] := 1;
+  uiarray[2] := 3;
+  var RoI uiro, rot_uiro;
+  uiro[0] := 1;
+  uiro[2] := 3;
+  var SoI uiso, rot_uiso;
+  uiso[0] := 1;
+  uiso[2] := 3;
+  rot_uiarray := uiarray @> 2;
+  rot_uiro := uiro @> 2;
+  rot_uiso := uiso @> 2;
+  if (not isbound(rot_uiarray[0])) { setverdict(pass); } else { setverdict(fail); }
+  if (not isbound(rot_uiro[0])) { setverdict(pass); } else { setverdict(fail); }
+  if (not isbound(rot_uiso[0])) { setverdict(pass); } else { setverdict(fail); }
+}
+
+
 control{
   execute(tc_predef_str2float_empty());
   execute(tc_predef_str2float_empty2());
@@ -5232,6 +5254,7 @@ control{
   execute(tc_predef_substring_SoI8());
   //    execute(tc_predef_substring_SoI9()); //semantic error
   execute(tc_predef_substring_SoI10());
+  execute(tc_predef_rotate_partially_initialized());
 }
 }
 
