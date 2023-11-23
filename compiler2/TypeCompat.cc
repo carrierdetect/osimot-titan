@@ -19,6 +19,7 @@
 #include "ttcn3/ArrayDimensions.hh"
 #include "ttcn3/TtcnTemplate.hh"
 #include "main.hh"
+#include "EnumItem.hh"
 
 namespace Common {
 
@@ -295,6 +296,17 @@ void TypeConv::gen_conv_func(char **p_prototypes, char **p_bodies,
     switch (m_from->get_typetype()) {
     case Type::T_ANYTYPE:
       gen_conv_func_choice_anytype(p_bodies, p_mod);
+      break;
+    default:
+      FATAL_ERROR("TypeConv::gen_conv_func()");
+      return;
+    } break;
+  case Type::T_ENUM_A:
+  case Type::T_ENUM_T:
+    switch (m_from->get_typetype()) {
+    case Type::T_ENUM_A:
+    case Type::T_ENUM_T:
+      gen_conv_func_enum(p_bodies, p_mod);
       break;
     default:
       FATAL_ERROR("TypeConv::gen_conv_func()");
@@ -729,6 +741,37 @@ void TypeConv::gen_conv_func_choice_anytype(char **p_bodies, Module *p_mod)
                          "return FALSE;\n"
                          "}\n");
 }
+
+void TypeConv::gen_conv_func_enum(char **p_bodies, Module *p_mod)
+{
+  string from_name = m_from->get_genname_value(p_mod);
+  string to_name = m_to->get_genname_value(p_mod);
+  if (m_is_temp) {
+    *p_bodies = mputstr(*p_bodies, "switch (p_from_v.valueof()) {\n");
+  }
+  else {
+    *p_bodies = mputprintf(*p_bodies, "switch ((%s::enum_type)p_from_v) {\n", from_name.c_str());
+  }
+  for (size_t i = 0; i < m_from->get_nof_eis(); ++i) {
+    EnumItem* ei = m_from->get_ei_byIndex(i);
+    const Identifier& ei_name = ei->get_name();
+    if (m_to->has_ei_withName(ei_name)) {
+      Value* v1 = ei->get_value();
+      Value* v2 = m_to->get_ei_byName(ei_name)->get_value();
+      if (*v1 == *v2) {
+        *p_bodies = mputprintf(*p_bodies,
+          "case %s::%s: p_to_v = %s::%s; return TRUE;\n",
+          from_name.c_str(), ei_name.get_name().c_str(),
+          to_name.c_str(), ei_name.get_name().c_str());
+      }
+    }
+  }
+  *p_bodies = mputprintf(*p_bodies,
+    "default: return FALSE;\n"
+    "}\n");
+}
+
+/////////////////////////////////////////////////////////////////
 
 TypeChain::TypeChain() : m_first_double(-1) { }
 

@@ -9,7 +9,7 @@
  *   Baranyi, Botond
  *
  ******************************************************************************/
-module LazyFuzzy_SW { //^In TTCN-3 module//
+module LazyFuzzy_SE { //^In TTCN-3 module//
 
 function f() return integer {
   var integer x := 2;

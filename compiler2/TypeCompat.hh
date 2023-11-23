@@ -106,6 +106,7 @@ public:
   void gen_conv_func_record_set_record_of_set_of(char **p_bodies,
                                                  Module *p_mod);
   void gen_conv_func_choice_anytype(char **p_bodies, Module *p_mod);
+  void gen_conv_func_enum(char **p_bodies, Module *p_mod);
 };
 
 /** Class to detect recursion in the type hierarchy.  It is used by

@@ -18,7 +18,7 @@ SADIRS := ver param template any_from pattern_ref float recof_index \
 port_translation mtc_and_system_clause port_map_connect deterministic invoking_function_from_specific_places \
 json realtime map_param oop defaultAlternative issues standard
 ifdef RT2
-SADIRS += deprecated erroneous_attributes template_concat
+SADIRS += deprecated erroneous_attributes template_concat standard_rt2
 endif
 
 ifdef LEGACY_CODEC_HANDLING

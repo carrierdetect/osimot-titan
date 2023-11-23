@@ -4746,6 +4746,8 @@ namespace Common {
       break;
     case T_ENUM_A:
     case T_ENUM_T:
+      is_type_comp = t1->is_compatible_enum(t2, p_info, p_is_inline_template);
+      break;
     case T_SIGNATURE:
     case T_PORT:
     case T_OPENTYPE:
@@ -4840,6 +4842,17 @@ namespace Common {
       return true;
     default:
       return false;
+    }
+  }
+
+  bool Type::is_user_defined_type() const
+  {
+    switch (typetype) {
+    case T_ENUM_A:
+    case T_ENUM_T:
+      return true;
+    default:
+      return is_structured_type();
     }
   }
 
@@ -5650,6 +5663,46 @@ namespace Common {
     }
   }
 
+  bool Type::is_compatible_enum(Type *p_type,
+                                TypeCompatInfo *p_info,
+                                bool p_is_inline_template)
+  {
+    if (typetype != T_ENUM_A && typetype != T_ENUM_T) {
+      FATAL_ERROR("Type::is_compatible_enum()");
+    }
+    if (this == p_type) {
+      return true;
+    }
+    else if (!use_runtime_2 || p_info == NULL || p_info->is_strict()) {
+      return false;
+    }
+    switch (p_type->get_typetype()) {
+    case T_ENUM_A:
+    case T_ENUM_T:
+      // at least one enumerated item in both types has to have the same name and value
+      for (size_t i = 0; i < u.enums.eis->get_nof_eis(); ++i) {
+        EnumItem* ei = u.enums.eis->get_ei_byIndex(i);
+        if (p_type->has_ei_withName(ei->get_name())) {
+          Value* v1 = ei->get_value();
+          Value* v2 = p_type->get_ei_byName(ei->get_name())->get_value();
+          if (*v1 == *v2) {
+            if (!p_is_inline_template) {
+              p_info->set_needs_conversion(true);
+              p_info->add_type_conversion(p_type, this);
+            }
+            return true;
+          }
+        }
+      }
+      p_info->set_is_erroneous(this, p_type, string("No compatible enumerated items found"));
+      return false;
+    default:
+      p_info->set_is_erroneous(this, p_type, string("Enumerated types are compatible only "
+                               "with other enumerated types"));
+      return false;
+    }
+  }
+
   /** \todo consider subtype constraints */
   bool Type::is_identical(Type *p_type)
   {
@@ -6223,6 +6276,18 @@ namespace Common {
     default:
       return set_contains_class_cache(false);
     }
+  }
+
+  size_t Type::get_nof_eis() const
+  {
+    switch (typetype) {
+    case T_ENUM_T:
+    case T_ENUM_A:
+      break;
+    default:
+      FATAL_ERROR("Type::get_nof_eis()");
+    }
+    return u.enums.eis->get_nof_eis();
   }
 
   bool Type::has_ei_withName(const Identifier& p_id) const

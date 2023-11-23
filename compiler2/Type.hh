@@ -791,6 +791,9 @@ namespace Common {
     /** Check if it's a structured type.  Return true if the current type is a
      *  structured type, false otherwise.  */
     bool is_structured_type() const;
+    /** Check if it's a user-defined (i.e. structured or enumerated) type.
+     *  Return true if the current type is a structured type, false otherwise.  */
+    bool is_user_defined_type() const;
     /** returns the type as a string */
     virtual const char* asString() const;
     static const char* asString(typetype_t type);
@@ -836,6 +839,8 @@ namespace Common {
                                       TypeChain *p_left_chain = NULL,
                                       TypeChain *p_right_chain = NULL,
                                       bool p_is_inline_template = false);
+    bool is_compatible_enum(Type *p_type, TypeCompatInfo *p_info,
+                            bool p_is_inline_template = false);
   public:
     /** Returns whether this type is identical to \a p_type from TTCN-3 point
      *  of view.  Note: This relation is symmetric.  The function returns true
@@ -1143,6 +1148,11 @@ namespace Common {
     bool chk_this_template_class(Template* t, namedbool implicit_omit, namedbool class_member_init,
       Common::Assignment *lhs);
   public:
+    /** Return the number of enum items.
+     *
+     * @pre typetype is T_ENUM_T or T_ENUM_A */
+    size_t get_nof_eis() const;
+
     /** Check whether there is an enum item with the given name.
      *
      * @pre typetype is T_ENUM_T or T_ENUM_A */

@@ -627,6 +627,92 @@ testcase tc_541100() runs on Empty {
   }
 }
 
+// Enumerated type compatibility
+type enumerated EWeekDays { 
+  Mon, Tue, Wed, Thu, Fri, Sat, Sun 
+}
+
+type enumerated EWorkDays { 
+  Mon, Tue, Wed, Thu, Fri 
+}
+
+type enumerated ERevWeekDays { 
+  Sun, Sat, Fri, Thu, Wed, Tue, Mon
+}
+
+type enumerated EComplexValues { 
+  e_num (1), 
+  e_expr (2+2), 
+  e_bin_conv (bit2int('0111'B)), 
+  e_oct_conv (oct2int('34'O)), 
+  e_hex_conv (hex2int('AC'H)) 
+}
+
+type enumerated ESimpleValues { 
+  e_num (1), 
+  e_expr (4), 
+  e_bin_conv (7), 
+  e_oct_conv (52), 
+  e_hex_conv (172) 
+}
+
+testcase tc_enums() runs on Empty {
+  var EWeekDays v_weekDay := Mon;
+  var EWorkDays v_workDay := v_weekDay;
+  if (v_workDay != Mon) {
+    setverdict(fail, "#1: ", v_workDay);
+  }
+  
+  v_workDay := Wed;
+  v_weekDay := v_workDay;
+  if (v_weekDay != Wed) {
+    setverdict(fail, "#2: ", v_weekDay);
+  }
+  
+  var template charstring vt_error := pattern "*are not compatible at run-time";
+  @try {
+    v_weekDay := Sat;
+    v_workDay := v_weekDay;
+    setverdict(fail, "#3: expected error");
+  }
+  @catch (msg) {
+    if (not match(msg, vt_error)) {
+      setverdict(fail, "#3: received incorrect message: ", msg);
+    }
+  }
+  
+  v_weekDay := Thu;
+  var ERevWeekDays v_revWeekDay := v_weekDay;
+  if (v_revWeekDay != Thu) {
+    setverdict(fail, "#4: ", v_revWeekDay);
+  }
+  
+  @try {
+    v_weekDay := Tue;
+    v_revWeekDay := v_weekDay;
+    setverdict(fail, "#5: expected error");
+  }
+  @catch (msg) {
+    if (not match(msg, vt_error)) {
+      setverdict(fail, "#5: received incorrect message: ", msg);
+    }
+  }
+  
+  var ESimpleValues v_simpleVal := e_bin_conv;
+  var EComplexValues v_complexVal := v_simpleVal;
+  if (v_complexVal != e_bin_conv) {
+    setverdict(fail, "#6: ", v_complexVal);
+  }
+  
+  var template EComplexValues vt_complexVal := e_expr;
+  var template ESimpleValues vt_simpleVal := vt_complexVal;
+  if (not isvalue(vt_simpleVal) or valueof(vt_simpleVal) != e_expr) {
+    setverdict(fail, "#7: ", vt_simpleVal);
+  }
+  setverdict(pass);
+}
+
+
 control {
   var myrec1 rec1 := { 66, 77 }
   var myrec2 rec2 := { 88, 99 }
@@ -650,6 +736,7 @@ control {
   execute(Std.tc_Anytypes())
   execute(Std.tc_Substruct())
   execute(tc_541100());
+  execute(tc_enums());
 }
 
 } with { extension "anytype myrec1, myrec2" }

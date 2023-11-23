@@ -1392,8 +1392,8 @@ namespace Common {
     if (p_conv == NULL) FATAL_ERROR("Module::add_type_conv()");
     Type *p_from_type = p_conv->get_from_type();
     Type *p_to_type = p_conv->get_to_type();
-    if (!p_from_type->is_structured_type()
-        || !p_to_type->is_structured_type())
+    if (!p_from_type->is_user_defined_type()
+        || !p_to_type->is_user_defined_type())
       FATAL_ERROR("Module::add_type_conv()");
     if (p_from_type == p_to_type) {
       // Never add the same types.
