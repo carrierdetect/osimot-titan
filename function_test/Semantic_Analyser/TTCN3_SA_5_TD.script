@@ -2189,8 +2189,11 @@ template etype t1 modifies t := a;
 
 }
 <END_MODULE>
-<RESULT COUNT 1>
+<RESULT LTRT COUNT 1>
 (?im)modified.+?template.+?has.+?different.+?type.+?than.+?base.+?template
+<END_RESULT>
+<RESULT FTRT COUNT 1>
+(?im)Enumerated.+?types.+?are.+?compatible.+?only.+?with.+?other.+?enumerated.+?types
 <END_RESULT>
 <RESULT COUNT 1>
 (?is)\berror:

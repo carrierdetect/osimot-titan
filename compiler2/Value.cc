@@ -7142,11 +7142,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case Assignment::A_FUNCTION_RTEMP:
     case Assignment::A_EXT_FUNCTION_RTEMP:
     case Assignment::A_CONTROL_RTEMP:
-      if(exp_val!=Type::EXPECTED_TEMPLATE)
-        u.expr.ti1->error("Reference to a value was expected instead of a call"
-                   " of %s, which returns a template",
-        t_ass->get_description().c_str());
-      goto error;
+      if(exp_val!=Type::EXPECTED_TEMPLATE) {
+          u.expr.ti1->error("Reference to a value was expected instead of a call"
+                    " of %s, which returns a template",
+          t_ass->get_description().c_str());
+        goto error;
+      }
       break;
     case Assignment::A_TIMER:
     case Assignment::A_PORT:

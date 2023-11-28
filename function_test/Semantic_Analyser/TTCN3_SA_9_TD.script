@@ -3142,8 +3142,11 @@ module ModuleA {
     control { execute ( TC() ); }
 }
 <END_MODULE>
-<RESULT IF_PASS COUNT 1>
+<RESULT LTRT IF_PASS COUNT 1>
 (?im)\berror\b.+?Type.+?mismatch.+?Enum.+?was.+?expected
+<END_RESULT>
+<RESULT FTRT IF_PASS COUNT 1>
+(?im)Enumerated.+?types.+?are.+?compatible.+?only.+?with.+?other.+?enumerated.+?types
 <END_RESULT>
 <RESULT IF_PASS POSITIVE>
 (?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
