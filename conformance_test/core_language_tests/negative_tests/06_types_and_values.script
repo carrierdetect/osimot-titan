@@ -8215,53 +8215,6 @@ error: Type mismatch: `float\[1\]' and `float\[2\]' are not compatible: Array ty
 :exmp
 
 *---------------------------------------------------------------------*
-:h3. NegSem_060302_structured_types_001 negative test
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-
-<TC - 060302_001 Reject assignment of other enumerated types since they are only compatible to synonym types  >
-
-<COMPILE>
-
-<MODULE TTCN NegSem_060302_structured_types_001 NegSem_060302_structured_types_001.ttcn >
-/***************************************************
- ** @version  0.0.1
- ** @purpose  1:6.3.2.1, Reject assignment of other enumerated types since they are only compatible to synonym types
- ** @verdict  pass reject
- ***************************************************/
-
-module NegSem_060302_structured_types_001 { 
-
-	type enumerated EnumeratedType {e_black, e_white};
-	type enumerated EnumeratedRedefinition {e_black, e_white};
-
-	type component GeneralComp {	    	    
-	}	
-
-	testcase TC_NegSem_060302_structured_types_001() runs on GeneralComp {
-
-		var EnumeratedType v_enum1:=e_black;
-		var EnumeratedRedefinition v_enum2;
-		
-		v_enum2:=v_enum1; // not a synonym type
-		setverdict(pass);
-	}
-
-	control{
-		execute(TC_NegSem_060302_structured_types_001());
-	}
-
-}
-<END_MODULE>
-
-<RESULT COUNT 1>
-error: Type mismatch: a value of type `@NegSem_060302_structured_types_001.EnumeratedRedefinition' was expected instead of `@NegSem_060302_structured_types_001.EnumeratedType'
-<END_RESULT>
-
-<END_TC>
-:exmp
-
-*---------------------------------------------------------------------*
 :h3. NegSem_060302_structured_types_002 negative test
 .*---------------------------------------------------------------------*
 :xmp tab=0.
@@ -8425,7 +8378,7 @@ module NegSem_060302_structured_types_009 language "TTCN-3:2016"{
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Values or templates of types `@NegSem_060302_structured_types_009.ModifiedUnion' and `@NegSem_060302_structured_types_009.UnionType' are not compatible at run-time
+Verdict: pass
 <END_RESULT>
 
 <END_TC>

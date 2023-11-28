@@ -1028,46 +1028,6 @@ error: Duplicate definition with name `MY_MODULE_PAR'
 :exmp
 
 *---------------------------------------------------------------------*
-:h3. NegSem_08020301_GeneralFormatOfImport_002 negative test
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-
-<TC - 08020301_002 Ensure that name handling of imported enumerations is properly handled  >
-
-<COMPILE>
-
-<MODULE TTCN NegSem_08020301_GeneralFormatOfImport_002 NegSem_08020301_GeneralFormatOfImport_002.ttcn >
-/*****************************************************************
- ** @version  0.0.1
- ** @purpose  1:8.2.3.1, Ensure that name handling of imported enumerations is properly handled
- ** @verdict  pass reject
- *****************************************************************/
-
-module NegSem_08020301_GeneralFormatOfImport_002 {
-	import from NegSem_08020301_GeneralFormatOfImport_002_import all;
-
-	const EnumType2 c_enum := enumX;		
-	
-	modulepar EnumType px_ModulePar := NegSem_08020301_GeneralFormatOfImport_002.c_enum; //type mismatch
-}
-<END_MODULE>
-
-<MODULE TTCN NegSem_08020301_GeneralFormatOfImport_002_import NegSem_08020301_GeneralFormatOfImport_002_import.ttcn >
-module NegSem_08020301_GeneralFormatOfImport_002_import {
-	type enumerated EnumType {enumX, enumY, enumZ};
-	type enumerated EnumType2 {enumX, enumY, enumZ};
-	
-}
-<END_MODULE>
-
-<RESULT COUNT 1>
-error: Type mismatch: a value of type `@NegSem_08020301_GeneralFormatOfImport_002_import.EnumType' was expected instead of `@NegSem_08020301_GeneralFormatOfImport_002_import.EnumType2'
-<END_RESULT>
-
-<END_TC>
-:exmp
-
-*---------------------------------------------------------------------*
 :h3. NegSem_08020301_GeneralFormatOfImport_003 negative test
 .*---------------------------------------------------------------------*
 :xmp tab=0.

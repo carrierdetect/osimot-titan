@@ -696,23 +696,23 @@ void TypeConv::gen_conv_func_choice_anytype(char **p_bodies, Module *p_mod)
       // problem, since they're compatible if they have at least one
       // "compatible" field.
       if (cf_id_from.get_name() == cf_id_to.get_name()) {
-        string from_name = m_is_temp ? m_from->get_genname_template(p_mod)
-          : m_from->get_genname_value(p_mod);
         string from_name_sel = m_from->get_genname_value(p_mod);
         if (p_mod->needs_type_conv(cf_type_from, cf_type_to)) {
           const string& tmp_id = p_mod->get_temporary_id();
           const char *tmp_id_str = tmp_id.c_str();
+          string cf_type_to_name = m_is_temp ? cf_type_to->get_genname_template(p_mod) :
+            cf_type_to->get_genname_value(p_mod);
           *p_bodies = mputprintf(*p_bodies,
             "case %s::ALT_%s: {\n"
             "%s %s;\n"
             "if (!%s(%s, p_from_v.%s%s())) return FALSE;\n"
-            "if (%s.is_bound()) p_to_v = %s;\n"
+            "if (%s.is_bound()) p_to_v.%s%s() = %s;\n"
             "break; }\n",
             from_name_sel.c_str(), cf_id_from.get_name().c_str(),
-            from_name.c_str(), tmp_id_str,
+            cf_type_to_name.c_str(), tmp_id_str,
             get_conv_func(cf_type_from, cf_type_to, p_mod).c_str(),
             tmp_id_str, anytype_prefix, cf_id_from.get_name().c_str(),
-            tmp_id_str, tmp_id_str);
+            tmp_id_str, anytype_prefix, cf_id_to.get_name().c_str(), tmp_id_str);
         } else if (cf_type_from->is_compatible(cf_type_to, NULL, NULL)) {  // E.g. basic types.
           // The same module + field name is required for anytype field
           // types.  Only for structured types.

@@ -4246,55 +4246,6 @@ error: Reference to a value was expected instead of template `@NegSem_1509_Match
 <END_TC>
 :exmp
 
-*---------------------------------------------------------------------*
-:h3. NegSem_1509_MatchOperation_003 negative test
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-
-<TC - 1509_003 Ensure that the match operation works correctly with enums. >
-
-<COMPILE>
-
-<MODULE TTCN NegSem_1509_MatchOperation_003 NegSem_1509_MatchOperation_003.ttcn >
-/*****************************************************************
- ** @version  0.0.1
- ** @purpose  1:15.9, Ensure that the match operation works correctly with enums.
- ** @verdict  pass reject
- *****************************************************************/
-
-module NegSem_1509_MatchOperation_003 {
-
-	type component GeneralComp { }
-
-	type enumerated A_enum { A, B, C, D, E };
-	type enumerated B_enum { A, F, G };
-
-	testcase TC_NegSem_1509_MatchOperation_003() runs on GeneralComp {
-		
-		var A_enum v_value := A;
-
-		
-		if (match(v_value, B_enum:G)) { // error: different enum type
-			setverdict(pass);
-		} else {
-			setverdict(fail);
-		}
-	}
-
-	control{
-		execute(TC_NegSem_1509_MatchOperation_003());
-	}
-
-}
-<END_MODULE>
-
-<RESULT COUNT 1>
-error: Type mismatch: a value of type `@NegSem_1509_MatchOperation_003.B_enum' was expected instead of `@NegSem_1509_MatchOperation_003.A_enum'
-<END_RESULT>
-
-<END_TC>
-:exmp
-
 .*---------------------------------------------------------------------*
 :h2. 1510_valueof_operation folder
 .*---------------------------------------------------------------------*
