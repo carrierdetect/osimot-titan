@@ -310,7 +310,7 @@ From version 1.1.pl8, TITAN can be used only with a valid license key.
 
 The license keys are *free of charge* and can be ordered via an HTML form on the following URL: Request a Titan licence at:
 
-https://ericoll.internal.ericsson.com/sites/Titan/Pages/TitanLicenses.aspx
+http://ttcn.ericsson.se/license/
 
 The personalized license key is a simple ASCII text file, which is sent as an e-mail attachment.
 
