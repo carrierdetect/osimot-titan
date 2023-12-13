@@ -7,11 +7,40 @@
  *
  * Contributors:
  *   Baranyi, Botond
+ *   Knapp, Adam
  *
  ******************************************************************************/
 module IsValue_OK {
 
 type component CT {}
+
+type union GenValue {
+  charstring tokenOrHost,
+  charstring quotedString
+};
+
+type record GenericParam {
+  charstring id,
+  GenValue paramValue optional
+};
+
+template (value) GenericParam cs_GenericParam_Common(charstring p_Id, template (omit) GenValue p_GenValue := omit) := {
+  id := p_Id,
+  paramValue := p_GenValue
+};
+
+template (value) GenValue cs_GenValueToken(template (value) charstring p_ParamValue) := { tokenOrHost := p_ParamValue };
+
+function fl_GenValue_TX(template (omit) charstring p_ParamValue) return template (omit) GenValue {
+  var template (omit) GenValue v_GenValue := omit;
+  if (isvalue(p_ParamValue)) { v_GenValue := cs_GenValueToken(valueof(p_ParamValue)); }
+  return v_GenValue;
+}
+
+template (value) GenericParam cs_GenericParam(charstring p_Id, template (omit) charstring p_ParamValue := omit) :=
+  cs_GenericParam_Common(p_Id, fl_GenValue_TX(p_ParamValue));
+
+template (value) GenericParam cs_SigCompParam := cs_GenericParam("comp", "sigcomp");
 
 type union MyUnion_isv {
   integer ch1,
