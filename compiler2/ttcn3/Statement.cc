@@ -7455,8 +7455,10 @@ error:
       for (size_t i = 0; i < select.scs->get_nof_scs(); ++i) {
         SelectCase* sc = select.scs->get_sc_byIndex(i);
         TemplateInstances* tis = sc->get_tis();
-        for (size_t j = 0; j < tis->get_nof_tis(); ++j) {
-          str = tis->get_ti_byIndex(j)->rearrange_init_code(str, usage_mod);
+        if (tis) { /** tis==0 means "else" case */
+          for (size_t j = 0; j < tis->get_nof_tis(); ++j) {
+            str = tis->get_ti_byIndex(j)->rearrange_init_code(str, usage_mod);
+          }
         }
         str = sc->get_block()->rearrange_init_code(str, usage_mod);
       }

@@ -14161,6 +14161,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       case OPTYPE_SIZEOF:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
+      case OPTYPE_ISVALUE:
         str = u.expr.ti1->rearrange_init_code(str, usage_mod);
         break;
       case OPTYPE_ENCVALUE_UNICHAR:
@@ -14194,7 +14195,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         str = u.expr.t1->rearrange_init_code(str, usage_mod);
         break;
       case OPTYPE_MATCH:
