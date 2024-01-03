@@ -987,7 +987,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
       src = mputprintf(src,
         "INTEGER enc_val;\n%s"
         "switch (enum_value) {\n",
-        edef->PER_extendable ? "boolean ext_bit;\n" : "");
+        edef->PER_extendable ? "boolean ext_bit = FALSE;\n" : "");
       for (i = 0; i < edef->nElements; ++i) {
         src = mputprintf(src,
           "case %s:\n"
