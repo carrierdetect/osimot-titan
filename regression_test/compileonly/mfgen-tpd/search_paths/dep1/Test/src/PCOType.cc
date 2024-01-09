@@ -2,7 +2,7 @@
 // TTCN-3 Compiler of the TTCN-3 Test Executor version 7/CAX 105 7730 R2A
 // for Arpad Lovassy (earplov@esekilxxen1841) on Tue Jul 22 16:49:55 2020
 
-// Copyright (c) 2000-2023 Ericsson Telecom AB
+// Copyright (c) 2000-2024 Ericsson Telecom AB
 
 // You may modify this file. Complete the body of empty functions and// add your member functions here.
 
