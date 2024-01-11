@@ -665,6 +665,7 @@ namespace Ttcn {
      * \a get_runs_on_scope() and get_port_scope(). */
     vector<RunsOnScope> runs_on_scopes;
     vector<PortScope> port_scopes;
+    bool attributes_checked;
   private:
     /** Copy constructor not implemented */
     Module(const Module& p);
@@ -691,6 +692,7 @@ namespace Ttcn {
     virtual Common::Location* get_enum_item_withId(const Identifier& p_id);
     virtual void chk_imp(ReferenceChain& refch, vector<Common::Module>& moduleStack);
     virtual void chk();
+    void chk_attributes();
   private:
     void chk_friends();
     void chk_groups();

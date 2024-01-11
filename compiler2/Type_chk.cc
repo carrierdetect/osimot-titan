@@ -831,6 +831,7 @@ void Type::chk_encodings()
           Common::Module* mymod = my_scope->get_scope_mod();
           // OT_TYPE_DEF is always from a TTCN-3 module
           Ttcn::Module* my_ttcn_module = static_cast<Ttcn::Module *>(mymod);
+          my_ttcn_module->chk_attributes();
           global_ap = my_ttcn_module->get_attrib_path();
         }
         if (global_ap != NULL) {
@@ -931,6 +932,7 @@ void Type::chk_variants()
     Common::Module* mymod = my_scope->get_scope_mod();
     // OT_TYPE_DEF is always from a TTCN-3 module
     Ttcn::Module* my_ttcn_module = static_cast<Ttcn::Module *>(mymod);
+    my_ttcn_module->chk_attributes();
     global_ap = my_ttcn_module->get_attrib_path();
   }
   if (global_ap != NULL) {

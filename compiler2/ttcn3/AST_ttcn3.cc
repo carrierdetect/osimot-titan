@@ -3254,7 +3254,7 @@ namespace Ttcn {
 
   Module::Module(Identifier *p_modid)
     : Common::Module(MOD_TTCN, p_modid), language_spec(0), w_attrib_path(0),
-      controlpart(0)
+      controlpart(0), attributes_checked(false)
   {
     asss = new Definitions();
     asss->set_parent_scope(this);
@@ -3549,7 +3549,25 @@ namespace Ttcn {
     DEBUG(1, "Checking TTCN-3 module `%s'", modid->get_dispname().c_str());
     Error_Context cntxt(this, "In TTCN-3 module `%s'",
       modid->get_dispname().c_str());
-    if (w_attrib_path) {
+    chk_attributes();
+    chk_friends();
+    chk_groups();
+    asss->chk_uniq();
+    asss->chk();
+    if (controlpart) controlpart->chk();
+    if (control_ns && !*control_ns) { // set but empty
+      error("Invalid URI value for control namespace");
+    }
+    if (control_ns_prefix && !*control_ns_prefix) { // set but empty
+      error("Empty NCName for the control namespace prefix is not allowed");
+    }
+    // TODO proper URI and NCName validation
+  }
+
+  void Module::chk_attributes()
+  {
+    if (w_attrib_path != NULL && !attributes_checked) {
+      attributes_checked = true;
       w_attrib_path->chk_global_attrib();
       w_attrib_path->chk_no_qualif();
 
@@ -3780,18 +3798,6 @@ namespace Ttcn {
         delete current_attribs;
       } // next i
     }
-    chk_friends();
-    chk_groups();
-    asss->chk_uniq();
-    asss->chk();
-    if (controlpart) controlpart->chk();
-    if (control_ns && !*control_ns) { // set but empty
-      error("Invalid URI value for control namespace");
-    }
-    if (control_ns_prefix && !*control_ns_prefix) { // set but empty
-      error("Empty NCName for the control namespace prefix is not allowed");
-    }
-    // TODO proper URI and NCName validation
   }
 
   void Module::chk_friends()

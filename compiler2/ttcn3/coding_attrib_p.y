@@ -1010,7 +1010,7 @@ ExtensionAttributes * parse_extattributes(WithAttribPath *w_attrib_path)
   const size_t nof_attribs = real_attribs.size();
 
   for (size_t i = 0; i < nof_attribs; i++) {
-    SingleWithAttrib *attrib = real_attribs[i];
+    const SingleWithAttrib *attrib = real_attribs[i];
     if (attrib->get_attribKeyword() == SingleWithAttrib::AT_EXTENSION) {
       Qualifiers *qualifiers = attrib->get_attribQualifiers();
       if (!qualifiers || qualifiers->get_nof_qualifiers() == 0) {
@@ -1076,7 +1076,7 @@ ExtensionAttributes * parse_extattributes_qualified(WithAttribPath *w_attrib_pat
   const size_t nof_attribs = real_attribs.size();
 
   for (size_t i = 0; i < nof_attribs; i++) {
-    SingleWithAttrib* attrib = real_attribs[i];
+    const SingleWithAttrib* attrib = real_attribs[i];
     if (attrib->get_attribKeyword() == SingleWithAttrib::AT_EXTENSION &&
         starts_with_known_keyword(attrib->get_attribSpec())) {
       Error_Context cntxt(attrib, "In `extension' attribute");
