@@ -116,6 +116,7 @@ void Type::chk()
   case T_UNRESTRICTEDSTRING:
   case T_VERDICT:
   case T_DEFAULT:
+  case T_ANY_T:
     break;
   case T_INT_A:
     chk_Int_A();

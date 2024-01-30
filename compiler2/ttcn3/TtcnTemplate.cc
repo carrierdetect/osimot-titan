@@ -6482,6 +6482,16 @@ compile_time:
      template_body = 0;
    }
 
+  Type* TemplateInstance::steal_type()
+  {
+    if (type == NULL) {
+      FATAL_ERROR("TemplateInstance::steal_type()");
+    }
+    Type* ret = type;
+    type = NULL;
+    return ret;
+  }
+
   TemplateInstance *TemplateInstance::clone() const
   {
     return new TemplateInstance(*this);

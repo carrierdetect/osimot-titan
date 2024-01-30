@@ -623,6 +623,8 @@ namespace Ttcn {
     /** Give up ownership of \a type, \a derived_reference and
      *  \a template_body */
     void release();
+    /** Give up ownership of \a type and return it. */
+    Type* steal_type();
 
     /** If this template instance is used in an expression, what is its
      *  return type? */

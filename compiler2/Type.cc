@@ -168,7 +168,8 @@ namespace Common {
   "altstep reference(TTCN-3)",                   // T_ALTSTEP
   "testcase reference(TTCN-3)",                  // T_TESTCASE
   "anytype(TTCN-3)",                             // T_ANYTYPE
-  "class(TTCN-3)"                                // T_CLASS
+  "class(TTCN-3)",                               // T_CLASS
+  "any(TTCN-3)"                                  // T_ANY_T
   };
 
   // =================================
@@ -266,6 +267,7 @@ namespace Common {
     case T_COMPONENT:
     case T_DEFAULT:
     case T_CLASS: // for the built-in class 'object'
+    case T_ANY_T:
       break; // we have a pool type
     default:
       return 0; // no pool type for you!
@@ -503,6 +505,7 @@ namespace Common {
     case T_UNRESTRICTEDSTRING:
     case T_VERDICT:
     case T_DEFAULT:
+    case T_ANY_T:
       break;
     case T_INT_A:
     case T_BSTR_A:
@@ -721,6 +724,7 @@ namespace Common {
     case T_VERDICT:
     case T_ADDRESS:
     case T_DEFAULT:
+    case T_ANY_T:
       break;
     case T_INT_A:
     case T_BSTR_A:
@@ -904,6 +908,7 @@ namespace Common {
     case T_UNRESTRICTEDSTRING:
     case T_VERDICT:
     case T_DEFAULT:
+    case T_ANY_T:
       break;
     case T_ANYTYPE: {
       u.secho.cfm = new CompFieldMap;
@@ -4347,10 +4352,11 @@ namespace Common {
                                  bool p_is_asn11, bool p_is_asn12,
                                  bool same_module)
   {
-    if (p_tt2 == T_ERROR) return true;
+    if (p_tt2 == T_ERROR || p_tt2 == T_ANY_T) return true;
     switch (p_tt1) {
       // error type is compatible with everything
     case T_ERROR:
+    case T_ANY_T:
       return true;
       // unambiguous built-in types
     case T_NULL:
@@ -4579,7 +4585,10 @@ namespace Common {
     Type *t1 = get_type_refd_last();
     Type *t2 = p_type->get_type_refd_last();
     // Error type is compatible with everything.
-    if (t1->typetype == T_ERROR || t2->typetype == T_ERROR) return true;
+    if (t1->typetype == T_ERROR || t2->typetype == T_ERROR ||
+        t1->typetype == T_ANY_T || t2->typetype == T_ANY_T) {
+      return true;
+    }
     bool is_type_comp;
     switch (t1->typetype) {
     // Unambiguous built-in types.
@@ -8038,6 +8047,8 @@ namespace Common {
     case T_CLASS:
       return t->u.class_->is_built_in() ? string("OBJECT_REF<OBJECT>") :
         string("OBJECT_REF<") + t->get_genname_own(p_scope) + string(">");
+    case T_ANY_T:
+      return string("ANY_TYPE");
     case T_ARRAY:
       if (!t->u.array.in_typedef)
         return t->u.array.dimension->get_value_type(t->u.array.element_type,
@@ -8060,6 +8071,8 @@ namespace Common {
     case T_CLASS:
       return t->u.class_->is_built_in() ? string("OBJECT_template") :
         t->u.class_->get_id()->get_name() + "_template";
+    case T_ANY_T:
+      return string("ANY_TEMPLATE_TYPE");
     case T_ARRAY:
       // a template class has to be instantiated in case of arrays
       // outside type definitions
@@ -8243,6 +8256,8 @@ namespace Common {
       return "open type";
     case T_ADDRESS:
       return "address";
+    case T_ANY_T:
+      return "any";
     default:
       return 0;
     }
@@ -8834,8 +8849,11 @@ namespace Common {
       }
       break;
     case T_CLASS:
-      DEBUG(level,"Type: class");
+      DEBUG(level, "Type: class");
       u.class_->dump(level + 1);
+      break;
+    case T_ANY_T:
+      DEBUG(level, "Type: any");
       break;
     default:
       DEBUG(level, "type (%d - %s)", typetype, const_cast<Type*>(this)->get_stringRepr().c_str());

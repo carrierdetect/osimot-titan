@@ -208,6 +208,7 @@ namespace Common {
       T_TESTCASE, /**< testcase reference (TTCN-3) */
       T_ANYTYPE, /**< anytype (TTCN-3) */
       T_CLASS, /**< class (TTCN-3) */
+      T_ANY_T, /**< any (TTCN-3 open type) */
       // WRITE new type before this line
       T_LAST
     };       //DO NOT FORGET to update type_as_string[] in Type.cc 

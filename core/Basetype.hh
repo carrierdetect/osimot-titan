@@ -1451,4 +1451,14 @@ public:
   virtual void add_index(int p_index) = 0;
 };
 
+struct ANY_TYPE {
+  const char* name;
+  void* data;
+};
+
+struct ANY_TEMPLATE_TYPE {
+  const char* name;
+  void* data;
+};
+
 #endif

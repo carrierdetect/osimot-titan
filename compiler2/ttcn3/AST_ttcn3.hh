@@ -95,6 +95,12 @@ namespace Ttcn {
     template_restriction_t gen_post_restriction_check;
     /** True if this is one of the base-constructor call's actual parameters. */
     bool is_base_ctor_param;
+    /** The actual type of a value parameter
+      * Only used for "in" value parameters, if the formal parameter's type is 'any',
+      * and if the original template instance had a type indicator.
+      * In this case the mentioned type indicator is moved here before the template instance is deleted.
+      * Otherwise it stays NULL. */
+    Type* actual_type;
   private:
     /** Copy constructor */
     ActualPar(const ActualPar& p);
@@ -104,9 +110,9 @@ namespace Ttcn {
     /// Constructor for an erroneous object (fallback)
     ActualPar()
     : Node(), selection(AP_ERROR), my_scope(0),
-      gen_restriction_check(TR_NONE), gen_post_restriction_check(TR_NONE), is_base_ctor_param(false) {}
+      gen_restriction_check(TR_NONE), gen_post_restriction_check(TR_NONE), is_base_ctor_param(false), actual_type(NULL) {}
     /// Actual par for an in value parameter
-    ActualPar(Value *v);
+    ActualPar(Value *v, Type* t = NULL);
     /// Actual par for an in template parameter
     ActualPar(TemplateInstance *t);
     /// Actual par for an {out or inout} {value or template} parameter
@@ -160,6 +166,7 @@ namespace Ttcn {
       template_restriction_t p_gen_post_restriction_check)
       { gen_post_restriction_check = p_gen_post_restriction_check; }
     Location* get_location() const;
+    Type* get_actual_type() const;
   };
 
   /// A collection of actual parameters (parameter list)

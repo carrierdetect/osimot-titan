@@ -1120,7 +1120,7 @@ static const string anyname("anytype");
 %type <type> NestedEnumDef NestedRecordDef NestedRecordOfDef NestedSetDef
   NestedSetOfDef NestedTypeDef NestedUnionDef PortDefAttribs ReferencedType
   Type TypeOrNestedTypeDef NestedFunctionTypeDef NestedAltstepTypeDef
-  NestedTestcaseTypeDef
+  NestedTestcaseTypeDef TypeOrAny
 %type <types> optExtendsClassDef BaseClassList
 %type <types_with_mapping> TypeList AllOrTypeList AllOrTypeListWithFrom
 AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
@@ -9334,23 +9334,28 @@ optLazyOrFuzzyModifier:
 | FuzzyKeyword { $$ = FUZZY_EVAL; }
 ;
 
+TypeOrAny:
+  Type { $$ = $1; }
+| AnyKeyword { $$ = new Type(Type::T_ANY_T); }
+;
+
 FormalValuePar: // 516
-  optLazyOrFuzzyModifier Type IDentifier optParDefaultValue
+  optLazyOrFuzzyModifier TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_VAL, $2, $3, $4, $1);
     $$->set_location(infile, @$);
   }
-| InParKeyword optLazyOrFuzzyModifier Type IDentifier optParDefaultValue
+| InParKeyword optLazyOrFuzzyModifier TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_VAL_IN, $3, $4, $5, $2);
     $$->set_location(infile, @$);
   }
-| InOutParKeyword Type IDentifier optParDefaultValue
+| InOutParKeyword TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_VAL_INOUT, $2, $3, $4);
     $$->set_location(infile, @$);
   }
-| OutParKeyword Type IDentifier optParDefaultValue
+| OutParKeyword TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_VAL_OUT, $2, $3, $4);
     $$->set_location(infile, @$);
@@ -9378,22 +9383,22 @@ FormalTimerPar: // 520
 ;
 
 FormalTemplatePar: // 522
-  TemplateOptRestricted optLazyOrFuzzyModifier Type IDentifier optParDefaultValue
+  TemplateOptRestricted optLazyOrFuzzyModifier TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_TEMPL_IN, $1, $3, $4, $5, $2);
     $$->set_location(infile, @$);
   }
-| InParKeyword TemplateOptRestricted optLazyOrFuzzyModifier Type IDentifier optParDefaultValue
+| InParKeyword TemplateOptRestricted optLazyOrFuzzyModifier TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_TEMPL_IN, $2, $4, $5, $6, $3);
     $$->set_location(infile, @$);
   }
-| InOutParKeyword TemplateOptRestricted Type IDentifier optParDefaultValue
+| InOutParKeyword TemplateOptRestricted TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_TEMPL_INOUT, $2, $3, $4, $5);
     $$->set_location(infile, @$);
   }
-| OutParKeyword TemplateOptRestricted Type IDentifier optParDefaultValue
+| OutParKeyword TemplateOptRestricted TypeOrAny IDentifier optParDefaultValue
   {
     $$ = new FormalPar(Common::Assignment::A_PAR_TEMPL_OUT, $2, $3, $4, $5);
     $$->set_location(infile, @$);
