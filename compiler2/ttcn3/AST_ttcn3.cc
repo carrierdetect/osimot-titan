@@ -11202,7 +11202,7 @@ namespace Ttcn {
     if (!defval.ap || defval_generated) return str;
     defval_generated = true;
     bool defpar_wrapper = has_defpar_wrapper();
-    bool any_type_par = type->get_typetype() == Common::Type::T_ANY_T;
+    bool any_type_par = type != NULL && type->get_typetype() == Common::Type::T_ANY_T;
     switch (defval.ap->get_selection()) {
     case ActualPar::AP_VALUE: {
       Value *val = defval.ap->get_Value();
@@ -11305,7 +11305,7 @@ namespace Ttcn {
     Definition* def = my_parlist->get_my_def();
     Scope* scope = def != NULL ? def->get_my_scope() : NULL;
     bool defpar_wrapper = has_defpar_wrapper();
-    bool any_type_par = type->get_typetype() == Common::Type::T_ANY_T;
+    bool any_type_par = type != NULL && type->get_typetype() == Common::Type::T_ANY_T;
     switch (defval.ap->get_selection()) {
     case ActualPar::AP_VALUE: {
       Value *val = defval.ap->get_Value();
@@ -12534,7 +12534,7 @@ namespace Ttcn {
 
   bool ActualPar::has_single_expr(FormalPar* formal_par)
   {
-    if (formal_par != NULL && formal_par->get_Type()->get_typetype() == Common::Type::T_ANY_T) {
+    if (is_any_type_par(formal_par)) {
       return false;
     }
     switch (selection) {
@@ -12646,7 +12646,7 @@ namespace Ttcn {
     case AP_VALUE: {
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
-      bool any_type_par = formal_par != NULL && formal_par->get_Type()->get_typetype() == Common::Type::T_ANY_T;
+      bool any_type_par = is_any_type_par(formal_par);
       if (param_eval != NORMAL_EVAL) { // copy_needed doesn't matter in this case
         LazyFuzzyParamData::init(used_as_lvalue);
         LazyFuzzyParamData::generate_code(&ap_expr, val, my_scope, param_eval == LAZY_EVAL);
@@ -12758,7 +12758,7 @@ namespace Ttcn {
     case AP_TEMPLATE: {
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
-      bool any_type_par = formal_par != NULL && formal_par->get_Type()->get_typetype() == Common::Type::T_ANY_T;
+      bool any_type_par = is_any_type_par(formal_par);
       if (param_eval != NORMAL_EVAL) { // copy_needed doesn't matter in this case
         LazyFuzzyParamData::init(used_as_lvalue);
         LazyFuzzyParamData::generate_code(&ap_expr, temp, gen_restriction_check, my_scope,
@@ -13024,7 +13024,7 @@ namespace Ttcn {
             tmp_id.c_str());
           expr->preamble = FormalPar::generate_code_defval_template(expr->preamble,
             act->temp, tmp_id, act->get_gen_restriction_check());
-          bool any_type_par = formal_par != NULL && formal_par->get_Type()->get_typetype() == Common::Type::T_ANY_T;
+          bool any_type_par = is_any_type_par(formal_par);
           string tmp_id_any;
           if (any_type_par) {
             tmp_id_any = my_scope->get_scope_mod_gen()->get_temporary_id();
@@ -13169,6 +13169,19 @@ namespace Ttcn {
       return actual_type;
     }
     return val->get_my_governor();
+  }
+
+  bool ActualPar::is_any_type_par(FormalPar* formal_par)
+  {
+    if (formal_par == NULL) {
+      return false;
+    }
+    switch (formal_par->get_asstype()) {
+    case FormalPar::A_PAR_TIMER:
+      return false;
+    default:
+      return formal_par->get_Type()->get_typetype() == Common::Type::T_ANY_T;
+    }
   }
 
   // =================================

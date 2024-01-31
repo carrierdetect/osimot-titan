@@ -167,6 +167,7 @@ namespace Ttcn {
       { gen_post_restriction_check = p_gen_post_restriction_check; }
     Location* get_location() const;
     Type* get_actual_type() const;
+    static bool is_any_type_par(FormalPar* formal_par);
   };
 
   /// A collection of actual parameters (parameter list)

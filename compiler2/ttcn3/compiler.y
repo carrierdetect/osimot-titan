@@ -1522,6 +1522,7 @@ Type
 TypeDef
 TypeDefBody
 TypeOrNestedTypeDef
+TypeOrAny
 UnionDef
 UnionFieldDef
 UnionFieldDefList

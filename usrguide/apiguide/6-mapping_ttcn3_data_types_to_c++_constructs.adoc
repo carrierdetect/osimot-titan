@@ -1590,6 +1590,47 @@ Using the value of an unbound enumerated variable for anything will cause dynami
 
 The special TTCN–3 data type `address` is represented in {cpp} as if it was a regular data type. The name of the equivalent {cpp} class is `ADDRESS`. If it is an alias to another (either built-in or user-defined) type then a {cpp} `typedef` is used.
 
+=== The TTCN-3 open type
+
+The special TTCN–3 type `any` (i.e. the TTCN-3 open type) is represented in {cpp} by the structure `ANY_TYPE`, and `template any` is represented by the structure `ANY_TEMPLATE_TYPE`.
+
+These types can only appear as the types of external function parameters. They have the following declarations:
+
+[source]
+----
+struct ANY_TYPE {
+  const char* name;
+  void* data;
+};
+
+struct ANY_TEMPLATE_TYPE {
+  const char* name;
+  void* data;
+};
+----
+
+The `name` field identifies the type of the actual parameter. It contains the name of the type as a string. In case of built-in types, this is the name of the type in TTCN-3. In case of user-defined types, the name of the type is prefixed by `@<module_name>.`.
+
+The `data` field contains the address of the actual parameter. It needs to be converted to the actual parameter's type before it can be accessed (based on the contents of the `name` field).
+
+Both fields are automatically set by the generated code before the external function is called.
+
+Usage example:
+
+[source]
+----
+INTEGER MyExternalFunction(const ANY_TYPE& p__data)
+{
+  if (strcmp(p__data.name, "integer") == 0) {
+    return (*(INTEGER*)(p__data.data));
+  }
+  else if (strcmp(p__data.name, "@MyModule.MyRecordType") == 0) {
+    return ((MyRecordType*)(p__data.data))->myIntegerField();
+  }
+  ...
+}
+----
+
 == Predefined Functions
 
 Annex C of link:https://www.etsi.org/deliver/etsi_es/201800_201899/20187301/04.05.01_60/es_20187301v040501p.pdf[Methods for Testing and Specification (MTS); The Testing and Test Control Notation version 3. Part 1: Core Language European Telecommunications Standards] and Annex B of link:https://pdfs.semanticscholar.org/33b5/877c85f7fd4f35c7f58c39121358c3652966.pdf[Methods for Testing and Specification (MTS); The Testing and Test Control Notation version 3. Part 7: Using ASN.1 with TTCN–3 European Telecommunications] define a couple of predefined functions. Most of them perform conversion between the built-in types of TTCN–3. In our test executor these functions are implemented in the Base Library in {cpp} language. They are available not only in TTCN–3 , but they can be called directly from Test Ports as well.
