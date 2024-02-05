@@ -2039,12 +2039,12 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 103
+%expect 104
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (103 S/R):
+XXX Source of conflicts (104 S/R):
 
 1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
@@ -2052,7 +2052,7 @@ For 14 tokens the parser cannot decide whether the token is a part of
 the return expression (shift) or it is the beginning of the next statement
 (reduce).
 
-2.) 16 distinct states, each with one conflict caused by token '['
+2.) 17 distinct states, each with one conflict caused by token '['
 The local definitions in altsteps can be followed immediately by the guard
 expression. When the parser sees the '[' token it cannot decide whether it
 belongs to the local definition as array dimension or array subreference
@@ -2074,6 +2074,7 @@ The situations are the following:
 - var t v := value<subrefs> <here> [
 - const t c <here> [
 - var t v := ref.control(...)<subrefs> <here> [
+- var t v := ref[-]<subrefs> <here> [
 
 3.) 1 conflict
 The '{' character after the 'objid' keyword can be the beginning of an
@@ -9246,13 +9247,15 @@ Reference: // 490 ValueReference
     Free($7.elements);
     $$.ref->set_location(infile, @$);
   }
-| IDentifier '[' NotUsedSymbol ']'
+| IDentifier '[' NotUsedSymbol ']' optExtendedFieldReference
 {
   $$.is_ref = true;
   $$.ref = new Ttcn::Reference($1);
   Value* novalue = new Value(Value::V_NOTUSED);
   novalue->set_location(infile, @3);
   $$.ref->add(new FieldOrArrayRef(novalue));
+  for (size_t i = 0; i < $5.nElements; i++) $$.ref->add($5.elements[i]);
+  Free($5.elements);
   $$.ref->set_location(infile, @$);
 }
 | IDentifier '.' ObjectIdentifierValue '.' IDentifier
