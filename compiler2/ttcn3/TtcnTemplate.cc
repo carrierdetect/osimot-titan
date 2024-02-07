@@ -987,11 +987,10 @@ namespace Ttcn {
         switch (tt) {
         case Type::T_SEQ_T:
         case Type::T_SEQ_A:
-        case Type::T_SIGNATURE:
-          break;
         case Type::T_SET_A:
         case Type::T_SET_T:
-          if (nof_temps == 0 && nof_comps == 0) break;
+        case Type::T_SIGNATURE:
+          break;
         default:
           FATAL_ERROR("Template::set_templatetype()");
         }

@@ -29,9 +29,7 @@ run:
 	cd ..
 
 clean:
-	cd bin && \
-	$(MAKECLEAN) && \
-	cd .. 
+	rm -fr bin
 
 .PHONY: all clean run 
 
