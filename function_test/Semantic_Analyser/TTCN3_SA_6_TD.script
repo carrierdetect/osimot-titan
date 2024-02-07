@@ -632,15 +632,12 @@ type Set FaultySet2 (c_lower .. c_upper);
 }
 <END_MODULE>
 <RESULT IF_PASS COUNT 2>
-(?im)Value.+?list.+?notation.+?cannot.+?used
-<END_RESULT>
-<RESULT IF_PASS COUNT 2>
 (?im)subtyping.+?not.+?allowed
 <END_RESULT>
 <RESULT IF_PASS COUNT 1>
 (?im)\bnotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
 <END_RESULT>
-<RESULT IF_PASS COUNT 4>
+<RESULT IF_PASS COUNT 2>
 (?is)\berror:
 <END_RESULT>
 <END_TC>
@@ -2198,138 +2195,6 @@ template recT f modifies r:= complement({ f1:= 1, f2:= 0.9 }, { f1:= 1, f2:= 0.9
 (?im)\berror\b.+?field.+?f3.+?is.+?missing.+?from.+?template.+?for.+?record.+?type
 <END_RESULT>
 <RESULT IF_FAIL COUNT 1>
-(?is)\berror:
-<END_RESULT>
-<END_TC>
-:exmp.
-
-.*---------------------------------------------------------------------*
-:h4.Allowed value notations - value list (const set in def. part)
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-<TC - Allowed value notations - value list (const set in def. part)>
-<COMPILE>
-<VERDICT_LEAF PASS>
-<MODULE TTCN x x.ttcn>
-module x {
-
-type set Set {
-    integer I,
-    float F,
-    charstring CS
-}
-
-const Set s := { 3.14, "error", 9 };
-
-}
-<END_MODULE>
-<RESULT IF_PASS COUNT 1>
-(?im)value.+?list.+?notation.+?cannot.+?be.+?used
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?im)\bNotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?is)\berror:
-<END_RESULT>
-<END_TC>
-:exmp.
-
-.*---------------------------------------------------------------------*
-:h4.Allowed value notations - value list (const set in function)
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-<TC - Allowed value notations - value list (const set in function)>
-<COMPILE>
-<VERDICT_LEAF PASS>
-<MODULE TTCN x x.ttcn>
-module x {
-
-type set Set {
-    integer I,
-    float F,
-    charstring CS
-}
-
-function MyFunc() {
-
-	const Set s := { 3.14, "error", 9 };
-}
-}
-<END_MODULE>
-<RESULT IF_PASS COUNT 1>
-(?im)value.+?list.+?notation.+?cannot.+?be.+?used
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?im)\bNotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?is)\berror:
-<END_RESULT>
-<END_TC>
-:exmp.
-
-.*---------------------------------------------------------------------*
-:h4.Allowed value notations - value list (template set in def. part)
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-<TC - Allowed value notations - value list (template set in def. part)>
-<COMPILE>
-<VERDICT_LEAF PASS>
-<MODULE TTCN x x.ttcn>
-module x {
-
-type set Set {
-    integer I,
-    float F,
-    charstring CS
-}
-
-template Set s := { 3.14, "error", 9 };
-
-}
-<END_MODULE>
-<RESULT IF_PASS COUNT 1>
-(?im)Value.+?list.+?notation.+?not.+?allowed
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?im)\bNotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?is)\berror:
-<END_RESULT>
-<END_TC>
-:exmp.
-
-.*---------------------------------------------------------------------*
-:h4.Allowed value notations - value list (modified template set in def. part)
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-<TC - Allowed value notations - value list (modified template set in def. part)>
-<COMPILE>
-<VERDICT_LEAF PASS>
-<MODULE TTCN x x.ttcn>
-module x {
-
-type set setT {
-    integer I,
-    float F,
-    charstring CS
-}
-
-template setT s:= { F:= 3.14, CS:= "aiyyo", I:= 9 };
-
-template setT f modifies s:= { 0, 8.8, "gerappa" };
-
-}
-<END_MODULE>
-<RESULT IF_PASS COUNT 1>
-(?im)Value.+?list.+?notation.+?not.+?allowed
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
-(?im)\bNotify\b.+?\bcode\b.+?\bnot\b.+?\bgenerated\b
-<END_RESULT>
-<RESULT IF_PASS COUNT 1>
 (?is)\berror:
 <END_RESULT>
 <END_TC>

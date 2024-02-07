@@ -3453,13 +3453,16 @@ namespace Common {
       break;
     case V_SEQOF:
       switch (p_valuetype) {
-      case V_SEQ: {
+      case V_SEQ:
+      case V_SET: {
         // SEQOF -> SEQ: value list notation (TTCN-3 only)
         if (!my_governor) FATAL_ERROR("Value::set_valuetype()");
         Type *t = my_governor->get_type_refd_last();
         switch (t->get_typetype()) {
         case Type::T_SEQ_T:
         case Type::T_SEQ_A:
+        case Type::T_SET_T:
+        case Type::T_SET_A:
           break;
         default:
           FATAL_ERROR("Value::set_valuetype()");
@@ -3500,13 +3503,6 @@ namespace Common {
           warning("All elements of value list notation for type `%s' are not "
                   "used symbols (`-')", t->get_typename().c_str());
         break; }
-      case V_SET:
-        // { } -> empty set value
-        if (u.val_vs->get_nof_vs() != 0)
-          FATAL_ERROR("Value::set_valuetype()");
-        delete u.val_vs;
-        u.val_nvs = new NamedValues;
-        break;
       case V_SETOF:
       case V_ARRAY:
         // SEQOF -> SETOF or ARRAY: trivial

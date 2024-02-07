@@ -3501,7 +3501,7 @@ testcase tc () runs on empty
 (?is)\berror:.+?Indexed assignment notation cannot be used for record type
 <END_RESULT>
 <RESULT COUNT 1>
-(?is)\berror:.+?Value list notation cannot be used for set type
+(?is)\berror:.+?Indexed assignment notation cannot be used for set type
 <END_RESULT>
 <RESULT COUNT 1>
 (?is)\berror:.+?Array index underflow: the index value must be at least `0' instead of `-1'

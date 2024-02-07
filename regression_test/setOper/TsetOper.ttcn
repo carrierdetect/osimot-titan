@@ -1136,6 +1136,13 @@ testcase setIsbound() runs on setOper_mycomp{
   if ( isbound(vs2_om) ) { setverdict(pass); } else { setverdict(fail); };
 }
 
+testcase setValueListNotation() runs on setOper_mycomp {
+  const setOper_tset c := { 1, 1.0 };
+  var setOper_tset v := { 2, 2.0 };
+  if (c.x1 == 1 and c.x2 == 1.0) { setverdict(pass); } else { setverdict(fail); };
+  if (v.x1 == 2 and v.x2 == 2.0) { setverdict(pass); } else { setverdict(fail); };
+}
+
 control {
  const setOper_trecord cl_temp1:={ x1:=omit, x2:=3.4 }; //constant in control part
  const setOper_trecof cl_temp2:={ 'AF12'O };
@@ -1189,5 +1196,6 @@ control {
  execute(setSubtypes());
  execute(setIsvalue());
  execute(setIsbound());
+ execute(setValueListNotation());
 }
 }

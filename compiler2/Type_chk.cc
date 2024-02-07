@@ -5366,7 +5366,7 @@ bool Type::chk_this_value_Se_T(Value *value, Common::Assignment *lhs, expected_v
     }
     break;
   case Value::V_SEQOF:
-    if (typetype == T_SET_A || typetype == T_SET_T) {
+    if (typetype == T_SET_A && is_asn1()) {
       if (value->get_nof_comps() == 0) {
         if (get_nof_comps() == 0) {
           value->set_valuetype(Value::V_SET);
@@ -5379,19 +5379,19 @@ bool Type::chk_this_value_Se_T(Value *value, Common::Assignment *lhs, expected_v
         // TODO: allow value list notation for set
         // This will catch the indexed assignment notation as well.
         value->error("Value list notation cannot be used for "
-                     "%s type `%s'", typetype == T_SET_A ? "SET" : "set",
-                     get_fullname().c_str());
+                     "SET type `%s'", get_fullname().c_str());
         value->set_valuetype(Value::V_ERROR);
       }
     } else {
       if (value->is_indexed()) {
         value->error("Indexed assignment notation cannot be used for %s "
-                     "type `%s'", typetype == T_SEQ_A
-                     ? "SEQUENCE" : "record",
+                     "type `%s'", get_typetype_ttcn3() == T_SEQ_T ?
+                     (typetype == T_SEQ_A ? "SEQUENCE" : "record") :
+                     (typetype == T_SET_A ? "SET" : "set"),
                      get_fullname().c_str());
         value->set_valuetype(Value::V_ERROR);
       } else {
-        value->set_valuetype(Value::V_SEQ);
+        value->set_valuetype((get_typetype_ttcn3() == T_SEQ_T) ? Value::V_SEQ : Value::V_SET);
         return chk_this_value_Seq_T(value, lhs, expected_value, incomplete_allowed,
           out_inout_par_allowed, implicit_omit, class_member_init, from_subtype, VALUE_LIST_NOTATION);
       }
@@ -7696,15 +7696,7 @@ bool Type::chk_this_template_Set(Template *t,
   size_t n_type_comps = get_nof_comps();
   switch (t->get_templatetype()) {
   case Ttcn::Template::TEMPLATE_LIST:
-    if (t->get_nof_comps() > 0) {
-      t->error("Value list notation is not allowed for set type `%s'",
-        get_fullname().c_str());
-      break;
-    } else if (n_type_comps > 0) {
-      t->error("A non-empty set template was expected for type `%s'",
-        get_fullname().c_str());
-      break;
-    }
+    // conversion: value list -> assignment notation
     t->set_templatetype(Ttcn::Template::NAMED_TEMPLATE_LIST);
     // no break
   case Ttcn::Template::NAMED_TEMPLATE_LIST: {

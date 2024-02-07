@@ -227,6 +227,17 @@ testcase templateSetDynamic() runs on templateSet_mycomp {
   setverdict(pass);
 }
 
+testcase templateSetValueListNotation() runs on templateSet_mycomp {
+  var template Set vt := { 37, "abxc" };
+  if (isvalue(vt) and isvalue(vt.num) and isvalue(vt.str) and
+      valueof(vt.num) == 37 and valueof(vt.str) == "abxc") { 
+    setverdict(pass);
+  }
+  else {
+    setverdict(fail, vt);
+  }
+}
+
 control {
  execute(templateSetSpec());
  execute(templateSetList());
@@ -238,5 +249,6 @@ control {
  execute(templateSetConjunction());
  execute(templateSetImplication());
  execute(templateSetDynamic());
+ execute(templateSetValueListNotation());
 }
 }
