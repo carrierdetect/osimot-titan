@@ -1,0 +1,38 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module Activate_SE { //^In TTCN-3 module//
+
+const default c_def := null;
+
+type integer IntAlias;
+
+type component CT {}
+
+testcase tc_activate() runs on CT { //^In testcase definition//
+  var default v_def := null;
+  var charstring v_cs := "a";
+  template default t_def := ?; //^In template definition// //^In type// //A template should not contain a field with default type at any level.//
+  
+  activate(c_def);
+  
+  activate(v_def);
+  
+  activate(v_cs); //^In activate statement// //Reference to a default value was expected in the argument instead of variable//
+  
+  activate(t_def); //^In activate statement// //Reference to a default value was expected in the argument instead of template//
+  
+  activate(IntAlias); //^In activate statement// //Reference to a default value was expected in the argument instead of type//
+  
+  deactivate(v_def, v_cs); //^In deactivate statement// //A value or expression of type boolean was expected//
+}
+
+}

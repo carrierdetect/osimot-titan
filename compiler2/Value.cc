@@ -15277,12 +15277,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   void Value::generate_code_expr_activate(expression_struct *expr)
   {
     Assignment *t_ass = u.expr.r1->get_refd_assignment();
-    if (!t_ass || t_ass->get_asstype() != Assignment::A_ALTSTEP)
+    if (!t_ass) {
       FATAL_ERROR("Value::generate_code_expr_activate()");
-    expr->expr = mputprintf(expr->expr, "%s(",
-      t_ass->get_genname_from_scope(my_scope, "activate_").c_str());
-    u.expr.r1->get_parlist()->generate_code_noalias(expr, t_ass->get_FormalParList());
-    expr->expr = mputc(expr->expr, ')');
+    }
+    if (u.expr.r1->has_parameters()) { // altstep case
+      expr->expr = mputprintf(expr->expr, "%s(",
+        t_ass->get_genname_from_scope(my_scope, "activate_").c_str());
+      u.expr.r1->get_parlist()->generate_code_noalias(expr, t_ass->get_FormalParList());
+      expr->expr = mputc(expr->expr, ')');
+    }
+    else { // default case
+      expr->expr = mputstr(expr->expr, "TTCN_Default::activate(");
+      u.expr.r1->generate_code(expr);
+      expr->expr = mputstr(expr->expr, ");\n");
+    }
   }
 
   void Value::generate_code_expr_activate_refd(expression_struct *expr)

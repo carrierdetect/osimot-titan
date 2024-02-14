@@ -35,7 +35,7 @@ TOPDIR := $(CURDIR)
 include $(TOPDIR)/Makefile.regression
 
 DIRS := intOper boolOper floatOper bitstrOper octetstrOper charOper charstrOper \
-verdictOper recordOper recofOper setOper setofOper setofMatch unionOper \
+verdictOper defaultOper recordOper recofOper setOper setofOper setofMatch unionOper \
 enumOper arrayOper anytypeOper templateInt templateBool templateFloat templateBitstr \
 templateHexstr templateOctetstr templateChar templateCharstr templateUnicharstr \
 templateRec templateRec_nolegacy templateRecof templateSet templateSetof templateUnion templateEnum modifiedTemplate \

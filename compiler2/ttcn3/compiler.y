@@ -10155,6 +10155,11 @@ DeactivateStatement: // 574
     $$=new Statement(Statement::S_DEACTIVATE, $3);
     $$->set_location(infile, @$);
   }
+| DeactivateKeyword '(' Expression optError ',' Expression optError ')'
+  {
+    $$=new Statement(Statement::S_DEACTIVATE, $3, $6);
+    $$->set_location(infile, @$);
+  }
 | DeactivateKeyword '(' error ')'
   {
     Value *v = new Value(Value::V_ERROR);

@@ -944,7 +944,8 @@ namespace Ttcn {
       delete returnexpr.t;
       break;
     case S_DEACTIVATE:
-      delete deactivate;
+      delete deactivate.def_val;
+      delete deactivate.suspend_val;
       break;
     case S_SEND:
       delete port_op.portref;
@@ -1465,7 +1466,8 @@ namespace Ttcn {
       comp_op.compref=p_val;
       break;
     case S_DEACTIVATE:
-      deactivate=p_val;
+      deactivate.def_val = p_val;
+      deactivate.suspend_val = NULL;
       break;
     case S_SETSTATE:
       setstate_op.val = p_val;
@@ -2000,6 +2002,22 @@ namespace Ttcn {
     }
   }
 
+  Statement::Statement(statementtype_t p_st, Value* p_val1, Value* p_val2)
+  : statementtype(p_st), my_sb(0)
+  {
+    switch (statementtype) {
+    case S_DEACTIVATE:
+      if (p_val1 == NULL || p_val2 == NULL) {
+        FATAL_ERROR("Statement::Statement()");
+      }
+      deactivate.def_val = p_val1;
+      deactivate.suspend_val = p_val2;
+      break;
+    default:
+      FATAL_ERROR("Statement::Statement()");
+    }
+  }
+
   Statement::~Statement()
   {
     clean_up();
@@ -2281,7 +2299,12 @@ namespace Ttcn {
       if (returnexpr.t) returnexpr.t->set_my_scope(p_scope);
       break;
     case S_DEACTIVATE:
-      if (deactivate) deactivate->set_my_scope(p_scope);
+      if (deactivate.def_val != NULL) {
+        deactivate.def_val->set_my_scope(p_scope);
+      }
+      if (deactivate.suspend_val != NULL) {
+        deactivate.suspend_val->set_my_scope(p_scope);
+      }
       break;
     case S_SEND:
       if (!port_op.translate) port_op.portref->set_my_scope(p_scope);
@@ -2596,7 +2619,12 @@ namespace Ttcn {
       if (returnexpr.t) returnexpr.t->set_fullname(p_fullname+".returnexpr");
       break;
     case S_DEACTIVATE:
-      if (deactivate) deactivate->set_fullname(p_fullname+".deact");
+      if (deactivate.def_val != NULL) {
+        deactivate.def_val->set_fullname(p_fullname + ".deact");
+      }
+      if (deactivate.suspend_val != NULL) {
+        deactivate.suspend_val->set_fullname(p_fullname + ".susp");
+      }
       break;
     case S_SEND:
       if (!port_op.translate) port_op.portref->set_fullname(p_fullname+".portref");
@@ -4329,11 +4357,14 @@ error:
       // for performance reasons. Issue a warning about their possible deletion.
       warning("Calling `deactivate()' in a function or altstep. This %s "
         "delete the `in' parameters of %s currently running altstep%s.",
-        deactivate != NULL ? "might" : "will",
-        deactivate != NULL ? "a" : "all", deactivate != NULL ? "" : "s");
+        deactivate.def_val != NULL ? "might" : "will",
+        deactivate.def_val != NULL ? "a" : "all", deactivate.def_val != NULL ? "" : "s");
     }
-    if (deactivate) {
-      deactivate->chk_expr_default(Type::EXPECTED_DYNAMIC_VALUE);
+    if (deactivate.def_val != NULL) {
+      deactivate.def_val->chk_expr_default(Type::EXPECTED_DYNAMIC_VALUE);
+    }
+    if (deactivate.suspend_val != NULL) {
+      deactivate.suspend_val->chk_expr_bool(Type::EXPECTED_DYNAMIC_VALUE);
     }
   }
 
@@ -6892,7 +6923,12 @@ error:
       if (returnexpr.t) returnexpr.t->set_code_section(p_code_section);
       break;
     case S_DEACTIVATE:
-      if (deactivate) deactivate->set_code_section(p_code_section);
+      if (deactivate.def_val != NULL) {
+        deactivate.def_val->set_code_section(p_code_section);
+      }
+      if (deactivate.suspend_val != NULL) {
+        deactivate.suspend_val->set_code_section(p_code_section);
+      }
       break;
     case S_SEND:
       if (!port_op.translate) port_op.portref->set_code_section(p_code_section);
@@ -7489,8 +7525,11 @@ error:
       }
       break;
     case S_DEACTIVATE:
-      if (deactivate != NULL) {
-        str = deactivate->rearrange_init_code(str, usage_mod);
+      if (deactivate.def_val != NULL) {
+        str = deactivate.def_val->rearrange_init_code(str, usage_mod);
+      }
+      if (deactivate.suspend_val != NULL) {
+        str = deactivate.suspend_val->rearrange_init_code(str, usage_mod);
       }
       break;
     case S_START_TIMER:
@@ -8552,10 +8591,17 @@ error:
   {
     expression_struct expr;
     Code::init_expr(&expr);
-    expr.expr = mputprintf(expr.expr, "%s(", ref_pard->get_refd_assignment()
-	->get_genname_from_scope(my_sb, "activate_").c_str());
-    ref_pard->get_parlist()->generate_code_noalias(&expr, ref_pard->get_refd_assignment()->get_FormalParList());
-    expr.expr = mputc(expr.expr, ')');
+    if (ref_pard->has_parameters()) { // altstep case
+      expr.expr = mputprintf(expr.expr, "%s(", ref_pard->get_refd_assignment()
+        ->get_genname_from_scope(my_sb, "activate_").c_str());
+      ref_pard->get_parlist()->generate_code_noalias(&expr, ref_pard->get_refd_assignment()->get_FormalParList());
+      expr.expr = mputc(expr.expr, ')');
+    }
+    else { // default case
+      expr.expr = mputstr(expr.expr, "TTCN_Default::activate(");
+      ref_pard->generate_code(&expr);
+      expr.expr = mputstr(expr.expr, ");\n");
+    }
     return Code::merge_free_expr(str, &expr);
   }
 
@@ -8578,14 +8624,20 @@ error:
 
   char *Statement::generate_code_deactivate(char *str)
   {
-    if(!deactivate) str=mputstr(str, "TTCN_Default::deactivate_all();\n");
+    if (deactivate.def_val == NULL) {
+      str = mputstr(str, "TTCN_Default::deactivate_all();\n");
+    }
     else {
       expression_struct expr;
       Code::init_expr(&expr);
-      expr.expr=mputstr(expr.expr, "TTCN_Default::deactivate(");
-      deactivate->generate_code_expr(&expr);
-      expr.expr=mputstr(expr.expr, ");\n");
-      str=Code::merge_free_expr(str, &expr);
+      expr.expr = mputstr(expr.expr, "TTCN_Default::deactivate(");
+      deactivate.def_val->generate_code_expr(&expr);
+      if (deactivate.suspend_val != NULL) {
+        expr.expr = mputstr(expr.expr, ", ");
+        deactivate.suspend_val->generate_code_expr(&expr);
+      }
+      expr.expr = mputstr(expr.expr, ");\n");
+      str = Code::merge_free_expr(str, &expr);
     }
     return str;
   }

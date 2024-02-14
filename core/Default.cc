@@ -33,6 +33,7 @@ Default_Base::Default_Base(const char *par_altstep_name)
 {
   default_id = TTCN_Default::activate(this);
   altstep_name = par_altstep_name;
+  suspended = FALSE;
   TTCN_Logger::log_defaultop_activate(par_altstep_name, default_id);
 }
 
@@ -713,20 +714,53 @@ unsigned int TTCN_Default::activate(Default_Base *new_default)
   return ++default_count;
 }
 
-void TTCN_Default::deactivate(Default_Base *removable_default)
+DEFAULT& TTCN_Default::activate(DEFAULT& suspended_default)
+{
+  if (suspended_default.default_ptr == UNBOUND_DEFAULT) {
+    TTCN_error("Performing an activate operation on an unbound default reference.");
+  }
+  if (suspended_default.default_ptr == NULL) {
+    TTCN_warning("Performing an activate operation on a null default reference.");
+  }
+  else {
+    for (Default_Base *default_iter = list_head; default_iter != NULL;
+      default_iter = default_iter->default_next) {
+      if (default_iter == suspended_default.default_ptr) {
+        if (!default_iter->suspended) {
+          TTCN_warning("Performing an activate operation on a default reference that is not suspended.");
+        }
+        default_iter->suspended = FALSE;
+        return suspended_default;
+      }
+    }
+    TTCN_warning("Performing an activate operation on an inactive default reference.");
+  }
+  return suspended_default;
+}
+
+void TTCN_Default::deactivate(Default_Base *removable_default, boolean suspend)
 {
   for (Default_Base *default_iter = list_head; default_iter != NULL;
     default_iter = default_iter->default_next) {
     if (default_iter == removable_default) {
-      if (removable_default->default_prev != NULL)
-        removable_default->default_prev->default_next =
-          removable_default->default_next;
-      else list_head = removable_default->default_next;
-      if (removable_default->default_next != NULL)
-        removable_default->default_next->default_prev =
-          removable_default->default_prev;
-      else list_tail = removable_default->default_prev;
-      delete removable_default;
+      if (suspend) {
+        if (removable_default->suspended) {
+          TTCN_warning("Performing a deactivate (suspend only) operation on a suspended "
+            "default reference.");
+        }
+        removable_default->suspended = TRUE;
+      }
+      else {
+        if (removable_default->default_prev != NULL)
+          removable_default->default_prev->default_next =
+            removable_default->default_next;
+        else list_head = removable_default->default_next;
+        if (removable_default->default_next != NULL)
+          removable_default->default_next->default_prev =
+            removable_default->default_prev;
+        else list_tail = removable_default->default_prev;
+        delete removable_default;
+      }
       return;
     }
   }
@@ -734,14 +768,14 @@ void TTCN_Default::deactivate(Default_Base *removable_default)
     "default reference.");
 }
 
-void TTCN_Default::deactivate(const DEFAULT &removable_default)
+void TTCN_Default::deactivate(const DEFAULT &removable_default, boolean suspend)
 {
   if (removable_default.default_ptr == UNBOUND_DEFAULT)
     TTCN_error("Performing a deactivate operation on an unbound default "
       "reference.");
   if (removable_default.default_ptr == NULL)
     TTCN_Logger::log_defaultop_deactivate(NULL, 0);
-  else deactivate(removable_default.default_ptr);
+  else deactivate(removable_default.default_ptr, suspend);
 }
 
 void TTCN_Default::deactivate_all()
@@ -753,29 +787,30 @@ alt_status TTCN_Default::try_altsteps()
 {
   alt_status ret_val = ALT_NO;
   for (Default_Base *default_iter = list_tail; default_iter != NULL; ) {
-    Default_Base *prev_iter = default_iter->default_prev;
-    unsigned int default_id = default_iter->default_id;
-    const char *altstep_name = default_iter->altstep_name;
-    switch (default_iter->call_altstep()) {
-    case ALT_YES:
-      TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
-        TitanLoggerApi::DefaultEnd::finish);
-      return ALT_YES;
-    case ALT_REPEAT:
-      TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
-        TitanLoggerApi::DefaultEnd::repeat__);
-      return ALT_REPEAT;
-    case ALT_BREAK:
-      TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
-        TitanLoggerApi::DefaultEnd::break__);
-      return ALT_BREAK;
-    case ALT_MAYBE:
-      ret_val = ALT_MAYBE;
-      break;
-    default:
-      break;
+    if (!default_iter->suspended) {
+      unsigned int default_id = default_iter->default_id;
+      const char *altstep_name = default_iter->altstep_name;
+      switch (default_iter->call_altstep()) {
+      case ALT_YES:
+        TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
+          TitanLoggerApi::DefaultEnd::finish);
+        return ALT_YES;
+      case ALT_REPEAT:
+        TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
+          TitanLoggerApi::DefaultEnd::repeat__);
+        return ALT_REPEAT;
+      case ALT_BREAK:
+        TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
+          TitanLoggerApi::DefaultEnd::break__);
+        return ALT_BREAK;
+      case ALT_MAYBE:
+        ret_val = ALT_MAYBE;
+        break;
+      default:
+        break;
+      }
     }
-    default_iter = prev_iter;
+    default_iter = default_iter->default_prev;
   }
   return ret_val;
 }

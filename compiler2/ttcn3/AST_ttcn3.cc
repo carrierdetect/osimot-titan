@@ -1169,11 +1169,29 @@ namespace Ttcn {
   bool Reference::chk_activate_argument()
   {
     Common::Assignment *t_ass = get_refd_assignment();
+    if (!t_ass) return false;
     if (!has_parameters()) {
-      error("Reference with actual parameter list was expected in the argument");
+      // check whether it's a default object reference
+      switch (t_ass->get_asstype()) {
+      case Common::Assignment::A_CONST:
+      case Common::Assignment::A_VAR:
+      case Common::Assignment::A_MODULEPAR:
+      case Common::Assignment::A_PAR_VAL:
+      case Common::Assignment::A_PAR_VAL_IN:
+      case Common::Assignment::A_PAR_VAL_INOUT:
+      case Common::Assignment::A_PAR_VAL_OUT:
+        if (t_ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_DEFAULT) {
+          return true; // OK
+        }
+        break;
+      default:
+        break;
+      }
+      error("Reference to a default value was expected in the argument instead of "
+        "%s", t_ass->get_description().c_str());
       return false;
     }
-    if (!t_ass) return false;
+    // otherwise it has to be an altstep
     if (t_ass->get_asstype() != Common::Assignment::A_ALTSTEP) {
       error("Reference to an altstep was expected in the argument instead of "
         "%s", t_ass->get_description().c_str());

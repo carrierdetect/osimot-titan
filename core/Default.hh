@@ -37,6 +37,7 @@ class Default_Base {
   unsigned int default_id;
   const char *altstep_name;
   Default_Base *default_prev, *default_next;
+  boolean suspended;
   // Even though Default_base doesn't own these pointers,
   // it's best to disallow copying.
   Default_Base(const Default_Base&);
@@ -189,8 +190,9 @@ class TTCN_Default {
   static boolean control_defaults_saved;
 public:
   static unsigned int activate(Default_Base *new_default);
-  static void deactivate(Default_Base *removable_default);
-  static void deactivate(const DEFAULT& removable_default);
+  static DEFAULT& activate(DEFAULT& suspended_default);
+  static void deactivate(Default_Base *removable_default, boolean suspend);
+  static void deactivate(const DEFAULT& removable_default, boolean suspend = FALSE);
   static void deactivate_all();
 
   static alt_status try_altsteps();

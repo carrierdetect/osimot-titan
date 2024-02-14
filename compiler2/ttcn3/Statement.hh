@@ -415,7 +415,10 @@ namespace Ttcn {
         LogArguments *logargs;
       } setverdict;
 
-      Value *deactivate; ///< used by S_DEACTIVATE
+      struct {
+        Value* def_val;
+        Value* suspend_val;
+      } deactivate; ///< used by S_DEACTIVATE
       AltGuards *ags;    ///< used by S_ALT and S_INTERLEAVE
 
       struct {
@@ -678,6 +681,8 @@ namespace Ttcn {
     Statement(statementtype_t p_st, Type* p_type, Value* p_encoding);
     /** Constructor used by S_RAISE_OOP */
     Statement(statementtype_t p_st, TemplateInstance* p_ti);
+    /** Constructor used by S_DEACTIVATE */
+    Statement(statementtype_t p_st, Value* p_val1, Value* p_val2);
     virtual ~Statement();
     virtual Statement* clone() const;
     virtual void dump(unsigned int level) const;
