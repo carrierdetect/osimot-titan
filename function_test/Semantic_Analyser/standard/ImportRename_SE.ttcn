@@ -1,0 +1,30 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module ImportRename_SE { //^In TTCN-3 module//2
+
+import from Empty_OK -> Imp1 all; //Previous imported module with identifier `Imp1' is here//
+import from Empty2_OK -> Imp1 all; //Imported module with identifier `Imp1' already exists and refers to a different module//
+
+import from Empty3_OK -> Empty4_OK all; //Previous imported module with identifier `Empty4_OK' is here//
+import from Empty4_OK all; //Imported module with identifier `Empty4_OK' already exists and refers to a different module//
+
+import from LangSpecMod_OK -> Imp2 all;
+
+const MyInt c1 := 1;
+const Imp2.MyInt c2 := 2;
+const LangSpecMod_OK.MyInt c3 := 3; //^In constant definition// //There is no local or imported definition with name `LangSpecMod_OK'//
+
+function f() { //^In function definition//
+  var integer Imp2 := 4; //Definition with name `Imp2' hides a module identifier//
+}
+
+}

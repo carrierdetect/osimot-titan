@@ -894,7 +894,7 @@ namespace Ttcn {
         const Imports& imp_mods = target_mod->get_imports();
         for (size_t i = 0; i < imp_mods.get_imports_size(); ++i) {
           ImpMod* im = imp_mods.get_impmod(i);
-          if (im->get_modid().get_name() == modid->get_name()) {
+          if (im->get_modid(false).get_name() == modid->get_name()) {
             found = true;
             target_mod = dynamic_cast<Module*>(im->get_mod());
             if (target_mod == NULL) {
@@ -2168,7 +2168,7 @@ namespace Ttcn {
   ImpMod::ImpMod(Identifier *p_modid)
     : Node(), mod(0), my_mod(0), imptype(I_UNDEF), modid(p_modid),
       language_spec(0), is_recursive(false),
-      w_attrib_path(0), parentgroup(0), visibility(PRIVATE)
+      w_attrib_path(0), parentgroup(0), visibility(PRIVATE), rename_id(NULL)
   {
     if (!p_modid) FATAL_ERROR("NULL parameter: Ttcn::ImpMod::ImpMod()");
     set_fullname("<imports>." + modid->get_dispname());
@@ -2180,6 +2180,7 @@ namespace Ttcn {
     delete language_spec;
 
     delete w_attrib_path;
+    delete rename_id;
   }
 
   ImpMod *ImpMod::clone() const
@@ -2255,7 +2256,7 @@ namespace Ttcn {
                 refch.prev_state();
                 continue;
               } else {
-                const Identifier& im_id = im->get_modid();
+                const Identifier& im_id = im->get_modid(true);
                 Common::Module *cm = modules->get_mod_byId(im_id); // never NULL
                 refch.add(m->get_fullname());
                 cm->chk_imp(refch, moduleStack);
@@ -2304,6 +2305,11 @@ namespace Ttcn {
           }
         }
       }
+  }
+
+  const Identifier& ImpMod::get_modid(bool ignore_rename) const
+  {
+    return (ignore_rename || rename_id == NULL) ? *modid : *rename_id;
   }
 
   bool ImpMod::has_imported_def(const Identifier& p_source_modid,
@@ -2557,7 +2563,7 @@ namespace Ttcn {
   {
     for (size_t i = 0, size = impmods_v.size(); i < size; ++i) {
       const ImpMod* im = impmods_v[i];
-      const Identifier& im_id = im->get_modid();
+      const Identifier& im_id = im->get_modid(false);
       const string& im_name = im_id.get_name();
       if (p_id.get_name() == im_name) {
         // The identifier represents a module imported in the current module
@@ -2581,18 +2587,43 @@ namespace Ttcn {
       impmods_v[n]->chk();
     }
 
+    chk_uniq();
+
     //TODO this whole thing should be moved into impmod::chk
     Identifier address_id(Identifier::ID_TTCN, string("address"));
     for (size_t n = 0; n < impmods_v.size(); n++) {
       ImpMod *im = impmods_v[n];
       im->chk_imp(refch, moduleStack);
 
-      const Identifier& im_id = im->get_modid();
+      const Identifier& im_id = im->get_modid(true);
       Common::Module *m = modules->get_mod_byId(im_id);
       if (m == NULL)
         continue;
       if (m->get_gen_code()) my_mod->set_gen_code();
     } // next assignment
+  }
+
+  void Imports::chk_uniq()
+  {
+    map<string, ImpMod> imp_map;
+    for (size_t i = 0; i < impmods_v.size(); ++i) {
+      ImpMod* im = impmods_v[i];
+      const Identifier& id = im->get_modid(false);
+      const string& name = id.get_name();
+      if (imp_map.has_key(name)) {
+        ImpMod* im2 = imp_map[name];
+        if (im2->get_modid(true) != im->get_modid(true)) {
+          im->error("Imported module with identifier `%s' already exists and refers to a different module",
+            id.get_dispname().c_str());
+          im2->note("Previous imported module with identifier `%s' is here",
+            id.get_dispname().c_str());
+        }
+      }
+      else {
+        imp_map.add(name, im);
+      }
+    }
+    imp_map.clear();
   }
 
   bool Imports::has_imported_def(const Identifier& p_id, const Location *loc) const
@@ -3387,7 +3418,7 @@ namespace Ttcn {
         Common::Assignment* result_ass = NULL;
         for (size_t i = 0, num = imp->get_imports_size(); i < num; ++i) {
           const ImpMod* im = imp->get_impmod(i);
-          const Identifier& im_id = im->get_modid();
+          const Identifier& im_id = im->get_modid(false);
           const string& im_name = im_id.get_name();
           if (r_modid->get_name() == im_name) {
             has_impmod_with_name = true;

@@ -1000,7 +1000,7 @@ static const string anyname("anytype");
   optTraitModifier optInternalModifier
 %type <str> FreeText optLanguageSpec PatternChunk PatternChunkList
 %type <uchar_val> Group Plane Row Cell
-%type <id> FieldReference GlobalModuleId
+%type <id> FieldReference GlobalModuleId optRenameSpec
   IdentifierOrAddressKeyword StructFieldRef PredefOrIdentifier
 %type <fieldormethod> FieldOrMethod
 %type <string_val> CstringList
@@ -1572,6 +1572,7 @@ optPortCallBody
 optPortRedirectOutgoing
 optPropertyBody
 optReceiveParameter
+optRenameSpec
 optReplyValue
 optRunsOnSpec
 optSignatureFormalParList
@@ -5605,25 +5606,34 @@ AltstepRef: // 211
 /* A.1.6.1.8 Import definitions */
 
 ImportDef: // 219
-  ImportKeyword ImportFromSpec AllWithExcepts
+  ImportKeyword ImportFromSpec optRenameSpec AllWithExcepts
   {
     $2->set_imptype(ImpMod::I_ALL);
     $2->set_location(infile, @$);
-
+    if ($3 != NULL) {
+      $2->set_rename_id($3);
+    }
     $$ = $2;
   }
-| ImportKeyword ImportFromSpec '{' ImportSpec '}'
+| ImportKeyword ImportFromSpec optRenameSpec '{' ImportSpec '}'
   {
     Location loc(infile, @$);
-    if ( $4 == ImpMod::I_IMPORTSPEC) {
+    if ( $5 == ImpMod::I_IMPORTSPEC) {
       loc.warning("Unsupported selective import statement was treated as "
                 "`import all'");
     }
-    $2->set_imptype($4);
+    $2->set_imptype($5);
     $2->set_location(infile, @$);
-
+    if ($3 != NULL) {
+      $2->set_rename_id($3);
+    }
     $$ = $2;
   }
+;
+
+optRenameSpec:
+  /* empty */                   { $$ = NULL; }
+| PortRedirectSymbol IDentifier { $$ = $2;   }
 ;
 
 AllWithExcepts: // 221

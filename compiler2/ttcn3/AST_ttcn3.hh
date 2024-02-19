@@ -829,6 +829,9 @@ namespace Ttcn {
     /** Group in which the import statement is located, if any */
     Group* parentgroup;
     visibility_t visibility;
+    /** The ID the imported module is renamed to in the import clause
+      * (null if it's not renamed) */
+    Identifier* rename_id;
   private:
     /** Copy constructor not implemented. */
     ImpMod(const ImpMod&);
@@ -844,7 +847,7 @@ namespace Ttcn {
      * in the imported modules recursively. */
     void chk_imp(ReferenceChain& refch, vector<Common::Module>& moduleStack);
     void set_my_mod(Module *p_mod) { my_mod = p_mod; }
-    const Identifier& get_modid() const {return *modid;}
+    const Identifier& get_modid(bool ignore_rename) const;
     void set_mod(Common::Module *p_mod) { mod = p_mod; }
     Common::Module *get_mod() const { return mod; }
     /** Returns the imported definition with name \a p_id if it is imported or
@@ -856,6 +859,7 @@ namespace Ttcn {
     bool has_imported_def(const Identifier& p_source_modid,
             const Identifier& p_id, const Location *loc) const;
     void set_imptype(imptype_t p_imptype) { imptype = p_imptype; }
+    void set_rename_id(Identifier* p_id) { rename_id = p_id; }
     void set_language_spec(const char *p_language_spec);
     void set_recursive() { is_recursive = true; }
     void generate_code(output_struct *target);
@@ -902,7 +906,7 @@ namespace Ttcn {
     size_t get_imports_size() const {return impmods_v.size();}
     ImpMod* get_impmod(size_t index) const {return impmods_v[index];}
     /** Checks the existence of imported modules and detects duplicated imports
-     * from the same module. Initializes \a impmods_m. */
+     * from the same module. */
     void chk_uniq();
     /** Checks the existence of imported symbols and checks import definitions
      * in the imported modules recursively. */
