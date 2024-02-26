@@ -4191,6 +4191,8 @@ namespace Common {
       case Assignment::A_PAR_TEMPL_IN:
       case Assignment::A_PAR_TEMPL_OUT:
       case Assignment::A_PAR_TEMPL_INOUT:
+      case Assignment::A_PORT:
+      case Assignment::A_PAR_PORT:
         tmp_type=ass->get_Type();
         break;
       case Assignment::A_FUNCTION:
@@ -8466,6 +8468,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           set_valuetype(V_ERROR);
         }
       }
+      if (v1->is_ref()) {
+        v1->get_reference()->unset_gen_port_ref_postfix();
+      }
+      if (v2->is_ref()) {
+        v2->get_reference()->unset_gen_port_ref_postfix();
+      }
       break;
     case OPTYPE_LT:
     case OPTYPE_GT:
@@ -10437,6 +10445,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           case Assignment::A_PAR_VAL_IN:
           case Assignment::A_PAR_VAL_OUT:
           case Assignment::A_PAR_VAL_INOUT:
+          case Assignment::A_PORT:
+          case Assignment::A_PAR_PORT:
             // the referred definition is not a constant
             u.ref.refd_last = this;
             break;

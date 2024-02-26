@@ -26,6 +26,8 @@
 #include "Event_Handler.hh"
 #include <stddef.h> // only for NULL
 #include <sys/select.h>
+#include "Error.hh"
+#include "Logger.hh"
 
 class COMPONENT;
 class COMPONENT_template;
@@ -425,6 +427,160 @@ public:
 
   static void map_port(const char *component_port, const char *system_port, Map_Params& params, boolean translation);
   static void unmap_port(const char *component_port, const char *system_port, Map_Params& params, boolean translation);
+
+  boolean operator==(const PORT& right_val) const;
+  boolean operator!=(const PORT& right_val) const;
+  boolean operator==(null_type) const;
+  boolean operator!=(null_type) const;
 };
+
+boolean operator==(null_type, const PORT&);
+boolean operator!=(null_type, const PORT&);
+
+template <typename T>
+class PORT_REF
+{
+  template <typename T2>
+  friend boolean operator==(null_type, const PORT_REF<T2>& right_val);
+  template <typename T2>
+  friend boolean operator!=(null_type, const PORT_REF<T2>& right_val);
+  template <typename T2>
+  friend boolean operator==(const PORT& left_val, const PORT_REF<T2>& right_val);
+  template <typename T2>
+  friend boolean operator!=(const PORT& left_val, const PORT_REF<T2>& right_val);
+private:
+  T* ptr; // NULL if it's a null reference
+  boolean bound_flag;
+public:
+  inline void must_bound(const char* err_msg) const {
+    if (!bound_flag) {
+      TTCN_error("%s", err_msg);
+    }
+  }
+  
+  PORT_REF(): ptr(NULL), bound_flag(FALSE) {}
+
+  PORT_REF(null_type): ptr(NULL), bound_flag(TRUE) {}
+
+  PORT_REF(T& p_port): ptr(&p_port), bound_flag(TRUE) {}
+
+  PORT_REF(const PORT_REF<T>& p_other)
+  : ptr(p_other.ptr), bound_flag(p_other.bound_flag) {
+    p_other.must_bound("Copying an unbound port reference.");
+  }
+  ~PORT_REF() {}
+
+  PORT_REF& operator=(null_type) { // assignment operator for null reference
+    ptr = NULL;
+    bound_flag = TRUE;
+    return *this;
+  }
+
+  PORT_REF& operator=(T& p_port) { // assignment operator for port object
+    ptr = &p_port;
+    bound_flag = TRUE;
+    return *this;
+  }
+
+  PORT_REF& operator=(const PORT_REF<T>& p_other) { // assignment operator for another port reference
+    p_other.must_bound("Assignment of an unbound port reference.");
+    ptr = p_other.ptr;
+    bound_flag = TRUE;
+    return *this;
+  }
+
+  boolean operator==(null_type) const { // equality operator (with null reference)
+    must_bound("Unbound left operand of port reference comparison.");
+    return ptr == NULL;
+  }
+
+  boolean operator!=(null_type) const { // inequality operator (with null reference)
+    must_bound("Unbound left operand of port reference comparison.");
+    return ptr != NULL;
+  }
+  
+  boolean operator==(const PORT_REF<T>& p_other) const { // equality operator (with another port reference)
+    must_bound("Unbound left operand of port reference comparison.");
+    p_other.must_bound("Unbound right operand of port reference comparison.");
+    return ptr == p_other.ptr;
+  }
+
+  boolean operator!=(const PORT_REF<T>& p_other) const { // inequality operator (with another port reference)
+    must_bound("Unbound left operand of port reference comparison.");
+    p_other.must_bound("Unbound right operand of port reference comparison.");
+    return ptr != p_other.ptr;
+  }
+  
+  boolean operator==(const PORT& p_port) const { // equality operator (with port object)
+    must_bound("Unbound left operand of port reference comparison.");
+    return ptr == &p_port;
+  }
+
+  boolean operator!=(const PORT& p_port) const { // inequality operator (with port object)
+    must_bound("Unbound left operand of port reference comparison.");
+    return ptr != &p_port;
+  }
+
+  T& operator()() const { // all access to the referenced port is done through this operator
+    must_bound("Accessing an unbound port reference.");
+    if (ptr == NULL) {
+      TTCN_error("Accessing a null port reference.");
+    }
+    return *ptr;
+  }
+  
+  void log() const {
+    if (!bound_flag) {
+      TTCN_Logger::log_event_unbound();
+    }
+    else if (ptr == NULL) {
+      TTCN_Logger::log_event_str("null");
+    }
+    else {
+      ptr->log();
+    }
+  }
+
+  void clean_up() {
+    ptr = NULL;
+    bound_flag = FALSE;
+  }
+
+  boolean is_bound() const {
+    return bound_flag;
+  }
+
+  boolean is_value() const {
+    return bound_flag;
+  }
+
+  boolean is_present() const {
+    return bound_flag && ptr != NULL;
+  }
+};
+
+template<typename T>
+boolean operator==(null_type, const PORT_REF<T>& right_val) { // equality operator (with null reference, inverted)
+  right_val.must_bound("Unbound right operand of port reference comparison.");
+  return right_val.ptr == NULL;
+}
+
+template<typename T>
+boolean operator!=(null_type, const PORT_REF<T>& right_val) { // inequality operator (with null reference, inverted)
+  right_val.must_bound("Unbound right operand of port reference comparison.");
+  return right_val.ptr != NULL;
+}
+
+template<typename T>
+boolean operator==(const PORT& left_val, const PORT_REF<T>& right_val) { // equality operator (with port object, inverted)
+  right_val.must_bound("Unbound right operand of port reference comparison.");
+  return right_val.ptr == &left_val;
+}
+
+template<typename T>
+boolean operator!=(const PORT& left_val, const PORT_REF<T>& right_val) { // inequality operator (with port object, inverted)
+  right_val.must_bound("Unbound right operand of port reference comparison.");
+  return right_val.ptr != &left_val;
+}
 
 #endif

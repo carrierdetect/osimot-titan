@@ -731,6 +731,7 @@ public:
      *  expression. */
     virtual bool has_single_expr() = 0;
     virtual bool has_parameters() const { return false; }
+    virtual void unset_gen_port_ref_postfix() {} // only used by Ttcn::Reference
     /** Sets the code section of embedded values (parameters, array indices). */
     virtual void set_code_section(
       GovernedSimple::code_section_t p_code_section);

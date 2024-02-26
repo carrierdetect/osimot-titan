@@ -2703,3 +2703,33 @@ boolean PORT::all_check_port_state(const CHARSTRING& type)
   }
   return result;
 }
+
+boolean PORT::operator==(const PORT& right_val) const
+{
+  return this == &right_val;
+}
+
+boolean PORT::operator!=(const PORT& right_val) const
+{
+  return this != &right_val;
+}
+
+boolean PORT::operator==(null_type) const
+{
+  return FALSE;
+}
+
+boolean PORT::operator!=(null_type) const
+{
+  return TRUE;
+}
+
+boolean operator==(null_type, const PORT&)
+{
+  return FALSE;
+}
+
+boolean operator!=(null_type, const PORT&)
+{
+  return TRUE;
+}

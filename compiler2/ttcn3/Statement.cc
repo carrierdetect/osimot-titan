@@ -6053,6 +6053,23 @@ error:
       if (p_ref->get_subrefs()) p_ref->error("Reference to %s cannot have "
         "field or array sub-references", t_ass->get_description().c_str());
       break;
+    case Common::Assignment::A_CONST:
+    case Common::Assignment::A_VAR:
+      if (t_ass->get_Type()->get_type_refd_last()->get_typetype() != Common::Type::T_PORT) {
+        p_ref->error("Type mismatch: a port value was expected instead of "
+          "type `%s'", t_ass->get_Type()->get_typename().c_str());
+      }
+      else {
+        if (p_any_from) {
+          p_ref->error("Reference to a port array was expected instead of "
+            "a port reference");
+        }
+        if (p_ref->get_subrefs()) {
+          p_ref->error("Reference to %s cannot have field or array sub-references",
+            t_ass->get_description().c_str());
+        }
+      }
+      break;
     default:
       p_ref->error("Reference to a port %s was expected instead of %s",
         p_any_from ? "array" : "or port parameter",
@@ -12954,6 +12971,7 @@ error:
       } else val->generate_code_log(expr);
       break;
     case L_REF: {
+      ref->unset_gen_port_ref_postfix();
       ref->generate_code_const_ref(expr);
       expr->expr = mputstr(expr->expr, ".log()");
       break; }

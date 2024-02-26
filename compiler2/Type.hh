@@ -1074,6 +1074,7 @@ namespace Common {
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool implicit_omit, namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
+    void chk_this_value_Port(Value* value);
     bool chk_this_value_Signature(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
@@ -1413,12 +1414,12 @@ namespace Common {
      * Value or Template object in the AST (e.g. in case of variables). */
     void generate_code_object(const_def *cdef, Scope* p_scope,
       const string& name, const char *prefix, bool is_template,
-      bool has_err_descr, bool in_class, const char* defpar_type_name = NULL);
+      bool has_err_descr, bool in_class, const char* custom_type_name = NULL);
     /** Generates the declaration and definition of a C++ value or template
      * object governed by \a this into \a cdef based on the attributes of
      * \a p_setting. */
     void generate_code_object(const_def *cdef, GovernedSimple *p_setting,
-      Identifier* class_id, const char* defpar_type_name = NULL);
+      Identifier* class_id, const char* custom_type_name = NULL);
   private:
     virtual string create_stringRepr();
   public:

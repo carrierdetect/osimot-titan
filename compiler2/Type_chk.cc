@@ -4362,8 +4362,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
     self_ref = chk_this_value_Array(value, lhs, expected_value, incomplete_allowed, out_inout_par_allowed, implicit_omit, class_member_init);
     break;
   case T_PORT:
-    // Remain silent. The error has already been reported in the definition
-    // that the value belongs to.
+    chk_this_value_Port(value);
     break;
   case T_SIGNATURE:
     self_ref = chk_this_value_Signature(value, lhs, expected_value, incomplete_allowed, out_inout_par_allowed, class_member_init);
@@ -4579,6 +4578,9 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
                  ass->get_description().c_str());
     value->set_valuetype(Value::V_ERROR);
     return self_ref;
+  case Assignment::A_PORT:
+  case Assignment::A_PAR_PORT:
+    break;
   default:
     value->error("Reference to a %s was expected instead of %s",
                  expected_value == EXPECTED_TEMPLATE
@@ -4608,9 +4610,6 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     // reported here.
     Type *t = get_type_refd_last();
     switch (t->typetype) {
-    case T_PORT:
-      // Neither port values nor templates exist.
-      break;
     case T_SIGNATURE:
       // Only signature templates may exist.
       if (expected_value == EXPECTED_TEMPLATE)
@@ -6005,6 +6004,15 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
   }
 
   return self_ref;
+}
+
+void Type::chk_this_value_Port(Value* value)
+{
+  if (value->get_valuetype() != Value::V_TTCN3_NULL) {
+    value->error("Reference to a port or `null' was expected for port type `%s'",
+                 get_fullname().c_str());
+    value->set_valuetype(Value::V_ERROR);
+  }
 }
 
 bool Type::chk_this_value_Signature(Value *value, Common::Assignment *lhs,

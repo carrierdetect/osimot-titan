@@ -717,7 +717,8 @@ namespace Ttcn {
   Reference::Reference(const Reference& p)
     : Ref_base(p), reftype(p.reftype), ref_side(RHS_REF),
     gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     params = p.params != NULL ? p.params->clone() : NULL;
     parlist = p.parlist != NULL ? p.parlist->clone() : NULL;
@@ -727,7 +728,8 @@ namespace Ttcn {
   Reference::Reference(Identifier *p_id)
     : Ref_base(), reftype(REF_BASIC), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     subrefs.add(new FieldOrArrayRef(p_id));
     subrefs.set_my_ref(this);
@@ -736,7 +738,8 @@ namespace Ttcn {
   Reference::Reference(reftype_t p_reftype)
   : Ref_base(), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     if (reftype != REF_THIS && reftype != REF_VALUE) {
       FATAL_ERROR("Ttcn::Reference(): basic or 'super' reference with no ID");
@@ -747,7 +750,8 @@ namespace Ttcn {
   Reference::Reference(Identifier *p_modid, Identifier *p_id, reftype_t p_reftype)
   : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     subrefs.set_my_ref(this);
   }
@@ -756,7 +760,8 @@ namespace Ttcn {
                        ParsedActualParameters *p_params, reftype_t p_reftype)
     : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     if (p_params == NULL) {
       FATAL_ERROR("Ttcn::Reference::Reference(): NULL parameter");
@@ -767,7 +772,8 @@ namespace Ttcn {
   Reference::Reference(Identifier* p_modid, ParsedActualParameters* p_params)
   : Ref_base(p_modid, NULL), reftype(REF_CONTROL), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
-    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false)
+    gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
+    gen_port_ref_postfix(true)
   {
     subrefs.set_my_ref(this);
   }
@@ -1511,7 +1517,11 @@ namespace Ttcn {
             const_prefix = "template_";
           }
         }
-        if (ass->get_asstype() == Common::Assignment::A_EXCEPTION) {
+        if (ass->get_asstype() == Common::Assignment::A_EXCEPTION ||
+            (gen_port_ref_postfix &&
+             (ass->get_asstype() == Common::Assignment::A_CONST ||
+              ass->get_asstype() == Common::Assignment::A_VAR) &&
+             ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT)) {
           exception_postfix = "()";
         }
         string lazy_fuzzy_postfix;
@@ -1600,7 +1610,11 @@ namespace Ttcn {
     }
     generate_class_specific_expr(&this_expr);
     string exception_postfix;
-    if (ass->get_asstype() == Common::Assignment::A_EXCEPTION) {
+    if (ass->get_asstype() == Common::Assignment::A_EXCEPTION ||
+        (gen_port_ref_postfix &&
+         (ass->get_asstype() == Common::Assignment::A_CONST ||
+          ass->get_asstype() == Common::Assignment::A_VAR) &&
+         ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT)) {
       exception_postfix = "()";
     }
     string lazy_fuzzy_postfix;
@@ -4677,10 +4691,6 @@ namespace Ttcn {
     }
     Type *t = type->get_type_refd_last();
     switch (t->get_typetype()) {
-    case Type::T_PORT:
-      error("Constant cannot be defined for port type `%s'",
-        t->get_fullname().c_str());
-      break;
     case Type::T_SIGNATURE:
       error("Constant cannot be defined for signature `%s'",
         t->get_fullname().c_str());
@@ -4709,6 +4719,9 @@ namespace Ttcn {
         erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
           get_fullname(), false);
         if (erroneous_attrs) value->add_err_descr(NULL, erroneous_attrs->get_err_descr());
+        if (value->is_ref()) {
+          value->get_reference()->unset_gen_port_ref_postfix();
+        }
         ReferenceChain refch(type, "While checking embedded recursions");
         value->chk_recursions(refch);
       }
@@ -4766,9 +4779,13 @@ namespace Ttcn {
     const_def cdef;
     Code::init_cdef(&cdef);
     bool in_class = my_scope->is_class_scope();
+    string type_name = type->get_genname_value(my_scope);
+    if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+      type_name = string("PORT_REF< ") + type_name + string(" >");
+    }
     if (value != NULL) {
       type->generate_code_object(&cdef, value,
-        in_class ? my_scope->get_scope_class()->get_id() : NULL);
+        in_class ? my_scope->get_scope_class()->get_id() : NULL, type_name.c_str());
       if (value->is_unfoldable()) {
         cdef.post = update_location_object(cdef.post);
         cdef.post = value->generate_code_init(cdef.post,
@@ -4787,7 +4804,7 @@ namespace Ttcn {
       }
     }
     else {
-      type->generate_code_object(&cdef, my_scope, get_genname(), "const_", false, false, true);
+      type->generate_code_object(&cdef, my_scope, get_genname(), "const_", false, false, true, type_name.c_str());
     }
     Code::merge_cdef(target, &cdef, in_class);
     Code::free_cdef(&cdef);
@@ -4805,16 +4822,18 @@ namespace Ttcn {
     }
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
+    string type_name = type->get_genname_value(my_scope);
+    if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+      type_name = string("PORT_REF< ") + type_name + string(" >");
+    }
     if (value->has_single_expr()) {
       // the value can be represented by a single C++ expression
       // the object is initialized by the constructor
       str = mputprintf(str, "%s %s(%s);\n",
-        type->get_genname_value(my_scope).c_str(), genname_str,
-        value->get_single_expr().c_str());
+        type_name.c_str(), genname_str, value->get_single_expr().c_str());
     } else {
       // use the default constructor
-      str = mputprintf(str, "%s %s;\n",
-        type->get_genname_value(my_scope).c_str(), genname_str);
+      str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
       // the value is assigned using subsequent statements
       str = value->generate_code_init(str, genname_str);
     }
@@ -6079,17 +6098,17 @@ namespace Ttcn {
     checked = true;
     Type *t = type->get_type_refd_last();
     switch (t->get_typetype()) {
-    case Type::T_PORT:
-      error("%s cannot be defined for port type `%s'",
-        asstype == A_EXCEPTION ? "Exception" : "Variable", t->get_fullname().c_str());
-      break;
     case Type::T_SIGNATURE:
       error("%s cannot be defined for signature `%s'",
         asstype == A_EXCEPTION ? "Exception" : "Variable", t->get_fullname().c_str());
       break;
     case Type::T_DEFAULT:
+    case Type::T_PORT:
       if (asstype == A_EXCEPTION) {
-        error("Exception cannot be defined for the default type");
+        char* type_str = t->get_typetype() == Type::T_DEFAULT ?
+          mcopystr("the default type") : mprintf("port type `%s'", t->get_fullname().c_str());
+        error("Exception cannot be defined for %s", type_str);
+        Free(type_str);
         break;
       }
       // else fall through
@@ -6111,6 +6130,9 @@ namespace Ttcn {
             GovernedSimple::CS_INIT_CLASS : GovernedSimple::CS_INLINE);
           if (my_scope->is_class_scope()) {
             initial_value->chk_class_member(my_scope->get_scope_class());
+          }
+          if (initial_value->is_ref()) {
+            initial_value->get_reference()->unset_gen_port_ref_postfix();
           }
         }
       }
@@ -6186,8 +6208,12 @@ namespace Ttcn {
     const_def cdef;
     Code::init_cdef(&cdef);
     bool in_class = my_scope->is_class_scope();
+    string type_name = type->get_genname_value(my_scope);
+    if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+      type_name = string("PORT_REF< ") + type_name + string(" >");
+    }
     type->generate_code_object(&cdef, my_scope, get_genname(), 0, false, false,
-      in_class);
+      in_class, type_name.c_str());
     Code::merge_cdef(target, &cdef, in_class);
     Code::free_cdef(&cdef);
     if (initial_value) {
@@ -6214,6 +6240,9 @@ namespace Ttcn {
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
     string type_name = type->get_genname_value(my_scope);
+    if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+      type_name = string("PORT_REF< ") + type_name + string(" >");
+    }
     if (eval != NORMAL_EVAL) {
       expression_struct_t expr;
       Code::init_expr(&expr);
@@ -11143,6 +11172,8 @@ namespace Ttcn {
         asstype_correct = true;
         break; }
       case A_PAR_PORT:
+      case A_CONST:
+      case A_VAR:
         if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
           "field or array sub-references", ass->get_description().c_str());
         asstype_correct = true;
@@ -11740,12 +11771,16 @@ namespace Ttcn {
           break;
         case ActualPar::AP_VALUE: {
           Value *v = defval->get_Value();
-          v->set_genname_prefix("const_");
+          if (!par->has_defpar_wrapper()) {
+            v->set_genname_prefix("const_");
+          }
           v->set_genname_recursive(embedded_genname);
           break; }
         case ActualPar::AP_TEMPLATE: {
           Template *t = defval->get_TemplateInstance()->get_Template();
-          t->set_genname_prefix("template_");
+          if (!par->has_defpar_wrapper()) {
+            t->set_genname_prefix("template_");
+          }
           t->set_genname_recursive(embedded_genname);
           break; }
         default:
