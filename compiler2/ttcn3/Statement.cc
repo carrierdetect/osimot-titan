@@ -10073,7 +10073,8 @@ error:
         INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED,
         (is_string_element ? NO_SUB_CHK : SUB_CHK),
         out_inout_par_allowed, NOT_IMPLICIT_OMIT,
-        (is_string_element ? IS_STR_ELEM : NOT_STR_ELEM));
+        (is_string_element ? IS_STR_ELEM : NOT_STR_ELEM),
+        NOT_CLASS_MEMBER_INIT, NOT_FROM_SUBTYPE, PORT_ALLOWED);
       if (self_ref && lhs->get_eval_type() != NORMAL_EVAL) {
         val->error("The value assigned to a lazy or fuzzy variable cannot reference the variable itself");
       }
@@ -12757,7 +12758,8 @@ error:
     if (governor) {
       val->set_my_governor(governor);
       (void)governor->chk_this_value(val, 0, Type::EXPECTED_DYNAMIC_VALUE,
-        INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
+        INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED,
+        NOT_IMPLICIT_OMIT, NOT_STR_ELEM, NOT_CLASS_MEMBER_INIT, NOT_FROM_SUBTYPE, PORT_ALLOWED);
       if (logargtype == L_VAL && val->get_valuetype() == Value::V_CSTR
 	&& !val->is_unfoldable()) { // string value known at compile time
 	string *t_cstr = new string(val->get_val_str());

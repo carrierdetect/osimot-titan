@@ -4199,7 +4199,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
                           namedbool incomplete_allowed, namedbool omit_allowed,
                           namedbool sub_chk, namedbool out_inout_par_allowed,
                           namedbool implicit_omit, namedbool is_str_elem,
-                          namedbool class_member_init, namedbool from_subtype)
+                          namedbool class_member_init, namedbool from_subtype, namedbool port_allowed)
 {
   bool self_ref = false;
   chk();
@@ -4216,7 +4216,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
   case Value::V_ERROR:
     return false;
   case Value::V_REFD:
-    return chk_this_refd_value(value, lhs, expected_value, 0, out_inout_par_allowed, is_str_elem, class_member_init);
+    return chk_this_refd_value(value, lhs, expected_value, 0, out_inout_par_allowed, is_str_elem, class_member_init, port_allowed);
   case Value::V_INVOKE:
     chk_this_invoked_value(value, lhs, expected_value);
     return false; // assumes no self-reference in invoke
@@ -4339,7 +4339,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
   case T_REFD:
     self_ref = get_type_refd()->chk_this_value(value, lhs, expected_value,
       incomplete_allowed, omit_allowed, NO_SUB_CHK, out_inout_par_allowed,
-      implicit_omit, is_str_elem, class_member_init, from_subtype);
+      implicit_omit, is_str_elem, class_member_init, from_subtype, port_allowed);
     break;
   case T_UNRESTRICTEDSTRING:
   case T_OCFT:
@@ -4362,7 +4362,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
     self_ref = chk_this_value_Array(value, lhs, expected_value, incomplete_allowed, out_inout_par_allowed, implicit_omit, class_member_init);
     break;
   case T_PORT:
-    chk_this_value_Port(value);
+    chk_this_value_Port(value, expected_value);
     break;
   case T_SIGNATURE:
     self_ref = chk_this_value_Signature(value, lhs, expected_value, incomplete_allowed, out_inout_par_allowed, class_member_init);
@@ -4390,7 +4390,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
 
 bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_value_t expected_value,
                                ReferenceChain* refch, namedbool out_inout_par_allowed,
-                               namedbool str_elem, namedbool class_member_init)
+                               namedbool str_elem, namedbool class_member_init, namedbool port_allowed)
 {
   Reference *ref = value->get_reference();
   Assignment *ass = ref->get_refd_assignment();
@@ -4580,6 +4580,13 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     return self_ref;
   case Assignment::A_PORT:
   case Assignment::A_PAR_PORT:
+    if (port_allowed != PORT_ALLOWED) {
+      value->error("Reference to a %s was expected instead of %s",
+        expected_value == EXPECTED_TEMPLATE ? "value or template" : "value",
+        ass->get_description().c_str());
+      value->set_valuetype(Value::V_ERROR);
+      return self_ref;
+    }
     break;
   default:
     value->error("Reference to a %s was expected instead of %s",
@@ -4595,6 +4602,13 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     governor = ass->get_Type()->get_field_type(ref->get_subrefs(),
                                                expected_value);
   if (!governor) {
+    value->set_valuetype(Value::V_ERROR);
+    return self_ref;
+  }
+  if (port_allowed == PORT_NOT_ALLOWED &&
+      governor->get_type_refd_last()->get_typetype() == T_PORT) {
+    value->error("Reference to port type `%s' is not allowed in this context",
+      governor->get_typename().c_str());
     value->set_valuetype(Value::V_ERROR);
     return self_ref;
   }
@@ -6006,9 +6020,10 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
   return self_ref;
 }
 
-void Type::chk_this_value_Port(Value* value)
+void Type::chk_this_value_Port(Value* value, expected_value_t expected_value)
 {
-  if (value->get_valuetype() != Value::V_TTCN3_NULL) {
+  if (expected_value != EXPECTED_TEMPLATE &&
+      value->get_valuetype() != Value::V_TTCN3_NULL) {
     value->error("Reference to a port or `null' was expected for port type `%s'",
                  get_fullname().c_str());
     value->set_valuetype(Value::V_ERROR);
@@ -6774,7 +6789,7 @@ void Type::chk_this_template_incorrect_field() {
 bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
   namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
   namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
-  namedbool allow_object_instance, Common::Assignment *lhs)
+  namedbool allow_object_instance, Common::Assignment *lhs, namedbool port_allowed)
 {
   bool self_ref = false;
   t->chk_concat_double_length_res();
@@ -6888,7 +6903,8 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       Value *v = t->get_specific_value();
       v->set_my_governor(this);
       self_ref |= chk_this_value(v, lhs, EXPECTED_TEMPLATE, incomplete_allowed,
-        allow_omit, SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init);
+        allow_omit, SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init,
+        NOT_FROM_SUBTYPE, port_allowed);
     }
     break; }
   case Ttcn::Template::TEMPLATE_INVOKE: {

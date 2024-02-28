@@ -4884,7 +4884,7 @@ namespace Common {
   }
 
   void Value::chk_expr_operandtypes_compat(Type::expected_value_t exp_val,
-                                           Value *v1, Value *v2,
+                                           Value *v1, Value *v2, bool port_allowed,
                                            const char *opnum1,
                                            const char *opnum2)
   {
@@ -4977,7 +4977,7 @@ namespace Common {
               Error_Context cntxt(v1, "Using default alternative `%s' in value of union type `%s'",
                 def_alt->get_name().get_dispname().c_str(), t1->get_typename().c_str());
               ttcn_ref->use_default_alternative(def_alt->get_name());
-              return chk_expr_operandtypes_compat(exp_val, v1, v2, opnum1, opnum2);
+              return chk_expr_operandtypes_compat(exp_val, v1, v2, false, opnum1, opnum2);
             }
           }
           if (v2->is_ref()) {
@@ -4987,7 +4987,7 @@ namespace Common {
               Error_Context cntxt(v2, "Using default alternative `%s' in value of union type `%s'",
                 def_alt->get_name().get_dispname().c_str(), t2->get_typename().c_str());
               ttcn_ref->use_default_alternative(def_alt->get_name());
-              return chk_expr_operandtypes_compat(exp_val, v1, v2, opnum1, opnum2);
+              return chk_expr_operandtypes_compat(exp_val, v1, v2, false, opnum1, opnum2);
             }
           }
           if (!info1.is_erroneous() && !info2.is_erroneous()) {
@@ -5026,7 +5026,8 @@ namespace Common {
           Error_Context cntxt(this, "In %s operand of operation `%s'", opnum2,
                               get_opname());
           (void)t1->chk_this_value(v2, 0, exp_val, INCOMPLETE_NOT_ALLOWED,
-            OMIT_NOT_ALLOWED, NO_SUB_CHK);
+            OMIT_NOT_ALLOWED, NO_SUB_CHK, OUT_INOUT_PAR_ALLOWED, NOT_IMPLICIT_OMIT, NOT_STR_ELEM,
+            NOT_CLASS_MEMBER_INIT, NOT_FROM_SUBTYPE, port_allowed ? PORT_ALLOWED : PORT_NOT_ALLOWED);
           goto start;
         }
       }
@@ -5041,7 +5042,8 @@ namespace Common {
         Error_Context cntxt(this, "In %s operand of operation `%s'", opnum1,
                             get_opname());
         (void)t2->chk_this_value(v1, 0, exp_val, INCOMPLETE_NOT_ALLOWED,
-          OMIT_NOT_ALLOWED, NO_SUB_CHK);
+          OMIT_NOT_ALLOWED, NO_SUB_CHK, OUT_INOUT_PAR_ALLOWED, NOT_IMPLICIT_OMIT, NOT_STR_ELEM,
+          NOT_CLASS_MEMBER_INIT, NOT_FROM_SUBTYPE, port_allowed ? PORT_ALLOWED : PORT_NOT_ALLOWED);
         goto start;
       }
     } else {
@@ -5639,7 +5641,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::chk_expr_eval_value(Value *val, Type &t,
                                   ReferenceChain *refch,
-                                  Type::expected_value_t exp_val)
+                                  Type::expected_value_t exp_val,
+                                  namedbool port_allowed)
   {
     bool self_ref = false;
     if(valuetype==V_ERROR) return;
@@ -5648,7 +5651,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     // if(u.expr.state==EXPR_CHECKING_ERR) return;
     switch(val->get_valuetype()) {
     case V_REFD:
-      self_ref = t.chk_this_refd_value(val, 0, exp_val, refch);
+      self_ref = t.chk_this_refd_value(val, 0, exp_val, refch, OUT_INOUT_PAR_ALLOWED,
+        NOT_STR_ELEM, NOT_CLASS_MEMBER_INIT, port_allowed);
       break;
     case V_EXPR:
     case V_MACRO:
@@ -5664,10 +5668,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   }
 
   void Value::chk_expr_eval_ti(TemplateInstance *ti, Type *type,
-    ReferenceChain *refch, bool object_instance_allowed, Type::expected_value_t exp_val)
+    ReferenceChain *refch, bool object_instance_allowed, Type::expected_value_t exp_val,
+    namedbool port_allowed)
   {
     bool self_ref = false;
-    ti->chk(type, object_instance_allowed ? OBJECT_ALLOWED : OBJECT_NOT_ALLOWED);
+    ti->chk(type, object_instance_allowed ? OBJECT_ALLOWED : OBJECT_NOT_ALLOWED,
+      OUT_INOUT_PAR_ALLOWED, NOT_CLASS_MEMBER_INIT, port_allowed);
     if (exp_val != Type::EXPECTED_TEMPLATE && ti->get_DerivedRef()) {
       ti->error("Reference to a %s value was expected instead of an in-line "
 	"modified template",
@@ -5695,7 +5701,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Value *val = templ->get_specific_value();
       switch (val->get_valuetype()) {
       case V_REFD:
-        self_ref = type->chk_this_refd_value(val, 0, exp_val, refch);
+        self_ref = type->chk_this_refd_value(val, 0, exp_val, refch,
+          OUT_INOUT_PAR_ALLOWED, NOT_STR_ELEM, NOT_CLASS_MEMBER_INIT, port_allowed);
         break;
       case V_EXPR:
         val->get_value_refd_last(refch, exp_val);
@@ -8443,16 +8450,16 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case OPTYPE_NE:
       v1 = u.expr.v1;
       v2 = u.expr.v2;
-      chk_expr_operandtypes_compat(exp_val, v1, v2);
+      chk_expr_operandtypes_compat(exp_val, v1, v2, true);
       {
         Error_Context cntxt(this, "In the left operand of operation `%s'",
                             opname);
-        chk_expr_eval_value(v1, t_chk, refch, exp_val);
+        chk_expr_eval_value(v1, t_chk, refch, exp_val, PORT_ALLOWED);
       }
       {
         Error_Context cntxt(this, "In the right operand of operation `%s'",
                             opname);
-        chk_expr_eval_value(v2, t_chk, refch, exp_val);
+        chk_expr_eval_value(v2, t_chk, refch, exp_val, PORT_ALLOWED);
         /* According to the BNF v4.1.1, the "arguments" around ==/!= in an
          * EqualExpression are RelExpression-s, not NotExpression-s. This means:
          * "not a == b" is supposed to be equivalent to "not (a == b)", and
@@ -8841,7 +8848,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Type *governor = chk_expr_operands_ti(u.expr.ti1, exp_val);
       if (!governor) return;
       tt1 = u.expr.ti1->get_expr_returntype(exp_val);
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, exp_val, PORT_REF_ALLOWED);
       break; }
     case OPTYPE_SIZEOF: // ti1
       /* this checking is too complex, do the checking during eval... */
@@ -9084,7 +9091,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if (ti_exp_val == Type::EXPECTED_DYNAMIC_VALUE) ti_exp_val = Type::EXPECTED_TEMPLATE;
       Type *governor = chk_expr_operands_ti(u.expr.ti1, ti_exp_val);
       if (!governor) return;
-      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, ti_exp_val);
+      chk_expr_eval_ti(u.expr.ti1, governor, refch, true, ti_exp_val, PORT_ALLOWED);
     } break;
     case OPTYPE_CLASS_CASTING_REF:
       {
@@ -12165,7 +12172,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   }
 
   bool Value::chk_expr_self_ref_templ(Ttcn::Template *t, Common::Assignment *lhs,
-                                      namedbool out_inout_par_allowed, namedbool class_member_init)
+                                      namedbool out_inout_par_allowed, namedbool class_member_init,
+                                      namedbool port_allowed)
   {
     bool self_ref = false;
     switch (t->get_templatetype()) {
@@ -12174,7 +12182,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       self_ref |= v->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE)
         ->chk_this_value(v, lhs, Type::EXPECTED_DYNAMIC_VALUE,
           INCOMPLETE_NOT_ALLOWED, OMIT_ALLOWED, NO_SUB_CHK, out_inout_par_allowed,
-          NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init);
+          NOT_IMPLICIT_OMIT, NOT_STR_ELEM, class_member_init, NOT_FROM_SUBTYPE, port_allowed);
       break; }
     case Ttcn::Template::TEMPLATE_REFD: {
       if (lhs != NULL) {
@@ -12184,7 +12192,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
       break; }
     case Ttcn::Template::ALL_FROM:
-      self_ref |= chk_expr_self_ref_templ(t->get_all_from(), lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_templ(t->get_all_from(), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case Ttcn::Template::TEMPLATE_LIST:
     case Ttcn::Template::SUPERSET_MATCH:
@@ -12195,7 +12203,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case Ttcn::Template::CONJUNCTION_MATCH: {
       size_t num = t->get_nof_comps();
       for (size_t i = 0; i < num; ++i) {
-        self_ref |= chk_expr_self_ref_templ(t->get_temp_byIndex(i), lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_templ(t->get_temp_byIndex(i), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       break; }
 // not yet clear whether we should use this or the above for TEMPLATE_LIST
@@ -12209,22 +12217,22 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       size_t nnt = t->get_nof_comps();
       for (size_t i=0; i < nnt; ++i) {
         Ttcn::NamedTemplate *nt = t->get_namedtemp_byIndex(i);
-        self_ref |= chk_expr_self_ref_templ(nt->get_template(), lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_templ(nt->get_template(), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       break; }
     case Ttcn::Template::INDEXED_TEMPLATE_LIST: {
       size_t nnt = t->get_nof_comps();
       for (size_t i=0; i < nnt; ++i) {
         Ttcn::IndexedTemplate *it = t->get_indexedtemp_byIndex(i);
-        self_ref |= chk_expr_self_ref_templ(it->get_template(), lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_templ(it->get_template(), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       break; }
     case Ttcn::Template::VALUE_RANGE: {
       Ttcn::ValueRange *vr = t->get_value_range();
       Common::Value *v = vr->get_min_v();
-      if (v) self_ref |= chk_expr_self_ref_val(v, lhs, out_inout_par_allowed, class_member_init);
+      if (v) self_ref |= chk_expr_self_ref_val(v, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       v = vr->get_max_v();
-      if (v) self_ref |= chk_expr_self_ref_val(v, lhs, out_inout_par_allowed, class_member_init);
+      if (v) self_ref |= chk_expr_self_ref_val(v, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break; }
     case Ttcn::Template::CSTR_PATTERN:
     case Ttcn::Template::USTR_PATTERN: {
@@ -12245,20 +12253,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break; // assume self-ref can't happen
     case Ttcn::Template::DECODE_MATCH:
       self_ref |= chk_expr_self_ref_templ(t->get_decode_target()->get_Template(), lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case Ttcn::Template::TEMPLATE_ERROR:
       //FATAL_ERROR("Value::chk_expr_self_ref_templ()");
       break;
     case Ttcn::Template::TEMPLATE_CONCAT:
-      self_ref |= chk_expr_self_ref_templ(t->get_concat_operand(true), lhs, out_inout_par_allowed, class_member_init);
-      self_ref |= chk_expr_self_ref_templ(t->get_concat_operand(false), lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_templ(t->get_concat_operand(true), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      self_ref |= chk_expr_self_ref_templ(t->get_concat_operand(false), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case Ttcn::Template::IMPLICATION_MATCH:
       self_ref |= chk_expr_self_ref_templ(t->get_precondition()->get_Template(), lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       self_ref |= chk_expr_self_ref_templ(t->get_implied_template()->get_Template(), lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case Ttcn::Template::DYNAMIC_MATCH:
       // TODO: check the statement block
@@ -12271,7 +12279,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   }
 
   bool Value::chk_expr_self_ref_val(Common::Value *v, Common::Assignment *lhs,
-                                    namedbool out_inout_par_allowed, namedbool class_member_init)
+                                    namedbool out_inout_par_allowed, namedbool class_member_init,
+                                    namedbool port_allowed)
   {
     Common::Type *gov = v->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE);
     namedbool is_str_elem = NOT_STR_ELEM;
@@ -12284,7 +12293,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     }
     return gov->chk_this_value(v, lhs, Type::EXPECTED_DYNAMIC_VALUE,
       INCOMPLETE_NOT_ALLOWED, OMIT_ALLOWED, NO_SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT,
-      is_str_elem, class_member_init);
+      is_str_elem, class_member_init, NOT_FROM_SUBTYPE, port_allowed);
   }
 
   bool Value::chk_expr_self_ref(Common::Assignment *lhs, namedbool out_inout_par_allowed,
@@ -12314,7 +12323,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
     case OPTYPE_MATCH: // v1 t2
       self_ref |= chk_expr_self_ref_templ(u.expr.t2->get_Template(), lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       // no break
     case OPTYPE_UNARYPLUS: // v1
     case OPTYPE_UNARYMINUS: // v1
@@ -12358,11 +12367,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case OPTYPE_GET_STRINGENCODING:
     case OPTYPE_DECODE_BASE64:
     case OPTYPE_REMOVE_BOM:
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case OPTYPE_COMP_RUNNING: // v1 [r2] b4
     case OPTYPE_COMP_ALIVE: // v1 [r2] b4
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       if (u.expr.r2 != NULL && lhs != NULL) {
         Common::Assignment *ass = u.expr.r2->get_refd_assignment();
         self_ref |= (ass == lhs);
@@ -12370,7 +12379,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case OPTYPE_HOSTID: // [v1]
       if (u.expr.v1) self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case OPTYPE_ADD: // v1 v2
     case OPTYPE_SUBTRACT: // v1 v2
@@ -12379,10 +12388,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case OPTYPE_MOD: // v1 v2
     case OPTYPE_REM: // v1 v2
     case OPTYPE_CONCAT: // v1 v2
-    case OPTYPE_EQ: // v1 v2
     case OPTYPE_LT: // v1 v2
     case OPTYPE_GT: // v1 v2
-    case OPTYPE_NE: // v1 v2
     case OPTYPE_GE: // v1 v2
     case OPTYPE_LE: // v1 v2
     case OPTYPE_AND: // v1 v2
@@ -12398,42 +12405,47 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case OPTYPE_INT2BIT: // v1 v2
     case OPTYPE_INT2HEX: // v1 v2
     case OPTYPE_INT2OCT: // v1 v2
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
-      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      break;
+    case OPTYPE_EQ: // v1 v2
+    case OPTYPE_NE: // v1 v2
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_ALLOWED);
+      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_ALLOWED);
       break;
     case OPTYPE_UNICHAR2OCT: // v1 [v2]
     case OPTYPE_OCT2UNICHAR:
     case OPTYPE_ENCODE_BASE64:
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
-      if (u.expr.v2) self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      if (u.expr.v2) self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case OPTYPE_DECOMP: // v1 v2 v3
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
-      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
-      self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
 
     case OPTYPE_REPLACE: // ti1 v2 v3 ti4
       self_ref |= chk_expr_self_ref_templ(u.expr.ti4->get_Template(), lhs,
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       // no break
     case OPTYPE_SUBSTR: // ti1 v2 v3
     case OPTYPE_ENCODE: // ti1 [v2] [v3]
       self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, 
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       if (u.expr.v2 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v3 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       break;
 
     case OPTYPE_REGEXP: // ti1 t2 v3
       self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, 
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       self_ref |= chk_expr_self_ref_templ(u.expr.t2 ->get_Template(), lhs, 
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case OPTYPE_VALUEOF: // ti1 [subrefs2]
       if (u.expr.subrefs2 != NULL) {
@@ -12441,28 +12453,31 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           Ttcn::FieldOrArrayRef* subref = u.expr.subrefs2->get_ref(i);
           if (subref->get_type() == Ttcn::FieldOrArrayRef::ARRAY_REF) {
             self_ref |= chk_expr_self_ref_val(subref->get_val(), lhs, 
-              out_inout_par_allowed, class_member_init);
+              out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
           }
         }
       }
       // fall through
     case OPTYPE_LENGTHOF: // ti1
     case OPTYPE_SIZEOF: // ti1
+      self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, 
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      break;
     case OPTYPE_TTCN2STRING:
       self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, 
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_ALLOWED);
       break;
     case OPTYPE_ENCVALUE_UNICHAR: // ti1 [v2] [v3] [v4]
       self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, 
-        out_inout_par_allowed, class_member_init);
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       if (u.expr.v2 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v3 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v4 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       break;
     case OPTYPE_DECVALUE_UNICHAR: { // r1 r2 [v3] [v4] [v5]
@@ -12471,13 +12486,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         self_ref |= (ass == lhs);
       }
       if (u.expr.v3 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v4 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v5 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v5, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v5, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       goto label_r1;
       break; }
@@ -12505,7 +12520,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
         case Ttcn::LogArgument::L_VAL:
         case Ttcn::LogArgument::L_MATCH:
-          self_ref |= chk_expr_self_ref_val(la->get_val(), lhs, out_inout_par_allowed, class_member_init);
+          self_ref |= chk_expr_self_ref_val(la->get_val(), lhs, out_inout_par_allowed, class_member_init, PORT_ALLOWED);
           break;
 
         case Ttcn::LogArgument::L_REF: {
@@ -12519,7 +12534,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         case Ttcn::LogArgument::L_TI: {
           Ttcn::TemplateInstance *ti = la->get_ti();
           Ttcn::Template *t = ti->get_Template();
-          self_ref |= chk_expr_self_ref_templ(t, lhs, out_inout_par_allowed, class_member_init);
+          self_ref |= chk_expr_self_ref_templ(t, lhs, out_inout_par_allowed, class_member_init, PORT_ALLOWED);
           break; }
 
           // no default please
@@ -12533,15 +12548,15 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         self_ref |= (ass == lhs);
       }
       if (u.expr.v3 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       if (u.expr.v4 != NULL) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v4, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       goto label_r1; }
     case OPTYPE_EXECUTE:       // r1 [v2]
       if (u.expr.v2) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       label_r1:
       // no break
@@ -12569,19 +12584,19 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Ttcn::Template *t;
       if (u.expr.v_optype == OPTYPE_ISCHOSEN_T) t = u.expr.t1;
       else t = u.expr.ti1->get_Template();
-      self_ref |= chk_expr_self_ref_templ(t, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_templ(t, lhs, out_inout_par_allowed, class_member_init, PORT_REF_ALLOWED);
       break; }
     case OPTYPE_ISTEMPLATEKIND: // ti1 v2
-      self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, out_inout_par_allowed, class_member_init);
-      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_templ(u.expr.ti1->get_Template(), lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      self_ref |= chk_expr_self_ref_val(u.expr.v2, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       break;
     case OPTYPE_EXECUTE_REFD: // v1 t_list2 [v3]
       if (u.expr.v3) {
-        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init);
+        self_ref |= chk_expr_self_ref_val(u.expr.v3, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       }
       // no break
     case OPTYPE_ACTIVATE_REFD: // v1 t_list2
-      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init);
+      self_ref |= chk_expr_self_ref_val(u.expr.v1, lhs, out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
       // TODO t_list2
       break;
     case OPTYPE_OF_CLASS:

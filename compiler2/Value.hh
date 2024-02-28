@@ -627,6 +627,7 @@ namespace Common {
                                                const char *opname);
     void chk_expr_operandtypes_compat(Type::expected_value_t exp_val,
                                       Value *v1, Value *v2,
+                                      bool port_allowed = false,
                                       const char *opnum1 = "left",
                                       const char *opnum2 = "right");
     void chk_expr_operand_undef_running(Type::expected_value_t exp_val,
@@ -659,10 +660,11 @@ namespace Common {
     void chk_invoke(Type::expected_value_t exp_val);
     void chk_expr_eval_value(Value *val, Type &t,
                              ReferenceChain *refch,
-                             Type::expected_value_t exp_val);
+                             Type::expected_value_t exp_val,
+                             namedbool port_allowed = PORT_NOT_ALLOWED);
     void chk_expr_eval_ti(TemplateInstance *ti, Type *t,
       ReferenceChain *refch, bool object_instance_allowed,
-      Type::expected_value_t exp_val);
+      Type::expected_value_t exp_val, namedbool port_allowed = PORT_NOT_ALLOWED);
     void chk_expr_val_int_pos0(Value *val, const char *opnum,
                                const char *opname);
     void chk_expr_val_int_pos7bit(Value *val, const char *opnum,
@@ -862,9 +864,9 @@ namespace Common {
     virtual string create_stringRepr();
   private:
     static bool chk_expr_self_ref_templ(Ttcn::Template *t, Common::Assignment *lhs,
-      namedbool out_inout_par_allowed, namedbool class_member_init);
+      namedbool out_inout_par_allowed, namedbool class_member_init, namedbool port_allowed);
     static bool chk_expr_self_ref_val  (Common::Value  *v, Common::Assignment *lhs,
-      namedbool out_inout_par_allowed, namedbool class_member_init);
+      namedbool out_inout_par_allowed, namedbool class_member_init, namedbool port_allowed);
     string create_stringRepr_unary(const char *operator_str);
     string create_stringRepr_infix(const char *operator_str);
     string create_stringRepr_predef1(const char *function_name);

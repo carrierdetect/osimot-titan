@@ -6531,7 +6531,8 @@ compile_time:
   }
 
   void TemplateInstance::chk(Type *governor, namedbool allow_object_instance,
-                             namedbool out_inout_par_allowed, namedbool class_member_init)
+                             namedbool out_inout_par_allowed, namedbool class_member_init,
+                             namedbool port_allowed)
   {
     if (!governor) FATAL_ERROR("TemplateInstance::chk()");
     if (template_body->get_templatetype() == Template::IMPLICATION_MATCH) {
@@ -6557,7 +6558,7 @@ compile_time:
     governor->chk_this_template_generic(template_body,
       (derived_reference != 0 ? INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED),
       OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT,
-      class_member_init, allow_object_instance, 0);
+      class_member_init, allow_object_instance, 0, port_allowed);
   }
 
   Type *TemplateInstance::chk_Type(Type *governor)

@@ -636,7 +636,7 @@ namespace Ttcn {
     /** Checks the entire template instance against \a governor. */
     void chk(Type *governor, namedbool allow_object_instance,
       namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
-      namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
+      namedbool class_member_init = NOT_CLASS_MEMBER_INIT, namedbool port_allowed = PORT_NOT_ALLOWED);
     /** Checks the member \a type (if present) against \a governor.
      *  Returns the type that shall be considered in further checks. */
     Type *chk_Type(Type *governor);

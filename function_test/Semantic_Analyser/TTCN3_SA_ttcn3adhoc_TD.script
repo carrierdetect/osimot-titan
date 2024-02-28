@@ -468,10 +468,10 @@ testcase TC() runs on MyComponent {
 }
 <END_MODULE>
 <RESULT COUNT 1>
-(?im)variable.+?cannot.+?\bbe\b.+?defined.+?\bfor\b.+?port
+(?im)raise.+?parameter.+?port.+?cannot.+?\bbe\b.+?exception.+?type
 <END_RESULT>
 <RESULT COUNT 1>
-(?im)raise.+?parameter.+?port.+?cannot.+?\bbe\b.+?exception.+?type
+(?im)Reference.+?to.+?port.+?type.+?is.+?not.+?allowed.+?in.+?this.+?context
 <END_RESULT>
 <RESULT COUNT 3>
 (?im)signature.+?does.+?\bnot\b.+?have.+?exceptions
@@ -1795,7 +1795,7 @@ testcase TC() runs on MyComponent system MyComponent {
 }
 <END_MODULE>
 <RESULT COUNT 2>
-(?im)reference.+?\bto\b.+?port.+?expected
+(?im)Type.+?\bmismatch\b.+?a.+?port.+?value.+?was.+?expected.+?instead.+?of
 <END_RESULT>
 <RESULT COUNT 2>
 (?is)\berror:
@@ -1834,7 +1834,7 @@ testcase TC() runs on MyComponent system MyComponent {
 }
 <END_MODULE>
 <RESULT COUNT 4>
-(?im)reference.+?\bto\b.+?port.+?expected
+(?im)Type.+?\bmismatch\b.+?a.+?port.+?value.+?was.+?expected.+?instead.+?of
 <END_RESULT>
 <RESULT COUNT 4>
 (?is)\berror:
@@ -1936,7 +1936,7 @@ module Temp {
 (?im)constant.+?cannot.+?\bbe\b.+?defined.+?for.+?signature
 <END_RESULT>
 <RESULT COUNT 1>
-(?im)constant.+?cannot.+?\bbe\b.+?defined.+?for.+?port.+?type
+(?im)Reference.+?to.+?a.+?port.+?or.+?`null'.+?was.+?expected.+?for.+?port.+?type
 <END_RESULT>
 <RESULT COUNT 2>
 (?is)\berror:

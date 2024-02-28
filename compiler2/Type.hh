@@ -54,7 +54,8 @@ enum namedbool { INCOMPLETE_NOT_ALLOWED = 0, INCOMPLETE_ALLOWED = 1, WARNING_FOR
   NOT_FROM_SUBTYPE = 0, FROM_SUBTYPE = 13,
   ASSIGNMENT_NOTATION = 14, VALUE_LIST_NOTATION = 15,
   OBJECT_NOT_ALLOWED = 0, OBJECT_ALLOWED = 16,
-  OUT_INOUT_PAR_NOT_ALLOWED = 0, OUT_INOUT_PAR_ALLOWED = 17
+  OUT_INOUT_PAR_NOT_ALLOWED = 0, OUT_INOUT_PAR_ALLOWED = 17,
+  PORT_NOT_ALLOWED = 0, PORT_ALLOWED = 18, PORT_REF_ALLOWED = 19
 };
 
 namespace Asn {
@@ -998,13 +999,15 @@ namespace Common {
       namedbool implicit_omit = NOT_IMPLICIT_OMIT,
       namedbool str_elem = NOT_STR_ELEM,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
-      namedbool from_subtype = NOT_FROM_SUBTYPE);
+      namedbool from_subtype = NOT_FROM_SUBTYPE,
+      namedbool port_allowed = PORT_NOT_ALLOWED);
     /** Checks the given referenced value */
     bool chk_this_refd_value(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, ReferenceChain *refch=0,
       namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool str_elem = NOT_STR_ELEM,
-      namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
+      namedbool class_member_init = NOT_CLASS_MEMBER_INIT,
+      namedbool port_allowed = PORT_NOT_ALLOWED);
     /** Checks the given invocation */
     void chk_this_invoked_value(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value);
@@ -1074,7 +1077,7 @@ namespace Common {
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool implicit_omit, namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
-    void chk_this_value_Port(Value* value);
+    void chk_this_value_Port(Value* value, expected_value_t expected_value);
     bool chk_this_value_Signature(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
@@ -1096,7 +1099,7 @@ namespace Common {
     bool chk_this_template_generic(Template *t, namedbool incomplete_allowed,
      namedbool allow_omit, namedbool allow_any_or_omit, namedbool sub_chk,
      namedbool out_inout_par_allowed, namedbool implicit_omit, namedbool class_member_init,
-     namedbool allow_object_instance, Common::Assignment *lhs);
+     namedbool allow_object_instance, Common::Assignment *lhs, namedbool port_allowed = PORT_NOT_ALLOWED);
     /** Checks if a template's type contains default or port field somehow.*/
     void chk_this_template_incorrect_field();
   private:

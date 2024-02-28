@@ -682,7 +682,7 @@ function f_raise(in integer p, inout template integer p2) runs on CT_Mtc { //^In
   var default def := null;
   if (p == 6) { raise def; } //^In if statement// //^In raise statement// //Cannot raise an exception of type default//
   if (p == 7) { raise Sig: { p }; } //^In if statement// //^In raise statement// //Cannot raise an exception of type @oop_SE.Sig//
-  if (p == 8) { raise pt; } //^In if statement// //^In raise statement// //Reference to a value was expected instead of port `@oop_SE.CT_Mtc.pt'//
+  if (p == 8) { raise pt; } //^In if statement// //^In raise statement// //Reference to a value or template was expected instead of port `@oop_SE.CT_Mtc.pt'//
   var template charstring vt := ? length (3);
   if (p == 9) { raise vt; } //^In if statement// //^In raise statement// //A specific value without matching symbols or a reference to a value was expected for a raised exception.//
   if (p == 10) { raise c; }

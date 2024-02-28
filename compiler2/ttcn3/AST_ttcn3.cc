@@ -4714,7 +4714,8 @@ namespace Ttcn {
         namedbool class_member_init = my_scope->is_class_scope() ?
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
         type->chk_this_value(value, 0, Type::EXPECTED_STATIC_VALUE, WARNING_FOR_INCOMPLETE,
-          OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init);
+          OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init,
+          NOT_FROM_SUBTYPE, PORT_ALLOWED);
         value_under_check = false;
         erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
           get_fullname(), false);
@@ -6123,7 +6124,7 @@ namespace Ttcn {
         type->chk_this_value(initial_value, this, is_local() ?
           Type::EXPECTED_DYNAMIC_VALUE : Type::EXPECTED_STATIC_VALUE,
           INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
-          has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init);
+          has_implicit_omit_attr(), NOT_STR_ELEM, class_member_init, NOT_FROM_SUBTYPE, PORT_ALLOWED);
         if (!semantic_check_only) {
           initial_value->set_genname_recursive(get_genname());
           initial_value->set_code_section(my_scope->is_class_scope() ?
@@ -11199,7 +11200,8 @@ namespace Ttcn {
           v->set_my_governor(type);
           type->chk_this_value_ref(v);
           type->chk_this_value(v, 0, exp_val, INCOMPLETE_NOT_ALLOWED,
-            OMIT_NOT_ALLOWED, SUB_CHK);
+            OMIT_NOT_ALLOWED, SUB_CHK, OUT_INOUT_PAR_ALLOWED, NOT_IMPLICIT_OMIT,
+            NOT_STR_ELEM, NOT_CLASS_MEMBER_INIT, NOT_FROM_SUBTYPE, PORT_ALLOWED);
           return new ActualPar(v);
         }
       }
