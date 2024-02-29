@@ -8486,7 +8486,7 @@ module NegSem_050402_actual_parameters_099 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Reference to a port or port parameter was expected for a port parameter instead of variable `v_val'
+error: Type mismatch: Reference to a port or port parameter of type `@NegSem_050402_actual_parameters_099.IntPort' was expected instead of `integer'
 <END_RESULT>
 
 <END_TC>

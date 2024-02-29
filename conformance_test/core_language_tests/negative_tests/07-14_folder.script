@@ -2459,7 +2459,7 @@ module NegSem_10_Constants_003 {
     }
     
     testcase TC_NegSem_10_Constants_003() runs on GeneralComp {
-        const MyMessagePortType c_port:= 5;//error -  constant shall not be of port type
+        const MyMessagePortType c_port:= 5;//constants can now be of port type, but 5 is still not a valid value for ports
     }//end testcase
     
     control{
@@ -2469,7 +2469,7 @@ module NegSem_10_Constants_003 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Constant cannot be defined for port type `@NegSem_10_Constants_003.MyMessagePortType'
+error: Reference to a port or `null' was expected for port type `@NegSem_10_Constants_003.MyMessagePortType'
 <END_RESULT>
 
 <END_TC>

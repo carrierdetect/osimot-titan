@@ -6067,9 +6067,6 @@ with {
 <RESULT COUNT 1>
 error: Port type `@NegSyn_060206_anytype_002.MyPort' cannot be embedded into another type
 <END_RESULT>
-<RESULT COUNT 1>
-error: Reference to a value was expected instead of port `@NegSyn_060206_anytype_002.GeneralComp.PCO1'
-<END_RESULT>
 
 <END_TC>
 :exmp
