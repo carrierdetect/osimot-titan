@@ -160,6 +160,8 @@ struct module_struct {
   char *module_name; /* name of the TTCN-3 or ASN.1 module */
   boolean is_regular; /* indicates whether the name of the source file follows
 			 the default naming convention */
+  boolean code_splitting_requested; /* indicates whether code splitting is requested
+       by the -U option for the file */
 };
 
 /** structure for describing test ports and other C/C++ modules */
@@ -429,6 +431,8 @@ static void dump_makefile_struct(const struct makefile_struct *makefile,
     DEBUG(level + 3, "File name: %s", module->file_name);
     DEBUG(level + 3, "Follows the naming convention: %s",
       module->is_regular ? "yes" : "no");
+    DEBUG(level + 3, "Code splitting requested: %s",
+      module->code_splitting_requested ? "yes" : "no");
   }
   DEBUG(level + 1, "TTCN-3 preprocessing: %s",
         makefile->preprocess ? "yes" : "no");
@@ -443,6 +447,8 @@ static void dump_makefile_struct(const struct makefile_struct *makefile,
       DEBUG(level + 3, "File name: %s", module->file_name);
       DEBUG(level + 3, "Follows the naming convention: %s",
         module->is_regular ? "yes" : "no");
+      DEBUG(level + 3, "Code splitting requested: %s",
+        module->code_splitting_requested ? "yes" : "no");
     }
     DEBUG(level + 1, "TTCN-3 include files: (%u pcs.)",
       makefile->nTTCN3IncludeFiles);
@@ -463,6 +469,8 @@ static void dump_makefile_struct(const struct makefile_struct *makefile,
     DEBUG(level + 3, "File name: %s", module->file_name);
     DEBUG(level + 3, "Follows the naming convention: %s",
       module->is_regular ? "yes" : "no");
+    DEBUG(level + 3, "Code splitting requested: %s",
+      module->code_splitting_requested ? "yes" : "no");
   }
   DEBUG(level + 1, "All local ASN.1 modules follow the naming convention: %s",
     makefile->ASN1ModulesRegular ? "yes" : "no");
@@ -849,7 +857,8 @@ static boolean check_module_clash_different(const struct module_struct *module,
  * already exists in \a makefile and an appropriate warning or error is
  * reported. */
 static void add_ttcn3_module(struct makefile_struct *makefile,
-  const char *path_name, char *module_name)
+  const char *path_name, char *module_name,
+  const boolean code_splitting_requested)
 {
   struct module_struct *module;
   char *dir_name = get_dir_name(path_name, makefile->working_dir);
@@ -899,6 +908,7 @@ static void add_ttcn3_module(struct makefile_struct *makefile,
     module->dir_name = dir_name;
     module->file_name = file_name;
     module->module_name = module_name;
+    module->code_splitting_requested = code_splitting_requested;
     file_prefix = cut_suffix(file_name);
     if (!strcmp(file_prefix, module_name)) module->is_regular = TRUE;
     else module->is_regular = FALSE;
@@ -920,6 +930,7 @@ static void add_ttcn3_module(struct makefile_struct *makefile,
     module->dir_name = dir_name;
     module->file_name = file_name;
     module->module_name = module_name;
+    module->code_splitting_requested = code_splitting_requested;
     if (suffix != NULL && !strcmp(suffix, "ttcn")) {
       char *file_prefix = cut_suffix(file_name);
       if (!strcmp(file_prefix, module_name)) module->is_regular = TRUE;
@@ -946,7 +957,8 @@ static boolean is_valid_asn1_filename(const char* file_name)
  * already exists in \a makefile and an appropriate warning or error is
  * reported. */
 static void add_asn1_module(struct makefile_struct *makefile,
-  const char *path_name, char *module_name)
+  const char *path_name, char *module_name,
+  const boolean code_splitting_requested)
 {
   struct module_struct *module;
   char *dir_name = get_dir_name(path_name, makefile->working_dir);
@@ -979,6 +991,7 @@ static void add_asn1_module(struct makefile_struct *makefile,
   module->dir_name = dir_name;
   module->file_name = file_name;
   module->module_name = module_name;
+  module->code_splitting_requested = code_splitting_requested;
   if (suffix != NULL && !strcmp(suffix, "asn")) {
     char *file_prefix = cut_suffix(file_name);
     /* replace all '_' with '-' in file name prefix */
@@ -1253,7 +1266,8 @@ static void add_user_file(struct makefile_struct *makefile,
     makefile->working_dir, TRUE);
 }
 
-static void add_file_to_makefile(struct makefile_struct *makefile, char *argument) {
+static void add_file_to_makefile(struct makefile_struct *makefile, char *argument,
+  const boolean code_splitting_requested) {
   char *file_name = get_file_name_for_argument(argument);
   if (file_name != NULL) {
     FILE *fp = fopen(file_name, "r");
@@ -1265,12 +1279,12 @@ static void add_file_to_makefile(struct makefile_struct *makefile, char *argumen
           "TTCN-3 module. Add it to the Makefile manually.", file_name);
           Free(module_name);
         } else {
-            add_ttcn3_module(makefile, file_name, module_name);
+            add_ttcn3_module(makefile, file_name, module_name, code_splitting_requested);
           }
      } else if (is_asn1_module(file_name, fp, &module_name)) {
          expstring_t only_file_name = get_file_from_path(file_name);
          if (is_valid_asn1_filename(only_file_name)) {
-           add_asn1_module(makefile, file_name, module_name);
+           add_asn1_module(makefile, file_name, module_name, code_splitting_requested);
          } else {
              ERROR("The file name `%s' (without suffix) shall be identical to the module name `%s'.\n"
                    "If the name of the ASN.1 module contains a hyphen, the corresponding "
@@ -1890,13 +1904,15 @@ static void print_splitted_file_names(FILE *fp,
   const struct makefile_struct *makefile, const struct module_struct *module, const boolean dir)
 {
   int n_slices;
-  if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
+  if (module->code_splitting_requested &&
+      strcmp(makefile->code_splitting_mode, "-U type") == 0) {
     print_generated_file_name(fp, module, dir, "_seq.cc");
     print_generated_file_name(fp, module, dir, "_set.cc");
     print_generated_file_name(fp, module, dir, "_seqof.cc");
     print_generated_file_name(fp, module, dir, "_setof.cc");
     print_generated_file_name(fp, module, dir, "_union.cc");
-  } else if(makefile->code_splitting_mode != NULL && (n_slices = atoi(makefile->code_splitting_mode + 2))) {
+  } else if (module->code_splitting_requested &&
+    makefile->code_splitting_mode != NULL && (n_slices = atoi(makefile->code_splitting_mode + 2))) {
     for (int i = 1; i < n_slices; i++) {
       char buffer[16]; // 6 digits + 4 chars + _part
       sprintf(buffer, "_part_%i.cc", i);
@@ -2264,7 +2280,7 @@ static void print_makefile(struct makefile_struct *makefile)
           "AR = ar\n"
           "ARFLAGS = \n\n"
           "# Flags for the TTCN-3 and ASN.1 compiler:\n"
-          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
+          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
           "# Execution mode: (either ttcn3 or ttcn3-parallel)\n"
           "TTCN3_LIB = ttcn3%s%s%s\n\n"
 #ifdef LICENSE
@@ -2285,7 +2301,6 @@ static void print_makefile(struct makefile_struct *makefile)
           makefile->linkerOptions ? makefile->linkerOptions : "",
           /* COMPILER_FLAGS */
           makefile->use_runtime_2 ? " -L -R " : " -L ",
-          (makefile->code_splitting_mode ? makefile->code_splitting_mode : ""),
           (makefile->quietly ? " -q" : ""),
           (makefile->disablesubtypecheck ? " -y" : ""),
           (makefile->semanticcheckonly ? " -s" : ""),
@@ -2342,6 +2357,14 @@ static void print_makefile(struct makefile_struct *makefile)
         print_file_name(fp, module);
     }
     fprint_extra_targets(fp, makefile->target_placement_list, "TTCN3_MODULES");
+    if (makefile->code_splitting_mode) {
+      fputs("\nTTCN3_MODULES_TO_SPLIT = ", fp);
+      for (i = 0; i < makefile->nTTCN3Modules; i++) {
+        const struct module_struct *module = makefile->TTCN3Modules + i;
+        if (module->code_splitting_requested)
+          print_file_name(fp, module);
+      }
+    }
     if (makefile->nXSDModules) {
       fputs("\n\nXSD_MODULES =", fp);
       for (i = 0; i < makefile->nXSDModules; i++) {
@@ -2465,13 +2488,22 @@ static void print_makefile(struct makefile_struct *makefile)
     }
     fputs("\n\n"
           "# ASN.1 modules of this project:\n"
-          "ASN1_MODULES =", fp);
+          "ASN1_MODULES =", fp);    
     for (i = 0; i < makefile->nASN1Modules; i++) {
       const struct module_struct *module = makefile->ASN1Modules + i;
       if (module->dir_name == NULL || !makefile->central_storage)
         print_file_name(fp, module);
     }
     fprint_extra_targets(fp, makefile->target_placement_list, "ASN1_MODULES");
+    if (makefile->code_splitting_mode) {
+      fputs("\nASN1_MODULES_TO_SPLIT = ", fp);
+      for (i = 0; i < makefile->nASN1Modules; i++) {
+        const struct module_struct *module = makefile->ASN1Modules + i;
+        if (module->code_splitting_requested)
+          print_file_name(fp, module);
+      }
+    }
+
     if (makefile->central_storage) {
       fputs("\n\n"
       "# ASN.1 modules used from central project(s):\n"
@@ -2506,6 +2538,14 @@ static void print_makefile(struct makefile_struct *makefile)
         const struct module_struct *module = makefile->TTCN3PPModules + i;
         if (module->dir_name == NULL || !makefile->central_storage)
           print_preprocessed_file_name(fp, module);
+      }
+      if (makefile->code_splitting_mode) {
+        fputs("\nPREPROCESSED_TTCN3_MODULES_TO_SPLIT = ", fp);
+        for (i = 0; i < makefile->nTTCN3PPModules; i++) {
+          const struct module_struct *module = makefile->TTCN3PPModules + i;
+          if (module->code_splitting_requested)
+            print_preprocessed_file_name(fp, module);
+        }
       }
       if (makefile->central_storage) {
         fputs("\n\n"
@@ -4170,14 +4210,18 @@ static void print_makefile(struct makefile_struct *makefile)
         "\t$(TTCN3_DIR)/bin/compiler $(COMPILER_FLAGS) \\\n"
         "\t$(TTCN3_MODULES) $(BASE_TTCN3_MODULES) %s\\\n"
         "\t$(PREPROCESSED_TTCN3_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES) %s\\\n"
-        "\t$(ASN1_MODULES) $(BASE_ASN1_MODULES) %s - $?\n"
+        "\t$(ASN1_MODULES) $(BASE_ASN1_MODULES) %s \\\n"
+        "\t- %s%s%s\n"
         "\ttouch $@\n\n",
         makefile->profiled_file_list ? ":" : "",
         makefile->nXSDModules ? "$(XSD2TTCN_GENERATED_MODULES) $(BASE_XSD2TTCN_GENERATED_MODULES) " : "",
         makefile->nXSDModules && makefile->linkingStrategy ? "$(BASE2_XSD2TTCN_GENERATED_MODULES) " : "",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) ":"",
         makefile->linkingStrategy ? "$(BASE2_PREPROCESSED_TTCN3_MODULES) ":"",
-        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES)":"");
+        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES)":"",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
+        makefile->code_splitting_mode ? "$(filter $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?)" : "");
         fprintf (fp,
         "compile-all: $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES) "
         "%s%s"
@@ -4189,7 +4233,7 @@ static void print_makefile(struct makefile_struct *makefile)
         "\t$(PREPROCESSED_TTCN3_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES) %s"
         "\\\n"
         "\t$(ASN1_MODULES) $(BASE_ASN1_MODULES) %s\\\n"
-        "\t- $(TTCN3_MODULES) $(PREPROCESSED_TTCN3_MODULES) $(ASN1_MODULES)\n"
+        "\t- %s%s%s\n"
         "\ttouch $@ compile\n\n",
         makefile->nXSDModules ? "$(XSD2TTCN_GENERATED_MODULES) $(BASE_XSD2TTCN_GENERATED_MODULES) " : "",
         makefile->nXSDModules && makefile->linkingStrategy ? "$(BASE2_XSD2TTCN_GENERATED_MODULES) " : "",
@@ -4197,7 +4241,10 @@ static void print_makefile(struct makefile_struct *makefile)
                                     "$(BASE2_PREPROCESSED_TTCN3_MODULES) ":"",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) ":"",
         makefile->linkingStrategy ? "$(BASE2_PREPROCESSED_TTCN3_MODULES) ":"",
-        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) ":"");
+        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) ":"",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES)) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
+        makefile->code_splitting_mode ? " $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT)" : "");
       }
       else {
         fprintf(fp, "\n"
@@ -4274,13 +4321,16 @@ static void print_makefile(struct makefile_struct *makefile)
         "\t$(TTCN3_DIR)/bin/compiler $(COMPILER_FLAGS) \\\n"
         "\t$(TTCN3_MODULES) $(BASE_TTCN3_MODULES) %s\\\n"
         "\t$(ASN1_MODULES) $(BASE_ASN1_MODULES) %s\\\n"
-        "\t- $?\n"
+        "\t- %s%s%s\n"
         "\ttouch $@\n\n",
         makefile->profiled_file_list ? ":" : "",
         makefile->nXSDModules ? "$(XSD2TTCN_GENERATED_MODULES) $(BASE_XSD2TTCN_GENERATED_MODULES) " : "",
         makefile->nXSDModules && makefile->linkingStrategy ? "$(BASE2_XSD2TTCN_GENERATED_MODULES) " : "",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) " : "",
-        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) " : "");
+        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) " : "",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
+        makefile->code_splitting_mode ? " $(filter $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?)" : "");
         fprintf(fp,
         "compile-all: $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES) %s%s%s\n",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) $(BASE2_ASN1_MODULES)" : "",
@@ -4290,10 +4340,13 @@ static void print_makefile(struct makefile_struct *makefile)
         fprintf(fp,"\t$(TTCN3_DIR)/bin/compiler $(COMPILER_FLAGS) \\\n"
         "\t$(TTCN3_MODULES) $(BASE_TTCN3_MODULES) %s\\\n"
         "\t$(ASN1_MODULES) $(BASE_ASN1_MODULES) %s\\\n"
-        "\t- $(TTCN3_MODULES) $(ASN1_MODULES)\n"
+        "\t- %s%s%s\n"
         "\ttouch $@ compile\n\n",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) " : "",
-        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) " : "");
+        makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) " : "",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES)) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
+        makefile->code_splitting_mode ? " $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT)" : "");
       }
       if (!makefile->hierarchical) {
         for (i = 0; i < makefile->nBaseDirs; i++) {
@@ -4382,9 +4435,16 @@ static void print_makefile(struct makefile_struct *makefile)
         if (makefile->preprocess) fputs("$(PREPROCESSED_TTCN3_MODULES) ", fp);
         fputs("$(ASN1_MODULES)", fp);
       }
-      fputs(" - $?\n"
-            "\ttouch $@\n"
-            "\n", fp);
+      if (makefile->code_splitting_mode) {
+        fprintf(fp, " \\\n\t- $(filter-out $(TTCN3_MODULES_TO_SPLIT) %s$(ASN1_MODULES_TO_SPLIT), $?) \\\n"
+          "\t%s $(filter $(TTCN3_MODULES_TO_SPLIT) %s$(ASN1_MODULES_TO_SPLIT), $?)\n", 
+          makefile->preprocess ? "$(PREPROCESSED_TTCN3_MODULES) " : "",
+          makefile->code_splitting_mode,
+          makefile->preprocess ? "$(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) " : "");
+      } else {
+        fputs(" - $?\n", fp);
+      }
+      fputs("\ttouch $@\n\n", fp);
       if (merge_profiled_file_lists) {
         fputs("$(PROFILED_FILE_LIST): $(PROFILED_FILE_LIST_SEGMENTS)\n"
               "\tcat $(PROFILED_FILE_LIST_SEGMENTS) > $(PROFILED_FILE_LIST)\n\n", fp);
@@ -4691,8 +4751,8 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
   const char *ets_name, char *project_name, boolean gnu_make, boolean single_mode,
   boolean central_storage, boolean absolute_paths, boolean preprocess,
   boolean dump_makefile_data, boolean force_overwrite, boolean use_runtime_2,
-  boolean dynamic, boolean makedepend, boolean coverage,
-  const char *code_splitting_mode, const char *tcov_file_name, struct string_list* profiled_file_list, const char* file_list_file_name,
+  boolean dynamic, boolean makedepend, boolean coverage, const char *code_splitting_mode,
+  const char *first_module_req_split, const char *tcov_file_name, struct string_list* profiled_file_list, const char* file_list_file_name,
   boolean Lflag, boolean Zflag, boolean Hflag, struct string_list* sub_project_dirs, struct string_list* ttcn3_prep_includes,
   struct string_list* ttcn3_prep_defines, struct string_list* ttcn3_prep_undefines, struct string_list* prep_includes,
   struct string_list* prep_defines, struct string_list* prep_undefines, char *codesplittpd, boolean quietly, boolean disablesubtypecheck,
@@ -4798,10 +4858,13 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
     }
   }
   for (i = 0; i < n_files_from_file; i++) {
-    add_file_to_makefile(&makefile, files_from_file[i]);
+    add_file_to_makefile(&makefile, files_from_file[i], FALSE);
   }
+
+  boolean found = FALSE;
   for (i = 0; i < n_arguments; i++) {
-    add_file_to_makefile(&makefile, arguments[i]);
+    if (first_module_req_split && !strcmp(arguments[i], first_module_req_split)) found = TRUE;
+    add_file_to_makefile(&makefile, arguments[i], found);
   }
   for (i = 0; i < n_other_files; i++) {
     char *file_name = get_file_name_for_argument(other_files[i]);
@@ -4997,6 +5060,7 @@ int main(int argc, char *argv[])
   size_t n_other_files = 0;
   const char **other_files = NULL;
   const char *code_splitting_mode = NULL;
+  const char *first_module_req_split = NULL;
   const char *tpd_file_name = NULL;
   const char *tpd_build_config = NULL;
   const char *tcov_file_name = NULL;
@@ -5052,6 +5116,35 @@ int main(int argc, char *argv[])
     int c = getopt(argc, argv, "O:ab:c" C_flag "dDe:EfFgGhHiI:J:kK:o:lLmMnNpP:rRsSt:TU:vVwWXYz:Z");
     if (c == -1) break;
     switch (c) {
+    case 'U':
+      SET_FLAG(U);
+      int n_slices = atoi(optarg);
+      if (!n_slices && 
+          (strcmp(optarg, "none") != 0 &&
+           strcmp(optarg, "type") != 0))
+      {
+        ERROR("Unrecognizable argument: '%s'. Valid options for -U switch are: "
+          "'none', 'type', or a number.", optarg);
+      } else if (n_slices) {
+        size_t length = strlen(optarg);
+        for (size_t i = 0; i < length; i++) {
+          if (!isdigit(optarg[i])) {
+            ERROR("The number argument of -U must be a valid number.");
+            break;
+          }
+        }
+        if (n_slices < 1 || n_slices > 999999) {
+          ERROR("The number argument of -U must be between 1 and 999999.");
+        }
+        if (n_slices == 1) {
+          WARNING("Setting the number argument of -U to 1 has no effect.");
+        }
+      }
+      code_splitting_mode = n_slices == 1 ? "none" : optarg;
+      if (optind < argc && argv[optind][0] != '-') {
+        first_module_req_split = argv[optind];
+      }
+      break;
     case 'O':
       n_other_files++;
       other_files = (const char**)
@@ -5178,29 +5271,6 @@ int main(int argc, char *argv[])
       break;
     case 'Y':
       SET_FLAG(Y);
-      break;
-    case 'U':
-      SET_FLAG(U);
-      int n_slices = atoi(optarg);
-      code_splitting_mode = optarg;
-      if (!n_slices && 
-        (strcmp(optarg, "none") != 0 &&
-        strcmp(optarg, "type") != 0))
-      {
-        ERROR("Unrecognizable argument: '%s'. Valid options for -U switch are: "
-          "'none', 'type', or a number.", optarg);
-      } else if (n_slices) {
-        size_t length = strlen(optarg);
-        for (size_t i=0;i<length; i++) {
-          if (!isdigit(optarg[i])) {
-            ERROR("The number argument of -U must be a valid number.");
-            break;
-          }
-        }
-        if (n_slices < 1 || n_slices > 999999) {
-          ERROR("The number argument of -U must be between 1 and 999999.");
-        }
-      }
       break;
     case 'v':
       SET_FLAG(v);
@@ -5486,9 +5556,10 @@ int main(int argc, char *argv[])
       if (!Fflag && fflag)
         NOTIFY("Makefile generation from lower level TPD: %s", tpd_file_name);
     }
+
     generate_makefile(argc - optind, argv + optind, n_other_files, other_files,
       output_file, ets_name, project_name, gflag, sflag, cflag, aflag, pflag, dflag, fflag||Fflag,
-      Rflag, lflag, mflag, Cflag, code_splitting_mode, tcov_file_name, profiled_file_list,
+      Rflag, lflag, mflag, Cflag, code_splitting_mode, first_module_req_split, tcov_file_name, profiled_file_list,
       file_list_file_name, Lflag, Zflag, Hflag, rflag ? sub_project_dirs : NULL, ttcn3_prep_includes,
       ttcn3_prep_defines, ttcn3_prep_undefines, prep_includes, prep_defines, prep_undefines, csmode, quflag, dsflag,
       cxxcompiler, optlevel, optflags, linkerOptions,

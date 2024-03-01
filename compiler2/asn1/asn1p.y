@@ -3954,7 +3954,8 @@ LowerRef:
  * Interface
  *********************************************************************/
 
-int asn1_parse_file(const char* filename, boolean generate_code)
+int asn1_parse_file(const char* filename, const boolean generate_code,
+    const boolean need_code_split)
 {
 #ifdef PARSER_DEBUG
   yydebug = 1;
@@ -3978,6 +3979,7 @@ int asn1_parse_file(const char* filename, boolean generate_code)
   if(retval==0 && act_asn1_module!=0) {
     act_asn1_module->set_location(filename);
     if (generate_code) act_asn1_module->set_gen_code();
+    if (need_code_split) act_asn1_module->set_need_code_split();
     modules->add_mod(act_asn1_module);
   }
   act_asn1_module=0;

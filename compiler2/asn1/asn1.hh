@@ -25,7 +25,8 @@ extern void asn1_free();
 /**
  * Parse the file given by \a filename.
  */
-extern int asn1_parse_file(const char* filename, boolean generate_code);
+extern int asn1_parse_file(const char* filename, const boolean generate_code,
+    const boolean need_code_split);
 /**
  * Set to non-zero to print lof of parsing debug messages to stderr.
  */

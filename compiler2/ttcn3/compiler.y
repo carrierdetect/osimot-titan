@@ -11929,7 +11929,8 @@ static void ttcn3_error(const char *str)
   parsing_error = true;
 }
 
-int ttcn3_parse_file(const char* filename, boolean generate_code)
+int ttcn3_parse_file(const char* filename, const boolean generate_code,
+    const boolean need_code_split)
 {
 #ifdef PARSER_DEBUG
   ttcn3_debug = 1;
@@ -11955,6 +11956,7 @@ int ttcn3_parse_file(const char* filename, boolean generate_code)
     act_ttcn3_module->set_location(filename);
     set_md5_checksum(act_ttcn3_module);
     if (generate_code) act_ttcn3_module->set_gen_code();
+    if (need_code_split) act_ttcn3_module->set_need_code_split();
     modules->add_mod(act_ttcn3_module);
     act_ttcn3_module = 0;
   }

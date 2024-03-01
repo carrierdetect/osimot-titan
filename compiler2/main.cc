@@ -277,6 +277,9 @@ struct module_struct {
   bool need_codegen; /**< Code is generated for a module if
   - the module appears on the command line after the dash, or
   - there is no dash (code is generated for all modules) */
+  /* indicates whether code splitting is requested
+       by the -U option for the file */
+  bool need_code_split; 
 };
 
 static void add_module(size_t& n_modules, module_struct*& module_list,
@@ -300,6 +303,7 @@ static void add_module(size_t& n_modules, module_struct*& module_list,
   module->absolute_path = absolute_path;
   module->module_type = module_type;
   module->need_codegen = false;
+  module->need_code_split = false;
   n_modules++;
 }
 
@@ -522,6 +526,7 @@ int main(int argc, char *argv[])
   char* json_schema_name = NULL;
   size_t n_files_from_file = 0;
   char ** files_from_file = NULL;
+  const char *first_module_req_split = NULL;
   
   if (0 == strcmp(argv[1], "--ttcn2json")) {
     ttcn2json = true;
@@ -608,6 +613,17 @@ int main(int argc, char *argv[])
       int c = getopt(argc, argv, "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-");
       if (c == -1) break;
       switch (c) {
+      case 'U':
+        SET_FLAG(U);
+        if (!cgh.set_split_mode(optarg)) {
+          ERROR("Wrong code splitting option: '%s'. Valid values are: 'none', "
+            "'type', or a positive number.", optarg);
+          errflag = true;
+        }
+        if (optind < argc && argv[optind][0] != '-') {
+          first_module_req_split = argv[optind];
+        }
+        break;
       case 'a':
         SET_FLAG(a);
         asn1_xer = TRUE;
@@ -751,14 +767,6 @@ int main(int argc, char *argv[])
         SET_FLAG(u);
         duplicate_underscores = TRUE;
         break;
-      case 'U':
-        SET_FLAG(U);
-        if (!cgh.set_split_mode(optarg)) {
-          ERROR("Wrong code splitting option: '%s'. Valid values are: 'none', "
-            "'type', or a positive number.", optarg);
-          errflag = true;
-        }
-          break;
       case 'v':
         SET_FLAG(v);
         break;
@@ -1015,9 +1023,9 @@ int main(int argc, char *argv[])
 
     /* Add the remaining files until switch '-' to the module_list */
     for(int i = optind; i < argc; i++) {
-      if (strcmp(argv[i], "-"))
+      if (strcmp(argv[i], "-")) {
         add_module(n_modules, module_list, argv[i], Module::MOD_UNKNOWN);
-      else {
+      } else {
         dash_position = i;
         break;
       }
@@ -1026,20 +1034,27 @@ int main(int argc, char *argv[])
     if (dash_position == -1) {
       /** if '-' was not present in the command line code should be generated for
        * all modules */
-      for (size_t i = 0; i < n_modules; i++) module_list[i].need_codegen = true;
+      for (size_t i = 0; i < n_modules; i++) {
+        module_list[i].need_codegen = true;
+        module_list[i].need_code_split = Uflag;
+      }
     } else {
+      bool found_for_code_split = false;
       for (int i = dash_position + 1; i < argc; i++) {
         char *absolute_path = canonize_input_file(argv[i]);
         if (absolute_path == NULL) continue;
         bool found = false;
+        if (first_module_req_split && !strcmp(first_module_req_split, argv[i]))
+          found_for_code_split = true;
         for (size_t j = 0; j < n_modules; j++) {
-    module_struct *module = module_list + j;
-    if (!strcmp(module->absolute_path, absolute_path)) {
-      module->need_codegen = true;
-      found = true;
-      // do not stop: the same file may be present on the list twice
-      // (as both ASN.1 and TTCN-3 module)
-    }
+          module_struct *module = module_list + j;
+          if (!strcmp(module->absolute_path, absolute_path)) {
+            module->need_codegen = true;
+            module->need_code_split = found_for_code_split;
+            found = true;
+            // do not stop: the same file may be present on the list twice
+            // (as both ASN.1 and TTCN-3 module)
+          }
         }
         Free(absolute_path);
         if (!found) {
@@ -1191,10 +1206,10 @@ int main(int argc, char *argv[])
       const module_struct *module = module_list + i;
       switch (module->module_type) {
       case Module::MOD_ASN:
-        asn1_parse_file(module->file_name, module->need_codegen);
+        asn1_parse_file(module->file_name, module->need_codegen, module->need_code_split);
         break;
       case Module::MOD_TTCN:
-        ttcn3_parse_file(module->file_name, module->need_codegen);
+        ttcn3_parse_file(module->file_name, module->need_codegen, module->need_code_split);
         break;
       default: // MOD_UNKNOWN ?
         break;

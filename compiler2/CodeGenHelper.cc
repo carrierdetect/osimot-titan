@@ -28,7 +28,8 @@ CodeGenHelper* CodeGenHelper::instance = 0;
 CodeGenHelper::generated_output_t::generated_output_t() :
   is_module(false),
   is_ttcn(true),
-  has_circular_import(false)
+  has_circular_import(false),
+  need_code_split(false)
 {
   Code::init_output(&os);
 }
@@ -147,6 +148,10 @@ bool CodeGenHelper::set_split_mode(const char* type) {
       ERROR("The number argument of -U must be between 1 and 999999.");
       return false;
     }
+    if (n == 1) {
+      WARNING("Setting the number argument of -U to 1 has no effect.");
+      split_mode = SPLIT_NONE;
+    }
     slice_num = n;
     split_to_slices = slice_num > 1; // slice_num == 1 has no effect
   } else
@@ -159,7 +164,8 @@ CodeGenHelper::split_type CodeGenHelper::get_split_mode() const {
 }
 
 void CodeGenHelper::add_module(const string& name, const string& dispname,
-  bool is_ttcn, bool has_circular_import) {
+  bool is_ttcn, bool has_circular_import, const bool need_code_split) {
+  current_module = dispname;
   generated_output_t* go = new generated_output_t;
   go->filename.clear();
   go->modulename = name;
@@ -167,6 +173,7 @@ void CodeGenHelper::add_module(const string& name, const string& dispname,
   go->is_module = true;
   go->is_ttcn = is_ttcn;
   go->has_circular_import = has_circular_import;
+  go->need_code_split = need_code_split;
   generated_code.add(dispname, go);
   module_names_t* mod_names = new module_names_t;
   mod_names->name = name;
@@ -183,7 +190,8 @@ void CodeGenHelper::set_current_module(const string& name) {
 }
 
 void CodeGenHelper::update_intervals(output_struct* const output) {
-  if(instance->split_mode != SPLIT_TO_SLICES) return;
+  if(instance->split_mode != SPLIT_TO_SLICES ||
+     !instance->generated_code[instance->current_module]->need_code_split) return;
   
   size_t tmp;
   
@@ -381,6 +389,7 @@ void CodeGenHelper::finalize_generation(Type* type) {
 
 string CodeGenHelper::get_key(Ttcn::Definition& def) const {
   string retval;
+  if (!generated_code[current_module]->need_code_split) return retval;
   switch (split_mode) {
   case SPLIT_NONE:
     // returns the current module
@@ -400,6 +409,7 @@ string CodeGenHelper::get_key(Ttcn::Definition& def) const {
 
 string CodeGenHelper::get_key(Type& type) const {
   string retval;
+  if (!generated_code[current_module]->need_code_split) return retval;
   switch (split_mode) {
   case SPLIT_NONE:
     break;

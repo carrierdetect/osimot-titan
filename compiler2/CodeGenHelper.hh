@@ -51,6 +51,7 @@ private:
     bool is_module;
     bool is_ttcn;
     bool has_circular_import;
+    bool need_code_split;
   };
 
   static const char* const typetypemap[];
@@ -81,7 +82,7 @@ public:
   split_type get_split_mode() const;
 
   void add_module(const string& name, const string& dispname, bool is_ttcn,
-    bool has_circular_import);
+    bool has_circular_import, const bool need_code_split);
   output_struct* get_outputstruct(const string& name);
   output_struct* get_outputstruct(Ttcn::Definition* def);
   output_struct* get_outputstruct(Type* type);

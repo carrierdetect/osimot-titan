@@ -186,6 +186,9 @@ namespace Common {
     bool imp_checked;
     /** Indicates whether to generate C++ code for the module. */
     bool gen_code;
+    /** Indicates whether code splitting is requested 
+     * by the -U option for the file */
+    bool need_code_split;
     /** Indicates whether the module has a checksum. */
     bool has_checksum;
     /** Contains the set of modules that are visible through imports (i.e. the
@@ -333,6 +336,10 @@ namespace Common {
     void set_gen_code() {gen_code = true;}
     /** Returns whether to generate C++ code for this module. */
     bool get_gen_code() const {return gen_code;}
+    /** Sets the flag to split the C++ code for this module. */
+    void set_need_code_split() {need_code_split = true;}
+    /** Returns whether to split the C++ code for this module. */
+    bool get_need_code_split() const {return need_code_split;}
     /** Returns the module-identifier. */
     const Identifier& get_modid() const {return *modid;}
     /** Gets the module scope. This function returns this scope or a

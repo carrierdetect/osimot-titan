@@ -350,7 +350,8 @@ namespace Common {
     generate_mp_literals(src, hdr);
     target->source.string_literals =
       mputstr(target->source.string_literals, src);
-    if (CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE) {
+    if (need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE) {
       target->header.global_vars = mputstr(target->header.global_vars, hdr);
     }
     Free(src);
@@ -362,8 +363,8 @@ namespace Common {
     if (bs_literals.size() == 0) return;
     // indicates whether we have found at least one non-empty bitstring
     bool is_nonempty = false;
-    bool splitting =
-      CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
+    bool splitting = need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
     for (size_t i = 0; i < bs_literals.size(); i++) {
       const string& str = bs_literals.get_nth_key(i);
       size_t bits = str.size();
@@ -473,8 +474,8 @@ namespace Common {
     if (hs_literals.size() == 0) return;
     // indicates whether we have found at least one non-empty hexstring
     bool is_nonempty = false;
-    bool splitting =
-      CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
+    bool splitting = need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
     for (size_t i = 0; i < hs_literals.size(); i++) {
       const string& str = hs_literals.get_nth_key(i);
       size_t nibbles = str.size();
@@ -581,8 +582,8 @@ namespace Common {
     if (os_literals.size() == 0) return;
     // indicates whether we have found at least one non-empty octetstring
     bool is_nonempty = false;
-    bool splitting =
-      CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
+    bool splitting = need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
     for (size_t i = 0; i < os_literals.size(); i++) {
       const string& str = os_literals.get_nth_key(i);
       size_t size = str.size();
@@ -693,8 +694,8 @@ namespace Common {
   void Module::generate_cs_literals(char *&src, char *&hdr)
   {
     if (cs_literals.size() == 0) return;
-    bool splitting =
-      CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
+    bool splitting = need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
     for (size_t i = 0; i < cs_literals.size(); i++) {
       const string& str = cs_literals.get_nth_key(i);
       size_t str_len = str.size();
@@ -795,8 +796,8 @@ namespace Common {
     size_t n_literals = us_literals.size();
     if (n_literals == 0) return;
     bool array_needed = false;
-    bool splitting =
-      CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
+    bool splitting = need_code_split &&
+        CodeGenHelper::GetInstance().get_split_mode() != CodeGenHelper::SPLIT_NONE;
     for (size_t i = 0; i < n_literals; i++) {
       const ustring& value = us_literals.get_nth_key(i);
       size_t value_size = value.size();
@@ -1684,8 +1685,7 @@ namespace Common {
     // 3) edit B to refer to A and compile it ...
     // As the code for A can not be rewritten the code will not compile
     cgh.add_module(modid->get_name(), modid->get_ttcnname(),
-      moduletype == MOD_TTCN, true);
-    cgh.set_current_module(modid->get_ttcnname());
+      moduletype == MOD_TTCN, true, need_code_split);
     
     // language specific parts (definitions, imports, etc.)
     //generate_code_internal(&target);  <- needed to pass cgh

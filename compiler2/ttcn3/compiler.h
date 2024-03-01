@@ -125,6 +125,7 @@ extern "C" {
 }
 #endif
 
-extern int ttcn3_parse_file(const char* filename, boolean generate_code);
+extern int ttcn3_parse_file(const char* filename, const boolean generate_code,
+    const boolean need_code_split);
 
 #endif
