@@ -1907,7 +1907,7 @@ static void print_splitted_file_names(FILE *fp,
   int n_slices;
   char *extended_suffix;
   if (module->code_splitting_requested &&
-      strcmp(makefile->code_splitting_mode, "-U type") == 0) {
+      makefile->code_splitting_mode != NULL && strcmp(makefile->code_splitting_mode, "-U type") == 0) {
     extended_suffix = mprintf("_seq%s", suffix);
     print_generated_file_name(fp, module, dir, extended_suffix);
     Free(extended_suffix);
