@@ -1901,22 +1901,34 @@ static void print_shared_object_name(FILE *fp, const struct user_struct *user)
 }
 /** Prints the splitted files' names for a given module. */
 static void print_splitted_file_names(FILE *fp,
-  const struct makefile_struct *makefile, const struct module_struct *module, const boolean dir)
+  const struct makefile_struct *makefile, const struct module_struct *module,
+  const boolean dir, const char *suffix)
 {
   int n_slices;
+  char *extended_suffix;
   if (module->code_splitting_requested &&
       strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-    print_generated_file_name(fp, module, dir, "_seq.cc");
-    print_generated_file_name(fp, module, dir, "_set.cc");
-    print_generated_file_name(fp, module, dir, "_seqof.cc");
-    print_generated_file_name(fp, module, dir, "_setof.cc");
-    print_generated_file_name(fp, module, dir, "_union.cc");
+    extended_suffix = mprintf("_seq%s", suffix);
+    print_generated_file_name(fp, module, dir, extended_suffix);
+    Free(extended_suffix);
+    extended_suffix = mprintf("_set%s", suffix);
+    print_generated_file_name(fp, module, dir, extended_suffix);
+    Free(extended_suffix);
+    extended_suffix = mprintf("_seqof%s", suffix);
+    print_generated_file_name(fp, module, dir, extended_suffix);
+    Free(extended_suffix);
+    extended_suffix = mprintf("_setof%s", suffix);
+    print_generated_file_name(fp, module, dir, extended_suffix);
+    Free(extended_suffix);
+    extended_suffix = mprintf("_union%s", suffix);
+    print_generated_file_name(fp, module, dir, extended_suffix);
+    Free(extended_suffix);
   } else if (module->code_splitting_requested &&
     makefile->code_splitting_mode != NULL && (n_slices = atoi(makefile->code_splitting_mode + 2))) {
     for (int i = 1; i < n_slices; i++) {
-      char buffer[16]; // 6 digits + 4 chars + _part
-      sprintf(buffer, "_part_%i.cc", i);
-      print_generated_file_name(fp, module, dir, buffer);
+      extended_suffix = mprintf("_part_%i%s", i, suffix);
+      print_generated_file_name(fp, module, dir, extended_suffix);
+      Free(extended_suffix);
     }
   }
 }
@@ -2658,7 +2670,7 @@ static void print_makefile(struct makefile_struct *makefile)
         for (i = 0; i < makefile->nTTCN3Modules; i++) {
           const struct module_struct *module = makefile->TTCN3Modules + i;
           if (module->dir_name == NULL || !makefile->central_storage)
-            print_splitted_file_names(fp, makefile, module, FALSE);
+            print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
         }
       }
       if (makefile->preprocess) {
@@ -2667,7 +2679,7 @@ static void print_makefile(struct makefile_struct *makefile)
           for (i = 0; i < makefile->nTTCN3PPModules; i++) {
             const struct module_struct *module = makefile->TTCN3PPModules + i;
             if (module->dir_name == NULL || !makefile->central_storage)
-              print_splitted_file_names(fp, makefile, module, FALSE);
+              print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
           }
         }
       }
@@ -2675,8 +2687,7 @@ static void print_makefile(struct makefile_struct *makefile)
         for (i = 0; i < makefile->nXSDModules; i++) {
           const struct module_struct *module = makefile->XSDModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, FALSE);
+              print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
           }
         }
       }
@@ -2685,8 +2696,7 @@ static void print_makefile(struct makefile_struct *makefile)
         const struct module_struct *module = makefile->TTCN3Modules + i;
         if (module->dir_name == NULL || !makefile->central_storage) {
           print_generated_file_name(fp, module, FALSE, ".cc");
-          if (makefile->code_splitting_mode)
-            print_splitted_file_names(fp, makefile, module, FALSE);
+          print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
         }
       }
       if (makefile->preprocess) {
@@ -2694,8 +2704,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->TTCN3PPModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".cc");
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, FALSE);
+            print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
           }
         }
       }
@@ -2704,8 +2713,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->XSDModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".cc");
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, FALSE);
+            print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
           }
         }
       }
@@ -2716,7 +2724,7 @@ static void print_makefile(struct makefile_struct *makefile)
         for (i = 0; i < makefile->nASN1Modules; i++) {
           const struct module_struct *module = makefile->ASN1Modules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
-            print_splitted_file_names(fp, makefile, module, FALSE);
+            print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
           }
         }
       }
@@ -2726,7 +2734,7 @@ static void print_makefile(struct makefile_struct *makefile)
         if (module->dir_name == NULL || !makefile->central_storage) {
           print_generated_file_name(fp, module, FALSE, ".cc");
           if (makefile->code_splitting_mode)
-            print_splitted_file_names(fp, makefile, module, FALSE);
+            print_splitted_file_names(fp, makefile, module, FALSE, ".cc");
         }
       }
     }    
@@ -2818,7 +2826,7 @@ static void print_makefile(struct makefile_struct *makefile)
           for (i = 0; i < makefile->nTTCN3Modules; i++) {
             const struct module_struct *module = makefile->TTCN3Modules + i;
             if (module->dir_name != NULL) {
-              print_splitted_file_names(fp, makefile, module, TRUE);
+              print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
             }
           }
         }
@@ -2828,7 +2836,7 @@ static void print_makefile(struct makefile_struct *makefile)
             for (i = 0; i < makefile->nTTCN3PPModules; i++) {
               const struct module_struct *module = makefile->TTCN3PPModules + i;
               if (module->dir_name != NULL) {
-                print_splitted_file_names(fp, makefile, module, TRUE);
+                print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
               }
             }
           }
@@ -2837,7 +2845,7 @@ static void print_makefile(struct makefile_struct *makefile)
           for (i = 0; i < makefile->nXSDModules; i++) {
             const struct module_struct *module = makefile->XSDModules + i;
             if (module->dir_name != NULL) {
-              print_splitted_file_names(fp, makefile, module, TRUE);
+              print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
             }
           }
         }
@@ -2846,8 +2854,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->TTCN3Modules + i;
           if (module->dir_name != NULL) {
             print_generated_file_name(fp, module, TRUE, ".cc");
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, TRUE);
+            print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
           }
         }
         if (makefile->preprocess) {
@@ -2855,8 +2862,7 @@ static void print_makefile(struct makefile_struct *makefile)
             const struct module_struct *module = makefile->TTCN3PPModules + i;
             if (module->dir_name != NULL) {
               print_generated_file_name(fp, module, TRUE, ".cc");
-              if (makefile->code_splitting_mode)
-                print_splitted_file_names(fp, makefile, module, TRUE);
+              print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
             }
           }
         }
@@ -2864,8 +2870,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->XSDModules + i;
           if (module->dir_name != NULL) {
             print_generated_file_name(fp, module, TRUE, ".cc");
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, TRUE);
+            print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
           }
         }
       }
@@ -2875,7 +2880,7 @@ static void print_makefile(struct makefile_struct *makefile)
           for (i = 0; i < makefile->nASN1Modules; i++) {
             const struct module_struct *module = makefile->ASN1Modules + i;
             if (module->dir_name != NULL) {
-              print_splitted_file_names(fp, makefile, module, TRUE);
+              print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
             }
           }
         }
@@ -2884,8 +2889,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->ASN1Modules + i;
           if (module->dir_name != NULL) {
             print_generated_file_name(fp, module, TRUE, ".cc");
-            if (makefile->code_splitting_mode)
-              print_splitted_file_names(fp, makefile, module, TRUE);
+            print_splitted_file_names(fp, makefile, module, TRUE, ".cc");
           }
         }
       }
@@ -3107,22 +3111,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->TTCN3Modules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".so");
-            if (makefile->code_splitting_mode != NULL) {
-              int n_slices;
-              if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                print_generated_file_name(fp, module, FALSE, "_seq.so");
-                print_generated_file_name(fp, module, FALSE, "_set.so");
-                print_generated_file_name(fp, module, FALSE, "_seqof.so");
-                print_generated_file_name(fp, module, FALSE, "_setof.so");
-                print_generated_file_name(fp, module, FALSE, "_union.so");
-              } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.so", slice);
-                  print_generated_file_name(fp, module, FALSE, buffer);
-                }
-              }
-            }
+            print_splitted_file_names(fp, makefile, module, FALSE, ".so");
           }
         }
         if (makefile->preprocess) {
@@ -3130,22 +3119,7 @@ static void print_makefile(struct makefile_struct *makefile)
             const struct module_struct *module = makefile->TTCN3PPModules + i;
             if (module->dir_name == NULL || !makefile->central_storage) {
               print_generated_file_name(fp, module, FALSE, ".so");
-              if (makefile->code_splitting_mode != NULL) {
-                int n_slices;
-                if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                  print_generated_file_name(fp, module, FALSE, "_seq.so");
-                  print_generated_file_name(fp, module, FALSE, "_set.so");
-                  print_generated_file_name(fp, module, FALSE, "_seqof.so");
-                  print_generated_file_name(fp, module, FALSE, "_setof.so");
-                  print_generated_file_name(fp, module, FALSE, "_union.so");
-                } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                  for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.so", slice);
-                    print_generated_file_name(fp, module, FALSE, buffer);
-                  }
-                }
-              }
+              print_splitted_file_names(fp, makefile, module, FALSE, ".so");
             }
           }
         }
@@ -3153,44 +3127,14 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->ASN1Modules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".so");
-            if (makefile->code_splitting_mode != NULL) {
-              int n_slices;
-              if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                print_generated_file_name(fp, module, FALSE, "_seq.so");
-                print_generated_file_name(fp, module, FALSE, "_set.so");
-                print_generated_file_name(fp, module, FALSE, "_seqof.so");
-                print_generated_file_name(fp, module, FALSE, "_setof.so");
-                print_generated_file_name(fp, module, FALSE, "_union.so");
-              } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.so", slice);
-                  print_generated_file_name(fp, module, FALSE, buffer);
-                }
-              }
-            }
+            print_splitted_file_names(fp, makefile, module, FALSE, ".so");
           }
         }
         for (i = 0; i < makefile->nXSDModules; i++) {
           const struct module_struct *module = makefile->XSDModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".so");
-            if (makefile->code_splitting_mode != NULL) {
-              int n_slices;
-              if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                print_generated_file_name(fp, module, FALSE, "_seq.so");
-                print_generated_file_name(fp, module, FALSE, "_set.so");
-                print_generated_file_name(fp, module, FALSE, "_seqof.so");
-                print_generated_file_name(fp, module, FALSE, "_setof.so");
-                print_generated_file_name(fp, module, FALSE, "_union.so");
-              } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.so", slice);
-                  print_generated_file_name(fp, module, FALSE, buffer);
-                }
-              }
-            }
+            print_splitted_file_names(fp, makefile, module, FALSE, ".so");
           }
         }
       }
@@ -3217,22 +3161,7 @@ static void print_makefile(struct makefile_struct *makefile)
         const struct module_struct *module = makefile->TTCN3Modules + i;
         if (module->dir_name == NULL || !makefile->central_storage) {
           print_generated_file_name(fp, module, FALSE, ".o");
-          if (makefile->code_splitting_mode != NULL) {
-            int n_slices;
-            if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-              print_generated_file_name(fp, module, FALSE, "_seq.o");
-              print_generated_file_name(fp, module, FALSE, "_set.o");
-              print_generated_file_name(fp, module, FALSE, "_seqof.o");
-              print_generated_file_name(fp, module, FALSE, "_setof.o");
-              print_generated_file_name(fp, module, FALSE, "_union.o");
-            } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-              for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.o", slice);
-                print_generated_file_name(fp, module, FALSE, buffer);
-              }
-            }
-          }
+          print_splitted_file_names(fp, makefile, module, FALSE, ".o");
         }
       }
       if (makefile->preprocess) {
@@ -3240,22 +3169,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->TTCN3PPModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".o");
-            if (makefile->code_splitting_mode != NULL) {
-              int n_slices;
-              if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                print_generated_file_name(fp, module, FALSE, "_seq.o");
-                print_generated_file_name(fp, module, FALSE, "_set.o");
-                print_generated_file_name(fp, module, FALSE, "_seqof.o");
-                print_generated_file_name(fp, module, FALSE, "_setof.o");
-                print_generated_file_name(fp, module, FALSE, "_union.o");
-              } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                for (int slice = 1; slice < n_slices; slice++) {
-                  char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.o", slice);
-                  print_generated_file_name(fp, module, FALSE, buffer);
-                }
-              }
-            }
+            print_splitted_file_names(fp, makefile, module, FALSE, ".o");
           }
         }
       }
@@ -3263,22 +3177,7 @@ static void print_makefile(struct makefile_struct *makefile)
         const struct module_struct *module = makefile->ASN1Modules + i;
         if (module->dir_name == NULL || !makefile->central_storage) {
           print_generated_file_name(fp, module, FALSE, ".o");
-          if (makefile->code_splitting_mode != NULL) {
-            int n_slices;
-            if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-              print_generated_file_name(fp, module, FALSE, "_seq.o");
-              print_generated_file_name(fp, module, FALSE, "_set.o");
-              print_generated_file_name(fp, module, FALSE, "_seqof.o");
-              print_generated_file_name(fp, module, FALSE, "_setof.o");
-              print_generated_file_name(fp, module, FALSE, "_union.o");
-            } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-              for (int slice = 1; slice < n_slices; slice++) {
-                char buffer[16]; // 6 digits + 4 chars + _part
-                sprintf(buffer, "_part_%i.o", slice);
-                print_generated_file_name(fp, module, FALSE, buffer);
-              }
-            }
-          }
+          print_splitted_file_names(fp, makefile, module, FALSE, ".o");
         }
       }
       if (makefile->nXSDModules) {
@@ -3286,22 +3185,7 @@ static void print_makefile(struct makefile_struct *makefile)
           const struct module_struct *module = makefile->XSDModules + i;
           if (module->dir_name == NULL || !makefile->central_storage) {
             print_generated_file_name(fp, module, FALSE, ".o");
-            if (makefile->code_splitting_mode != NULL) {
-              int n_slices;
-              if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                print_generated_file_name(fp, module, FALSE, "_seq.o");
-                print_generated_file_name(fp, module, FALSE, "_set.o");
-                print_generated_file_name(fp, module, FALSE, "_seqof.o");
-                print_generated_file_name(fp, module, FALSE, "_setof.o");
-                print_generated_file_name(fp, module, FALSE, "_union.o");
-              } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                for (int slice = 1; slice < n_slices; slice++) {
-                  char buffer[16]; // 6 digits + 4 chars + _part
-                  sprintf(buffer, "_part_%i.o", slice);
-                  print_generated_file_name(fp, module, FALSE, buffer);
-                }
-              }
-            }
+            print_splitted_file_names(fp, makefile, module, FALSE, ".o");
           }
         }
       }
@@ -3341,22 +3225,7 @@ static void print_makefile(struct makefile_struct *makefile)
               const struct module_struct *module = makefile->TTCN3Modules + i;
               if (module->dir_name != NULL) {
                 print_generated_file_name(fp, module, TRUE, ".so");
-                if (makefile->code_splitting_mode != NULL) {
-                  int n_slices;
-                  if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                    print_generated_file_name(fp, module, TRUE, "_seq.so");
-                    print_generated_file_name(fp, module, TRUE, "_set.so");
-                    print_generated_file_name(fp, module, TRUE, "_seqof.so");
-                    print_generated_file_name(fp, module, TRUE, "_setof.so");
-                    print_generated_file_name(fp, module, TRUE, "_union.so");
-                  } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                    for (int slice = 1; slice < n_slices; slice++) {
-                      char buffer[16]; // 6 digits + 4 chars + _part
-                      sprintf(buffer, "_part_%i.so", slice);
-                      print_generated_file_name(fp, module, TRUE, buffer);
-                    }
-                  }
-                }
+                print_splitted_file_names(fp, makefile, module, TRUE, ".so");
               }
             }
             if (makefile->preprocess) {
@@ -3365,22 +3234,7 @@ static void print_makefile(struct makefile_struct *makefile)
                   makefile->TTCN3PPModules + i;
                 if (module->dir_name != NULL) {
                   print_generated_file_name(fp, module, TRUE, ".so");
-                  if (makefile->code_splitting_mode != NULL) {
-                    int n_slices;
-                    if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                      print_generated_file_name(fp, module, TRUE, "_seq.so");
-                      print_generated_file_name(fp, module, TRUE, "_set.so");
-                      print_generated_file_name(fp, module, TRUE, "_seqof.so");
-                      print_generated_file_name(fp, module, TRUE, "_setof.so");
-                      print_generated_file_name(fp, module, TRUE, "_union.so");
-                    } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                      for (int slice = 1; slice < n_slices; slice++) {
-                        char buffer[16]; // 6 digits + 4 chars + _part
-                        sprintf(buffer, "_part_%i.so", slice);
-                        print_generated_file_name(fp, module, TRUE, buffer);
-                      }
-                    }
-                  }
+                  print_splitted_file_names(fp, makefile, module, TRUE, ".so");
                 }
               }
             }
@@ -3388,44 +3242,14 @@ static void print_makefile(struct makefile_struct *makefile)
               const struct module_struct *module = makefile->ASN1Modules + i;
               if (module->dir_name != NULL) {
                 print_generated_file_name(fp, module, TRUE, ".so");
-                if (makefile->code_splitting_mode != NULL) {
-                  int n_slices;
-                  if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                    print_generated_file_name(fp, module, TRUE, "_seq.so");
-                    print_generated_file_name(fp, module, TRUE, "_set.so");
-                    print_generated_file_name(fp, module, TRUE, "_seqof.so");
-                    print_generated_file_name(fp, module, TRUE, "_setof.so");
-                    print_generated_file_name(fp, module, TRUE, "_union.so");
-                  } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                    for (int slice = 1; slice < n_slices; slice++) {
-                      char buffer[16]; // 6 digits + 4 chars + _part
-                      sprintf(buffer, "_part_%i.so", slice);
-                      print_generated_file_name(fp, module, TRUE, buffer);
-                    }
-                  }
-                }
+                print_splitted_file_names(fp, makefile, module, TRUE, ".so");
               }
             }
             for (i = 0; i < makefile->nXSDModules; i++) {
               const struct module_struct *module = makefile->XSDModules + i;
               if (module->dir_name != NULL) {
                 print_generated_file_name(fp, module, TRUE, ".so");
-                if (makefile->code_splitting_mode != NULL) {
-                  int n_slices;
-                  if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                    print_generated_file_name(fp, module, TRUE, "_seq.so");
-                    print_generated_file_name(fp, module, TRUE, "_set.so");
-                    print_generated_file_name(fp, module, TRUE, "_seqof.so");
-                    print_generated_file_name(fp, module, TRUE, "_setof.so");
-                    print_generated_file_name(fp, module, TRUE, "_union.so");
-                  } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                    for (int slice = 1; slice < n_slices; slice++) {
-                      char buffer[16]; // 6 digits + 4 chars + _part
-                      sprintf(buffer, "_part_%i.so", slice);
-                      print_generated_file_name(fp, module, TRUE, buffer);
-                    }
-                  }
-                }
+                print_splitted_file_names(fp, makefile, module, TRUE, ".so");
               }
             }
           }
@@ -3472,22 +3296,7 @@ static void print_makefile(struct makefile_struct *makefile)
             const struct module_struct *module = makefile->TTCN3Modules + i;
             if (module->dir_name != NULL) {
               print_generated_file_name(fp, module, TRUE, ".o");
-              if (makefile->code_splitting_mode != NULL) {
-                int n_slices;
-                if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                  print_generated_file_name(fp, module, TRUE, "_seq.o");
-                  print_generated_file_name(fp, module, TRUE, "_set.o");
-                  print_generated_file_name(fp, module, TRUE, "_seqof.o");
-                  print_generated_file_name(fp, module, TRUE, "_setof.o");
-                  print_generated_file_name(fp, module, TRUE, "_union.o");
-                } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                  for (int slice = 1; slice < n_slices; slice++) {
-                    char buffer[16]; // 6 digits + 4 chars + _part
-                    sprintf(buffer, "_part_%i.o", slice);
-                    print_generated_file_name(fp, module, TRUE, buffer);
-                  }
-                }
-              }
+              print_splitted_file_names(fp, makefile, module, TRUE, ".o");
             }
           }
           if (makefile->preprocess) {
@@ -3495,22 +3304,7 @@ static void print_makefile(struct makefile_struct *makefile)
               const struct module_struct *module = makefile->TTCN3PPModules + i;
               if (module->dir_name != NULL) {
                 print_generated_file_name(fp, module, TRUE, ".o");
-                if (makefile->code_splitting_mode != NULL) {
-                  int n_slices;
-                  if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                    print_generated_file_name(fp, module, TRUE, "_seq.o");
-                    print_generated_file_name(fp, module, TRUE, "_set.o");
-                    print_generated_file_name(fp, module, TRUE, "_seqof.o");
-                    print_generated_file_name(fp, module, TRUE, "_setof.o");
-                    print_generated_file_name(fp, module, TRUE, "_union.o");
-                  } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                    for (int slice = 1; slice < n_slices; slice++) {
-                      char buffer[16]; // 6 digits + 4 chars + _part
-                      sprintf(buffer, "_part_%i.o", slice);
-                      print_generated_file_name(fp, module, TRUE, buffer);
-                    }
-                  }
-                }
+                print_splitted_file_names(fp, makefile, module, TRUE, ".o");
               }
             }
           }
@@ -3518,44 +3312,14 @@ static void print_makefile(struct makefile_struct *makefile)
             const struct module_struct *module = makefile->ASN1Modules + i;
             if (module->dir_name != NULL) {
               print_generated_file_name(fp, module, TRUE, ".o");
-              if (makefile->code_splitting_mode != NULL) {
-                int n_slices;
-                if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                  print_generated_file_name(fp, module, TRUE, "_seq.o");
-                  print_generated_file_name(fp, module, TRUE, "_set.o");
-                  print_generated_file_name(fp, module, TRUE, "_seqof.o");
-                  print_generated_file_name(fp, module, TRUE, "_setof.o");
-                  print_generated_file_name(fp, module, TRUE, "_union.o");
-                } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                  for (int slice = 1; slice < n_slices; slice++) {
-                    char buffer[16]; // 6 digits + 4 chars + _part
-                    sprintf(buffer, "_part_%i.o", slice);
-                    print_generated_file_name(fp, module, TRUE, buffer);
-                  }
-                }
-              }
+              print_splitted_file_names(fp, makefile, module, TRUE, ".o");
             }
           }
           for (i = 0; i < makefile->nXSDModules; i++) {
             const struct module_struct *module = makefile->XSDModules + i;
             if (module->dir_name != NULL) {
               print_generated_file_name(fp, module, TRUE, ".o");
-              if (makefile->code_splitting_mode != NULL) {
-                int n_slices;
-                if (strcmp(makefile->code_splitting_mode, "-U type") == 0) {
-                  print_generated_file_name(fp, module, TRUE, "_seq.o");
-                  print_generated_file_name(fp, module, TRUE, "_set.o");
-                  print_generated_file_name(fp, module, TRUE, "_seqof.o");
-                  print_generated_file_name(fp, module, TRUE, "_setof.o");
-                  print_generated_file_name(fp, module, TRUE, "_union.o");
-                } else if((n_slices = atoi(makefile->code_splitting_mode + 2))) {
-                  for (int slice = 1; slice < n_slices; slice++) {
-                    char buffer[16]; // 6 digits + 4 chars + _part
-                    sprintf(buffer, "_part_%i.o", slice);
-                    print_generated_file_name(fp, module, TRUE, buffer);
-                  }
-                }
-              }
+              print_splitted_file_names(fp, makefile, module, TRUE, ".o");
             }
           }
         }
@@ -4242,7 +4006,9 @@ static void print_makefile(struct makefile_struct *makefile)
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) ":"",
         makefile->linkingStrategy ? "$(BASE2_PREPROCESSED_TTCN3_MODULES) ":"",
         makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) ":"",
-        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES)) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT),"
+                                        " $(TTCN3_MODULES) $(PREPROCESSED_TTCN3_MODULES) $(ASN1_MODULES)) \\\n\t" :
+                                        "$(TTCN3_MODULES) $(PREPROCESSED_TTCN3_MODULES) $(ASN1_MODULES)",
         makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
         makefile->code_splitting_mode ? " $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT)" : "");
       }
@@ -4344,7 +4110,9 @@ static void print_makefile(struct makefile_struct *makefile)
         "\ttouch $@ compile\n\n",
         makefile->linkingStrategy ? "$(BASE2_TTCN3_MODULES) " : "",
         makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES) " : "",
-        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES)) \\\n\t" : "$?",
+        makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT),"
+                                        " $(TTCN3_MODULES) $(ASN1_MODULES)) \\\n\t" :
+                                        "$(TTCN3_MODULES) $(ASN1_MODULES)",
         makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
         makefile->code_splitting_mode ? " $(TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT)" : "");
       }
