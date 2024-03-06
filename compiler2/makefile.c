@@ -1011,7 +1011,8 @@ static void add_asn1_module(struct makefile_struct *makefile,
  * already exists in \a makefile and an appropriate warning or error is
  * reported. */
 static void add_xsd_module(struct makefile_struct *makefile,
-  const char *path_name, char *module_name)
+  const char *path_name, char *module_name,
+  const boolean code_splitting_requested)
 {
   struct module_struct *module;
   char *dir_name = get_dir_name(path_name, makefile->working_dir);
@@ -1056,12 +1057,14 @@ static void add_xsd_module(struct makefile_struct *makefile,
     module->file_name = NULL;
     module->module_name = mprintf("UsefulTtcn3Types");
     module->is_regular = FALSE; // Always false
+    module->code_splitting_requested = code_splitting_requested;
     module = makefile->XSDModules + makefile->nXSDModules;
     makefile->nXSDModules++;
     module->dir_name = NULL;
     module->file_name = NULL;
     module->module_name = mprintf("XSD");
     module->is_regular = FALSE; // Always false
+    module->code_splitting_requested = code_splitting_requested;
   }
   makefile->XSDModules = (struct module_struct*)
     Realloc(makefile->XSDModules,
@@ -1072,6 +1075,7 @@ static void add_xsd_module(struct makefile_struct *makefile,
   module->file_name = file_name;
   module->module_name = module_name;
   module->is_regular = FALSE; // Always false
+  module->code_splitting_requested = code_splitting_requested;
 }
 
 /** Adds the file named \a path_name to the list of files pointed by \a list_ptr
@@ -1293,7 +1297,7 @@ static void add_file_to_makefile(struct makefile_struct *makefile, char *argumen
          }
          Free(only_file_name);
      } else if (is_xsd_module(file_name, &module_name)) {
-       add_xsd_module(makefile, file_name, module_name);
+       add_xsd_module(makefile, file_name, module_name, code_splitting_requested);
      } else {
        add_user_file(makefile, file_name);
      }
@@ -2637,7 +2641,18 @@ static void print_makefile(struct makefile_struct *makefile)
            * it goes into XSD_MODULES */
           print_generated_file_name(fp, module, FALSE, ".ttcn");
       }
+      if (makefile->code_splitting_mode) {
+        fputs("\nXSD2TTCN_GENERATED_MODULES_TO_SPLIT =", fp);
+        for (i = 0; i < makefile->nXSDModules; i++) {
+          const struct module_struct *module = makefile->XSDModules + i;
+          if (module->code_splitting_requested)
+            print_generated_file_name(fp, module, TRUE, ".ttcn");
+        }
+      }
       fputs("\n\nTTCN3_MODULES += $(XSD2TTCN_GENERATED_MODULES)", fp);
+      if (makefile->code_splitting_mode) {
+        fputs("\nTTCN3_MODULES_TO_SPLIT += $(XSD2TTCN_GENERATED_MODULES_TO_SPLIT)", fp);
+      }
       if (makefile->central_storage) {
         fputs("\n\n"
               "BASE_XSD2TTCN_GENERATED_MODULES =", fp);
@@ -4272,15 +4287,14 @@ static void print_makefile(struct makefile_struct *makefile)
       fprintf(fp, "\t-%s $(GENERATED_SOURCES)\n", rm_command);
       if (makefile->dynamic) fprintf(fp, "\t-%s $(SHARED_OBJECTS)\n", rm_command);
       if (makefile->preprocess) fprintf(fp, "\t-%s $(PREPROCESSED_TTCN3_MODULES)\n", rm_command);
-      fprintf(fp, "\t-%s compile", rm_command);
-      if (makefile->central_storage) fputs(" compile-all", fp);
-      if (makefile->gcc_dep) fputs(" $(DEPFILES)", fp);
       if (merge_profiled_file_lists) {
         fprintf(fp, "\t-%s $(PROFILED_FILE_LIST)\n", rm_command);
       }
       if (makefile->nXSDModules) fprintf(fp, "\t-%s $(XSD2TTCN_GENERATED_MODULES)\n", rm_command);
-      fprintf(fp, "\n\t-%s tags *.log%s", rm_command,
-        add_refd_prjs ? " referenced*" : "");
+      fprintf(fp, "\t-%s tags *.log%s\n", rm_command, add_refd_prjs ? " referenced*" : "");
+      fprintf(fp, "\t-%s compile", rm_command);
+      if (makefile->central_storage) fputs(" compile-all", fp);
+      if (makefile->gcc_dep) fputs(" $(DEPFILES)", fp);
     }
 
 // clean-all:
