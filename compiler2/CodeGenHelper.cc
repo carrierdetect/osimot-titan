@@ -324,6 +324,7 @@ output_struct* CodeGenHelper::get_outputstruct(Ttcn::Definition* def) {
     go->filename = key;
     go->modulename = generated_code[current_module]->modulename;
     go->module_dispname = generated_code[current_module]->module_dispname;
+    go->need_code_split = generated_code[current_module]->need_code_split;
     generated_code.add(new_name, go);
     go->os.source.includes = mprintf("\n#include \"%s.hh\"\n"
       , current_module.c_str());
@@ -339,6 +340,7 @@ output_struct* CodeGenHelper::get_outputstruct(Type* type) {
     go->filename = key;
     go->modulename = generated_code[current_module]->modulename;
     go->module_dispname = generated_code[current_module]->module_dispname;
+    go->need_code_split = generated_code[current_module]->need_code_split;
     generated_code.add(new_name, go);
     go->os.source.includes = mprintf("\n#include \"%s.hh\"\n"
       , current_module.c_str());
@@ -447,6 +449,7 @@ void CodeGenHelper::write_output() {
     // Create empty files to have a fix set of files to compile
     string fname;
     for (j = 0; j < modules.size(); j++) {
+      if (!generated_code[modules[j]->dispname]->need_code_split) continue;
       for (i = 0; typetypemap[i]; i++) {
         fname = modules[j]->dispname + typetypemap[i];
         if (!generated_code.has_key(fname)) {
@@ -469,6 +472,7 @@ void CodeGenHelper::write_output() {
     size_t max = 0;
     // Calculate maximum character length
     for (j = 0; j < generated_code.size(); j++) {
+      if (!generated_code.get_nth_elem(j)->need_code_split) continue;
       update_intervals(&generated_code.get_nth_elem(j)->os);
       size_t num_of_chars = size_of_sources(&generated_code.get_nth_elem(j)->os);
       if (max < num_of_chars) {
@@ -480,6 +484,8 @@ void CodeGenHelper::write_output() {
     string fname;
     for (j = 0; j < modules.size(); j++) {
       generated_output_t *output = generated_code[modules[j]->dispname];
+
+      if (!output->need_code_split) continue;
 
       // Just to be sure that everything is in the right place
       update_intervals(&output->os);

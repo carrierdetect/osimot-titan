@@ -2374,7 +2374,7 @@ static void print_makefile(struct makefile_struct *makefile)
     }
     fprint_extra_targets(fp, makefile->target_placement_list, "TTCN3_MODULES");
     if (makefile->code_splitting_mode) {
-      fputs("\nTTCN3_MODULES_TO_SPLIT = ", fp);
+      fputs("\nTTCN3_MODULES_TO_SPLIT =", fp);
       for (i = 0; i < makefile->nTTCN3Modules; i++) {
         const struct module_struct *module = makefile->TTCN3Modules + i;
         if (module->code_splitting_requested)
@@ -2512,7 +2512,7 @@ static void print_makefile(struct makefile_struct *makefile)
     }
     fprint_extra_targets(fp, makefile->target_placement_list, "ASN1_MODULES");
     if (makefile->code_splitting_mode) {
-      fputs("\nASN1_MODULES_TO_SPLIT = ", fp);
+      fputs("\nASN1_MODULES_TO_SPLIT =", fp);
       for (i = 0; i < makefile->nASN1Modules; i++) {
         const struct module_struct *module = makefile->ASN1Modules + i;
         if (module->code_splitting_requested)
@@ -2556,7 +2556,7 @@ static void print_makefile(struct makefile_struct *makefile)
           print_preprocessed_file_name(fp, module);
       }
       if (makefile->code_splitting_mode) {
-        fputs("\nPREPROCESSED_TTCN3_MODULES_TO_SPLIT = ", fp);
+        fputs("\nPREPROCESSED_TTCN3_MODULES_TO_SPLIT =", fp);
         for (i = 0; i < makefile->nTTCN3PPModules; i++) {
           const struct module_struct *module = makefile->TTCN3PPModules + i;
           if (module->code_splitting_requested)
@@ -4000,7 +4000,7 @@ static void print_makefile(struct makefile_struct *makefile)
         makefile->linkingStrategy ? "$(BASE2_ASN1_MODULES)":"",
         makefile->code_splitting_mode ? "$(filter-out $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?) \\\n\t" : "$?",
         makefile->code_splitting_mode ? makefile->code_splitting_mode : "",
-        makefile->code_splitting_mode ? "$(filter $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?)" : "");
+        makefile->code_splitting_mode ? " $(filter $(TTCN3_MODULES_TO_SPLIT) $(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) $(ASN1_MODULES_TO_SPLIT), $?)" : "");
         fprintf (fp,
         "compile-all: $(BASE_TTCN3_MODULES) $(BASE_ASN1_MODULES) $(BASE_PREPROCESSED_TTCN3_MODULES) "
         "%s%s"
@@ -4221,7 +4221,7 @@ static void print_makefile(struct makefile_struct *makefile)
       if (makefile->code_splitting_mode) {
         fprintf(fp, " \\\n\t- $(filter-out $(TTCN3_MODULES_TO_SPLIT) %s$(ASN1_MODULES_TO_SPLIT), $?) \\\n"
           "\t%s $(filter $(TTCN3_MODULES_TO_SPLIT) %s$(ASN1_MODULES_TO_SPLIT), $?)\n", 
-          makefile->preprocess ? "$(PREPROCESSED_TTCN3_MODULES) " : "",
+          makefile->preprocess ? "$(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) " : "",
           makefile->code_splitting_mode,
           makefile->preprocess ? "$(PREPROCESSED_TTCN3_MODULES_TO_SPLIT) " : "");
       } else {
