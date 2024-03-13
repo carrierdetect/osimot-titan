@@ -31,12 +31,14 @@
 #include "Integer.hh"
 #include "Octetstring.hh"
 #include "String_struct.hh"
+#ifndef TITAN_ASN1ENC
 #include "Param_Types.hh"
 #include "Error.hh"
 #include "Logger.hh"
+#include "TEXT.hh"
+#endif
 #include "Encdec.hh"
 #include "Addfunc.hh" // for unichar2int
-#include "TEXT.hh"
 #include "Optional.hh"
 #include "OER.hh"
 #include "PER.hh"
@@ -818,7 +820,7 @@ char* UNIVERSAL_CHARSTRING::convert_to_regexp_form() const {
 static inline boolean is_printable(const universal_char& uchar)
 {
   return uchar.uc_group == 0 && uchar.uc_plane == 0 && uchar.uc_row == 0 &&
-    TTCN_Logger::is_printable(uchar.uc_cell);
+    CHARSTRING::is_printable(uchar.uc_cell);
 }
 
 UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING::extract_matched_section(int start, int end) const
@@ -833,6 +835,7 @@ UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING::extract_matched_section(int start, in
   return UNIVERSAL_CHARSTRING(end - start, val_ptr->uchars_ptr + start);
 }
 
+#ifndef TITAN_ASN1ENC
 CHARSTRING UNIVERSAL_CHARSTRING::get_stringRepr_for_pattern() const {
   must_bound("Performing pattern conversion operation on an unbound"
     "universal charstring value.");
@@ -840,7 +843,7 @@ CHARSTRING UNIVERSAL_CHARSTRING::get_stringRepr_for_pattern() const {
   if (charstring)
     for (int i = 0; i < cstr.val_ptr->n_chars; i++) {
       const char& chr = cstr.val_ptr->chars_ptr[i];
-      if (TTCN_Logger::is_printable(chr))
+      if (CHARSTRING::is_printable(chr))
         ret_val += chr;
       else {
         ret_val += "\\q{0,0,0,";
@@ -867,6 +870,7 @@ CHARSTRING UNIVERSAL_CHARSTRING::get_stringRepr_for_pattern() const {
     }
   return ret_val;
 }
+#endif
 
 void UNIVERSAL_CHARSTRING::convert_cstr_to_uni() {
   init_struct(cstr.lengthof());
@@ -892,11 +896,20 @@ void UNIVERSAL_CHARSTRING::dump() const
   }
 }
 
-void UNIVERSAL_CHARSTRING::log() const
+#ifndef TITAN_ASN1ENC
+void
+#else
+CHARSTRING
+#endif
+  UNIVERSAL_CHARSTRING::log() const
 {
   if (charstring) {
+#ifndef TITAN_ASN1ENC
     cstr.log();
     return;
+#else
+    return cstr.log();
+#endif
   }
   if (val_ptr != NULL) {
     expstring_t buffer = 0;
@@ -913,7 +926,7 @@ void UNIVERSAL_CHARSTRING::log() const
 	  buffer = mputc(buffer, '"');
 	  // no break
 	case PCHAR: // the character itself
-	  TTCN_Logger::log_char_escaped(uchar.uc_cell, buffer);
+	  CHARSTRING::log_char_escaped(uchar.uc_cell, buffer);
 	  break;
 	}
 	state = PCHAR;
@@ -945,13 +958,24 @@ void UNIVERSAL_CHARSTRING::log() const
     default:
       break;
     }
+#ifndef TITAN_ASN1ENC
     TTCN_Logger::log_event_str(buffer);
     Free(buffer);
+#else
+    CHARSTRING ret_val(buffer);
+    Free(buffer);
+    return ret_val;
+#endif
   } else {
+#ifndef TITAN_ASN1ENC
     TTCN_Logger::log_event_unbound();
+#else
+    return UNBOUND_VALUE_LOG;
+#endif
   }
 }
 
+#ifndef TITAN_ASN1ENC
 UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING::from_UTF8_buffer(TTCN_Buffer& p_buff)
 {
   OCTETSTRING os;
@@ -1095,6 +1119,7 @@ void UNIVERSAL_CHARSTRING::decode_text(Text_Buf& text_buf)
     val_ptr->uchars_ptr[i].uc_cell = buf[3];
   }
 }
+#endif
 
 void UNIVERSAL_CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& p_buf, int p_coding, ...) const
@@ -1110,6 +1135,7 @@ void UNIVERSAL_CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -1129,6 +1155,7 @@ void UNIVERSAL_CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -1186,6 +1213,7 @@ void UNIVERSAL_CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -1232,6 +1260,7 @@ void UNIVERSAL_CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER : {
     unsigned XER_coding=va_arg(pvar, unsigned);
     XmlReaderWrap reader(p_buf);
@@ -1330,6 +1359,8 @@ UNIVERSAL_CHARSTRING::BER_encode_TLV(const TTCN_Typedescriptor_t& p_td,
   new_tlv=ASN_BER_V2TLV(new_tlv, p_td, p_coding);
   return new_tlv;
 }
+
+#ifndef TITAN_ASN1ENC
 int UNIVERSAL_CHARSTRING::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& buff, Limit_Token_List& limit, boolean no_err, boolean /*first_call*/)
 {
@@ -1522,6 +1553,7 @@ int UNIVERSAL_CHARSTRING::TEXT_encode(const TTCN_Typedescriptor_t& p_td,
   }
   return encoded_length;
 }
+#endif
 
 void UNIVERSAL_CHARSTRING::encode_utf8(TTCN_Buffer& buf, boolean addBOM /*= false*/) const
 {
@@ -2390,6 +2422,7 @@ char* UNIVERSAL_CHARSTRING::to_JSON_string(const TTCN_Buffer& p_buf, json_string
   return json_str;
 }
 
+#ifndef TITAN_ASN1ENC
 int UNIVERSAL_CHARSTRING::RAW_encode(const TTCN_Typedescriptor_t& p_td,
   RAW_enc_tree& myleaf) const
 {
@@ -2479,6 +2512,7 @@ int UNIVERSAL_CHARSTRING::RAW_decode(const TTCN_Typedescriptor_t& p_td,
   }
   return dec_len;
 }
+#endif
 
 boolean UNIVERSAL_CHARSTRING::from_JSON_string(boolean check_quotes)
 {
@@ -3151,6 +3185,7 @@ int UNIVERSAL_CHARSTRING::check_BOM(CharCoding::CharCodingType expected_coding,
       TTCN_error("Internal error: invalid expected coding (%d)", expected_coding);
       break;
   }
+#ifndef TITAN_ASN1ENC
   if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_UNQUALIFIED)) {
     TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
     TTCN_Logger::log_event_str("Warning: No ");
@@ -3158,6 +3193,7 @@ int UNIVERSAL_CHARSTRING::check_BOM(CharCoding::CharCodingType expected_coding,
     TTCN_Logger::log_event_str(" Byte Order Mark(BOM) detected. It may result decoding errors");
     TTCN_Logger::end_event();
   }
+#endif
   return 0;
 }
 
@@ -3879,6 +3915,7 @@ const universal_char& UNIVERSAL_CHARSTRING_ELEMENT::get_uchar() const
   return str_val.val_ptr->uchars_ptr[uchar_pos];
 }
 
+#ifndef TITAN_ASN1ENC
 void UNIVERSAL_CHARSTRING_ELEMENT::log() const
 {
   if (bound_flag) {
@@ -3899,6 +3936,35 @@ void UNIVERSAL_CHARSTRING_ELEMENT::log() const
     }
   } else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING UNIVERSAL_CHARSTRING_ELEMENT::log() const
+{
+  if (bound_flag) {
+    if (str_val.charstring) {
+      return str_val.cstr[uchar_pos].log();
+    }
+    const universal_char& uchar = str_val.val_ptr->uchars_ptr[uchar_pos];
+    char* buf;
+    if (is_printable(uchar)) {
+      // the character is printable
+      buf = mcopystr("\"");
+      CHARSTRING::log_char_escaped(uchar.uc_cell, buf);
+      buf = mputc(buf, '"');
+    }
+    else {
+      // the character is not printable
+      buf = mprintf("char(%u, %u, %u, %u)",
+	      uchar.uc_group, uchar.uc_plane, uchar.uc_row, uchar.uc_cell);
+    }
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
 // global functions
 
@@ -4082,6 +4148,7 @@ UNIVERSAL_CHARSTRING operator+(const char *string_value,
 
 // member functions of class UNIVERSAL_CHARSTRING_template
 
+#ifndef TITAN_ASN1ENC
 void UNIVERSAL_CHARSTRING_template::clean_up()
 {
   switch (template_selection) {
@@ -5416,6 +5483,7 @@ const CHARSTRING& UNIVERSAL_CHARSTRING_template::get_single_value() const {
     TTCN_error("Pattern string does not exist in universal charstring template");
   return *pattern_string;
 }
+#endif
 
 /**
  * ISO 2022 conversion functions -- these can be overwritten by users

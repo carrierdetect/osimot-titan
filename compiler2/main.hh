@@ -53,7 +53,7 @@ extern boolean generate_skeleton, force_overwrite, include_line_info,
   omit_in_value_list, warnings_for_bad_variants, debugger_active,
   legacy_unbound_union_fields, split_to_slices, legacy_untagged_union,
   disable_user_info, legacy_codec_handling, realtime_features, oop_features,
-  charstring_compat, legacy_per;
+  charstring_compat, legacy_per, asn1_enc_only;
 
 extern const char *expected_platform;
 

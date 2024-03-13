@@ -25,7 +25,9 @@
 #define UNIVERSAL_CHARSTRING_HH
 
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Error.hh"
 #include "CharCoding.hh"
 
@@ -266,9 +268,11 @@ public:
 
   int lengthof() const;
   
+#ifndef TITAN_ASN1ENC
   /* returns the CHARSTRING representation of this. Quadruples are converted
    into the form: \q{group,plane,row,cell} */
   CHARSTRING get_stringRepr_for_pattern() const;
+#endif
   
   void dump() const;
   
@@ -310,10 +314,12 @@ private:
     * @param check_quotes turn the checking of double quotes (mentioned above) on or off */
   boolean from_JSON_string(boolean check_quotes);
   
+#ifndef TITAN_ASN1ENC
   /** Checks the coding of the characters in the received buffer, if they are 
     * encoded in UTF-8 this function will decode them. 
     * @return The universal charstring containing the decoded characters */
   static UNIVERSAL_CHARSTRING from_UTF8_buffer(TTCN_Buffer& p_buff);
+#endif
 
 public:
 
@@ -327,16 +333,22 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
   /** Initializes this object with a module parameter value or concatenates a module
     * parameter value to the end of this string.
     * @note UFT-8 strings (whose characters were not in quadruple notation) will 
     * be decoded */
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     int p_coding, ...) const;
@@ -349,6 +361,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
   
+#ifndef TITAN_ASN1ENC
   /** Encodes the value according to the TTCN_Typedescriptor_t.
     * It must be public because it can be called by other types during encoding.
     * Returns the length of encoded data */
@@ -364,6 +377,8 @@ public:
                  TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,  Limit_Token_List&,
                   boolean no_err=FALSE, boolean first_call=TRUE);
+#endif
+
   int XER_encode(const XERdescriptor_t&, TTCN_Buffer&, unsigned int, unsigned int, int, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t&, XmlReaderWrap& reader, unsigned int, unsigned int, embed_values_dec_struct_t*);
   /** Decodes UTF-8 into the internal representation (UCS4-BE)
@@ -499,7 +514,12 @@ public:
     { if (!bound_flag) TTCN_error("%s", err_msg); }
 
   const universal_char& get_uchar() const;
+
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 };
 
 extern boolean operator==(const universal_char& uchar_value,
@@ -553,6 +573,7 @@ extern UNIVERSAL_CHARSTRING operator+(const char *string_value,
   const UNIVERSAL_CHARSTRING_ELEMENT& other_value);
 
 
+#ifndef TITAN_ASN1ENC
 struct unichar_decmatch_struct;
 
 class UNIVERSAL_CHARSTRING_template : public Restricted_Length_Template {
@@ -732,6 +753,8 @@ extern UNIVERSAL_CHARSTRING_template operator+(const CHARSTRING_template& left_t
   const UNIVERSAL_CHARSTRING_template& right_template);
 #endif
 
+#endif // #ifndef TITAN_ASN1ENC
+
 typedef UNIVERSAL_CHARSTRING BMPString;
 typedef UNIVERSAL_CHARSTRING UniversalString;
 typedef UNIVERSAL_CHARSTRING UTF8String;
@@ -741,6 +764,7 @@ typedef UNIVERSAL_CHARSTRING VideotexString;
 typedef UNIVERSAL_CHARSTRING GraphicString;
 typedef UNIVERSAL_CHARSTRING GeneralString;
 
+#ifndef TITAN_ASN1ENC
 typedef UNIVERSAL_CHARSTRING_template BMPString_template;
 typedef UNIVERSAL_CHARSTRING_template UniversalString_template;
 typedef UNIVERSAL_CHARSTRING_template UTF8String_template;
@@ -749,9 +773,12 @@ typedef TeletexString_template T61String_template;
 typedef UNIVERSAL_CHARSTRING_template VideotexString_template;
 typedef UNIVERSAL_CHARSTRING_template GraphicString_template;
 typedef UNIVERSAL_CHARSTRING_template GeneralString_template;
+#endif
 
 typedef GraphicString ObjectDescriptor;
+#ifndef TITAN_ASN1ENC
 typedef GraphicString_template ObjectDescriptor_template;
+#endif
 
 OCTETSTRING TTCN_TeletexString_2_ISO2022(const TeletexString& p_s);
 TeletexString TTCN_ISO2022_2_TeletexString(const OCTETSTRING& p_os);

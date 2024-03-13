@@ -23,7 +23,9 @@
 #define FLOAT_HH
 
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Error.hh"
 #include "ttcn3float.hh"
 
@@ -110,7 +112,11 @@ public:
   static boolean is_special(double flt_val);
   static void check_numeric(double flt_val, const char *err_msg_begin);
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const FLOAT*>(other_value)); }
@@ -122,10 +128,12 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
               int p_coding, ...) const;
@@ -139,6 +147,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t. It must be public because called by
     * another types during encoding. Returns the length of encoded data*/
@@ -150,6 +159,7 @@ public:
   int RAW_decode(const TTCN_Typedescriptor_t&,
                  TTCN_Buffer&, int, raw_order_t, boolean no_err=FALSE,
                  int sel_field=-1, boolean first_call=TRUE, const RAW_Force_Omit* force_omit = NULL);
+#endif
 
   int XER_encode(const XERdescriptor_t& p_td,
                  TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const;
@@ -205,6 +215,7 @@ inline boolean operator>=(double double_value, const FLOAT& other_value)
 
 // float template class
 
+#ifndef TITAN_ASN1ENC
 class FLOAT_template : public Base_Template {
 private:
   union {
@@ -284,6 +295,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif // #ifndef TITAN_ASN1ENC
 
 extern const FLOAT PLUS_INFINITY, MINUS_INFINITY, NOT_A_NUMBER;
 

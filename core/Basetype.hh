@@ -29,7 +29,9 @@
 #include "Encdec.hh"
 #include "RInt.hh"
 #include "JSON_Tokenizer.hh"
+#ifndef TITAN_ASN1ENC
 #include "Logger.hh"
+#endif
 #include "Error.hh"
 #ifdef TITAN_RUNTIME_2
 #include "Struct_of.hh"
@@ -64,8 +66,10 @@ struct ASN_PERdescriptor_t;
 struct TTCN_Typedescriptor_t {
   const char * const name; /**< Name of the type, e.g INTEGER, REAL, verdicttype, etc */
   const ASN_BERdescriptor_t * const ber; /**< Information for BER coding */
+#ifndef TITAN_ASN1ENC
   const TTCN_RAWdescriptor_t * const raw; /**< Information for RAW coding */
   const TTCN_TEXTdescriptor_t * const text; /**< Information for TEXT coding */
+#endif
   const XERdescriptor_t * const xer; /**< Information for XER */
   const TTCN_JSONdescriptor_t * const json; /**< Information for JSON coding */
   const TTCN_OERdescriptor_t * const oer; /**< Information for OER coding */
@@ -152,7 +156,9 @@ public:
    */
   VIRTUAL_IF_RUNTIME_2 boolean ispresent() const;
 
+#ifndef TITAN_ASN1ENC
   VIRTUAL_IF_RUNTIME_2 void log() const;
+#endif
 
   /** Check whether the XML encoding of the type can begin with an XML element
    * having the specified name and namespace.
@@ -422,6 +428,7 @@ public:
   VIRTUAL_IF_RUNTIME_2 void BER_decode_opentypes(
     TTCN_Type_list& /*p_typelist*/, unsigned /*L_form*/) {}
 
+#ifndef TITAN_ASN1ENC
   /** Encode with RAW coding.
    * @return the length of the encoding
    * @param p_td type descriptor
@@ -479,6 +486,7 @@ public:
   VIRTUAL_IF_RUNTIME_2 int TEXT_decode(
     const TTCN_Typedescriptor_t&, TTCN_Buffer&, Limit_Token_List&,
     boolean no_err=FALSE, boolean first_call=TRUE);
+#endif
 
   /** Write the XER encoding of the current object into the buffer.
    *
@@ -1205,6 +1213,8 @@ extern boolean operator!=(null_type null_value, const Empty_Record_Type& other_v
 #undef VIRTUAL_IF_RUNTIME_2
 #endif
 
+
+#ifndef TITAN_ASN1ENC
 /** Base class for values and templates with fuzzy or lazy evaluation
   *
   * When inheriting, override the virtual function eval_expr() to evaluate
@@ -1460,5 +1470,7 @@ struct ANY_TEMPLATE_TYPE {
   const char* name;
   void* data;
 };
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif

@@ -19,14 +19,18 @@
  *
  ******************************************************************************/
 #include "Error.hh"
-#include "TitanLoggerApi.hh"
 
 #include <stdarg.h>
 #include <stdint.h>
 
 #include "../common/memory.h"
+#ifndef TITAN_ASN1ENC
+#include "TitanLoggerApi.hh"
 #include "Logger.hh"
 #include "Runtime.hh"
+#else
+#include <cstdio>
+#endif
 #include "Charstring.hh"
 
 #if defined(LINUX) && !defined(ALPINE_LINUX)
@@ -41,6 +45,7 @@ using namespace __cxxabiv1;
 
 #endif
 
+#ifndef TITAN_ASN1ENC
 #if defined(LINUX) && !defined(ALPINE_LINUX)
 
 const size_t MAX_DEPTH=100;
@@ -287,11 +292,6 @@ void where_am_i(TTCN_Logger::Severity /*sev*/ = TTCN_Logger::USER_UNQUALIFIED)
 #endif // LINUX
 
 
-TTCN_Error::~TTCN_Error()
-{
-  Free(error_msg);
-}
-
 
 void TTCN_error(const char *err_msg, ...)
 {
@@ -435,4 +435,42 @@ void TTCN_pattern_warning(const char *warning_msg, ...)
   va_end(p_var);
   TTCN_warning("Charstring pattern: %s", warning_str);
   Free(warning_str);
+}
+
+#else // i.e. if TITAN_ASN1ENC is defined
+
+void TTCN_error(const char *err_msg, ...)
+{
+  char* error_str = mcopystr("ASN.1 runtime error: ");
+  va_list p_var;
+  va_start(p_var, err_msg);
+  error_str = mputprintf_va_list(error_str, err_msg, p_var);
+  va_end(p_var);
+  throw TTCN_Error(error_str);
+}
+
+void TTCN_warning(const char *warning_msg, ...)
+{
+  va_list p_var;
+  va_start(p_var, warning_msg);
+  vfprintf(stderr, warning_msg, p_var);
+  va_end(p_var);
+}
+
+void TTCN_pattern_error(const char *err_msg, ...)
+{
+  char* error_str = mcopystr("ASN.1 runtime error: ");
+  va_list p_var;
+  va_start(p_var, err_msg);
+  error_str = mputprintf_va_list(error_str, err_msg, p_var);
+  va_end(p_var);
+  throw TTCN_Error(error_str);
+}
+
+#endif
+
+
+TTCN_Error::~TTCN_Error()
+{
+  Free(error_msg);
 }

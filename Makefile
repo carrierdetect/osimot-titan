@@ -9,6 +9,7 @@
 #   
 #   Baji, Laszlo
 #   Balasko, Jeno
+#   Baranyi, Botond
 #   Delic, Adam
 #   Forstner, Matyas
 #   Godar, Marton
@@ -37,7 +38,7 @@ include $(TOP)/Makefile.cfg
 ALLDIRS := common compiler2 repgen xsdconvert
 
 ifndef MINGW
-	ALLDIRS += mctr2 core core2 loggerplugins
+	ALLDIRS += mctr2 core core2 loggerplugins core_asn1enc
 endif
 
 # JNI not supported on Cygwin or Mingw

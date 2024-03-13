@@ -24,7 +24,9 @@
 #define INTEGER_HH
 
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Error.hh"
 #include "RInt.hh"
 
@@ -39,6 +41,9 @@ class RAW_Force_Omit;
 
 template<typename T>
 class OPTIONAL;
+
+int min_bits(int a);
+int min_bits(BIGNUM *a);
 
 class INTEGER : public Base_Type {
   
@@ -135,7 +140,11 @@ public:
   int_val_t get_val() const;
   void set_val(const int_val_t& other_value);
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
   inline INTEGER convert_to_Integer(const TTCN_Typedescriptor_t&) { return *this; }
 
@@ -149,9 +158,11 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
               int p_coding, ...) const;
@@ -165,6 +176,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t.  It must be public because called by
     * another types during encoding.  Returns the length of encoded data.  */
@@ -179,6 +191,8 @@ public:
   int TEXT_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,
                   Limit_Token_List&, boolean no_err = FALSE, boolean first_call=TRUE);
+#endif
+
   /** @brief Encode according to XML Encoding Rules.
    **/
   int XER_encode(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf, unsigned int flavor,
@@ -274,6 +288,7 @@ inline boolean operator>=(int int_value, const INTEGER& other_value)
 
 // Integer template class.
 
+#ifndef TITAN_ASN1ENC
 class INTEGER_template : public Base_Template {
 private:
   union {
@@ -403,6 +418,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif
 
 #endif  // INTEGER_HH
 

@@ -22,7 +22,9 @@
 #define OBJID_HH
 
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 
 template<typename T>
 class OPTIONAL;
@@ -85,12 +87,16 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void log() const;
   
   void set_param(Module_Param& param);
   
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#else
+  CHARSTRING log() const;
+#endif
 
   void encode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,
               int, ...) const;
@@ -133,6 +139,7 @@ public:
 
 // objid template class
 
+#ifndef TITAN_ASN1ENC
 class OBJID_template : public Base_Template {
   OBJID single_value;
   union {
@@ -197,8 +204,11 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif // #ifndef TITAN_ASN1ENC
 
 typedef OBJID ASN_ROID;
+#ifndef TITAN_ASN1ENC
 typedef OBJID_template ASN_ROID_template;
+#endif
 
 #endif

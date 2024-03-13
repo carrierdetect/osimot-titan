@@ -102,7 +102,7 @@ boolean generate_skeleton = FALSE, force_overwrite = FALSE,
   legacy_unbound_union_fields = FALSE, split_to_slices = FALSE,
   legacy_untagged_union, disable_user_info, legacy_codec_handling = FALSE,
   realtime_features = FALSE, oop_features = FALSE, charstring_compat = FALSE,
-  legacy_per = FALSE;
+  legacy_per = FALSE, asn1_enc_only = FALSE;
 
 // Default code splitting mode is set to 'no splitting'.
 CodeGenHelper::split_type code_splitting_mode = CodeGenHelper::SPLIT_NONE;
@@ -607,8 +607,17 @@ int main(int argc, char *argv[])
       }
     }
   }
+  else if (0 == strcmp(argv[1], "--asn1enc")) {
+    asn1_enc_only = TRUE;
+    for (int i = 2; i < argc; ++i) {
+      add_module(n_modules, module_list, argv[i], Module::MOD_ASN);
+    }
+    for (size_t i = 0; i < n_modules; ++i) {
+      module_list[i].need_codegen = true;
+    }
+  }
 
-  if (!ttcn2json) {
+  if (!ttcn2json && !asn1_enc_only) {
     for ( ; ; ) {
       int c = getopt(argc, argv, "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-");
       if (c == -1) break;

@@ -194,6 +194,7 @@ enum json_chosen_field_t {
 #define JSON_DEC_CHOSEN_FIELD_OMITTED_NULL "Field cannot be omitted (as indicated by a condition in attribute 'chosen')%s"
 
 
+#ifndef TITAN_ASN1ENC
 // Functions for conversion between json and cbor and vice versa
 void json2cbor_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, size_t& num_of_items);
 void cbor2json_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object);
@@ -201,6 +202,7 @@ void cbor2json_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object);
 // Functions for conversion between json and bson and vice versa
 void json2bson_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object, bool in_array, INTEGER& length, CHARSTRING& f_name, bool& is_special);
 void bson2json_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object, bool in_array);
+#endif
 
 #endif	/* JSON_HH_ */
 

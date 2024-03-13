@@ -26,8 +26,10 @@
 
 #include "Types.h"
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
 #include "RAW.hh"
+#endif
 #include "BER.hh"
 #include "Error.hh"
 #ifdef TITAN_RUNTIME_2
@@ -101,7 +103,9 @@ public:
 
   BITSTRING& operator=(const BITSTRING& other_value);
   BITSTRING& operator=(const BITSTRING_ELEMENT& other_value);
+#ifndef TITAN_ASN1ENC
   BITSTRING& operator=(const INTEGER& other_value);
+#endif
 
   boolean operator==(const BITSTRING& other_value) const;
   boolean operator==(const BITSTRING_ELEMENT& other_value) const;
@@ -145,9 +149,15 @@ public:
 
   operator const unsigned char*() const;
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
+#ifndef TITAN_ASN1ENC
   INTEGER convert_to_Integer(const TTCN_Typedescriptor_t&);
+#endif
 
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const BITSTRING*>(other_value)); }
@@ -160,10 +170,12 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
 private:
   void BER_encode_putbits(unsigned char *target,
@@ -188,6 +200,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t. It must be public because called by
     * another types during encoding. */
@@ -198,6 +211,7 @@ public:
    * bits. */
   int RAW_decode(const TTCN_Typedescriptor_t& , TTCN_Buffer&, int, raw_order_t,
      boolean no_err=FALSE, int sel_field=-1, boolean first_call=TRUE, const RAW_Force_Omit* force_omit = NULL);
+#endif
 
   int XER_encode(const XERdescriptor_t&, TTCN_Buffer&, unsigned int, unsigned int, int, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t&, XmlReaderWrap& reader, unsigned int, unsigned int, embed_values_dec_struct_t*);
@@ -277,10 +291,15 @@ public:
 
   boolean get_bit() const;
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 };
 
 /// bitstring template class
+#ifndef TITAN_ASN1ENC
 struct decmatch_struct;
 
 class BITSTRING_template : public Restricted_Length_Template {
@@ -416,5 +435,7 @@ extern BITSTRING_template operator+(template_sel left_template_sel,
 extern BITSTRING_template operator+(template_sel left_template_sel,
   const BITSTRING_ELEMENT& right_value);
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif

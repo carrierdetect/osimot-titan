@@ -17,7 +17,9 @@
 
 #include "Types.h"
 #include "Bitstring.hh"
+#ifndef TITAN_ASN1ENC
 #include "Hexstring.hh"
+#endif
 #include "Octetstring.hh"
 #include "Charstring.hh"
 #include "Universal_charstring.hh"
@@ -36,6 +38,7 @@ struct BITSTRING::bitstring_struct {
 
 /** Each element occupies one byte. Meaning of values:
  * 0 -> 0, 1 -> 1, 2 -> ?, 3 -> * */
+#ifndef TITAN_ASN1ENC
 struct BITSTRING_template::bitstring_pattern_struct {
   ref_count_t ref_count;
   unsigned int n_elements;
@@ -56,6 +59,7 @@ struct HEXSTRING_template::hexstring_pattern_struct {
   unsigned int n_elements;
   unsigned char elements_ptr[1];
 };
+#endif
 
 struct OCTETSTRING::octetstring_struct {
   ref_count_t ref_count;
@@ -65,11 +69,13 @@ struct OCTETSTRING::octetstring_struct {
 
 /** Each element is represented as an unsigned short. Meaning of values:
  * 0 .. 255 -> 00 .. FF, 256 -> ?, 257 -> * */
+#ifndef TITAN_ASN1ENC
 struct OCTETSTRING_template::octetstring_pattern_struct {
   ref_count_t ref_count;
   unsigned int n_elements;
   unsigned short elements_ptr[1];
 };
+#endif
 
 struct CHARSTRING::charstring_struct {
   ref_count_t ref_count;
@@ -90,6 +96,7 @@ struct TTCN_Buffer::buffer_struct {
   unsigned char data_ptr[sizeof(int)];
 };
 
+#ifndef TITAN_ASN1ENC
 /** Structure for storing a decoded content matching mechanism 
   * (for bitstrings, hexstrings, octetstrings and charstrings) */
 struct decmatch_struct {
@@ -104,5 +111,6 @@ struct unichar_decmatch_struct {
   Dec_Match_Interface* instance;
   CharCoding::CharCodingType coding;
 };
+#endif
 
 #endif

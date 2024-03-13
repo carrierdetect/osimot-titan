@@ -51,6 +51,8 @@ public:
 
 };
 
+#ifndef TITAN_ASN1ENC
 typedef OCTETSTRING_template ASN_ANY_template;
+#endif
 
 #endif /* ASN_ANY_HH */

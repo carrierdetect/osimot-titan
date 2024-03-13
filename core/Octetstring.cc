@@ -26,15 +26,19 @@
 #include "../common/memory.h"
 #include "Integer.hh"
 #include "String_struct.hh"
-#include "Param_Types.hh"
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
-#include "RAW.hh"
-#include "BER.hh"
-#include "TEXT.hh"
 #include "Addfunc.hh"
+#include "BER.hh"
 #include "Optional.hh"
+#include "Charstring.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Param_Types.hh"
+#include "Logger.hh"
+#include "RAW.hh"
+#include "TEXT.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
@@ -47,8 +51,10 @@
 /** The amount of memory needed for a string containing n octets. */
 #define MEMORY_SIZE(n) (sizeof(octetstring_struct) - sizeof(int) + (n))
 
+#ifndef TITAN_ASN1ENC
 static const Token_Match
   octetstring_value_match("^(([0-9A-Fa-f]{2})+).*$", TRUE);
+#endif
 
 void OCTETSTRING::init_struct(int n_octets)
 {
@@ -143,10 +149,12 @@ OCTETSTRING& OCTETSTRING::operator=(const OCTETSTRING_ELEMENT& other_value)
   return *this;
 }
 
+#ifndef TITAN_ASN1ENC
 OCTETSTRING& OCTETSTRING::operator=(const INTEGER& other_value)
 {
   return this->operator=(int2oct(other_value, val_ptr->n_octets));
 }
+#endif
 
 boolean OCTETSTRING::operator==(const OCTETSTRING& other_value) const
 {
@@ -502,6 +510,7 @@ OCTETSTRING::operator const unsigned char*() const
   return val_ptr->octets_ptr;
 }
 
+#ifndef TITAN_ASN1ENC
 void OCTETSTRING::log() const
 {
   if (val_ptr != NULL) {
@@ -510,7 +519,7 @@ void OCTETSTRING::log() const
     for (int i = 0; i < val_ptr->n_octets; i++) {
       unsigned char octet = val_ptr->octets_ptr[i];
       TTCN_Logger::log_octet(octet);
-      if (only_printable && !TTCN_Logger::is_printable(octet))
+      if (only_printable && !CHARSTRING::is_printable(octet))
 	only_printable = FALSE;
     }
     TTCN_Logger::log_event_str("'O");
@@ -522,7 +531,27 @@ void OCTETSTRING::log() const
     }
   } else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING OCTETSTRING::log() const
+{
+  if (val_ptr != NULL) {
+    char* buf = mcopystr("'");
+    for (int i = 0; i < val_ptr->n_octets; i++) {
+      unsigned char octet = val_ptr->octets_ptr[i];
+      buf = mputprintf(buf, "%02X", (unsigned int) (octet & 0xFF));
+    }
+    buf = mputstr(buf, "'O");
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
+#ifndef TITAN_ASN1ENC
 INTEGER OCTETSTRING::convert_to_Integer(const TTCN_Typedescriptor_t& p_td)
 {
   TTCN_EncDec_ErrorContext ec("While converting to integer type '%s': ", p_td.name);
@@ -611,6 +640,7 @@ void OCTETSTRING::decode_text(Text_Buf& text_buf)
   init_struct(n_octets);
   if (n_octets > 0) text_buf.pull_raw(n_octets, val_ptr->octets_ptr);
 }
+#endif
 
 void OCTETSTRING::encode(const TTCN_Typedescriptor_t& p_td,
                          TTCN_Buffer& p_buf,
@@ -627,6 +657,7 @@ void OCTETSTRING::encode(const TTCN_Typedescriptor_t& p_td,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -646,6 +677,7 @@ void OCTETSTRING::encode(const TTCN_Typedescriptor_t& p_td,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -695,6 +727,7 @@ void OCTETSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -741,6 +774,7 @@ void OCTETSTRING::decode(const TTCN_Typedescriptor_t& p_td,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -877,6 +911,7 @@ boolean OCTETSTRING::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int OCTETSTRING::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
                  TTCN_Buffer& buff,  Limit_Token_List& limit,
                  boolean no_err, boolean /*first_call*/)
@@ -972,6 +1007,7 @@ int OCTETSTRING::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   }
   return decoded_length;
 }
+#endif
 
 // From Charstring.cc
 extern char  base64_decoder_table[256];
@@ -1173,6 +1209,7 @@ finished:
   return 1; // decode successful
 }
 
+#ifndef TITAN_ASN1ENC
 int OCTETSTRING::TEXT_encode(const TTCN_Typedescriptor_t& p_td,
                  TTCN_Buffer& buff) const{
   int encoded_length=0;
@@ -1327,6 +1364,7 @@ int OCTETSTRING::RAW_decode(const TTCN_Typedescriptor_t& p_td,
   decode_length += buff.increase_pos_padd(p_td.raw->padding);
   return decode_length + prepaddlength;
 }
+#endif
 
 void OCTETSTRING::dump () const
 {
@@ -1820,6 +1858,7 @@ unsigned char OCTETSTRING_ELEMENT::get_octet() const
   return str_val.val_ptr->octets_ptr[octet_pos];
 }
 
+#ifndef TITAN_ASN1ENC
 void OCTETSTRING_ELEMENT::log() const
 {
   if (bound_flag) {
@@ -1827,16 +1866,39 @@ void OCTETSTRING_ELEMENT::log() const
     TTCN_Logger::log_char('\'');
     TTCN_Logger::log_octet(octet);
     TTCN_Logger::log_event_str("'O");
-    if (TTCN_Logger::is_printable(octet)) {
+    if (CHARSTRING::is_printable(octet)) {
       TTCN_Logger::log_event_str(" (\"");
       TTCN_Logger::log_char_escaped(octet);
       TTCN_Logger::log_event_str("\")");
     }
   } else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING OCTETSTRING_ELEMENT::log() const
+{
+  if (bound_flag) {
+    unsigned char octet = str_val.val_ptr->octets_ptr[octet_pos];
+    char* buf = mcopystr("'");
+    buf = mputprintf(buf, "%02X", (unsigned int) (octet & 0xFF));
+    buf = mputstr(buf, "'O");
+    if (CHARSTRING::is_printable(octet)) {
+      buf = mputstr(buf, " (\"");
+      CHARSTRING::log_char_escaped(octet, buf);
+      buf = mputstr(buf, "\")");
+    }
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
 // octetstring template class
 
+#ifndef TITAN_ASN1ENC
 void OCTETSTRING_template::clean_up()
 {
   switch (template_selection) {
@@ -2857,3 +2919,5 @@ void OCTETSTRING_template::check_restriction(template_res t_res, const char* t_n
              get_res_name(t_res), t_name ? t_name : "octetstring");
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

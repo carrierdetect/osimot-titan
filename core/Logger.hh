@@ -596,9 +596,6 @@ public:
   */
   static void log_char(char c);
 
-  /// Return \c true if \c c is a printable character, \c false otherwise.
-  static boolean is_printable(unsigned char c);
-
   /** @brief Log a char.
 
   Description:
@@ -607,16 +604,6 @@ public:
   @callgraph
   */
   static void log_char_escaped(unsigned char c);
-
-  /** @brief Log a char into expstring_t buffer.
-
-  Description:
-
-  @param c the character
-  @param p_buffer expstring_t buffer
-  @callgraph
-  */
-  static void log_char_escaped(unsigned char c, char*& p_buffer);
 
   /** @brief Log hex.
 

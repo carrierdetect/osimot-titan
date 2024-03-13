@@ -26,18 +26,25 @@
 #define OPTIONAL_HH
 
 #include "Types.h"
-#include "Param_Types.hh"
 #include "Basetype.hh"
 #include "Template.hh"
 #include "BER.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
-#include "Textbuf.hh"
 #include "Error.hh"
-#include "Parameters.h"
 #include "XER.hh"
 #include "JSON.hh"
 #include "XmlReader.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Param_Types.hh"
+#include "Logger.hh"
+#include "Textbuf.hh"
+#include "Parameters.h"
+#else
+#include <cstdio>
+#include <cstdlib>
+#include "Charstring.hh"
+#endif
 
 enum optional_sel { OPTIONAL_UNBOUND, OPTIONAL_OMIT, OPTIONAL_PRESENT };
 
@@ -269,6 +276,9 @@ public:
   inline optional_sel get_selection() const { return optional_selection; }
 #endif
 
+#ifdef TITAN_ASN1ENC
+  CHARSTRING log() const;
+#else
   void log() const;
   void set_param(Module_Param& param);
 #ifdef TITAN_RUNTIME_2
@@ -276,6 +286,7 @@ public:
 #endif
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
 #ifdef TITAN_RUNTIME_2
   virtual int RAW_decode(const TTCN_Typedescriptor_t& td, TTCN_Buffer& buf, int limit,
@@ -737,6 +748,20 @@ optional_sel OPTIONAL<T_type>::get_selection() const
 #endif
 
 template<typename T_type>
+#ifdef TITAN_ASN1ENC
+CHARSTRING OPTIONAL<T_type>::log() const
+{
+  switch (optional_selection) {
+  case OPTIONAL_PRESENT:
+    return optional_value->log();
+  case OPTIONAL_OMIT:
+    return CHARSTRING("omit");
+  case OPTIONAL_UNBOUND:
+  default:
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void OPTIONAL<T_type>::log() const
 {
 #ifdef TITAN_RUNTIME_2
@@ -751,6 +776,7 @@ void OPTIONAL<T_type>::log() const
     TTCN_Logger::log_event_str("omit");
     break;
   case OPTIONAL_UNBOUND:
+  default:
     TTCN_Logger::log_event_unbound();
     break;
   }
@@ -819,6 +845,7 @@ void OPTIONAL<T_type>::decode_text(Text_Buf& text_buf)
     optional_value->decode_text(text_buf);
   } else set_to_omit();
 }
+#endif // #ifdef TITAN_ASN1ENC
 
 template<typename T_type>
 int OPTIONAL<T_type>::JSON_encode(const TTCN_Typedescriptor_t& p_td, JSON_Tokenizer& p_tok, boolean) const

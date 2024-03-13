@@ -27,6 +27,7 @@
 #include <pthread.h>
 #endif
 
+#ifndef TITAN_ASN1ENC
 class Text_Buf;
 class TTCN_Module;
 class Module_Param;
@@ -114,8 +115,10 @@ private:
   static boolean lookup_testcase_by_address(genericfunc_t testcase_address,
     const char*& module_name, const char*& testcase_name);
 };
+#endif
 
 class TTCN_Module {
+#ifndef TITAN_ASN1ENC
   friend class Module_List;
 public:
   enum module_type_enum { TTCN3_MODULE, ASN1_MODULE, CPLUSPLUS_MODULE };
@@ -238,7 +241,14 @@ public:
   void list_testcases();
   void list_modulepars();
   void push_version(Text_Buf& text_buf);
-  size_t get_num_ns() const { return num_namespaces; }
+#endif // #ifndef TITAN_ASN1ENC
+public:
+  size_t get_num_ns() const
+#ifndef TITAN_ASN1ENC
+    { return num_namespaces; }
+#else
+    { return 0; }
+#endif
   const namespace_t *get_ns(size_t p_index) const;
   const namespace_t *get_controlns() const;
 };

@@ -32,6 +32,10 @@
 #include "OER.hh"
 #include "PER.hh"
 
+#ifdef TITAN_ASN1ENC
+#include "Charstring.hh"
+#endif
+
 static const size_t MIN_COMPONENTS = 2;
 
 struct OBJID::objid_struct {
@@ -217,6 +221,28 @@ OBJID::objid_element OBJID::from_INTEGER(const INTEGER& p_int)
   return (OBJID::objid_element)i_val.get_val();
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING OBJID::log() const
+{
+  if (val_ptr != NULL) {
+    char* buf = mcopystr("objid { ");
+    for (int i = 0; i < val_ptr->n_components; i++) {
+      if (i == val_ptr->overflow_idx) {
+        buf = mputstr(buf, "overflow:");
+      }
+
+      buf = mputprintf(buf, OBJID_FMT " ", val_ptr->components_ptr[i]);
+    }
+    buf = mputc(buf, '}');
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void OBJID::log() const
 {
   if (val_ptr != NULL) {
@@ -278,6 +304,7 @@ void OBJID::decode_text(Text_Buf& text_buf)
   for (int i = 0; i < n_components; i++)
     val_ptr->components_ptr[i] = text_buf.pull_int().get_val();
 }
+#endif
 
 void OBJID::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                    int p_coding, ...) const
@@ -293,11 +320,13 @@ void OBJID::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
       ("No RAW descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -346,11 +375,13 @@ void OBJID::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
       ("No RAW descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -824,6 +855,7 @@ void OBJID::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, in
   }
 }
 
+#ifndef TITAN_ASN1ENC
 void OBJID_template::clean_up()
 {
   switch (template_selection) {
@@ -1350,3 +1382,5 @@ void OBJID_template::check_restriction(template_res t_res, const char* t_name,
              get_res_name(t_res), t_name ? t_name : "objid");
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

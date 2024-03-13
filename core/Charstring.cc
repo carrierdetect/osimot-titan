@@ -29,18 +29,21 @@
 #include "Integer.hh"
 #include "Octetstring.hh"
 #include "String_struct.hh"
-#include "Parameters.h"
-#include "Param_Types.hh"
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
-#include "RAW.hh"
 #include "BER.hh"
-#include "TEXT.hh"
 #include "XER.hh"
 #include "JSON.hh"
 #include "Addfunc.hh"
 #include "Optional.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Parameters.h"
+#include "Param_Types.hh"
+#include "Logger.hh"
+#include "RAW.hh"
+#include "TEXT.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
@@ -51,6 +54,10 @@
 #include <limits.h>
 #include <cstdlib>
 #include <cmath>
+
+#ifdef TITAN_ASN1ENC
+CHARSTRING UNBOUND_VALUE_LOG("<unbound>");
+#endif
 
 #define ERRMSG_BUFSIZE 500
 
@@ -623,14 +630,19 @@ int CHARSTRING::lengthof() const
   return val_ptr->n_chars;
 }
 
-void CHARSTRING::log() const
+#ifndef TITAN_ASN1ENC
+void
+#else
+CHARSTRING
+#endif
+  CHARSTRING::log() const
 {
   if (val_ptr != NULL) {
     expstring_t buffer = 0;
     enum { INIT, PCHAR, NPCHAR } state = INIT;
     for (int i = 0; i < val_ptr->n_chars; i++) {
       char c = val_ptr->chars_ptr[i];
-      if (TTCN_Logger::is_printable(c)) {
+      if (is_printable(c)) {
 	// the actual character is printable
 	switch (state) {
 	case NPCHAR: // concatenation sign if previous part was not printable
@@ -640,7 +652,7 @@ void CHARSTRING::log() const
 	  buffer = mputc(buffer, '"');
 	  // no break
 	case PCHAR: // the character itself
-	  TTCN_Logger::log_char_escaped(c, buffer);
+	  log_char_escaped(c, buffer);
 	  break;
 	}
 	state = PCHAR;
@@ -671,13 +683,24 @@ void CHARSTRING::log() const
     default:
       break;
     }
+#ifndef TITAN_ASN1ENC
     TTCN_Logger::log_event_str(buffer);
     Free(buffer);
+#else
+    CHARSTRING ret_val(buffer);
+    Free(buffer);
+    return ret_val;
+#endif
   } else {
+#ifndef TITAN_ASN1ENC
     TTCN_Logger::log_event_unbound();
+#else
+    return UNBOUND_VALUE_LOG;
+#endif
   }
 }
 
+#ifndef TITAN_ASN1ENC
 boolean CHARSTRING::set_param_internal(Module_Param& param, boolean allow_pattern,
                                        boolean* is_nocase_pattern) {
   boolean is_pattern = FALSE;
@@ -796,6 +819,7 @@ void CHARSTRING::decode_text(Text_Buf& text_buf)
   init_struct(n_chars);
   if (n_chars > 0) text_buf.pull_raw(n_chars, val_ptr->chars_ptr);
 }
+#endif
 
 void CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
                         TTCN_Buffer& p_buf,
@@ -812,6 +836,7 @@ void CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -831,6 +856,7 @@ void CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -881,6 +907,7 @@ void CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -927,6 +954,7 @@ void CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -1022,6 +1050,7 @@ boolean CHARSTRING::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int CHARSTRING::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& buff, Limit_Token_List& limit, boolean no_err, boolean /*first_call*/)
 {
@@ -1202,6 +1231,7 @@ int CHARSTRING::TEXT_encode(const TTCN_Typedescriptor_t& p_td,
   }
   return encoded_length;
 }
+#endif
 
 #ifdef TITAN_RUNTIME_2
 int CHARSTRING::encode_raw(TTCN_Buffer& p_buf) const
@@ -1570,6 +1600,7 @@ int CHARSTRING::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
   return 1;
 }
 
+#ifndef TITAN_ASN1ENC
 int CHARSTRING::RAW_encode(const TTCN_Typedescriptor_t& p_td,
   RAW_enc_tree& myleaf) const
 {
@@ -1667,6 +1698,7 @@ int CHARSTRING::RAW_decode(const TTCN_Typedescriptor_t& p_td,
   decode_length += buff.increase_pos_padd(p_td.raw->padding);
   return decode_length + prepaddlength;
 }
+#endif
 
 char* CHARSTRING::to_JSON_string(json_string_escaping mode) const
 {
@@ -2348,6 +2380,63 @@ void CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
   }
 }
 
+boolean CHARSTRING::is_printable(unsigned char c)
+{
+  if (!isascii(c)) return FALSE;
+  else if (isprint(c)) return TRUE;
+  else {
+    switch (c) {
+    case '\a':
+    case '\b':
+    case '\t':
+    case '\n':
+    case '\v':
+    case '\f':
+    case '\r':
+      return TRUE;
+    default:
+      return FALSE;
+    }
+  }
+}
+
+void CHARSTRING::log_char_escaped(unsigned char c, char*& p_buffer) {
+  switch (c) {
+  case '\n':
+    p_buffer = mputstr(p_buffer, "\\n");
+    break;
+  case '\t':
+    p_buffer = mputstr(p_buffer, "\\t");
+    break;
+  case '\v':
+    p_buffer = mputstr(p_buffer, "\\v");
+    break;
+  case '\b':
+    p_buffer = mputstr(p_buffer, "\\b");
+    break;
+  case '\r':
+    p_buffer = mputstr(p_buffer, "\\r");
+    break;
+  case '\f':
+    p_buffer = mputstr(p_buffer, "\\f");
+    break;
+  case '\a':
+    p_buffer = mputstr(p_buffer, "\\a");
+    break;
+  case '\\':
+    p_buffer = mputstr(p_buffer, "\\\\");
+    break;
+  case '"':
+    p_buffer = mputstr(p_buffer, "\\\"");
+    break;
+  default:
+    if (isprint(c)) p_buffer = mputc(p_buffer, c);
+    else
+      p_buffer = mputprintf(p_buffer, "\\%03o", c);
+    break;
+  }
+}
+
 CHARSTRING_ELEMENT::CHARSTRING_ELEMENT(boolean par_bound_flag,
   CHARSTRING& par_str_val, int par_char_pos)
   : bound_flag(par_bound_flag), str_val(par_str_val), char_pos(par_char_pos)
@@ -2560,17 +2649,41 @@ char CHARSTRING_ELEMENT::get_char() const
   return str_val.val_ptr->chars_ptr[char_pos];
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARSTRING_ELEMENT::log() const
 {
   if (bound_flag) {
     char c = str_val.val_ptr->chars_ptr[char_pos];
-    if (TTCN_Logger::is_printable(c)) {
+    if (CHARSTRING::is_printable(c)) {
       TTCN_Logger::log_char('"');
       TTCN_Logger::log_char_escaped(c);
       TTCN_Logger::log_char('"');
     } else TTCN_Logger::log_event("char(0, 0, 0, %u)", (unsigned char)c);
   } else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING CHARSTRING_ELEMENT::log() const
+{
+  if (bound_flag) {
+    char c = str_val.val_ptr->chars_ptr[char_pos];
+    char* buf;
+    if (CHARSTRING::is_printable(c)) {
+      buf = mcopystr("\"");
+      CHARSTRING::log_char_escaped(c, buf);
+      buf = mputc(buf, '"');
+    }
+    else {
+      buf = mprintf("char(0, 0, 0, %u)", (unsigned char) c);
+    }
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
 // global functions
 
@@ -2632,6 +2745,7 @@ CHARSTRING operator>>=(const char *string_value, const INTEGER& rotate_count)
 
 // charstring template class
 
+#ifndef TITAN_ASN1ENC
 void CHARSTRING_template::clean_up()
 {
   switch(template_selection) {
@@ -3435,7 +3549,7 @@ void CHARSTRING_template::log() const
     TTCN_Logger::log_char('(');
     if (value_range.min_is_exclusive) TTCN_Logger::log_char('!');
     if (value_range.min_is_set) {
-      if (TTCN_Logger::is_printable(value_range.min_value)) {
+      if (CHARSTRING::is_printable(value_range.min_value)) {
 	TTCN_Logger::log_char('"');
 	TTCN_Logger::log_char_escaped(value_range.min_value);
 	TTCN_Logger::log_char('"');
@@ -3445,7 +3559,7 @@ void CHARSTRING_template::log() const
     TTCN_Logger::log_event_str(" .. ");
     if (value_range.max_is_exclusive) TTCN_Logger::log_char('!');
     if (value_range.max_is_set) {
-      if (TTCN_Logger::is_printable(value_range.max_value)) {
+      if (CHARSTRING::is_printable(value_range.max_value)) {
 	TTCN_Logger::log_char('"');
 	TTCN_Logger::log_char_escaped(value_range.max_value);
 	TTCN_Logger::log_char('"');
@@ -3788,3 +3902,5 @@ const CHARSTRING& CHARSTRING_template::get_single_value() const {
   }
   return single_value;
 }
+
+#endif // #ifndef TITAN_ASN1ENC

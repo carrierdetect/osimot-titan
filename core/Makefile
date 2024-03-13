@@ -54,6 +54,7 @@ endif
 #   This way, RT2 has to generate these files for itself (with RT2 settings).
 # * To allow TTCN3.hh to include the right kind of TitanLoggerApi.hh
 # These directories (RT1/RT2) are replicated inside $(INCDIR)
+ifneq ($(ASN1ENC_RUNTIME), yes)
 GENERATED_LOGGERAPI_SOURCES     := $(addprefix $(APIDIR)/,$(GENERATED_LOGGERAPI_SOURCES))
 GENERATED_LOGGERCONTROL_SOURCES := $(addprefix $(APIDIR)/,$(GENERATED_LOGGERCONTROL_SOURCES))
 PREGENERATED_SOURCES		:= $(addprefix $(APIDIR)/,$(PREGENERATED_SOURCES))
@@ -75,6 +76,8 @@ TTCN_COMPILER_FLAGS += -o $(APIDIR)
 # -I. is needed because TitanLoggerApi.hh (generated) does #include <TTCN3.hh>
 CPPFLAGS += -I. -I$(APIDIR)
 
+endif # ifneq ($(ASN1ENC_RUNTIME), yes)
+
 SOLARIS_LIBS   := -lsocket -lnsl -lxml2
 SOLARIS8_LIBS  := -lsocket -lnsl -lxml2
 LINUX_LIBS     := -lxml2 -lpthread 
@@ -82,6 +85,8 @@ FREEBSD_LIBS   := -lxml2
 WIN32_LIBS     := -lxml2
 INTERIX_LIBS   := -lxml2
 	
+ifneq ($(ASN1ENC_RUNTIME), yes)
+
 ifeq ($(ADVANCED_DEBUGGER_UI), yes)
   SOLARIS_LIBS   += -lcurses -ledit
   SOLARIS8_LIBS  += -lcurses -ledit
@@ -102,6 +107,7 @@ endif
 ifeq ($(DYNAMIC_LOGGER_PLUGINS), yes)
   $(PLATFORM)_LIBS += -ldl
 endif
+endif
 
 # Note: RT2_SOURCES is set in core2/Makefile
 STATIC_SOURCES := Addfunc.cc Array.cc ASN_Any.cc ASN_CharacterString.cc \
@@ -118,12 +124,23 @@ OER.cc OOP.cc PER.cc $(RT2_SOURCES)
 
 # Keep GENERATED_SOURCES at the beginning. This may speed up parallel builds
 # by starting early the compilation of the largest files.
-SOURCES := $(GENERATED_SOURCES) $(STATIC_SOURCES)
+ifneq ($(ASN1ENC_RUNTIME), yes)
+  SOURCES := $(GENERATED_SOURCES) $(STATIC_SOURCES)
+else
+  SOURCES := Encdec.cc BER.cc OER.cc PER.cc JSON.cc XmlReader.cc XER.cc Error.cc Addfunc.cc Basetype.cc \
+    RInt.cc Integer.cc Charstring.cc Octetstring.cc Bitstring.cc Universal_charstring.cc Float.cc \
+	Boolean.cc Objid.cc ASN_Null.cc ASN_Any.cc ASN_EmbeddedPDV.cc ASN_External.cc ASN_CharacterString.cc \
+	Module_list.cc
+endif
 	
 
 ifeq ($(FUNCTION_TEST_RUNTIME), yes)
   RT2_SUFFIX := -rt2
   CPPFLAGS += -DTITAN_RUNTIME_2
+endif
+
+ifeq ($(ASN1ENC_RUNTIME), yes)
+  CPPFLAGS += -DTITAN_ASN1ENC
 endif
 
 ifdef XMLDIR
@@ -179,11 +196,12 @@ ifeq ($(USAGE_STATS), yes)
   COMMON_OBJECTS += ../common/usage_stats.o
 endif
 
-
+ifneq ($(ASN1ENC_RUNTIME), yes)
 LIBRARY_OBJECTS_NOMAIN := $(filter-out Single_main.o Parallel_main.o ProfMerge_main.o, \
   $(OBJECTS)) $(COMMON_OBJECTS)
 
 TOBECLEANED := LoggerPlugin_static.o LoggerPlugin_dynamic.o ProfilerTools.profmerge.o
+endif
 
 DEPFILES := $(patsubst %.cc,%.d,$(patsubst %.c,%.d,$(SOURCES)))
 
@@ -206,14 +224,22 @@ ifdef REGEX_DIR
 endif
 
 # # # # Library and shared lib names
-LIBRARY := libttcn3$(RT2_SUFFIX).a
-PARALLEL_LIBRARY := libttcn3$(RT2_SUFFIX)-parallel.a
-SHAREDLIB := libttcn3$(RT2_SUFFIX)-dynamic.so
-PARALLEL_SHAREDLIB := libttcn3$(RT2_SUFFIX)-parallel-dynamic.so
-	
-# Executables
-ifneq ($(FUNCTION_TEST_RUNTIME), yes)
-PROGRAMS := ttcn3_profmerge$(EXESUFFIX)
+ifneq ($(ASN1ENC_RUNTIME), yes)
+  LIBRARY := libttcn3$(RT2_SUFFIX).a
+  PARALLEL_LIBRARY := libttcn3$(RT2_SUFFIX)-parallel.a
+  SHAREDLIB := libttcn3$(RT2_SUFFIX)-dynamic.so
+  PARALLEL_SHAREDLIB := libttcn3$(RT2_SUFFIX)-parallel-dynamic.so
+
+  # Executables
+  ifneq ($(FUNCTION_TEST_RUNTIME), yes)
+    PROGRAMS := ttcn3_profmerge$(EXESUFFIX)
+  endif
+else
+  LIBRARY := libasn1enc.a
+  PARALLEL_LIBRARY :=
+  SHAREDLIB := libasn1enc-dynamic.so
+  PARALLEL_SHAREDLIB :=
+  PROGRAMS :=
 endif
 
 TARGETS := $(LIBRARY) $(PARALLEL_LIBRARY)
@@ -235,6 +261,7 @@ ifeq ($(DYNAMIC_LINKING), yes)
   endif
 endif
 
+ifneq ($(ASN1ENC_RUNTIME), yes)
 ifneq ($(FUNCTION_TEST_RUNTIME), yes)
   TARGETS += cversion.h
 endif
@@ -250,6 +277,8 @@ endif
 
 
 TOBECLEANED += $(TEST_PROGRAMS) cversion.h $(GENERATED_MODULES)
+
+endif # ifneq ($(ASN1ENC_RUNTIME), yes)
 
 ifdef REGEX_DIR
   CPPFLAGS += -I$(REGEX_DIR)/include
@@ -274,10 +303,12 @@ run: all
 	for p in $(filter-out gccversion%,$(TEST_PROGRAMS)); do echo $$p; LD_LIBRARY_PATH=.:$$LD_LIBRARY_PATH ./$$p -l; if [ $$? -ne 0 ] ; then exit $$?; fi done
 
 # xsd -> ttcn
+ifneq ($(ASN1ENC_RUNTIME), yes)
 $(GENERATED_MODULES): $(SCHEMAS) ../xsdconvert/xsd2ttcn$(EXESUFFIX)
 	../xsdconvert/xsd2ttcn$(EXESUFFIX) -p $< ;\
 	sed -e 's/XSD.String/charstring/g;s/XSD.AnySimpleType/charstring/g;s/XSD.Integer/integer/g;s/XSD.Float/float/g;s/XSD.Double/float/g;s/XSD.Boolean/boolean/g;s/import from XSD all;//g' TitanLoggerApi.ttcn >TitanLoggerApi.ttcn_ ;\
 	mv TitanLoggerApi.ttcn_ TitanLoggerApi.ttcn
+endif
 
 install: $(TARGETS) $(PROGRAMS)
 ifeq ($(DYNAMIC_LINKING), yes)
@@ -287,6 +318,7 @@ ifeq ($(DYNAMIC_LINKING), yes)
 endif
 	mkdir -p $(LIBDIR)
 	cp $(TARGETS) $(LIBDIR)
+ifneq ($(ASN1ENC_RUNTIME), yes)
 ifneq ($(FUNCTION_TEST_RUNTIME), yes)
 	mkdir -p $(INCDIR)
 	cp $(HEADERS) $(INCDIR)
@@ -308,8 +340,10 @@ endif
 	mkdir -p $(INCDIR)/$(APIDIR)
 	cp $(APIDIR)/TitanLoggerApi*.hh $(INCDIR)/$(APIDIR)
 	cp $(APIDIR)/PreGenRecordOf.hh $(INCDIR)/$(APIDIR)
+endif # ifneq ($(ASN1ENC_RUNTIME), yes)
 
 # # # # executables
+ifneq ($(ASN1ENC_RUNTIME), yes)
 single$(RT2_SUFFIX)$(EXESUFFIX): $(LIBRARY)
 	$(CXX) $(LDFLAGS) -o $@ $^ -lcrypto $($(PLATFORM)_LIBS)
 
@@ -332,14 +366,26 @@ $(LIBRARY): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_static.o Single_main.o
 $(PARALLEL_LIBRARY): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_static.o Parallel_main.o
 	$(AR) -r $@ $?
 
+else 
+$(LIBRARY): $(OBJECTS) $(COMMON_OBJECTS)
+	$(AR) -r $@ $?
+endif
+
 # # # # dynamic link libraries
 
+ifneq ($(ASN1ENC_RUNTIME), yes)
 $(SHAREDLIB): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_dynamic.o Single_main.o
 	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
 
 $(PARALLEL_SHAREDLIB): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_dynamic.o Parallel_main.o
 	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
 
+else
+$(SHAREDLIB): $(OBJECTS) $(COMMON_OBJECTS)
+	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+endif
+
+ifneq ($(ASN1ENC_RUNTIME), yes)
 ifneq ($(FUNCTION_TEST_RUNTIME), yes)
 # core2 -> core dependency, core2 does not run flex and bison
 # core must be made before core2
@@ -415,9 +461,13 @@ $(PREGENERATED_SOURCES).compiled:: $(PREGENERATOR_MODULES)
 	mkdir -p $(APIDIR)
 	../compiler2/compiler$(EXESUFFIX) -F $(TTCN_COMPILER_FLAGS) $^ - $?
 	touch $@
+
+endif # ifneq ($(ASN1ENC_RUNTIME), yes)
 	
 include ../Makefile.genrules
 
 # These are not in STATIC_SOURCES, so vpath is not created for them
+ifneq ($(ASN1ENC_RUNTIME), yes)
 vpath LoggerPlugin_dynamic.cc $(ABS_SRC)
 vpath LoggerPlugin_static.cc  $(ABS_SRC)
+endif

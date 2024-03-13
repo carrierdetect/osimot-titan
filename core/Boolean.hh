@@ -24,7 +24,9 @@
 
 #include "Types.h"
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Error.hh"
 
 class RAW_Force_Omit;
@@ -35,7 +37,9 @@ template<typename T>
 class OPTIONAL;
 
 class BOOLEAN : public Base_Type {
+#ifndef TITAN_ASN1ENC
   friend class BOOLEAN_template;
+#endif
 
   friend boolean operator&&(boolean bool_value, const BOOLEAN& other_value);
   friend boolean operator^(boolean bool_value, const BOOLEAN& other_value);
@@ -87,12 +91,16 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifdef TITAN_ASN1ENC
+  CHARSTRING log() const;
+#else
   void log() const;
 
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
               int p_coding, ...) const;
@@ -106,6 +114,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t. It must be public because called by
     * another types during encoding. Returns the length of encoded data*/
@@ -120,6 +129,8 @@ public:
                  TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,  Limit_Token_List&,
                   boolean no_err=FALSE, boolean first_call=TRUE);
+#endif
+
   int XER_encode(const XERdescriptor_t& p_td,
                  TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
@@ -160,6 +171,7 @@ inline boolean operator!=(boolean bool_value, const BOOLEAN& other_value)
 // boolean template class
 
 
+#ifndef TITAN_ASN1ENC
 class BOOLEAN_template : public Base_Template {
   union {
     boolean single_value;
@@ -226,5 +238,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif

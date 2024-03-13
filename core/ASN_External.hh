@@ -22,25 +22,30 @@
 
 #include "Types.h"
 #include "Basetype.hh"
-#include "Template.hh"
-
 #include "ASN_Null.hh"
 #include "Integer.hh"
 #include "Objid.hh"
 #include "Octetstring.hh"
 #include "Universal_charstring.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Template.hh"
 #include "TEXT.hh"
+#endif
 
 class EXTERNAL_identification;
-class EXTERNAL_identification_template;
 class EXTERNAL_identification_syntaxes;
-class EXTERNAL_identification_syntaxes_template;
 class EXTERNAL_identification_context__negotiation;
-class EXTERNAL_identification_context__negotiation_template;
 class EXTERNAL;
-class EXTERNAL_template;
 
+#ifndef TITAN_ASN1ENC
 class Module_Param;
+
+class EXTERNAL_identification_template;
+class EXTERNAL_identification_syntaxes_template;
+class EXTERNAL_identification_context__negotiation_template;
+class EXTERNAL_template;
+#endif
 
 class EXTERNAL_identification : public Base_Type {
 public:
@@ -82,7 +87,11 @@ public:
   { return union_selection != UNBOUND_VALUE; }
   boolean is_value() const;
   void clean_up();
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const EXTERNAL_identification*>(other_value)); }
   void set_value(const Base_Type* other_value) { *this = *(static_cast<const EXTERNAL_identification*>(other_value)); }
@@ -92,11 +101,14 @@ public:
 #else
   inline boolean is_present() const { return is_bound(); }
 #endif
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 };
 
+#ifndef TITAN_ASN1ENC
 class EXTERNAL_identification_template : public Base_Template {
   union {
     struct {
@@ -171,6 +183,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif
 
 class EXTERNAL_identification_syntaxes : public Base_Type {
   OBJID field_abstract;
@@ -192,7 +205,11 @@ public:
   inline const OBJID& transfer() const
   {return field_transfer;}
   int size_of() const;
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
   boolean is_bound() const;
   boolean is_value() const;
   void clean_up();
@@ -205,11 +222,14 @@ public:
 #else
   inline boolean is_present() const { return is_bound(); }
 #endif
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 };
 
+#ifndef TITAN_ASN1ENC
 class EXTERNAL_identification_syntaxes_template : public Base_Template {
 #ifdef __SUNPRO_CC
  public:
@@ -272,6 +292,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif
 
 class EXTERNAL_identification_context__negotiation : public Base_Type {
   INTEGER field_presentation__context__id;
@@ -293,7 +314,11 @@ public:
   inline const OBJID& transfer__syntax() const
   {return field_transfer__syntax;}
   int size_of() const;
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
   boolean is_bound() const;
   boolean is_value() const;
   void clean_up();
@@ -306,11 +331,14 @@ public:
 #else
   inline boolean is_present() const { return is_bound(); }
 #endif
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 };
 
+#ifndef TITAN_ASN1ENC
 class EXTERNAL_identification_context__negotiation_template : public Base_Template {
 #ifdef __SUNPRO_CC
  public:
@@ -373,6 +401,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif
 
 class EXTERNAL : public Base_Type {
   EXTERNAL_identification field_identification;
@@ -405,7 +434,11 @@ public:
   boolean is_bound() const;
   boolean is_value() const;
   void clean_up();
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const EXTERNAL*>(other_value)); }
   void set_value(const Base_Type* other_value) { *this = *(static_cast<const EXTERNAL*>(other_value)); }
@@ -415,9 +448,11 @@ public:
 #else
   inline boolean is_present() const { return is_bound(); }
 #endif
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const;
   void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...);
   ASN_BER_TLV_t* BER_encode_TLV(const TTCN_Typedescriptor_t& p_td, unsigned p_coding) const;
@@ -432,6 +467,7 @@ public:
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
 };
 
+#ifndef TITAN_ASN1ENC
 class EXTERNAL_template : public Base_Template {
 #ifdef __SUNPRO_CC
  public:
@@ -496,5 +532,6 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+#endif
 
 #endif // ASN_External_HH

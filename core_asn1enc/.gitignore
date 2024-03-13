@@ -1,0 +1,3 @@
+*.d
+libasn1enc*.a
+libasn1enc*.so

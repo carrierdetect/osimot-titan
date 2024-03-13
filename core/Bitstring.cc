@@ -27,13 +27,16 @@
 #include "../common/memory.h"
 #include "Integer.hh"
 #include "String_struct.hh"
+#include "Error.hh"
+#include "Encdec.hh"
+#include "Optional.hh"
+
+#ifndef TITAN_ASN1ENC
 #include "Parameters.h"
 #include "Param_Types.hh"
-#include "Error.hh"
 #include "Logger.hh"
-#include "Encdec.hh"
 #include "Addfunc.hh"
-#include "Optional.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
@@ -165,10 +168,12 @@ BITSTRING& BITSTRING::operator=(const BITSTRING_ELEMENT& other_value)
   return *this;
 }
 
+#ifndef TITAN_ASN1ENC
 BITSTRING& BITSTRING::operator=(const INTEGER& other_value)
 {
   return this->operator=(int2bit(other_value, val_ptr->n_bits));
 }
+#endif
 
 boolean BITSTRING::operator==(const BITSTRING& other_value) const
 {
@@ -555,6 +560,24 @@ BITSTRING::operator const unsigned char*() const
   return val_ptr->bits_ptr;
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING BITSTRING::log() const
+{
+  if (val_ptr != NULL) {
+    char* buf = mcopystr("'");
+    for (int bit_count = 0; bit_count < val_ptr->n_bits; bit_count++) {
+      buf = mputc(buf, get_bit(bit_count) ? '1' : '0');
+    }
+    buf = mputstr(buf, "'B");
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void BITSTRING::log() const
 {
   if (val_ptr != NULL) {
@@ -654,6 +677,7 @@ void BITSTRING::decode_text(Text_Buf& text_buf)
     clear_unused_bits();
   }
 }
+#endif
 
 void BITSTRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                        int p_coding, ...) const
@@ -669,6 +693,7 @@ void BITSTRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -681,6 +706,7 @@ void BITSTRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     RAW_encode(p_td, root);
     root.put_to_buf(p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -729,6 +755,7 @@ void BITSTRING::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -749,6 +776,7 @@ void BITSTRING::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         " message was received"
         , p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -1019,6 +1047,7 @@ boolean BITSTRING::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int BITSTRING::RAW_encode(const TTCN_Typedescriptor_t& p_td, RAW_enc_tree& myleaf) const
 {
   if (!is_bound()) {
@@ -1105,6 +1134,7 @@ int BITSTRING::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   clear_unused_bits();
   return decode_length + prepaddlength;
 }
+#endif
 
 int BITSTRING::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int /*flavor2*/, int indent, embed_values_enc_struct_t*) const
@@ -1711,15 +1741,31 @@ boolean BITSTRING_ELEMENT::get_bit() const
   return str_val.get_bit(bit_pos);
 }
 
+#ifndef TITAN_ASN1ENC
 void BITSTRING_ELEMENT::log() const
 {
   if (bound_flag) TTCN_Logger::log_event("'%c'B", str_val.get_bit(bit_pos) ?
     '1' : '0');
   else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING BITSTRING_ELEMENT::log() const
+{
+  if (bound_flag) {
+    char* buf = mprintf("'%c'B", str_val.get_bit(bit_pos) ? '1' : '0');
+    CHARSTRING ret_val(buf);
+    Free(buf);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
 // bitstring template class
 
+#ifndef TITAN_ASN1ENC
 void BITSTRING_template::clean_up()
 {
   switch (template_selection) {
@@ -2750,3 +2796,5 @@ int BITSTRING::RAW_encode_negtest_raw(RAW_enc_tree& p_myleaf) const
   return p_myleaf.length = val_ptr->n_bits;
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

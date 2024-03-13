@@ -22,18 +22,23 @@
  ******************************************************************************/
 #include "Basetype.hh"
 #include "../common/memory.h"
-#include "Logger.hh"
 #include "Error.hh"
 #include "BER.hh"
-#include "RAW.hh"
-#include "TEXT.hh"
 #include "XER.hh"
 #include "JSON.hh"
 #include "OER.hh"
 #include "PER.hh"
 #include "XmlReader.hh"
-#include "Module_list.hh"
 #include "Universal_charstring.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Logger.hh"
+#include "Module_list.hh"
+#include "RAW.hh"
+#include "TEXT.hh"
+#else
+#include "../common/version.h"
+#endif
 
 #include <openssl/bn.h>
 
@@ -49,10 +54,12 @@ boolean Base_Type::ispresent() const
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 void Base_Type::log() const
 {
   TTCN_Logger::log_event_str("<logging of this type is not implemented>");
 }
+#endif
 
 void Base_Type::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                        int p_coding, ...) const
@@ -68,6 +75,7 @@ void Base_Type::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -87,6 +95,7 @@ void Base_Type::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     if(!p_td.xer) TTCN_EncDec_ErrorContext::error_internal(
@@ -131,6 +140,7 @@ void Base_Type::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -173,6 +183,7 @@ void Base_Type::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -280,9 +291,11 @@ int Base_Type::begin_xml(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
     boolean namespaces_needed = FALSE;
     if (exer) {
       const namespace_t *ns_info = NULL;
+#ifndef TITAN_ASN1ENC
       if (p_td.my_module != NULL && p_td.ns_index != -1) {
         ns_info = p_td.my_module->get_ns((size_t)p_td.ns_index);
       }
+#endif
 
       namespaces_needed = exer && //!(p_td.xer_bits & FORM_UNQUALIFIED) &&
         (indent==0 // top-level type
@@ -980,6 +993,7 @@ boolean Base_Type::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return FALSE;
 }
 
+#ifndef TITAN_ASN1ENC
 int Base_Type::RAW_encode(const TTCN_Typedescriptor_t& p_td,
                            RAW_enc_tree&) const
 {
@@ -1013,6 +1027,7 @@ int Base_Type::RAW_decode(const TTCN_Typedescriptor_t& p_td,
              " which has no RAW decoding method.",p_td.name);
   return 0;
 }
+#endif
 
 int Base_Type::XER_encode(const XERdescriptor_t& p_td,
                           TTCN_Buffer&, unsigned int, unsigned int, int, embed_values_enc_struct_t*) const
@@ -1081,6 +1096,7 @@ char ** Base_Type::collect_ns(const XERdescriptor_t& p_td, size_t& num, bool& de
 {
   def_ns = FALSE;
   char *tmp = NULL;
+#ifndef TITAN_ASN1ENC
   if (p_td.my_module != 0 && p_td.ns_index != -1
     && !(p_td.xer_bits & FORM_UNQUALIFIED)) {
     const namespace_t *my_ns = p_td.my_module->get_ns((size_t)p_td.ns_index);
@@ -1090,6 +1106,7 @@ char ** Base_Type::collect_ns(const XERdescriptor_t& p_td, size_t& num, bool& de
       my_ns->ns
     );
   }
+#endif
   // The above may throw, but then nothing was allocated.
   if (tmp != NULL) {
     num = 1;
@@ -1160,100 +1177,196 @@ const Base_Type* TTCN_Type_list::get_nth(size_t pos) const
 }
 
 const TTCN_Typedescriptor_t BOOLEAN_descr_={"BOOLEAN", &BOOLEAN_ber_,
-  &BOOLEAN_raw_, &BOOLEAN_text_, &BOOLEAN_xer_, &BOOLEAN_json_, &BOOLEAN_oer_, &BOOLEAN_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  &BOOLEAN_raw_, &BOOLEAN_text_,
+#endif
+  &BOOLEAN_xer_, &BOOLEAN_json_, &BOOLEAN_oer_, &BOOLEAN_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t INTEGER_descr_={"INTEGER", &INTEGER_ber_,
-  &INTEGER_raw_, &INTEGER_text_, &INTEGER_xer_, &INTEGER_json_, &INTEGER_oer_, &INTEGER_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  &INTEGER_raw_, &INTEGER_text_,
+#endif
+  &INTEGER_xer_, &INTEGER_json_, &INTEGER_oer_, &INTEGER_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t FLOAT_descr_={"REAL", &FLOAT_ber_, &FLOAT_raw_,
-  NULL, &FLOAT_xer_, &FLOAT_json_, &FLOAT_oer_, &FLOAT_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t FLOAT_descr_={"REAL", &FLOAT_ber_,
+#ifndef TITAN_ASN1ENC
+  &FLOAT_raw_, NULL,
+#endif
+  &FLOAT_xer_, &FLOAT_json_, &FLOAT_oer_, &FLOAT_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t VERDICTTYPE_descr_={"verdicttype", NULL, NULL,
-  NULL, &VERDICTTYPE_xer_, &VERDICTTYPE_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+const TTCN_Typedescriptor_t VERDICTTYPE_descr_={"verdicttype", NULL,
+  NULL, NULL, &VERDICTTYPE_xer_, &VERDICTTYPE_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#endif
 
 const TTCN_Typedescriptor_t OBJID_descr_={"OBJECT IDENTIFIER", &OBJID_ber_,
-  NULL, NULL, &OBJID_xer_, &OBJID_json_, &OBJID_oer_, &OBJID_per_, NULL, TTCN_Typedescriptor_t::OBJID};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &OBJID_xer_, &OBJID_json_, &OBJID_oer_, &OBJID_per_, NULL, TTCN_Typedescriptor_t::OBJID};
 
 const TTCN_Typedescriptor_t BITSTRING_descr_={"BIT STRING", &BITSTRING_ber_,
-  &BITSTRING_raw_, NULL, &BITSTRING_xer_, &BITSTRING_json_, &BITSTRING_oer_, &BITSTRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  &BITSTRING_raw_, NULL,
+#endif
+  &BITSTRING_xer_, &BITSTRING_json_, &BITSTRING_oer_, &BITSTRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
+#ifndef TITAN_ASN1ENC
 const TTCN_Typedescriptor_t HEXSTRING_descr_={"hexstring", NULL,
   &HEXSTRING_raw_, NULL, &HEXSTRING_xer_, &HEXSTRING_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#endif
 
-const TTCN_Typedescriptor_t OCTETSTRING_descr_={"OCTET STRING",
-  &OCTETSTRING_ber_, &OCTETSTRING_raw_, &OCTETSTRING_text_, &OCTETSTRING_xer_, &OCTETSTRING_json_, &OCTETSTRING_oer_, &OCTETSTRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t OCTETSTRING_descr_={"OCTET STRING", &OCTETSTRING_ber_,
+#ifndef TITAN_ASN1ENC
+  &OCTETSTRING_raw_, &OCTETSTRING_text_,
+#endif
+  &OCTETSTRING_xer_, &OCTETSTRING_json_, &OCTETSTRING_oer_, &OCTETSTRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t CHARSTRING_descr_={"charstring", NULL,
-  &CHARSTRING_raw_, &CHARSTRING_text_, &CHARSTRING_xer_, &CHARSTRING_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  &CHARSTRING_raw_, &CHARSTRING_text_,
+#endif
+  &CHARSTRING_xer_, &CHARSTRING_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t UNIVERSAL_CHARSTRING_descr_={"universal charstring",
-  NULL, &UNIVERSAL_CHARSTRING_raw_, &UNIVERSAL_CHARSTRING_text_, &UNIVERSAL_CHARSTRING_xer_, &UNIVERSAL_CHARSTRING_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t UNIVERSAL_CHARSTRING_descr_={"universal charstring", NULL,
+#ifndef TITAN_ASN1ENC
+  &UNIVERSAL_CHARSTRING_raw_, &UNIVERSAL_CHARSTRING_text_,
+#endif
+  &UNIVERSAL_CHARSTRING_xer_, &UNIVERSAL_CHARSTRING_json_, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
+#ifndef TITAN_ASN1ENC
 const TTCN_Typedescriptor_t COMPONENT_descr_={"component", NULL, NULL, NULL,
   NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t DEFAULT_descr_={"default", NULL, NULL, NULL,
   NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#endif
 
-const TTCN_Typedescriptor_t ASN_NULL_descr_={"NULL", &ASN_NULL_ber_, NULL,
-  NULL, &ASN_NULL_xer_, &ASN_NULL_json_, &ASN_NULL_oer_, &ASN_NULL_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t ASN_NULL_descr_={"NULL", &ASN_NULL_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &ASN_NULL_xer_, &ASN_NULL_json_, &ASN_NULL_oer_, &ASN_NULL_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t ASN_ANY_descr_={"ANY", &ASN_ANY_ber_, NULL,
-  NULL, NULL, &ASN_ANY_json_, NULL, &ASN_ANY_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t ASN_ANY_descr_={"ANY", &ASN_ANY_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, &ASN_ANY_json_, NULL, &ASN_ANY_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t EXTERNAL_descr_={"EXTERNAL", &EXTERNAL_ber_, NULL,
-  NULL, &EXTERNAL_xer_, NULL, &EXTERNAL_oer_, &EXTERNAL_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t EXTERNAL_descr_={"EXTERNAL", &EXTERNAL_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &EXTERNAL_xer_, NULL, &EXTERNAL_oer_, &EXTERNAL_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t EMBEDDED_PDV_descr_={"EMBEDDED PDV",
-  &EMBEDDED_PDV_ber_, NULL, NULL, &EMBEDDED_PDV_xer_, NULL, &EMBEDDED_PDV_oer_, &EMBEDDED_PDV_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t EMBEDDED_PDV_descr_={"EMBEDDED PDV", &EMBEDDED_PDV_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &EMBEDDED_PDV_xer_, NULL, &EMBEDDED_PDV_oer_, &EMBEDDED_PDV_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t CHARACTER_STRING_descr_={"CHARACTER STRING",
-  &CHARACTER_STRING_ber_, NULL, NULL, &CHARACTER_STRING_xer_, NULL, NULL, &CHARACTER_STRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t CHARACTER_STRING_descr_={"CHARACTER STRING", &CHARACTER_STRING_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &CHARACTER_STRING_xer_, NULL, NULL, &CHARACTER_STRING_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t ObjectDescriptor_descr_={"ObjectDescriptor",
-  &ObjectDescriptor_ber_, NULL, NULL, NULL, NULL, &ObjectDescriptor_oer_, &ObjectDescriptor_per_, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING};
+const TTCN_Typedescriptor_t ObjectDescriptor_descr_={"ObjectDescriptor", &ObjectDescriptor_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, &ObjectDescriptor_oer_, &ObjectDescriptor_per_, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING};
 
 const TTCN_Typedescriptor_t UTF8String_descr_={"UTF8String", &UTF8String_ber_,
-  NULL, NULL, &UTF8String_xer_, &UTF8String_json_, &UTF8String_oer_, &UTF8String_per_, NULL, TTCN_Typedescriptor_t::UTF8STRING};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &UTF8String_xer_, &UTF8String_json_, &UTF8String_oer_, &UTF8String_per_, NULL, TTCN_Typedescriptor_t::UTF8STRING};
 
 const TTCN_Typedescriptor_t ASN_ROID_descr_={"RELATIVE-OID", &ASN_ROID_ber_,
-  NULL, NULL, &ASN_ROID_xer_, &ASN_ROID_json_, &ASN_ROID_oer_, &ASN_ROID_per_, NULL, TTCN_Typedescriptor_t::ROID};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &ASN_ROID_xer_, &ASN_ROID_json_, &ASN_ROID_oer_, &ASN_ROID_per_, NULL, TTCN_Typedescriptor_t::ROID};
 
-const TTCN_Typedescriptor_t NumericString_descr_={"NumericString",
-  &NumericString_ber_, NULL, NULL, &NumericString_xer_, &NumericString_json_, &NumericString_oer_, &NumericString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t NumericString_descr_={"NumericString", &NumericString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &NumericString_xer_, &NumericString_json_, &NumericString_oer_, &NumericString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t PrintableString_descr_={"PrintableString",
-  &PrintableString_ber_, NULL, NULL, &PrintableString_xer_, &PrintableString_json_, &PrintableString_oer_, &PrintableString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t PrintableString_descr_={"PrintableString", &PrintableString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &PrintableString_xer_, &PrintableString_json_, &PrintableString_oer_, &PrintableString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t TeletexString_descr_={"TeletexString",
-  &TeletexString_ber_, NULL, NULL, &TeletexString_xer_, &TeletexString_json_, &TeletexString_oer_, &TeletexString_per_, NULL, TTCN_Typedescriptor_t::TELETEXSTRING};
+const TTCN_Typedescriptor_t TeletexString_descr_={"TeletexString", &TeletexString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &TeletexString_xer_, &TeletexString_json_, &TeletexString_oer_, &TeletexString_per_, NULL, TTCN_Typedescriptor_t::TELETEXSTRING};
+
 const TTCN_Typedescriptor_t& T61String_descr_=TeletexString_descr_;
 
-const TTCN_Typedescriptor_t VideotexString_descr_={"VideotexString",
-  &VideotexString_ber_, NULL, NULL, &VideotexString_xer_, &VideotexString_json_, &VideotexString_oer_, &VideotexString_per_, NULL, TTCN_Typedescriptor_t::VIDEOTEXSTRING};
+const TTCN_Typedescriptor_t VideotexString_descr_={"VideotexString", &VideotexString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &VideotexString_xer_, &VideotexString_json_, &VideotexString_oer_, &VideotexString_per_, NULL, TTCN_Typedescriptor_t::VIDEOTEXSTRING};
 
 const TTCN_Typedescriptor_t IA5String_descr_={"IA5String", &IA5String_ber_,
-  NULL, NULL, &IA5String_xer_, &IA5String_json_, &IA5String_oer_, &IA5String_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &IA5String_xer_, &IA5String_json_, &IA5String_oer_, &IA5String_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t ASN_GeneralizedTime_descr_={"GeneralizedTime",
-  &ASN_GeneralizedTime_ber_, NULL, NULL, NULL, NULL, NULL, &ASN_GeneralizedTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t ASN_GeneralizedTime_descr_={"GeneralizedTime", &ASN_GeneralizedTime_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, &ASN_GeneralizedTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
 const TTCN_Typedescriptor_t ASN_UTCTime_descr_={"UTCTime", &ASN_UTCTime_ber_,
-  NULL, NULL, NULL, NULL, NULL, &ASN_UTCTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, &ASN_UTCTime_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
 
-const TTCN_Typedescriptor_t GraphicString_descr_={"GraphicString",
-  &GraphicString_ber_, NULL, NULL, &GraphicString_xer_, &GraphicString_json_, &GraphicString_oer_, &GraphicString_per_, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING};
+const TTCN_Typedescriptor_t GraphicString_descr_={"GraphicString", &GraphicString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &GraphicString_xer_, &GraphicString_json_, &GraphicString_oer_, &GraphicString_per_, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING};
 
-const TTCN_Typedescriptor_t VisibleString_descr_={"VisibleString",
-  &VisibleString_ber_, NULL, NULL, &VisibleString_xer_, &VisibleString_json_, &VisibleString_oer_, &VisibleString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+const TTCN_Typedescriptor_t VisibleString_descr_={"VisibleString", &VisibleString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &VisibleString_xer_, &VisibleString_json_, &VisibleString_oer_, &VisibleString_per_, NULL, TTCN_Typedescriptor_t::DONTCARE};
+
 const TTCN_Typedescriptor_t& ISO646String_descr_=VisibleString_descr_;
 
-const TTCN_Typedescriptor_t GeneralString_descr_={"GeneralString",
-  &GeneralString_ber_, NULL, NULL, &GeneralString_xer_, &GeneralString_json_, &GeneralString_oer_, &GeneralString_per_, NULL, TTCN_Typedescriptor_t::GENERALSTRING};
+const TTCN_Typedescriptor_t GeneralString_descr_={"GeneralString", &GeneralString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &GeneralString_xer_, &GeneralString_json_, &GeneralString_oer_, &GeneralString_per_, NULL, TTCN_Typedescriptor_t::GENERALSTRING};
 
-const TTCN_Typedescriptor_t UniversalString_descr_={"UniversalString",
-  &UniversalString_ber_, NULL, NULL, &UniversalString_xer_, &UniversalString_json_, &UniversalString_oer_, &UniversalString_per_, NULL, TTCN_Typedescriptor_t::UNIVERSALSTRING};
+const TTCN_Typedescriptor_t UniversalString_descr_={"UniversalString", &UniversalString_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &UniversalString_xer_, &UniversalString_json_, &UniversalString_oer_, &UniversalString_per_, NULL, TTCN_Typedescriptor_t::UNIVERSALSTRING};
 
 const TTCN_Typedescriptor_t BMPString_descr_={"BMPString", &BMPString_ber_,
-  NULL, NULL, &BMPString_xer_, &BMPString_json_, &BMPString_oer_, &BMPString_per_, NULL, TTCN_Typedescriptor_t::BMPSTRING};
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  &BMPString_xer_, &BMPString_json_, &BMPString_oer_, &BMPString_per_, NULL, TTCN_Typedescriptor_t::BMPSTRING};
+
+#ifdef TITAN_ASN1ENC
+reffer::reffer(const char*) {}
+#endif
 

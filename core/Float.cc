@@ -30,12 +30,9 @@
 #include "../common/memory.h"
 #include "Float.hh"
 #include "Types.h"
-#include "Param_Types.hh"
 #include "Optional.hh"
-#include "Logger.hh"
 #include "Error.hh"
 #include "Encdec.hh"
-#include "RAW.hh"
 #include "BER.hh"
 #include "OER.hh"
 #include "PER.hh"
@@ -44,6 +41,12 @@
 #include "XmlReader.hh"
 #include "Octetstring.hh"
 #include "Integer.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Param_Types.hh"
+#include "Logger.hh"
+#include "RAW.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 
@@ -62,18 +65,19 @@ const FLOAT NOT_A_NUMBER((double)PLUS_INFINITY+(double)MINUS_INFINITY);
 #endif
 
 
-static inline void log_float(double float_val)
+static inline char* log_float_str(double float_val, boolean in_ttcn2str)
 {
   if(float_val==INFINITY)
-    TTCN_Logger::log_event_str("infinity");
+    return mcopystr("infinity");
   else if(float_val==-INFINITY)
-    TTCN_Logger::log_event_str("-infinity");
+    return mcopystr("-infinity");
   else if(float_val!=float_val)
-    TTCN_Logger::log_event_str("not_a_number");
+    return mcopystr("not_a_number");
   else {
     const char* loc = setlocale(LC_ALL, NULL);
     setlocale(LC_NUMERIC, "C"); // use default locale for displaying numbers
-    if(TTCN_Logger::get_log_format() == TTCN_Logger::LF_TTCN && float_val != 0.0){
+    char* str;
+    if(in_ttcn2str && float_val != 0.0){
       // ttcn2str, use the TTCN-3 standard format and print enough 
       // digits so when scanning the string back, we get the original floating point.
       // for 64bit double 17 digit is needed
@@ -82,20 +86,30 @@ static inline void log_float(double float_val)
       double exponent = floor(log10(rabs));
       double mantissa = rabs * pow(10.0, -exponent);
 
-      TTCN_Logger::log_event("%s%.15g", float_val < 0.0 ? "-" : "", mantissa);
-      if (floor(mantissa) == mantissa) TTCN_Logger::log_event( ".0");
-      if (exponent != 0.0) TTCN_Logger::log_event("e%d", (int)exponent);
+      str = mprintf("%s%.15g", float_val < 0.0 ? "-" : "", mantissa);
+      if (floor(mantissa) == mantissa) str = mputstr(str, ".0");
+      if (exponent != 0.0) str = mputprintf(str, "e%d", (int)exponent);
       
     } else {
       // Normal logging
       boolean f = (float_val > -MAX_DECIMAL_FLOAT && float_val <= -MIN_DECIMAL_FLOAT)
         || (float_val >= MIN_DECIMAL_FLOAT && float_val <   MAX_DECIMAL_FLOAT)
         || (float_val == 0.0);
-      TTCN_Logger::log_event(f ? "%f" : "%e", float_val);
+      str = mprintf(f ? "%f" : "%e", float_val);
     }
     setlocale(LC_NUMERIC, loc);
+    return str;
   }
 }
+
+#ifndef TITAN_ASN1ENC
+static inline void log_float(double float_val)
+{
+  char* str = log_float_str(float_val, TTCN_Logger::get_log_format() == TTCN_Logger::LF_TTCN);
+  TTCN_Logger::log_event_str(str);
+  Free(str);
+}
+#endif
 
 // float value class
 
@@ -262,12 +276,28 @@ FLOAT::operator double() const
   return float_value;
 }
 
+#ifndef TITAN_ASN1ENC
 void FLOAT::log() const
 {
   if (bound_flag) log_float(float_value);
   else TTCN_Logger::log_event_unbound();
 }
+#else
+CHARSTRING FLOAT::log() const
+{
+  if (bound_flag) {
+    char* str = log_float_str(float_value, FALSE);
+    CHARSTRING ret_val(str);
+    Free(str);
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
+#ifndef TITAN_ASN1ENC
 void FLOAT::set_param(Module_Param& param) {
   param.basic_check(Module_Param::BC_VALUE, "float value");
   Module_Param_Ptr mp = &param;
@@ -348,6 +378,7 @@ void FLOAT::decode_text(Text_Buf& text_buf)
   bound_flag = TRUE;
   float_value = text_buf.pull_double();
 }
+#endif
 
 void FLOAT::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                    int p_coding, ...) const
@@ -363,6 +394,7 @@ void FLOAT::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -375,6 +407,7 @@ void FLOAT::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     RAW_encode(p_td, root);
     root.put_to_buf(p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -423,6 +456,7 @@ void FLOAT::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -443,6 +477,7 @@ void FLOAT::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         " message was received"
         , p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -720,6 +755,7 @@ boolean FLOAT::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int FLOAT::RAW_encode(const TTCN_Typedescriptor_t& p_td, RAW_enc_tree& myleaf) const
 {
   unsigned char *bc;
@@ -883,6 +919,7 @@ int FLOAT::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   float_value = tmp;
   return decode_length + prepaddlength;
 }
+#endif
 
 const char* XER_POS_INF_STR = "INF";
 const char* XER_NEG_INF_STR = "-INF";
@@ -1523,6 +1560,7 @@ boolean operator>(double double_value, const FLOAT& other_value)
 
 // float template class
 
+#ifndef TITAN_ASN1ENC
 void FLOAT_template::clean_up()
 {
   switch (template_selection) {
@@ -2185,3 +2223,5 @@ void FLOAT_template::check_restriction(template_res t_res, const char* t_name,
              get_res_name(t_res), t_name ? t_name : "float");
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

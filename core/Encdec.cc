@@ -24,11 +24,13 @@
 #include "Octetstring.hh"
 #include "Charstring.hh"
 #include "String_struct.hh"
-#include "RAW.hh"
 #include "XER.hh"
 #include "PER.hh"
 #include "Error.hh"
+#ifndef TITAN_ASN1ENC
 #include "Logger.hh"
+#include "RAW.hh"
+#endif
 #include "string.h"
 
 const TTCN_EncDec::error_behavior_t
@@ -211,10 +213,14 @@ void TTCN_EncDec::get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
     TTCN_error("Missing dynamic encoding string or default encoding string");
   }
   else {
+#ifndef TITAN_ASN1ENC
     TTCN_Logger::begin_event_log2str();
     coding_str.log();
     TTCN_error("Invalid encoding string: %s",
       (const char*) TTCN_Logger::end_event_log2str());
+#else
+    TTCN_error("Invalid encoding string: %s", (const char*) coding_str.log());
+#endif
   }
 }
 
@@ -714,6 +720,7 @@ boolean TTCN_Buffer::contains_complete_TLV()
   } else return FALSE;
 }
 
+#ifndef TITAN_ASN1ENC
 void TTCN_Buffer::log() const
 {
   TTCN_Logger::log_event("Buffer: size: %lu, pos: %lu, len: %lu data: (",
@@ -1281,6 +1288,7 @@ void TTCN_Buffer::put_zero(size_t len, raw_order_t fieldorder)
       last_bit_bitpos=0;
   }
 }
+#endif
 
 const unsigned char* TTCN_Buffer::get_read_data(size_t &bitpos) const
 {
@@ -1321,6 +1329,7 @@ void TTCN_Buffer::increase_pos_bit(size_t delta)
   }
 }
 
+#ifndef TITAN_ASN1ENC
 int TTCN_Buffer::increase_pos_padd(int padding)
 {
   if(padding) { //         <---old bit pos--->
@@ -1386,6 +1395,7 @@ void TTCN_Buffer::put_pad(size_t len, const unsigned char *s,
     length-=pat_len;
   }
 }
+#endif
 
 void TTCN_Buffer::set_last_bit(boolean p_last_bit)
 {
@@ -1542,6 +1552,7 @@ void TTCN_Buffer::PER_skip_bits(size_t len)
   buf_pos = new_buf_pos;
 }
 
+#ifndef TITAN_ASN1ENC
 unsigned char TTCN_Buffer::get_byte_rev(const unsigned char* data,
                                         size_t len, size_t idx)
 {
@@ -1584,3 +1595,4 @@ unsigned char TTCN_Buffer::get_byte_align(size_t len,
   }
   return data_ptr[buf_pos+idx];
 }
+#endif

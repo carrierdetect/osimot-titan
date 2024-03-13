@@ -1099,26 +1099,6 @@ void TTCN_Logger::log_char(char c)
   logmatch_printed = FALSE;
 }
 
-boolean TTCN_Logger::is_printable(unsigned char c)
-{
-  if (!isascii(c)) return FALSE;
-  else if (isprint(c)) return TRUE;
-  else {
-    switch (c) {
-    case '\a':
-    case '\b':
-    case '\t':
-    case '\n':
-    case '\v':
-    case '\f':
-    case '\r':
-      return TRUE;
-    default:
-      return FALSE;
-    }
-  }
-}
-
 void TTCN_Logger::log_char_escaped(unsigned char c)
 {
   switch (c) {
@@ -1152,43 +1132,6 @@ void TTCN_Logger::log_char_escaped(unsigned char c)
   default:
     if (isprint(c)) log_char(c);
     else log_event("\\%03o", c);
-    break;
-  }
-}
-
-void TTCN_Logger::log_char_escaped(unsigned char c, char*& p_buffer) {
-  switch (c) {
-  case '\n':
-    p_buffer = mputstr(p_buffer, "\\n");
-    break;
-  case '\t':
-    p_buffer = mputstr(p_buffer, "\\t");
-    break;
-  case '\v':
-    p_buffer = mputstr(p_buffer, "\\v");
-    break;
-  case '\b':
-    p_buffer = mputstr(p_buffer, "\\b");
-    break;
-  case '\r':
-    p_buffer = mputstr(p_buffer, "\\r");
-    break;
-  case '\f':
-    p_buffer = mputstr(p_buffer, "\\f");
-    break;
-  case '\a':
-    p_buffer = mputstr(p_buffer, "\\a");
-    break;
-  case '\\':
-    p_buffer = mputstr(p_buffer, "\\\\");
-    break;
-  case '"':
-    p_buffer = mputstr(p_buffer, "\\\"");
-    break;
-  default:
-    if (isprint(c)) p_buffer = mputc(p_buffer, c);
-    else
-      p_buffer = mputprintf(p_buffer, "\\%03o", c);
     break;
   }
 }

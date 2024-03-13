@@ -47,6 +47,7 @@ extern char hexdigit_to_char(unsigned char hexdigit);
 
 // Additional predefined functions defined in Annex C of ES 101 873-1
 
+#ifndef TITAN_ASN1ENC
 // C.1 - int2char
 extern CHARSTRING int2char(int value);
 extern CHARSTRING int2char(const INTEGER& value);
@@ -95,9 +96,11 @@ extern int char2int(const CHARSTRING_ELEMENT& value);
 extern OCTETSTRING char2oct(const char *value);
 extern OCTETSTRING char2oct(const CHARSTRING& value);
 extern OCTETSTRING char2oct(const CHARSTRING_ELEMENT& value);
+#endif
 
 // C.11 - unichar2int
 extern int unichar2int(const universal_char& value);
+#ifndef TITAN_ASN1ENC
 extern int unichar2int(const UNIVERSAL_CHARSTRING& value);
 extern int unichar2int(const UNIVERSAL_CHARSTRING_ELEMENT& value);
 
@@ -108,9 +111,11 @@ extern INTEGER bit2int(const BITSTRING_ELEMENT& value);
 // C.13 - bit2hex
 extern HEXSTRING bit2hex(const BITSTRING& value);
 extern HEXSTRING bit2hex(const BITSTRING_ELEMENT& value);
+#endif
 
 // C.14 - bit2oct
 extern OCTETSTRING bit2oct(const BITSTRING& value);
+#ifndef TITAN_ASN1ENC
 extern OCTETSTRING bit2oct(const BITSTRING_ELEMENT& value);
 
 // C.15 - bit2str
@@ -144,9 +149,11 @@ extern BITSTRING oct2bit(const OCTETSTRING_ELEMENT& value);
 // C.22 - oct2hex
 extern HEXSTRING oct2hex(const OCTETSTRING& value);
 extern HEXSTRING oct2hex(const OCTETSTRING_ELEMENT& value);
+#endif
 
 // C.23 - oct2str
 extern CHARSTRING oct2str(const OCTETSTRING& value);
+#ifndef TITAN_ASN1ENC
 extern CHARSTRING oct2str(const OCTETSTRING_ELEMENT& value);
 
 // C.24 - oct2char
@@ -460,9 +467,11 @@ extern BITSTRING str2bit(const CHARSTRING_ELEMENT& value);
 extern HEXSTRING str2hex(const char *value);
 extern HEXSTRING str2hex(const CHARSTRING& value);
 extern HEXSTRING str2hex(const CHARSTRING_ELEMENT& value);
+#endif
 
 // float2str
 extern CHARSTRING float2str(double value);
+#ifndef TITAN_ASN1ENC
 extern CHARSTRING float2str(const FLOAT& value);
 
 // unichar2char
@@ -476,10 +485,12 @@ extern CHARSTRING get_port_name(const char *port_name,
 extern CHARSTRING get_port_name(const CHARSTRING& port_name, int array_index);
 extern CHARSTRING get_port_name(const CHARSTRING& port_name,
     const INTEGER& array_index);
+#endif
 
 unsigned char char_to_hexdigit(char c);
 
 // unichar2oct
+#ifndef TITAN_ASN1ENC
 extern OCTETSTRING unichar2oct(const UNIVERSAL_CHARSTRING& invalue); // default string_encoding UTF-8
 extern OCTETSTRING unichar2oct(const UNIVERSAL_CHARSTRING& invalue,
                                const CHARSTRING& string_encoding);
@@ -499,5 +510,6 @@ extern UNIVERSAL_CHARSTRING cbor2json(const OCTETSTRING& value);
 
 extern OCTETSTRING json2bson(const UNIVERSAL_CHARSTRING& value);
 extern UNIVERSAL_CHARSTRING bson2json(const OCTETSTRING& value);
+#endif
 
 #endif

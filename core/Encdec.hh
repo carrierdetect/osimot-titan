@@ -379,6 +379,7 @@ public:
   /* The members below this line are for internal use only. */
   /* ------------------------------------------------------ */
 
+#ifndef TITAN_ASN1ENC
   void log() const;
 
   /** Puts a bit string in the buffer. Use only this function if you
@@ -399,6 +400,7 @@ public:
   void put_zero(size_t len, raw_order_t fieldorder);
   /** Returns a pointer which points to read position of data and the
     * starting position of the bitstring within first the octet. */
+#endif
   const unsigned char* get_read_data(size_t& bitpos) const;
   /** Sets the (reading) position to \a pos and the bit position to \a
     * bit_pos, or to the end of buffer, if pos > len. */
@@ -413,6 +415,7 @@ public:
   void increase_pos_bit(size_t delta);
   /** Increases the (reading) position to a multiple of \p padding.
    *  @return the number of bits used up. */
+#ifndef TITAN_ASN1ENC
   int increase_pos_padd(int padding);
   /** Returns the number of bits remaining in the buffer */
   size_t unread_len_bit();
@@ -424,6 +427,7 @@ public:
   inline void set_order(boolean new_order) { current_bitorder = new_order; }
   void put_pad(size_t len, const unsigned char *s, int pat_len,
                raw_order_t fieldorder);
+#endif
   void set_last_bit(boolean p_last_bit);
   inline boolean get_last_bit() const { return last_bit; }
   void PER_put_bit(boolean bit);
@@ -435,10 +439,12 @@ public:
   void PER_skip_bits(size_t len);
   
 private:
+#ifndef TITAN_ASN1ENC
   static unsigned char get_byte_rev(const unsigned char* data, size_t len,
                              size_t index);
   unsigned char get_byte_align(size_t len, raw_order_t fieldorder,
                                raw_order_t req_align ,size_t index);
+#endif
 };
 
 #endif

@@ -27,7 +27,9 @@
 #define OCTETSTRING_HH
 
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Error.hh"
 #ifdef TITAN_RUNTIME_2
 #include "Vector.hh"
@@ -80,7 +82,9 @@ public:
 
   OCTETSTRING& operator=(const OCTETSTRING& other_value);
   OCTETSTRING& operator=(const OCTETSTRING_ELEMENT& other_value);
+#ifndef TITAN_ASN1ENC
   OCTETSTRING& operator=(const INTEGER& other_value);
+#endif
 
   boolean operator==(const OCTETSTRING& other_value) const;
   boolean operator==(const OCTETSTRING_ELEMENT& other_value) const;
@@ -128,7 +132,9 @@ public:
   operator const unsigned char*() const;
   void dump () const;
 
+#ifndef TITAN_ASN1ENC
   INTEGER convert_to_Integer(const TTCN_Typedescriptor_t&);
+#endif
 
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const OCTETSTRING*>(other_value)); }
@@ -140,11 +146,15 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void log() const;
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#else
+  CHARSTRING log() const;
+#endif
 
 public:
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
@@ -168,6 +178,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t. It must be public because called by
     * another types during encoding. Returns the length of encoded data*/
@@ -183,6 +194,8 @@ public:
                  TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,  Limit_Token_List&,
                  boolean no_err=FALSE, boolean first_call=TRUE);
+#endif
+
   int XER_encode(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
                  unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
@@ -259,11 +272,16 @@ public:
 
   unsigned char get_octet() const;
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 };
 
 // octetstring template class
 
+#ifndef TITAN_ASN1ENC
 struct decmatch_struct;
 
 class OCTETSTRING_template : public Restricted_Length_Template {
@@ -400,5 +418,7 @@ extern OCTETSTRING_template operator+(template_sel left_template_sel,
 extern OCTETSTRING_template operator+(template_sel left_template_sel,
   const OCTETSTRING_ELEMENT& right_value);
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif

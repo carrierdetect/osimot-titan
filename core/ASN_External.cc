@@ -31,13 +31,16 @@
 #include "Octetstring.hh"
 #include "Universal_charstring.hh"
 
-#include "Parameters.h"
-#include "Param_Types.hh"
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
 #include "BER.hh"
 #include "Addfunc.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Parameters.h"
+#include "Param_Types.hh"
+#include "Logger.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 #include "OER.hh"
@@ -218,19 +221,35 @@ namespace { /* anonymous namespace */
     field_encoding.octet__aligned()=ex.data__value();
   }
 
-  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_descr_ = { "EXTERNALtransfer.encoding", &CHOICE_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_descr_ = { "EXTERNALtransfer.encoding", &CHOICE_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_single__ASN1__type_tag_[] = { { ASN_TAG_CONT, 0u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_single__ASN1__type_ber_ = { 1u, EXTERNALtransfer_encoding_single__ASN1__type_tag_ };
-  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_single__ASN1__type_descr_ = { "EXTERNALtransfer.encoding.single-ASN1-type", &EXTERNALtransfer_encoding_single__ASN1__type_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_single__ASN1__type_descr_ = { "EXTERNALtransfer.encoding.single-ASN1-type", &EXTERNALtransfer_encoding_single__ASN1__type_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_octet__aligned_tag_[] = { { ASN_TAG_CONT, 1u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_octet__aligned_ber_ = { 1u, EXTERNALtransfer_encoding_octet__aligned_tag_ };
-  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_octet__aligned_descr_ = { "EXTERNALtransfer.encoding.octet-aligned", &EXTERNALtransfer_encoding_octet__aligned_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_octet__aligned_descr_ = { "EXTERNALtransfer.encoding.octet-aligned", &EXTERNALtransfer_encoding_octet__aligned_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_arbitrary_tag_[] = { { ASN_TAG_CONT, 2u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_arbitrary_ber_ = { 1u, EXTERNALtransfer_encoding_arbitrary_tag_ };
-  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_arbitrary_descr_ = { "EXTERNALtransfer.encoding.arbitrary", &EXTERNALtransfer_encoding_arbitrary_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_arbitrary_descr_ = { "EXTERNALtransfer.encoding.arbitrary", &EXTERNALtransfer_encoding_arbitrary_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   /* Member functions of C++ classes */
 
@@ -1069,6 +1088,33 @@ boolean EXTERNAL_identification::is_value() const
   }
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING EXTERNAL_identification::log() const
+{
+  switch (union_selection) {
+  case ALT_syntaxes:
+    return CHARSTRING("{ syntaxes := ") + field_syntaxes->log() + CHARSTRING(" }");
+    break;
+  case ALT_syntax:
+    return CHARSTRING("{ syntax := ") + field_syntax->log() + CHARSTRING(" }");
+    break;
+  case ALT_presentation__context__id:
+    return CHARSTRING("{ presentation_context_id := ") + field_presentation__context__id->log() + CHARSTRING(" }");
+    break;
+  case ALT_context__negotiation:
+    return CHARSTRING("{ context_negotiation := ") + field_context__negotiation->log() + CHARSTRING(" }");
+    break;
+  case ALT_transfer__syntax:
+    return CHARSTRING("{ transfer_syntax := ") + field_transfer__syntax->log() + CHARSTRING(" }");
+    break;
+  case ALT_fixed:
+    return CHARSTRING("{ fixed := ") + field_fixed->log() + CHARSTRING(" }");
+    break;
+  default:
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void EXTERNAL_identification::log() const
 {
   switch (union_selection) {
@@ -2098,6 +2144,7 @@ void EXTERNAL_identification_template::check_restriction(template_res t_res, con
              get_res_name(t_res), t_name ? t_name : "EXTERNAL.identification");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 EXTERNAL_identification_syntaxes::EXTERNAL_identification_syntaxes()
 {
@@ -2122,6 +2169,7 @@ int EXTERNAL_identification_syntaxes::size_of() const
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL_identification_syntaxes::log() const
 {
   TTCN_Logger::log_event_str("{ abstract := ");
@@ -2130,6 +2178,13 @@ void EXTERNAL_identification_syntaxes::log() const
   field_transfer.log();
   TTCN_Logger::log_event_str(" }");
 }
+#else
+CHARSTRING EXTERNAL_identification_syntaxes::log() const
+{
+  return CHARSTRING("{ abstract := ") + field_abstract.log() +
+    CHARSTRING(", transfer := ") + field_transfer.log() + CHARSTRING(" }");
+}
+#endif
 
 boolean EXTERNAL_identification_syntaxes::is_bound() const
 {
@@ -2151,6 +2206,7 @@ void EXTERNAL_identification_syntaxes::clean_up()
   field_transfer.clean_up();
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL_identification_syntaxes::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "record value");
@@ -2745,6 +2801,7 @@ void EXTERNAL_identification_syntaxes_template::check_restriction(template_res t
              get_res_name(t_res), t_name ? t_name : "EXTERNAL.identification.syntaxes");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 EXTERNAL_identification_context__negotiation::EXTERNAL_identification_context__negotiation()
 {
@@ -2769,6 +2826,7 @@ int EXTERNAL_identification_context__negotiation::size_of() const
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL_identification_context__negotiation::log() const
 {
   TTCN_Logger::log_event_str("{ presentation_context_id := ");
@@ -2777,6 +2835,13 @@ void EXTERNAL_identification_context__negotiation::log() const
   field_transfer__syntax.log();
   TTCN_Logger::log_event_str(" }");
 }
+#else
+CHARSTRING EXTERNAL_identification_context__negotiation::log() const
+{
+  return CHARSTRING("{ presentation_context_id := ") + field_presentation__context__id.log() +
+    CHARSTRING(", transfer_syntax := ") + field_transfer__syntax.log() + CHARSTRING(" }");
+}
+#endif
 
 boolean EXTERNAL_identification_context__negotiation::is_bound() const
 {
@@ -2798,6 +2863,7 @@ void EXTERNAL_identification_context__negotiation::clean_up()
   field_transfer__syntax.clean_up();
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL_identification_context__negotiation::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "record value");
@@ -3392,6 +3458,7 @@ void EXTERNAL_identification_context__negotiation_template::check_restriction(te
              get_res_name(t_res), t_name ? t_name : "EXTERNAL.identification.context-negotiation");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 EXTERNAL::EXTERNAL()
 {
@@ -3420,6 +3487,7 @@ int EXTERNAL::size_of() const
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL::log() const
 {
   TTCN_Logger::log_event_str("{ identification := ");
@@ -3430,6 +3498,14 @@ void EXTERNAL::log() const
   field_data__value.log();
   TTCN_Logger::log_event_str(" }");
 }
+#else
+CHARSTRING EXTERNAL::log() const
+{
+  return CHARSTRING("{ identification := ") + field_identification.log() +
+    CHARSTRING(", data_value_descriptor := ") + field_data__value__descriptor.log() +
+    CHARSTRING(", data_value := ") + field_data__value.log() + CHARSTRING(" }");
+}
+#endif
 
 boolean EXTERNAL::is_bound() const
 {
@@ -3454,6 +3530,7 @@ void EXTERNAL::clean_up()
   field_data__value.clean_up();
 }
 
+#ifndef TITAN_ASN1ENC
 void EXTERNAL::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "record value");
@@ -3540,6 +3617,7 @@ void EXTERNAL::decode_text(Text_Buf& text_buf)
   field_data__value__descriptor.decode_text(text_buf);
   field_data__value.decode_text(text_buf);
 }
+#endif
 
 void EXTERNAL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const
 {
@@ -3554,6 +3632,7 @@ void EXTERNAL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3564,6 +3643,7 @@ void EXTERNAL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3606,6 +3686,7 @@ void EXTERNAL::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3616,6 +3697,7 @@ void EXTERNAL::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3760,6 +3842,7 @@ void EXTERNAL::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
   field_data__value.PER_decode(OCTETSTRING_descr_, p_buf, p_options);
 }
 
+#ifndef TITAN_ASN1ENC
 struct EXTERNAL_template::single_value_struct {
   EXTERNAL_identification_template field_identification;
   UNIVERSAL_CHARSTRING_template field_data__value__descriptor;
@@ -4326,3 +4409,4 @@ void EXTERNAL_template::check_restriction(template_res t_res, const char* t_name
              get_res_name(t_res), t_name ? t_name : "EXTERNAL");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC

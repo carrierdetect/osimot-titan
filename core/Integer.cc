@@ -30,18 +30,21 @@
 #include <ctype.h>
 
 #include "Error.hh"
-#include "Logger.hh"
 #include "Optional.hh"
 #include "Types.h"
-#include "Param_Types.hh"
 #include "Encdec.hh"
-#include "RAW.hh"
 #include "BER.hh"
-#include "TEXT.hh"
 #include "OER.hh"
 #include "Charstring.hh"
-#include "Addfunc.hh"
 #include "XmlReader.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Logger.hh"
+#include "Param_Types.hh"
+#include "Addfunc.hh"
+#include "RAW.hh"
+#include "TEXT.hh"
+#endif
 
 #include <openssl/bn.h>
 #include <openssl/crypto.h>
@@ -60,7 +63,9 @@
 #define unlikely(x) (x)
 #endif
 
+#ifndef TITAN_ASN1ENC
 static const Token_Match integer_value_match("^([\t ]*-?[0-9]+).*$", TRUE);
+#endif
 
 int_val_t INTEGER::get_val() const
 {
@@ -633,6 +638,7 @@ void INTEGER::set_long_long_val(long long int other_value)
   BN_set_negative(val.openssl, is_negative ? 1 : 0);
 }
 
+#ifndef TITAN_ASN1ENC
 void INTEGER::log() const
 {
   if (likely(bound_flag)) {
@@ -647,7 +653,29 @@ void INTEGER::log() const
     TTCN_Logger::log_event_unbound();
   }
 }
+#else
+CHARSTRING INTEGER::log() const
+{
+  if (likely(bound_flag)) {
+    CHARSTRING ret_val;
+    if (likely(native_flag)) {
+      char* tmp = mprintf("%d", val.native);
+      ret_val = tmp;
+      Free(tmp);
+    } else {
+      char *tmp = BN_bn2dec(val.openssl);
+      ret_val = tmp;
+      OPENSSL_free(tmp);
+    }
+    return ret_val;
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#endif
 
+#ifndef TITAN_ASN1ENC
 void INTEGER::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "integer value");
@@ -752,6 +780,7 @@ void INTEGER::decode_text(Text_Buf& text_buf)
     val.openssl = BN_dup(tmp.get_val_openssl());
   }
 }
+#endif // #ifndef TITAN_ASN1ENC
 
 void INTEGER::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                      int p_coding, ...) const
@@ -767,6 +796,7 @@ void INTEGER::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -786,6 +816,7 @@ void INTEGER::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -834,6 +865,7 @@ void INTEGER::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -880,6 +912,7 @@ void INTEGER::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -970,6 +1003,38 @@ boolean INTEGER::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   return ret_val;
 }
 
+/**
+ * Return the number of bits needed to represent an integer value `a'.  The
+ * sign bit is added for negative values.  It has a different implementation
+ * for `BIGNUM' values.
+ *
+ * @param a the integer in question
+ * @return the number of bits needed to represent the given integer
+ * in sign+magnitude
+ */
+int min_bits(int a)
+{
+  int bits = 0;
+  int tmp = a;
+  if (a < 0) {
+    bits = 1;
+    tmp = -a;
+  }
+  while (tmp != 0) {
+    bits++;
+    tmp /= 2;
+  }
+  return bits;
+}
+
+int min_bits(BIGNUM *a)
+{
+  if (!a) return 0;
+  int bits = BN_num_bits(a) + BN_is_negative(a);
+  return bits;
+}
+
+#ifndef TITAN_ASN1ENC
 int INTEGER::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& buff, Limit_Token_List& limit, boolean no_err, boolean /*first_call*/)
 {
@@ -1625,6 +1690,7 @@ int INTEGER::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   bound_flag = TRUE;
   return decode_length + prepaddlength + len_bits;
 }
+#endif
 
 int INTEGER::XER_encode(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
   unsigned int flavor, unsigned int /*flavor2*/, int indent, embed_values_enc_struct_t*) const
@@ -2631,6 +2697,7 @@ boolean operator>(int int_value, const INTEGER& other_value)
 
 // Integer template class.
 
+#ifndef TITAN_ASN1ENC
 void INTEGER_template::clean_up()
 {
   switch (template_selection) {
@@ -3534,3 +3601,5 @@ void INTEGER_template::check_restriction(template_res t_res, const char* t_name,
              get_res_name(t_res), t_name ? t_name : "integer");
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

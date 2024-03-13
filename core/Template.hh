@@ -32,10 +32,12 @@ struct TTCN_Typedescriptor_t;
 struct Erroneous_descriptor_t;
 #endif
 
+#ifndef TITAN_ASN1ENC
 class Text_Buf;
 class Module_Param;
 class Module_Param_Name;
 class Module_Param_Length_Restriction;
+#endif
 #ifdef TITAN_RUNTIME_2
 class OCTETSTRING_template;
 class HEXSTRING_template;
@@ -60,6 +62,7 @@ enum template_sel {
   DYNAMIC_MATCH = 13
 };
 
+#ifndef TITAN_ASN1ENC
 enum template_res {
   TR_VALUE,
   TR_OMIT,
@@ -643,5 +646,7 @@ public:
 
 #undef VIRTUAL_IF_RUNTIME_2
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif

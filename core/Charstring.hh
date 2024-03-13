@@ -30,8 +30,10 @@
 
 #include "Types.h"
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
 #include "Param_Types.hh"
+#endif
 
 class INTEGER;
 class BITSTRING;
@@ -112,12 +114,14 @@ class CHARSTRING : public Base_Type {
   void copy_value();
   CHARSTRING(int n_chars);
   
+#ifndef TITAN_ASN1ENC
   /** An extended version of set_param(), which also accepts string patterns if
     * the second parameter is set (needed by CHARSTRING_template to concatenate
     * string patterns). 
     * @return TRUE, if the module parameter was a string pattern, otherwise FALSE */
   boolean set_param_internal(Module_Param& param, boolean allow_pattern,
     boolean* is_nocase_pattern = NULL);
+#endif
   
 public:
   /** Construct an unbound CHARSTRING object */
@@ -199,7 +203,11 @@ public:
 
   int lengthof() const;
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const CHARSTRING*>(other_value)); }
@@ -215,10 +223,12 @@ public:
     * parameter value to the end of this string.
     * @note UFT-8 strings will be decoded. If the decoding results in multi-octet
     * characters an error will be thrown. */
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
               int p_coding, ...) const;
@@ -232,6 +242,7 @@ public:
   boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
                          const ASN_BER_TLV_t& p_tlv, unsigned L_form);
 
+#ifndef TITAN_ASN1ENC
   /** Encodes the value of the variable according to the
     * TTCN_Typedescriptor_t. It must be public because called by
     * another types during encoding. Returns the length of encoded
@@ -247,6 +258,8 @@ public:
                  TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,  Limit_Token_List&,
                   boolean no_err=FALSE, boolean first_call=TRUE);
+#endif
+
   int XER_encode(const XERdescriptor_t&, TTCN_Buffer&, unsigned int, unsigned int, int, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t&, XmlReaderWrap& reader, unsigned int, unsigned int, embed_values_dec_struct_t*);
   
@@ -304,6 +317,19 @@ public:
   
   /** Decodes accordingly to the PER encoding rules. */
   void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options);
+
+  /// Return \c true if \c c is a printable character, \c false otherwise.
+  static boolean is_printable(unsigned char c);
+
+  /** @brief Log a char into expstring_t buffer.
+
+  Description:
+
+  @param c the character
+  @param p_buffer expstring_t buffer
+  @callgraph
+  */
+  static void log_char_escaped(unsigned char c, char*& p_buffer);
 };
 
 class CHARSTRING_ELEMENT {
@@ -352,7 +378,11 @@ public:
 
   char get_char() const;
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 };
 
 extern boolean operator==(const char* string_value,
@@ -384,6 +414,7 @@ extern CHARSTRING operator>>=(const char *string_value,
 
 // charstring template class
 
+#ifndef TITAN_ASN1ENC
 struct unichar_decmatch_struct;
 
 class CHARSTRING_template : public Restricted_Length_Template {
@@ -536,6 +567,7 @@ public:
    *  @pre template_selection is SPECIFIC_VALUE or STRING_PATTERN */
   const CHARSTRING& get_single_value() const;
 };
+#endif // #ifndef TITAN_ASN1ENC
 
 #ifdef TITAN_RUNTIME_2
 extern CHARSTRING_template operator+(const CHARSTRING& left_value,
@@ -556,15 +588,18 @@ typedef CHARSTRING IA5String;
 typedef CHARSTRING VisibleString;
 typedef VisibleString ISO646String;
 
+#ifndef TITAN_ASN1ENC
 typedef CHARSTRING_template NumericString_template;
 typedef CHARSTRING_template PrintableString_template;
 typedef CHARSTRING_template IA5String_template;
 typedef CHARSTRING_template VisibleString_template;
 typedef VisibleString_template ISO646String_template;
+#endif
 
 typedef VisibleString ASN_GeneralizedTime;
 typedef VisibleString ASN_UTCTime;
 
+#ifndef TITAN_ASN1ENC
 typedef VisibleString_template ASN_GeneralizedTime_template;
 typedef VisibleString_template ASN_UTCTime_template;
 
@@ -595,5 +630,8 @@ void string_to_ttcn(const CHARSTRING& ttcn_string, TTCN_TYPE& ttcn_value) {
     throw;
   }
 }
+#else // i.e. if TITAN_ASN1ENC is defined
+extern CHARSTRING UNBOUND_VALUE_LOG;
+#endif
 
 #endif

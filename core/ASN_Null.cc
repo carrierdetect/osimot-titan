@@ -23,13 +23,18 @@
 #include <stdarg.h>
 
 #include "ASN_Null.hh"
-#include "Parameters.h"
-#include "Param_Types.hh"
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
 #include "BER.hh"
 #include "OER.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Parameters.h"
+#include "Param_Types.hh"
+#include "Logger.hh"
+#else
+#include "Charstring.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 
@@ -81,6 +86,17 @@ boolean ASN_NULL::operator==(const ASN_NULL& other_value) const
   return TRUE;
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING ASN_NULL::log() const
+{
+  if (bound_flag) {
+    return CHARSTRING("NULL");
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void ASN_NULL::log() const
 {
   if (bound_flag) TTCN_Logger::log_event_str("NULL");
@@ -119,6 +135,7 @@ void ASN_NULL::decode_text(Text_Buf&)
 {
   bound_flag = TRUE;
 }
+#endif
 
 void ASN_NULL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
                       int p_coding, ...) const
@@ -383,6 +400,7 @@ boolean operator==(asn_null_type, const ASN_NULL& other_value)
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 void ASN_NULL_template::clean_up()
 {
   if (template_selection == VALUE_LIST ||
@@ -787,3 +805,5 @@ void ASN_NULL_template::check_restriction(template_res t_res, const char* t_name
              get_res_name(t_res), t_name ? t_name : "ASN.1 NULL");
 }
 #endif
+
+#endif //#ifndef TITAN_ASN1ENC

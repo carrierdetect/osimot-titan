@@ -17,11 +17,14 @@
 #include "Integer.hh"
 #include "Float.hh"
 #include "Bitstring.hh"
-#include "Hexstring.hh"
 #include "Octetstring.hh"
 #include "Charstring.hh"
 #include "Universal_charstring.hh"
+
+#ifndef TITAN_ASN1ENC
 #include "Addfunc.hh"
+#include "Hexstring.hh"
+#endif
 
 #include <openssl/bn.h>
 
@@ -84,6 +87,7 @@ const TTCN_JSONdescriptor_t ENUMERATED_json_ = { FALSE, NULL, FALSE, { JD_UNSET,
 
 
 
+#ifndef TITAN_ASN1ENC
 ////////////////////////////////////////////////////////////////////////////////
 //// CBOR conversion
 ////////////////////////////////////////////////////////////////////////////////
@@ -1516,3 +1520,4 @@ void bson2json_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object, bo
     }
   }
 }
+#endif // #ifndef TITAN_ASN1ENC

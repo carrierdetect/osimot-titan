@@ -22,11 +22,14 @@
 #include <string.h>
 
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
 #include "BER.hh"
-#include "Param_Types.hh"
 #include "PER.hh"
+
+#ifndef TITAN_ASN1ENC
+#include "Logger.hh"
+#include "Param_Types.hh"
+#endif
 
 #include "ASN_CharacterString.hh"
 
@@ -52,55 +55,107 @@ make the type descriptors of embedded types static
 
 static const ASN_Tag_t CHARACTER_STRING_identification_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_ber_ = { 1u, CHARACTER_STRING_identification_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_descr_ = { "CHARACTER STRING.identification", &CHARACTER_STRING_identification_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_descr_ = { "CHARACTER STRING.identification", &CHARACTER_STRING_identification_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_syntaxes_abstract_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_syntaxes_abstract_ber_ = { 1u, CHARACTER_STRING_identification_syntaxes_abstract_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_abstract_descr_ = { "CHARACTER STRING.identification.syntaxes.abstract", &CHARACTER_STRING_identification_syntaxes_abstract_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_abstract_descr_ = { "CHARACTER STRING.identification.syntaxes.abstract", &CHARACTER_STRING_identification_syntaxes_abstract_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_syntaxes_transfer_tag_[] = { { ASN_TAG_CONT, 1u }};
 const ASN_BERdescriptor_t CHARACTER_STRING_identification_syntaxes_transfer_ber_ = { 1u, CHARACTER_STRING_identification_syntaxes_transfer_tag_ };
-const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_transfer_descr_ = { "CHARACTER STRING.identification.syntaxes.transfer", &CHARACTER_STRING_identification_syntaxes_transfer_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_transfer_descr_ = { "CHARACTER STRING.identification.syntaxes.transfer", &CHARACTER_STRING_identification_syntaxes_transfer_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_syntaxes_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_syntaxes_ber_ = { 1u, CHARACTER_STRING_identification_syntaxes_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_descr_ = { "CHARACTER STRING.identification.syntaxes", &CHARACTER_STRING_identification_syntaxes_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntaxes_descr_ = { "CHARACTER STRING.identification.syntaxes", &CHARACTER_STRING_identification_syntaxes_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_syntax_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_syntax_ber_ = { 1u, CHARACTER_STRING_identification_syntax_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntax_descr_ = { "CHARACTER STRING.identification.syntax", &CHARACTER_STRING_identification_syntax_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_syntax_descr_ = { "CHARACTER STRING.identification.syntax", &CHARACTER_STRING_identification_syntax_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_presentation__context__id_tag_[] = { { ASN_TAG_CONT, 2u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_presentation__context__id_ber_ = { 1u, CHARACTER_STRING_identification_presentation__context__id_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_presentation__context__id_descr_ = { "CHARACTER STRING.identification.presentation-context-id", &CHARACTER_STRING_identification_presentation__context__id_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_presentation__context__id_descr_ = { "CHARACTER STRING.identification.presentation-context-id", &CHARACTER_STRING_identification_presentation__context__id_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_context__negotiation_presentation__context__id_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_context__negotiation_presentation__context__id_ber_ = { 1u, CHARACTER_STRING_identification_context__negotiation_presentation__context__id_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_presentation__context__id_descr_ = { "CHARACTER STRING.identification.context-negotiation.presentation-context-id", &CHARACTER_STRING_identification_context__negotiation_presentation__context__id_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_presentation__context__id_descr_ = { "CHARACTER STRING.identification.context-negotiation.presentation-context-id", &CHARACTER_STRING_identification_context__negotiation_presentation__context__id_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_context__negotiation_transfer__syntax_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_context__negotiation_transfer__syntax_ber_ = { 1u, CHARACTER_STRING_identification_context__negotiation_transfer__syntax_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_transfer__syntax_descr_ = { "CHARACTER STRING.identification.context-negotiation.transfer-syntax", &CHARACTER_STRING_identification_context__negotiation_transfer__syntax_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_transfer__syntax_descr_ = { "CHARACTER STRING.identification.context-negotiation.transfer-syntax", &CHARACTER_STRING_identification_context__negotiation_transfer__syntax_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_context__negotiation_tag_[] = { { ASN_TAG_CONT, 3u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_context__negotiation_ber_ = { 1u, CHARACTER_STRING_identification_context__negotiation_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_descr_ = { "CHARACTER STRING.identification.context-negotiation", &CHARACTER_STRING_identification_context__negotiation_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_context__negotiation_descr_ = { "CHARACTER STRING.identification.context-negotiation", &CHARACTER_STRING_identification_context__negotiation_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_transfer__syntax_tag_[] = { { ASN_TAG_CONT, 4u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_transfer__syntax_ber_ = { 1u, CHARACTER_STRING_identification_transfer__syntax_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_transfer__syntax_descr_ = { "CHARACTER STRING.identification.transfer-syntax", &CHARACTER_STRING_identification_transfer__syntax_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_transfer__syntax_descr_ = { "CHARACTER STRING.identification.transfer-syntax", &CHARACTER_STRING_identification_transfer__syntax_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t CHARACTER_STRING_identification_fixed_tag_[] = { { ASN_TAG_CONT, 5u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_identification_fixed_ber_ = { 1u, CHARACTER_STRING_identification_fixed_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_fixed_descr_ = { "CHARACTER STRING.identification.fixed", &CHARACTER_STRING_identification_fixed_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_identification_fixed_descr_ = { "CHARACTER STRING.identification.fixed", &CHARACTER_STRING_identification_fixed_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_string__value_tag_[] = { { ASN_TAG_CONT, 2u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_string__value_ber_ = { 1u, CHARACTER_STRING_string__value_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_string__value_descr_ = { "CHARACTER STRING.string-value", &CHARACTER_STRING_string__value_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_string__value_descr_ = { "CHARACTER STRING.string-value", &CHARACTER_STRING_string__value_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t CHARACTER_STRING_data__value__descriptor_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t CHARACTER_STRING_data__value__descriptor_ber_ = { 1u, CHARACTER_STRING_data__value__descriptor_tag_ };
-static const TTCN_Typedescriptor_t CHARACTER_STRING_data__value__descriptor_descr_ = { "CHARACTER STRING.data-value-descriptor", &CHARACTER_STRING_data__value__descriptor_ber_, NULL, NULL, NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING };
+static const TTCN_Typedescriptor_t CHARACTER_STRING_data__value__descriptor_descr_ = { "CHARACTER STRING.data-value-descriptor", &CHARACTER_STRING_data__value__descriptor_ber_,
+#ifndef TITAN_ASN1ENC
+  NULL, NULL,
+#endif
+  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING };
 
 void CHARACTER_STRING_identification::clean_up()
 {
@@ -347,6 +402,27 @@ boolean CHARACTER_STRING_identification::is_value() const
   }
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING CHARACTER_STRING_identification::log() const
+{
+  switch (union_selection) {
+  case ALT_syntaxes:
+    return CHARSTRING("{ syntaxes := ") + field_syntaxes->log() + CHARSTRING(" }");
+  case ALT_syntax:
+    return CHARSTRING("{ syntax := ") + field_syntax->log() + CHARSTRING(" }");
+  case ALT_presentation__context__id:
+    return CHARSTRING("{ presentation_context_id := ") + field_presentation__context__id->log() + CHARSTRING(" }");
+  case ALT_context__negotiation:
+    return CHARSTRING("{ context_negotiation := ") + field_context__negotiation->log() + CHARSTRING(" }");
+  case ALT_transfer__syntax:
+    return CHARSTRING("{ transfer_syntax := ") + field_transfer__syntax->log() + CHARSTRING(" }");
+  case ALT_fixed:
+    return CHARSTRING("{ fixed := ") + field_fixed->log() + CHARSTRING(" }");
+  default:
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void CHARACTER_STRING_identification::log() const
 {
   switch (union_selection) {
@@ -660,6 +736,7 @@ void CHARACTER_STRING_identification::decode_text(Text_Buf& text_buf)
     TTCN_error("Text decoder: Unrecognized union selector was received for type CHARACTER STRING.identification.");
   }
 }
+#endif
 
 /* not called
 void CHARACTER_STRING_identification::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const
@@ -954,6 +1031,7 @@ void CHARACTER_STRING_identification::PER_decode(const TTCN_Typedescriptor_t& p_
   }
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARACTER_STRING_identification_template::clean_up()
 {
   switch (template_selection) {
@@ -1679,6 +1757,7 @@ void CHARACTER_STRING_identification_template::check_restriction(template_res t_
              get_res_name(t_res), t_name ? t_name : "CHARACTER STRING.identification");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 CHARACTER_STRING_identification_syntaxes::CHARACTER_STRING_identification_syntaxes()
 {
@@ -1703,6 +1782,7 @@ int CHARACTER_STRING_identification_syntaxes::size_of() const
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARACTER_STRING_identification_syntaxes::log() const
 {
   TTCN_Logger::log_event_str("{ abstract := ");
@@ -1711,6 +1791,13 @@ void CHARACTER_STRING_identification_syntaxes::log() const
   field_transfer.log();
   TTCN_Logger::log_event_str(" }");
 }
+#else
+CHARSTRING CHARACTER_STRING_identification_syntaxes::log() const
+{
+  return CHARSTRING("{ abstract := ")+ field_abstract.log() +
+    CHARSTRING(", transfer := ") + field_transfer.log() + CHARSTRING(" }");
+}
+#endif
 
 boolean CHARACTER_STRING_identification_syntaxes::is_bound() const
 {
@@ -1732,6 +1819,7 @@ void CHARACTER_STRING_identification_syntaxes::clean_up()
   field_transfer.clean_up();
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARACTER_STRING_identification_syntaxes::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "record value");
@@ -1805,6 +1893,7 @@ void CHARACTER_STRING_identification_syntaxes::decode_text(Text_Buf& text_buf)
   field_abstract.decode_text(text_buf);
   field_transfer.decode_text(text_buf);
 }
+#endif
 
 /* not called
 void CHARACTER_STRING_identification_syntaxes::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const
@@ -1904,6 +1993,7 @@ void CHARACTER_STRING_identification_syntaxes::PER_decode(const TTCN_Typedescrip
 }
 
 
+#ifndef TITAN_ASN1ENC
 struct CHARACTER_STRING_identification_syntaxes_template::single_value_struct {
   OBJID_template field_abstract;
   OBJID_template field_transfer;
@@ -2424,6 +2514,7 @@ void CHARACTER_STRING_identification_syntaxes_template::check_restriction(templa
              get_res_name(t_res), t_name ? t_name : "CHARACTER STRING.identification.syntaxes");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 CHARACTER_STRING_identification_context__negotiation::CHARACTER_STRING_identification_context__negotiation()
 {
@@ -2448,6 +2539,7 @@ int CHARACTER_STRING_identification_context__negotiation::size_of() const
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARACTER_STRING_identification_context__negotiation::log() const
 {
   TTCN_Logger::log_event_str("{ presentation_context_id := ");
@@ -2456,6 +2548,13 @@ void CHARACTER_STRING_identification_context__negotiation::log() const
   field_transfer__syntax.log();
   TTCN_Logger::log_event_str(" }");
 }
+#else
+CHARSTRING CHARACTER_STRING_identification_context__negotiation::log() const
+{
+  return CHARSTRING("{ presentation_context_id := ") + field_presentation__context__id.log() +
+    CHARSTRING(", transfer_syntax := ") + field_transfer__syntax.log() + CHARSTRING(" }");
+}
+#endif
 
 boolean CHARACTER_STRING_identification_context__negotiation::is_bound() const
 {
@@ -2477,6 +2576,7 @@ void CHARACTER_STRING_identification_context__negotiation::clean_up()
   field_transfer__syntax.clean_up();
 }
 
+#ifndef TITAN_ASN1ENC
 void CHARACTER_STRING_identification_context__negotiation::set_param(Module_Param& param)
 {
   param.basic_check(Module_Param::BC_VALUE, "record value");
@@ -2550,6 +2650,7 @@ void CHARACTER_STRING_identification_context__negotiation::decode_text(Text_Buf&
   field_presentation__context__id.decode_text(text_buf);
   field_transfer__syntax.decode_text(text_buf);
 }
+#endif
 
 /* not called
 void CHARACTER_STRING_identification_context__negotiation::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const
@@ -2651,6 +2752,7 @@ void CHARACTER_STRING_identification_context__negotiation::PER_decode(const TTCN
   field_transfer__syntax.PER_decode(OBJID_descr_, p_buf, p_options);
 }
 
+#ifndef TITAN_ASN1ENC
 struct CHARACTER_STRING_identification_context__negotiation_template::single_value_struct {
   INTEGER_template field_presentation__context__id;
   OBJID_template field_transfer__syntax;
@@ -3171,6 +3273,7 @@ void CHARACTER_STRING_identification_context__negotiation_template::check_restri
              get_res_name(t_res), t_name ? t_name : "CHARACTER STRING.identification.context-negotiation");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC
 
 CHARACTER_STRING::CHARACTER_STRING()
 {
@@ -3222,6 +3325,14 @@ void CHARACTER_STRING::clean_up()
   field_string__value.clean_up();
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING CHARACTER_STRING::log() const
+{
+  return CHARSTRING("{ identification := ") + field_identification.log() +
+    CHARSTRING(", data_value_descriptor := ") + field_data__value__descriptor.log() +
+    CHARSTRING(", string_value := ") + field_string__value.log() + CHARSTRING(" }");
+}
+#else
 void CHARACTER_STRING::log() const
 {
   TTCN_Logger::log_event_str("{ identification := ");
@@ -3319,6 +3430,7 @@ void CHARACTER_STRING::decode_text(Text_Buf& text_buf)
   field_data__value__descriptor.decode_text(text_buf);
   field_string__value.decode_text(text_buf);
 }
+#endif
 
 void CHARACTER_STRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const
 {
@@ -3333,6 +3445,7 @@ void CHARACTER_STRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3343,6 +3456,7 @@ void CHARACTER_STRING::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3380,6 +3494,7 @@ void CHARACTER_STRING::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3390,6 +3505,7 @@ void CHARACTER_STRING::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3586,6 +3702,7 @@ void CHARACTER_STRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer
 }
 
 
+#ifndef TITAN_ASN1ENC
 struct CHARACTER_STRING_template::single_value_struct {
   CHARACTER_STRING_identification_template field_identification;
   UNIVERSAL_CHARSTRING_template field_data__value__descriptor;
@@ -4152,3 +4269,4 @@ void CHARACTER_STRING_template::check_restriction(template_res t_res, const char
              get_res_name(t_res), t_name ? t_name : "CHARACTER STRING");
 }
 #endif
+#endif // #ifndef TITAN_ASN1ENC

@@ -23,7 +23,9 @@
 
 #include "Types.h"
 #include "Basetype.hh"
+#ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#endif
 #include "Optional.hh"
 #include "Encdec.hh"
 #include "BER.hh"
@@ -54,7 +56,11 @@ public:
   inline boolean is_value() const { return bound_flag; }
   inline void clean_up() { bound_flag = FALSE; }
 
+#ifndef TITAN_ASN1ENC
   void log() const;
+#else
+  CHARSTRING log() const;
+#endif
 
 #ifdef TITAN_RUNTIME_2
   boolean is_equal(const Base_Type* other_value) const { return *this == *(static_cast<const ASN_NULL*>(other_value)); }
@@ -66,10 +72,12 @@ public:
   inline boolean is_present() const { return is_bound(); }
 #endif
 
+#ifndef TITAN_ASN1ENC
   void set_param(Module_Param& param);
 
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
+#endif
 
   void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
               int p_coding, ...) const;
@@ -114,6 +122,7 @@ extern boolean operator==(asn_null_type par_value, const ASN_NULL& other_value);
 inline boolean operator!=(asn_null_type par_value, const ASN_NULL& other_value)
   { return !(par_value == other_value); }
 
+#ifndef TITAN_ASN1ENC
 class ASN_NULL_template : public Base_Template {
   struct {
     unsigned int n_values;
@@ -169,5 +178,7 @@ public:
   void check_restriction(template_res t_res, const char* t_name=NULL, boolean legacy = FALSE) const;
 #endif
 };
+
+#endif // #ifndef TITAN_ASN1ENC
 
 #endif // ASN_NULL_HH

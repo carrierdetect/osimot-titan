@@ -30,20 +30,26 @@ public:
 
 extern void TTCN_error(const char *err_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2), __noreturn__));
+#ifndef TITAN_ASN1ENC
 extern void TTCN_error_begin(const char *err_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2)));
 extern void TTCN_error_end()
   __attribute__ ((__noreturn__));
+#endif
 
 void TTCN_warning(const char *warning_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2)));
+#ifndef TITAN_ASN1ENC
 extern void TTCN_warning_begin(const char *warning_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2)));
 extern void TTCN_warning_end();
+#endif
 
 extern void TTCN_pattern_error(const char *error_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2), __noreturn__));
+#ifndef TITAN_ASN1ENC
 extern void TTCN_pattern_warning(const char *warning_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2)));
+#endif
 
 #endif

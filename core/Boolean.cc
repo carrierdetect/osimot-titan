@@ -26,21 +26,26 @@
 
 #include "Boolean.hh"
 #include "../common/memory.h"
-#include "Parameters.h"
-#include "Param_Types.hh"
 #include "Error.hh"
-#include "Logger.hh"
 #include "Encdec.hh"
-#include "RAW.hh"
 #include "BER.hh"
 #include "OER.hh"
-#include "TEXT.hh"
 #include "Charstring.hh"
 #include "XmlReader.hh"
 #include "Optional.hh"
 
+#ifndef TITAN_ASN1ENC
+#include "Parameters.h"
+#include "Param_Types.hh"
+#include "Logger.hh"
+#include "RAW.hh"
+#include "TEXT.hh"
+#endif
+
+#ifndef TITAN_ASN1ENC
 static const Token_Match boolean_true_match("^(true).*$",TRUE);
 static const Token_Match boolean_false_match("^(false).*$",TRUE);
+#endif
 
 BOOLEAN::BOOLEAN()
 {
@@ -151,6 +156,17 @@ void BOOLEAN::clean_up()
   bound_flag = FALSE;
 }
 
+#ifdef TITAN_ASN1ENC
+CHARSTRING BOOLEAN::log() const
+{
+  if (bound_flag) {
+    return CHARSTRING(boolean_value ? "true" : "false");
+  }
+  else {
+    return UNBOUND_VALUE_LOG;
+  }
+}
+#else
 void BOOLEAN::log() const
 {
   if (bound_flag) TTCN_Logger::log_event_str(boolean_value ? "true" : "false");
@@ -192,6 +208,7 @@ void BOOLEAN::set_param(Module_Param& param) {
   bound_flag = TRUE;
   boolean_value = mp->get_boolean();
 }
+#endif
 
 #ifdef TITAN_RUNTIME_2
 Module_Param* BOOLEAN::get_param(Module_Param_Name& /* param_name */) const
@@ -217,6 +234,7 @@ void BOOLEAN::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     tlv->put_in_buffer(p_buf);
     ASN_BER_TLV_t::destruct(tlv);
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-encoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -236,6 +254,7 @@ void BOOLEAN::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -284,6 +303,7 @@ void BOOLEAN::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     BER_decode_TLV(p_td, tlv, L_form);
     if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());
     break;}
+#ifndef TITAN_ASN1ENC
   case TTCN_EncDec::CT_RAW: {
     TTCN_EncDec_ErrorContext ec("While RAW-decoding type '%s': ", p_td.name);
     if(!p_td.raw)
@@ -330,6 +350,7 @@ void BOOLEAN::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       p_buf.set_pos(actpos);
     }
     break;}
+#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -423,6 +444,7 @@ boolean BOOLEAN::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
   } else return FALSE;
 }
 
+#ifndef TITAN_ASN1ENC
 int BOOLEAN::TEXT_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   Limit_Token_List&, boolean no_err, boolean /*first_call*/)
 {
@@ -648,6 +670,7 @@ int BOOLEAN::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   decode_length += buff.increase_pos_padd(p_td.raw->padding);
   return decode_length + prepaddlength;
 }
+#endif
 
 int BOOLEAN::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int /*flavor2*/, int indent, embed_values_enc_struct_t*) const
@@ -894,6 +917,7 @@ boolean operator==(boolean bool_value, const BOOLEAN& other_value)
   return bool_value == other_value.boolean_value;
 }
 
+#ifndef TITAN_ASN1ENC
 void BOOLEAN_template::clean_up()
 {
   switch (template_selection) {
@@ -1407,3 +1431,5 @@ void BOOLEAN_template::check_restriction(template_res t_res, const char* t_name,
              get_res_name(t_res), t_name ? t_name : "boolean");
 }
 #endif
+
+#endif // #ifndef TITAN_ASN1ENC

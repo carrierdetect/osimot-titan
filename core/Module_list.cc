@@ -23,8 +23,9 @@
 #include <string>
 
 #include "Module_list.hh"
-#include "Logger.hh"
 #include "Error.hh"
+#ifndef TITAN_ASN1ENC
+#include "Logger.hh"
 #include "Textbuf.hh"
 #include "Types.h"
 #include "Param_Types.hh"
@@ -1304,4 +1305,16 @@ const namespace_t *TTCN_Module::get_controlns() const
   return xer_namespaces+num_namespaces;
 }
 
+#else // i.e. ifdef TITAN_ASN1ENC
+const namespace_t *TTCN_Module::get_ns(size_t p_index) const
+{
+  TTCN_error("Internal error: TTCN_Module::get_ns called");
+  return NULL;
+}
 
+const namespace_t *TTCN_Module::get_controlns() const
+{
+  TTCN_error("Internal error: TTCN_Module::get_controlns called");
+  return NULL;
+}
+#endif

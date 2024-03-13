@@ -27,15 +27,17 @@
 #include "Integer.hh"
 #include "Float.hh"
 #include "Bitstring.hh"
-#include "Hexstring.hh"
 #include "Octetstring.hh"
 #include "Charstring.hh"
 #include "Universal_charstring.hh"
 #include "String_struct.hh"
+#ifndef TITAN_ASN1ENC
+#include "Hexstring.hh"
 #include "Logger.hh"
 #include "Snapshot.hh"
 #include "TitanLoggerApi.hh"
 #include "../common/UnicharPattern.hh"
+#endif
 #include "JSON.hh"
 
 #include <openssl/bn.h>
@@ -54,6 +56,7 @@
 #define INFINITY (DBL_MAX*DBL_MAX)
 #endif
 
+#ifndef TITAN_ASN1ENC
 // table to reverse the hex digits within an octet
 // input: ABCDEFGH, output: DCBAHGFE
 static const unsigned char nibble_reverse_table[] =
@@ -173,6 +176,7 @@ static const unsigned char UTF16BE_BOM[] = {0xfe, 0xff};
 static const unsigned char UTF16LE_BOM[] = {0xff, 0xfe};
 static const unsigned char UTF32BE_BOM[] = {0x00, 0x00, 0xfe, 0xff};
 static const unsigned char UTF32LE_BOM[] = {0xff, 0xfe, 0x00, 0x00};
+#endif
 
 // Functions for internal purposes
 
@@ -191,6 +195,7 @@ char hexdigit_to_char(unsigned char hexdigit)
   else return '\0';
 }
 
+#ifndef TITAN_ASN1ENC
 static boolean is_whitespace(char c)
 {
   switch (c) {
@@ -654,6 +659,7 @@ OCTETSTRING char2oct(const CHARSTRING_ELEMENT& value)
   unsigned char octet = value.get_char();
   return OCTETSTRING(1, &octet);
 }
+#endif
 
 // C.11 - unichar2int
 
@@ -668,6 +674,7 @@ int unichar2int(const universal_char& value)
   return result;
 }
 
+#ifndef TITAN_ASN1ENC
 int unichar2int(const UNIVERSAL_CHARSTRING& value)
 {
   value.must_bound("The argument of function unichar2int() is an unbound "
@@ -743,6 +750,7 @@ HEXSTRING bit2hex(const BITSTRING_ELEMENT& value)
   unsigned char nibble = value.get_bit() ? 0x01 : 0x00;
   return HEXSTRING(1, &nibble);
 }
+#endif
 
 // C.14 - bit2oct
 
@@ -766,6 +774,7 @@ OCTETSTRING bit2oct(const BITSTRING& value)
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 OCTETSTRING bit2oct(const BITSTRING_ELEMENT& value)
 {
   value.must_bound("The argument of function bit2oct() is an unbound "
@@ -988,6 +997,7 @@ HEXSTRING oct2hex(const OCTETSTRING_ELEMENT& value)
   unsigned char nibbles = nibble_swap_table[value.get_octet()];
   return HEXSTRING(2, &nibbles);
 }
+#endif
 
 // C.23 - oct2str
 
@@ -1006,6 +1016,7 @@ CHARSTRING oct2str(const OCTETSTRING& value)
   return ret_val;
 }
 
+#ifndef TITAN_ASN1ENC
 CHARSTRING oct2str(const OCTETSTRING_ELEMENT& value)
 {
   value.must_bound("The argument of function oct2str() is an unbound "
@@ -2896,6 +2907,7 @@ HEXSTRING str2hex(const CHARSTRING_ELEMENT& value)
   }
   return HEXSTRING(1, &hex_digit);
 }
+#endif
 
 // float2str
 
@@ -2927,6 +2939,7 @@ CHARSTRING float2str(double value)
   return CHARSTRING(str_len, str_buf);
 }
 
+#ifndef TITAN_ASN1ENC
 CHARSTRING float2str(const FLOAT& value)
 {
   value.must_bound("The argument of function float2str() is an unbound "
@@ -3323,3 +3336,4 @@ OCTETSTRING json2bson(const UNIVERSAL_CHARSTRING& value) {
   buff.get_string(result);
   return result;
 }
+#endif
