@@ -376,6 +376,7 @@
                       <xs:complexType>
                         <xs:sequence>
                           <xs:element name="ExcludeFromBuild" minOccurs="0" maxOccurs="1" type="xs:boolean" />
+                          <xs:element name="EnableCodeSplitting" minOccurs="0" maxOccurs="1" type="xs:boolean" />
                         </xs:sequence>
                       </xs:complexType>
                     </xs:element>

@@ -413,6 +413,7 @@ The `FileProperties` element contains a list of `FileResource` elements each of 
 |===
 |*Name of the element* |*Default value* |*O/M*
 |`ExcludeFromBuild` |false |O
+|`EnableCodeSplitting` |false |O
 |===
 
 [[packed-referenced-projects]]
