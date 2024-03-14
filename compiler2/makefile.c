@@ -4923,8 +4923,10 @@ int main(int argc, char *argv[])
         }
       }
       code_splitting_mode = n_slices == 1 ? "none" : optarg;
-      if (optind < argc && argv[optind][0] != '-') {
-        first_module_req_split = argv[optind];
+      for (int i = optind; optind < argc; i++) {
+        if (argv[i][0] == '-') continue;
+        first_module_req_split = argv[i];
+        break;
       }
       break;
     case 'O':
