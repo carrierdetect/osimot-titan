@@ -97,7 +97,7 @@ objects: $(OBJECTS) ;
 $(TARGET): $(GENERATED_SOURCES) $(USER_SOURCES)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ \
 	-L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) \
-	-L$(XMLDIR)/lib -L$(OPENSSL_DIR)/lib $($(PLATFORM)_LIBS)
+	-L$(XMLDIR)/lib -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) $($(PLATFORM)_LIBS)
 
 $(GENERATED_SOURCES) $(GENERATED_HEADERS): compile
 	@if [ ! -f $@ ]; then $(RM) compile; $(MAKE) compile; fi

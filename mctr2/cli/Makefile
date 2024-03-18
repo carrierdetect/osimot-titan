@@ -45,7 +45,7 @@ CPPFLAGS += -D_REENTRANT
 ifdef OPENSSL_DIR
 ifneq ($(OPENSSL_DIR), default)
   CPPFLAGS += -I$(OPENSSL_DIR)/include
-  LDFLAGS  += -L$(OPENSSL_DIR)/lib
+  LDFLAGS  += -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR)
 endif
 endif
 

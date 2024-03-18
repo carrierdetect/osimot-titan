@@ -58,10 +58,10 @@ TARGET_SINGLE = TcommMessage_single$(EXESUFFIX)
 all: $(TARGET) $(TARGET_SINGLE)
 
 $(TARGET): $(OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 $(TARGET_SINGLE): $(OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB_SINGLE) -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB_SINGLE) -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 .cc.o:
 	$(CXX) -c $(CPPFLAGS) $(CXXFLAGS) $<

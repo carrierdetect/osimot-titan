@@ -2304,6 +2304,8 @@ static void print_makefile(struct makefile_struct *makefile)
           "# If you do not have your own one, leave it unchanged.\n"
           "%sOPENSSL_DIR = $(TTCN3_DIR)\n\n"
 #endif
+          "# Lib folder of OpenSSL installation: (lib or lib64)\n"
+          "OPENSSL_LIB_DIR = lib\n\n"
           "# The path of your libxml2 installation:\n"
           "# If you do not have your own one, leave it unchanged.\n"
           "%sXMLDIR = $(TTCN3_DIR)\n\n"
@@ -3663,7 +3665,7 @@ static void print_makefile(struct makefile_struct *makefile)
     fprintf(fp, " \\\n"
         "\t-L$(TTCN3_DIR)/lib$(TTCN3_SUBDIR) -l$(TTCN3_LIB)"
         " \\\n"
-        "\t-L$(OPENSSL_DIR)/lib -lcrypto");
+        "\t-L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto");
     if (!makefile->linkingStrategy) {
       if (makefile->linkerlibraries) {
         struct string_list* act_elem = makefile->linkerlibraries;
@@ -4388,6 +4390,7 @@ static void print_makefile(struct makefile_struct *makefile)
     "%s"
           "\t@echo TTCN3_DIR=$(TTCN3_DIR)\n"
           "\t@echo OPENSSL_DIR=$(OPENSSL_DIR)\n"
+          "\t@echo OPENSSL_LIB_DIR=$(OPENSSL_LIB_DIR)\n"
           "\t@echo XMLDIR=$(XMLDIR)\n"
           "\t@echo PLATFORM=$(PLATFORM)\n\n",
     makefile->dynamic ? "" : "\t$(AR) -V 2>&1\n");

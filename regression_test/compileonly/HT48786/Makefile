@@ -41,7 +41,7 @@ all: $(TARGET)
 
 $(TARGET): $(GENERATED_SOURCES) $(USER_SOURCES)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) \
-	-L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	-L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 # an extra compilation is tested (with only parsing and maximum verbosity level)
 $(GENERATED_SOURCES) $(GENERATED_HEADERS): $(TTCN3_MODULES)

@@ -41,7 +41,7 @@ TARGETS := license_gen$(EXESUFFIX)
 
 license_gen$(EXESUFFIX): $(OBJECTS)
 	$(CC) -o $@ $(OBJECTS) -L$(MYSQL_DIR)/lib -lmysqlclient \
-	$(OPENSSL_DIR)/lib/libcrypto.a $($(PLATFORM)_LIBS)
+	$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR)/libcrypto.a $($(PLATFORM)_LIBS)
 	chmod g+w $(TARGETS)
 
 install: $(TARGETS)

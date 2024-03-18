@@ -44,7 +44,7 @@ $(COMMON_TTCN3_MODULES) $(PORT_SOURCES) $(PORT_HEADERS):
 	ln -s ../$@ .
 
 $(TARGET): $(OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 .cc.o:
 	$(CXX) -c $(CPPFLAGS) $(CXXFLAGS) $<

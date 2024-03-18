@@ -96,7 +96,7 @@ $(TARGET): $(OBJECTS)
 	$(TTCN3_DIR)/bin/titanver $(OBJECTS)
 	$(CXX) $(LDFLAGS) -o $@ $^ \
 	-L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) \
-	-L$(OPENSSL_DIR)/lib -lcrypto \
+	-L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto \
 	-L$(XMLDIR)/lib $($(PLATFORM)_LIBS)
 
 PortA.o :  ../src/PortA.cc

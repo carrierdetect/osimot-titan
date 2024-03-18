@@ -69,7 +69,7 @@ all run: $(TARGETS);
 
 libmctrjninative.so: $(OBJECTS) $(OTHER_OBJECTS)
 	$(LD) $(LDFLAGS) -o $@ $^ \
-	$($(PLATFORM)_LIBS) -lpthread $(LICENSE_LIBS) -L$(OPENSSL_DIR)/lib -lcrypto
+	$($(PLATFORM)_LIBS) -lpthread $(LICENSE_LIBS) -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto
 
 install: $(TARGETS)
 ifeq ($(DEBUG), no)

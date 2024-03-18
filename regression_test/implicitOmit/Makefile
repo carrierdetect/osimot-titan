@@ -101,7 +101,7 @@ objects: $(OBJECTS) ;
 $(TARGET): $(OBJECTS)
 	$(CXX) $(LDFLAGS) -o $@ $^ \
 	-L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) \
-	-L$(OPENSSL_DIR)/lib -lcrypto \
+	-L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto \
 	-L$(XMLDIR)/lib $($(PLATFORM)_LIBS) \
 	|| $(TTCN3_DIR)/bin/titanver $(OBJECTS)
 

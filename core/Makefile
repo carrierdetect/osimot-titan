@@ -159,7 +159,7 @@ endif
 ifdef OPENSSL_DIR
 ifneq ($(OPENSSL_DIR), default)
   CPPFLAGS += -I$(OPENSSL_DIR)/include
-  LDFLAGS  += -L$(OPENSSL_DIR)/lib
+  LDFLAGS  += -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR)
 endif
 endif
 
@@ -328,7 +328,7 @@ ifneq ($(FUNCTION_TEST_RUNTIME), yes)
 	cp $(MANPAGES) $(MANDIR)/man1
 ifeq ($(DYNAMIC_LINKING), yes)
 ifneq ($(OPENSSL_DIR), default)
-	(cd $(OPENSSL_DIR)/lib && tar -cf - libcrypto.so*) |\
+	(cd $(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) && tar -cf - libcrypto.so*) |\
 	(cd $(LIBDIR) && tar -xf -)
 endif
 ifneq ($(XMLDIR), default)
@@ -375,14 +375,14 @@ endif
 
 ifneq ($(ASN1ENC_RUNTIME), yes)
 $(SHAREDLIB): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_dynamic.o Single_main.o
-	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 $(PARALLEL_SHAREDLIB): $(LIBRARY_OBJECTS_NOMAIN) LoggerPlugin_dynamic.o Parallel_main.o
-	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 
 else
 $(SHAREDLIB): $(OBJECTS) $(COMMON_OBJECTS)
-	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+	$(LD) $(LDFLAGS) -o $@ $^ -L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 endif
 
 ifneq ($(ASN1ENC_RUNTIME), yes)

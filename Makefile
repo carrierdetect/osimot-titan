@@ -81,7 +81,7 @@ endif
 	-rm -rf $(TTCN3_DIR)
 ifeq ($(INCLUDE_EXTERNAL_LIBS), yes)
 	mkdir -p $(TTCN3_DIR)/lib
-	cp -d $(OPENSSL_DIR)/lib/libcrypto.so* $(TTCN3_DIR)/lib
+	cp -d $(OPENSSL_DIR)/$(OPENSSL_LIB_DIR)/libcrypto.so* $(TTCN3_DIR)/lib
 	cp -d $(XMLDIR)/lib/libxml2.so* $(TTCN3_DIR)/lib
 endif
 	@for dir in $(INSTALLDIRS); do \

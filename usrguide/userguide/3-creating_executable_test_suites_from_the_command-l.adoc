@@ -277,7 +277,7 @@ objects: $(OBJECTS) ;
 $(TARGET): $(OBJECTS)
 $(CXX) $(LDFLAGS) -o $@ $ˆ \
 -L$(TTCN3_DIR)/lib -l$(TTCN3_LIB) \
--L$(OPENSSL_DIR)/lib -lcrypto $($(PLATFORM)_LIBS)
+-L$(OPENSSL_DIR)/$(OPENSSL_LIB_DIR) -lcrypto $($(PLATFORM)_LIBS)
 .cc.o .c.o:
 $(CXX) -c $(CPPFLAGS) $(CXXFLAGS) -o $@ $<
 $(GENERATED_SOURCES) $(GENERATED_HEADERS): compile
