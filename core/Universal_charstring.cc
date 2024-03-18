@@ -3294,7 +3294,7 @@ void UNIVERSAL_CHARSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Bu
     if (length == 0) {
       return; // nothing to encode
     }
-    if (length_ub * char_needed_bits > 16 && (p_options && PER_ALIGNED)) {
+    if (length_ub * char_needed_bits > 16 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(TRUE);
     }
     for (int i = 0; i < val_ptr->n_uchars; ++i) {
@@ -3368,7 +3368,7 @@ void UNIVERSAL_CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Bu
   INTEGER length_ub = size_cons->has_upper_bound() ? size_cons->get_upper_bound() : INTEGER(-1);
   int char_needed_bits = cons->get_char_needed_bits(p_options, ext_bit);
   if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
-    if (length_ub * char_needed_bits > 16 && (p_options && PER_ALIGNED)) {
+    if (length_ub * char_needed_bits > 16 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(FALSE);
     }
     init_struct(length_ub);

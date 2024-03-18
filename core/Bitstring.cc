@@ -1429,7 +1429,7 @@ void BITSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf
     if (length == 0) {
       return; // nothing to encode
     }
-    if (length > 16 && (p_options && PER_ALIGNED)) {
+    if (length > 16 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(TRUE);
     }
     PER_encode_bits(p_buf, 0, val_ptr->n_bits);
@@ -1481,7 +1481,7 @@ void BITSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
   if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
-    if (length_ub > 16 && (p_options && PER_ALIGNED)) {
+    if (length_ub > 16 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(FALSE);
     }
     PER_decode_bits(p_buf, length_ub);

@@ -1546,7 +1546,7 @@ void OCTETSTRING::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     if (length == 0) {
       return; // nothing to encode
     }
-    if (length > 2 && (p_options && PER_ALIGNED)) {
+    if (length > 2 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(TRUE);
     }
     p_buf.PER_put_bits(length * 8, val_ptr->octets_ptr);
@@ -1591,7 +1591,7 @@ void OCTETSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   INTEGER range = ext_bit ? INTEGER(0) : cons->get_nof_values();
   INTEGER length_ub = cons->has_upper_bound() ? cons->get_upper_bound() : INTEGER(-1);
   if (range == 1 && length_ub < PER_64K) { // length is constrained to a single value
-    if (length_ub > 2 && (p_options && PER_ALIGNED)) {
+    if (length_ub > 2 && (p_options & PER_ALIGNED)) {
       p_buf.PER_octet_align(FALSE);
     }
     init_struct(length_ub);
