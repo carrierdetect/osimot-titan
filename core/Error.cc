@@ -469,6 +469,10 @@ void TTCN_pattern_error(const char *err_msg, ...)
 
 #endif
 
+TTCN_Error::TTCN_Error(const TTCN_Error& p_other)
+: error_msg(mcopystr(p_other.error_msg))
+{
+}
 
 TTCN_Error::~TTCN_Error()
 {

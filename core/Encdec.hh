@@ -118,6 +118,16 @@ public:
     EB_IGNORE   /**< Totally ignores the error. */
   };
 
+  /** Smart pointer class for the error string static class member. */
+  class smart_str {
+    char* str;
+  public:
+    smart_str(char* p_str): str(p_str) { }
+    ~smart_str();
+    char* operator=(char* p_str);
+    char* get() const { return str; }
+  };
+
   /** @brief Set the error behaviour for encoding/decoding functions
    *
    *  @param p_et error type
@@ -149,7 +159,7 @@ public:
    *
    *  @return error_str
    */
-  static const char* get_error_str() { return error_str; }
+  static const char* get_error_str() { return error_str.get(); }
 
   /** @brief Set a clean slate
    *
@@ -177,7 +187,7 @@ private:
   static error_type_t last_error_type;
 
   /** Error string for the last error */
-  static char *error_str;
+  static smart_str error_str;
 };
 
 /** @brief Error context
@@ -446,5 +456,11 @@ private:
                                raw_order_t req_align ,size_t index);
 #endif
 };
+
+#ifdef TITAN_ASN1ENC
+typedef TTCN_EncDec ASN_EncDec;
+typedef TTCN_EncDec_ErrorContext ASN_EncDec_ErrorContext;
+typedef TTCN_Buffer ASN_Buffer;
+#endif
 
 #endif

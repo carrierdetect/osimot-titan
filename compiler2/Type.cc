@@ -9202,7 +9202,7 @@ namespace Common {
     // records/sets of base types are already pre-generated, only a type alias will be generated
     // exceptions: record of universal charstring with the XER coding instruction "anyElement",
     // or if the element type is marked as sensitive data
-    if (!force_gen_seof && (T_SEQOF == get_type_refd_last()->typetype ||
+    if (!asn1_enc_only && !force_gen_seof && (T_SEQOF == get_type_refd_last()->typetype ||
         T_SETOF == get_type_refd_last()->typetype) &&
         !get_ofType()->is_sensitive_data() &&
         (NULL == xerattrib || /* check for "anyElement" at the record of type */

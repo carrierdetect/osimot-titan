@@ -27,12 +27,15 @@ class Record_Of_Type;
 class Record_Of_Template;
 class Set_Of_Template;
 #endif
+#ifndef TITAN_ASN1ENC
 class Restricted_Length_Template;
 class Base_Record_Of_Template;
 struct dynmatch_dummy_struct;
 
 enum answer { FAILURE, SUCCESS, NO_CHANCE };
 enum type_of_matching { SUBSET, EXACT, SUPERSET };
+#endif
+
 extern void **allocate_pointers(int n_elements);
 extern void **reallocate_pointers(void **old_pointer, int old_n_elements,
                                   int n_elements);
@@ -46,12 +49,14 @@ typedef boolean (*compare_function_t)(const Base_Type *left_ptr, int left_index,
   const Base_Type *right_ptr, int right_index);
 #endif
 
+#ifndef TITAN_ASN1ENC
 typedef boolean (*match_function_t)(const Base_Type *value_ptr, int value_index,
   const Restricted_Length_Template *template_ptr, int template_index, boolean legacy);
 
 typedef void (*log_function_t)(const Base_Type *value_ptr,
   const Restricted_Length_Template *template_ptr, int index_value,
   int index_template, boolean legacy);
+#endif
 
 #ifdef TITAN_RUNTIME_2
 extern boolean compare_set_of(const Record_Of_Type *left_ptr, int left_size,
@@ -63,6 +68,7 @@ extern boolean compare_set_of(const Base_Type *left_ptr, int left_size,
   compare_function_t compare_function);
 #endif
 
+#ifndef TITAN_ASN1ENC
 extern boolean match_array(const Base_Type *value_ptr, int value_size,
   const Restricted_Length_Template *template_ptr, int template_size,
   match_function_t match_function, boolean legacy);
@@ -93,5 +99,6 @@ boolean match_set_of_internal(const Base_Type *value_ptr,
   type_of_matching match_type,
   int* number_of_uncovered, int* pair_list,
   unsigned int number_of_checked, boolean legacy);
+#endif
 
 #endif

@@ -24,6 +24,7 @@ class TTCN_Error : public TC_Error {
   char* error_msg;
 public:
   TTCN_Error(char* p_error_msg): error_msg(p_error_msg) {}
+  TTCN_Error(const TTCN_Error& p_other);
   char* get_message() const { return error_msg; }
   ~TTCN_Error();
 };
@@ -50,6 +51,9 @@ extern void TTCN_pattern_error(const char *error_msg, ...)
 #ifndef TITAN_ASN1ENC
 extern void TTCN_pattern_warning(const char *warning_msg, ...)
   __attribute__ ((__format__ (__printf__, 1, 2)));
+
+#else
+typedef TTCN_Error ASN_Error;
 #endif
 
 #endif

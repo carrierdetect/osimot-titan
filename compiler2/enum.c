@@ -373,78 +373,94 @@ void defEnumClass(const enum_def *edef, output_struct *output)
       "inline boolean is_present() const { return is_bound(); }\n");
   }
 
-  def = mputstr(def, "void log() const;\n");
-  src = mputprintf(src,
-    "void %s::log() const\n"
-    "{\n"
-    "if (enum_value != %s) TTCN_Logger::log_event_enum(enum_to_str(enum_value), enum_value);\n"
-    "else TTCN_Logger::log_event_unbound();\n"
-    "}\n\n", name, unbound_value);
-
-  def = mputstr(def, "void set_param(Module_Param& param);\n");
-  src = mputprintf
-    (src,
-     "void %s::set_param(Module_Param& param)\n"
-     "{\n"
-     "  param.basic_check(Module_Param::BC_VALUE, \"enumerated value\");\n", name);
-  if (use_runtime_2) {
+  if (asn1_enc_only) {
+    def = mputstr(def, "CHARSTRING log() const;\n");
     src = mputprintf(src,
-     "  Module_Param_Ptr m_p = &param;\n"
-     "  if (param.get_type() == Module_Param::MP_Reference) {\n"
-     /* enumerated values are also treated as references (containing only 1 name) by the parser;
-        first check if the reference name is a valid enumerated value */
-     "    char* enum_name = param.get_enumerated();\n"
-     /* get_enumerated() returns NULL if the reference contained more than one name */
-     "    enum_value = (enum_name != NULL) ? str_to_enum(enum_name) : %s;\n"
-     "    if (is_valid_enum(enum_value)) {\n"
-     "      return;\n"
-     "    }\n"
-     /* it's not a valid enum value => dereference it! */
-     "    m_p = param.get_referenced_param();\n"
-     "  }\n", unknown_value);
+      "CHARSTRING %s::log() const\n"
+      "{\n"
+      "if (enum_value != %s) {\n"
+      "char* tmp = mprintf(\"%%s (%%d)\", enum_to_str(enum_value), enum_value);\n"
+      "CHARSTRING ret_val(tmp);\n"
+      "Free(tmp);\n"
+      "return ret_val;\n"
+      "}\n"
+      "else return UNBOUND_VALUE_LOG;\n"
+      "}\n\n", name, unbound_value);
   }
-  src = mputprintf(src,
-     "  if (%sget_type()!=Module_Param::MP_Enumerated) param.type_error(\"enumerated value\", \"%s\");\n"
-     "  enum_value = str_to_enum(%sget_enumerated());\n"
-     "  if (!is_valid_enum(enum_value)) {\n"
-     "    param.error(\"Invalid enumerated value for type %s.\");\n"
-     "  }\n"
-     "}\n\n", use_runtime_2 ? "m_p->" : "param.", dispname,
-     use_runtime_2 ? "m_p->" : "param.", dispname);
-  
-  if (use_runtime_2) {
-    def = mputstr(def, "Module_Param* get_param(Module_Param_Name& param_name) const;\n");
+  else {
+    def = mputstr(def, "void log() const;\n");
+    src = mputprintf(src,
+      "void %s::log() const\n"
+      "{\n"
+      "if (enum_value != %s) TTCN_Logger::log_event_enum(enum_to_str(enum_value), enum_value);\n"
+      "else TTCN_Logger::log_event_unbound();\n"
+      "}\n\n", name, unbound_value);
+
+    def = mputstr(def, "void set_param(Module_Param& param);\n");
     src = mputprintf
       (src,
-      "Module_Param* %s::get_param(Module_Param_Name& /* param_name */) const\n"
+      "void %s::set_param(Module_Param& param)\n"
       "{\n"
-      "  if (!is_bound()) {\n"
-      "    return new Module_Param_Unbound();\n"
+      "  param.basic_check(Module_Param::BC_VALUE, \"enumerated value\");\n", name);
+    if (use_runtime_2) {
+      src = mputprintf(src,
+      "  Module_Param_Ptr m_p = &param;\n"
+      "  if (param.get_type() == Module_Param::MP_Reference) {\n"
+      /* enumerated values are also treated as references (containing only 1 name) by the parser;
+          first check if the reference name is a valid enumerated value */
+      "    char* enum_name = param.get_enumerated();\n"
+      /* get_enumerated() returns NULL if the reference contained more than one name */
+      "    enum_value = (enum_name != NULL) ? str_to_enum(enum_name) : %s;\n"
+      "    if (is_valid_enum(enum_value)) {\n"
+      "      return;\n"
+      "    }\n"
+      /* it's not a valid enum value => dereference it! */
+      "    m_p = param.get_referenced_param();\n"
+      "  }\n", unknown_value);
+    }
+    src = mputprintf(src,
+      "  if (%sget_type()!=Module_Param::MP_Enumerated) param.type_error(\"enumerated value\", \"%s\");\n"
+      "  enum_value = str_to_enum(%sget_enumerated());\n"
+      "  if (!is_valid_enum(enum_value)) {\n"
+      "    param.error(\"Invalid enumerated value for type %s.\");\n"
       "  }\n"
-      "  return new Module_Param_Enumerated(mcopystr(enum_to_str(enum_value)));\n"
-      "}\n\n", name);
+      "}\n\n", use_runtime_2 ? "m_p->" : "param.", dispname,
+      use_runtime_2 ? "m_p->" : "param.", dispname);
+    
+    if (use_runtime_2) {
+      def = mputstr(def, "Module_Param* get_param(Module_Param_Name& param_name) const;\n");
+      src = mputprintf
+        (src,
+        "Module_Param* %s::get_param(Module_Param_Name& /* param_name */) const\n"
+        "{\n"
+        "  if (!is_bound()) {\n"
+        "    return new Module_Param_Unbound();\n"
+        "  }\n"
+        "  return new Module_Param_Enumerated(mcopystr(enum_to_str(enum_value)));\n"
+        "}\n\n", name);
+    }
+
+    /* encoders/decoders */
+    def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
+    src = mputprintf(src,
+      "void %s::encode_text(Text_Buf& text_buf) const\n"
+      "{\n"
+      "if (enum_value == %s) "
+      "TTCN_error(\"Text encoder: Encoding an unbound value of enumerated "
+      "type %s.\");\n"
+      "text_buf.push_int(enum_value);\n"
+      "}\n\n", name, unbound_value, dispname);
+
+    def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
+    src = mputprintf(src,
+      "void %s::decode_text(Text_Buf& text_buf)\n"
+      "{\n"
+      "enum_value = (%s)text_buf.pull_int().get_val();\n"
+      "if (!is_valid_enum(enum_value)) "
+      "TTCN_error(\"Text decoder: Unknown numeric value %%d was "
+      "received for enumerated type %s.\", enum_value);\n"
+      "}\n\n", name, enum_type, dispname);
   }
-
-  /* encoders/decoders */
-  def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
-  src = mputprintf(src,
-    "void %s::encode_text(Text_Buf& text_buf) const\n"
-    "{\n"
-    "if (enum_value == %s) "
-    "TTCN_error(\"Text encoder: Encoding an unbound value of enumerated "
-    "type %s.\");\n"
-    "text_buf.push_int(enum_value);\n"
-    "}\n\n", name, unbound_value, dispname);
-
-  def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
-  src = mputprintf(src,
-    "void %s::decode_text(Text_Buf& text_buf)\n"
-    "{\n"
-    "enum_value = (%s)text_buf.pull_int().get_val();\n"
-    "if (!is_valid_enum(enum_value)) "
-    "TTCN_error(\"Text decoder: Unknown numeric value %%d was "
-    "received for enumerated type %s.\", enum_value);\n"
-    "}\n\n", name, enum_type, dispname);
 
   /* BER functions */
   if(ber_needed || raw_needed || text_needed || xer_needed || json_needed

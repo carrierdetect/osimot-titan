@@ -366,7 +366,7 @@ void Type::generate_code_typedescriptor(output_struct *target)
       target->source.global_vars=mputprintf
         (target->source.global_vars,
          "&%s_raw_, ", gennamerawdescriptor.c_str());
-    else
+    else if (!asn1_enc_only)
       target->source.global_vars=mputstr
         (target->source.global_vars, "NULL, ");
 
@@ -374,7 +374,7 @@ void Type::generate_code_typedescriptor(output_struct *target)
       target->source.global_vars=mputprintf
         (target->source.global_vars,
          "&%s_text_, ", gennametextdescriptor.c_str());
-    else
+    else if (!asn1_enc_only)
       target->source.global_vars=mputstr
         (target->source.global_vars, "NULL, ");
 
@@ -1368,12 +1368,15 @@ void Type::generate_code_alias(output_struct *target)
 #ifndef NDEBUG
     "// written by %s in " __FILE__ " at %d\n"
 #endif
-      "typedef %s %s;\n"
-      "typedef %s_template %s_template;\n",
+      "typedef %s %s;\n",
 #ifndef NDEBUG
     __FUNCTION__, __LINE__,
 #endif
-      refd_name, own_name, refd_name, own_name);
+      refd_name, own_name);
+    if (!asn1_enc_only) {
+      target->header.typedefs = mputprintf(target->header.typedefs,
+        "typedef %s_template %s_template;\n", refd_name, own_name);
+    }
     break;
   }
 }
@@ -1438,7 +1441,9 @@ void Type::generate_code_Enum(output_struct *target)
   }
 
   defEnumClass(&e_def, target);
-  defEnumTemplate(&e_def, target);
+  if (!asn1_enc_only) {
+    defEnumTemplate(&e_def, target);
+  }
 
   Free(e_def.elements);
 }
@@ -1716,7 +1721,9 @@ void Type::generate_code_Choice(output_struct *target)
   sdef.containsClass = contains_class();
 
   defUnionClass(&sdef, target);
-  defUnionTemplate(&sdef, target);
+  if (!asn1_enc_only) {
+    defUnionTemplate(&sdef, target);
+  }
 
   free_code_ot(sdef.ot);
   sdef.ot=0;
@@ -2410,7 +2417,9 @@ void Type::generate_code_Se(output_struct *target)
   sdef.containsClass = contains_class();
 
   defRecordClass(&sdef, target);
-  defRecordTemplate(&sdef, target);
+  if (!asn1_enc_only) {
+    defRecordTemplate(&sdef, target);
+  }
 
   for(size_t i = 0; i < sdef.totalElements; i++) {
     // free the array but not the strings
@@ -2590,7 +2599,9 @@ void Type::generate_code_SeOf(output_struct *target)
   } else {
     defRecordOfClass(&sofdef, target);
   }
-  defRecordOfTemplate(&sofdef, target);
+  if (!asn1_enc_only) {
+    defRecordOfTemplate(&sofdef, target);
+  }
 
   if (sofdef.nFollowers) {
     Free(sofdef.followers);
@@ -2772,42 +2783,45 @@ void Type::generate_code_coding_handlers(output_struct* target)
   }
   
   // default coding (global variable)
-  string default_coding;
-  if (t->coding_table.size() == 1) {
-    if (t->coding_table[0]->built_in) {
-      default_coding = t->coding_table[0]->built_in_coding == CT_BER ?
-        "BER:2002" : get_encoding_name(t->coding_table[0]->built_in_coding);
+  if (!asn1_enc_only) {
+    string default_coding;
+    if (t->coding_table.size() == 1) {
+      if (t->coding_table[0]->built_in) {
+        default_coding = t->coding_table[0]->built_in_coding == CT_BER ?
+          "BER:2002" : get_encoding_name(t->coding_table[0]->built_in_coding);
+      }
+      else {
+        default_coding = t->coding_table[0]->custom_coding.name;
+      }
     }
-    else {
-      default_coding = t->coding_table[0]->custom_coding.name;
-    }
+    target->header.global_vars = mputprintf(target->header.global_vars,
+      "extern UNIVERSAL_CHARSTRING %s_default_coding;\n", get_genname_own().c_str());
+    target->source.global_vars = mputprintf(target->source.global_vars,
+      "UNIVERSAL_CHARSTRING %s_default_coding(\"%s\");\n",
+      get_genname_own().c_str(), default_coding.c_str());
   }
-  target->header.global_vars = mputprintf(target->header.global_vars,
-    "extern UNIVERSAL_CHARSTRING %s_default_coding;\n", get_genname_own().c_str());
-  target->source.global_vars = mputprintf(target->source.global_vars,
-    "UNIVERSAL_CHARSTRING %s_default_coding(\"%s\");\n",
-    get_genname_own().c_str(), default_coding.c_str());
   
   if (get_genname_coder(my_scope) != get_genname_own()) {
     return;
   }
   
   // encoder and decoder functions
+  const char* coding_params_str = asn1_enc_only ?
+    "TTCN_EncDec::coding_t coding_type, unsigned int extra_options" :
+    "const UNIVERSAL_CHARSTRING& coding_name";
   target->header.function_prototypes = mputprintf(
     target->header.function_prototypes,
-    "extern void %s_encoder(const %s& input_value, OCTETSTRING& output_stream, "
-    "const UNIVERSAL_CHARSTRING& coding_name);\n"
-    "extern INTEGER %s_decoder(OCTETSTRING& input_stream, %s& output_value, "
-    "const UNIVERSAL_CHARSTRING& coding_name);\n",
-    get_genname_own().c_str(), get_genname_value(my_scope).c_str(),
-    get_genname_own().c_str(), get_genname_value(my_scope).c_str());
+    "extern void %s_encoder(const %s& input_value, OCTETSTRING& output_stream, %s);\n"
+    "extern INTEGER %s_decoder(OCTETSTRING& input_stream, %s& output_value, %s);\n",
+    get_genname_own().c_str(), get_genname_value(my_scope).c_str(), coding_params_str,
+    get_genname_own().c_str(), get_genname_value(my_scope).c_str(), coding_params_str);
   
   char* enc_str = mprintf("void %s_encoder(const %s& input_value, "
-    "OCTETSTRING& output_stream, const UNIVERSAL_CHARSTRING& coding_name)\n"
-    "{\n", get_genname_own().c_str(), get_genname_value(my_scope).c_str());
+    "OCTETSTRING& output_stream, %s)\n"
+    "{\n", get_genname_own().c_str(), get_genname_value(my_scope).c_str(), coding_params_str);
   char* dec_str = mprintf("INTEGER %s_decoder(OCTETSTRING& input_stream, "
-    "%s& output_value, const UNIVERSAL_CHARSTRING& coding_name)\n"
-    "{\n", get_genname_own().c_str(), get_genname_value(my_scope).c_str());
+    "%s& output_value, %s)\n"
+    "{\n", get_genname_own().c_str(), get_genname_value(my_scope).c_str(), coding_params_str);
   
   // user defined codecs
   for (size_t i = 0; i < t->coding_table.size(); ++i) {
@@ -2867,49 +2881,55 @@ void Type::generate_code_coding_handlers(output_struct* target)
   }
   
   // built-in codecs
-  enc_str = mputstr(enc_str,
-    "TTCN_EncDec::coding_t coding_type;\n"
-    "unsigned int extra_options = 0;\n"
-    "TTCN_EncDec::get_coding_from_str(coding_name, &coding_type, "
-    "&extra_options, TRUE);\n");
-  dec_str = mputstr(dec_str,
-    "TTCN_EncDec::coding_t coding_type;\n"
-    "unsigned int extra_options = 0;\n"
-    "TTCN_EncDec::get_coding_from_str(coding_name, &coding_type, "
-    "&extra_options, FALSE);\n");
-  char* codec_check_str = NULL;
-  for (size_t i = 0; i < t->coding_table.size(); ++i) {
-    if (t->coding_table[i]->built_in) {
-      if (codec_check_str != NULL) {
-        codec_check_str = mputstr(codec_check_str, " && ");
+  boolean has_built_in_codecs = asn1_enc_only;
+  if (!asn1_enc_only) {
+    enc_str = mputstr(enc_str,
+      "TTCN_EncDec::coding_t coding_type;\n"
+      "unsigned int extra_options = 0;\n"
+      "TTCN_EncDec::get_coding_from_str(coding_name, &coding_type, "
+      "&extra_options, TRUE);\n");
+    dec_str = mputstr(dec_str,
+      "TTCN_EncDec::coding_t coding_type;\n"
+      "unsigned int extra_options = 0;\n"
+      "TTCN_EncDec::get_coding_from_str(coding_name, &coding_type, "
+      "&extra_options, FALSE);\n");
+    char* codec_check_str = NULL;
+    for (size_t i = 0; i < t->coding_table.size(); ++i) {
+      if (t->coding_table[i]->built_in) {
+        if (codec_check_str != NULL) {
+          codec_check_str = mputstr(codec_check_str, " && ");
+        }
+        codec_check_str = mputprintf(codec_check_str,
+          "coding_type != TTCN_EncDec::CT_%s",
+          get_encoding_name(t->coding_table[i]->built_in_coding));
       }
-      codec_check_str = mputprintf(codec_check_str,
-        "coding_type != TTCN_EncDec::CT_%s",
-        get_encoding_name(t->coding_table[i]->built_in_coding));
+    }
+    if (codec_check_str != NULL) {
+      enc_str = mputprintf(enc_str, "if (%s) {\n", codec_check_str);
+      dec_str = mputprintf(dec_str, "if (%s) {\n", codec_check_str);
+    }
+    char* codec_error_str = mprintf(
+      "TTCN_Logger::begin_event_log2str();\n"
+      "coding_name.log();\n"
+      "TTCN_error(\"Type `%s' does not support %%s encoding\", "
+      "(const char*) TTCN_Logger::end_event_log2str());\n", get_typename().c_str());
+    enc_str = mputstr(enc_str, codec_error_str);
+    dec_str = mputstr(dec_str, codec_error_str);
+    Free(codec_error_str);
+    if (codec_check_str != NULL) {
+      has_built_in_codecs = TRUE;
+      Free(codec_check_str);
+      enc_str = mputstr(enc_str, "}\n");
+      dec_str = mputstr(dec_str, "}\n");
     }
   }
-  if (codec_check_str != NULL) {
-    enc_str = mputprintf(enc_str, "if (%s) {\n", codec_check_str);
-    dec_str = mputprintf(dec_str, "if (%s) {\n", codec_check_str);
-  }
-  char* codec_error_str = mprintf(
-    "TTCN_Logger::begin_event_log2str();\n"
-    "coding_name.log();\n"
-    "TTCN_error(\"Type `%s' does not support %%s encoding\", "
-    "(const char*) TTCN_Logger::end_event_log2str());\n", get_typename().c_str());
-  enc_str = mputstr(enc_str, codec_error_str);
-  dec_str = mputstr(dec_str, codec_error_str);
-  Free(codec_error_str);
-  if (codec_check_str != NULL) {
-    Free(codec_check_str);
-    enc_str = mputprintf(enc_str, 
-      "}\n"
+  if (has_built_in_codecs) {
+    enc_str = mputprintf(enc_str,
       "TTCN_Buffer ttcn_buf;\n"
       "input_value.encode(%s_descr_, ttcn_buf, coding_type, extra_options);\n"
       "ttcn_buf.get_string(output_stream);\n",
       get_genname_typedescriptor(my_scope).c_str());
     dec_str = mputprintf(dec_str, 
-      "}\n"
       "TTCN_Buffer ttcn_buf(input_stream);\n"
       "output_value.decode(%s_descr_, ttcn_buf, coding_type, extra_options);\n"
       "switch (TTCN_EncDec::get_last_error_type()) {\n"

@@ -163,7 +163,7 @@ static bool has_raw_feature = false, has_ber_feature = false,
 
 boolean enable_raw()
 {
-  if (raw_disabled) return FALSE;
+  if (asn1_enc_only || raw_disabled) return FALSE;
 #ifdef LICENSE
   if (!has_raw_feature) {
     WARNING("The license key does not allow the generation of "
@@ -205,7 +205,7 @@ boolean enable_per()
 
 boolean enable_text()
 {
-  if (text_disabled) return FALSE;
+  if (asn1_enc_only || text_disabled) return FALSE;
 #ifdef LICENSE
   if (!has_text_feature) {
     WARNING("The license key does not allow the generation of "
@@ -406,6 +406,7 @@ static void usage()
     "	[-T] module.ttcn [-A] module.asn ...\n"
     "	or  %s -v\n"
     "	or  %s --ttcn2json [-jf] ... [-T] module.ttcn [-A] module.asn ... [- schema.json]\n"
+    "	or  %s --asn1enc module.asn ...\n"
     "\n"
     "OPTIONS:\n"
     "	-a:		force XER in ASN.1 files\n"
@@ -459,7 +460,7 @@ static void usage()
     "	--ttcn2json:	generate JSON schema from input modules\n"
     "JSON schema generator options:\n"
     "	-j:		only include types with JSON encoding\n"
-    "	-f:		only generate references to types with JSON encoding/decoding functions\n", argv0, argv0, argv0);
+    "	-f:		only generate references to types with JSON encoding/decoding functions\n", argv0, argv0, argv0, argv0);
 }
 
 #define SET_FLAG(x) if (x##flag) {\
@@ -611,6 +612,14 @@ int main(int argc, char *argv[])
     asn1_enc_only = TRUE;
     for (int i = 2; i < argc; ++i) {
       add_module(n_modules, module_list, argv[i], Module::MOD_ASN);
+    }
+    if (0 == n_modules) {
+      ERROR("No ASN.1 modules specified after option `--asn1enc'");
+      errflag = true;
+      print_usage = true;
+    }
+    else {
+      asn1_modules_present = true;
     }
     for (size_t i = 0; i < n_modules; ++i) {
       module_list[i].need_codegen = true;
@@ -987,7 +996,7 @@ int main(int argc, char *argv[])
         errflag = true;
       }
     }
-  } // if (!ttcn2json)
+  } // if (!ttcn2json && !asn1_enc_only)
   
   if (errflag) {
     if (print_usage) usage();
@@ -1026,7 +1035,7 @@ int main(int argc, char *argv[])
   }
 #endif
 
-  if (!ttcn2json) {
+  if (!ttcn2json && !asn1_enc_only) {
     /* the position of '-' switch in argv list */
     int dash_position = -1;
 
@@ -1073,85 +1082,85 @@ int main(int argc, char *argv[])
         }
       }
     }
-  } // if (!ttcn2json)
+  } // if (!ttcn2json && !asn1_enc_only)
 
-  {
-  STOPWATCH("Determining module types");
-  // check the readability of all files and
-  // determine the type of unknown modules
-  for (size_t i = 0; i < n_modules; i++) {
-    module_struct *module = module_list + i;
-    FILE *fp = fopen(module->file_name, "r");
-    if (fp != NULL) {
-      if (module->module_type == Module::MOD_UNKNOWN) {
-        // try the ASN.1 and TTCN-3 preparsers
-  // To display the module name in the error message
-  char *module_name = NULL;
-  boolean asn1_module = is_asn1_module(module->file_name, fp, &module_name);
-  boolean ttcn3_module = is_ttcn3_module(module->file_name, fp, NULL);
-  if (asn1_module) {
-    if (!is_valid_asn1_filename (module->file_name)) {
-      ERROR("The file name `%s' (without suffix) shall be identical to the module name `%s'.\n"
-            "If the name of the ASN.1 module contains a hyphen, the corresponding "
-            "file name shall contain an underscore character instead.", module->file_name, module_name);
-    }
-    Free(module_name);
-    if (ttcn3_module) {
-            ERROR("File `%s' looks so strange that it can contain both an "
-        "ASN.1 and a TTCN-3 module. Use the command-line switch `-A' or "
-        "`-T' to set its type.", module->file_name);
-    } else {
+  if (!asn1_enc_only) {
+    STOPWATCH("Determining module types");
+    // check the readability of all files and
+    // determine the type of unknown modules
+    for (size_t i = 0; i < n_modules; i++) {
+      module_struct *module = module_list + i;
+      FILE *fp = fopen(module->file_name, "r");
+      if (fp != NULL) {
+        if (module->module_type == Module::MOD_UNKNOWN) {
+          // try the ASN.1 and TTCN-3 preparsers
+    // To display the module name in the error message
+    char *module_name = NULL;
+    boolean asn1_module = is_asn1_module(module->file_name, fp, &module_name);
+    boolean ttcn3_module = is_ttcn3_module(module->file_name, fp, NULL);
+    if (asn1_module) {
+      if (!is_valid_asn1_filename (module->file_name)) {
+        ERROR("The file name `%s' (without suffix) shall be identical to the module name `%s'.\n"
+              "If the name of the ASN.1 module contains a hyphen, the corresponding "
+              "file name shall contain an underscore character instead.", module->file_name, module_name);
+      }
+      Free(module_name);
+      if (ttcn3_module) {
+              ERROR("File `%s' looks so strange that it can contain both an "
+          "ASN.1 and a TTCN-3 module. Use the command-line switch `-A' or "
+          "`-T' to set its type.", module->file_name);
+      } else {
+        bool found = false;
+        for (size_t j = 0; j < n_modules; j++) {
+          module_struct *module2 = module_list + j;
+          if (module2->module_type == Module::MOD_ASN &&
+        !strcmp(module->absolute_path, module2->absolute_path)) {
+      found = true;
+      break;
+          }
+        }
+        if (found) {
+          ERROR("Input file `%s' was given more than once.",
+      module->file_name);
+        } else {
+          module->module_type = Module::MOD_ASN;
+          asn1_modules_present = true;
+        }
+      }
+    } else if (ttcn3_module) {
       bool found = false;
       for (size_t j = 0; j < n_modules; j++) {
         module_struct *module2 = module_list + j;
-        if (module2->module_type == Module::MOD_ASN &&
+        if (module2->module_type == Module::MOD_TTCN &&
       !strcmp(module->absolute_path, module2->absolute_path)) {
-     found = true;
-     break;
+          found = true;
+          break;
         }
       }
       if (found) {
         ERROR("Input file `%s' was given more than once.",
-    module->file_name);
+          module->file_name);
       } else {
-        module->module_type = Module::MOD_ASN;
-        asn1_modules_present = true;
+              module->module_type = Module::MOD_TTCN;
+  #ifdef LICENSE
+        ttcn3_modules_present = true;
+  #endif
       }
-    }
-  } else if (ttcn3_module) {
-    bool found = false;
-    for (size_t j = 0; j < n_modules; j++) {
-      module_struct *module2 = module_list + j;
-      if (module2->module_type == Module::MOD_TTCN &&
-    !strcmp(module->absolute_path, module2->absolute_path)) {
-         found = true;
-         break;
-      }
-    }
-    if (found) {
-      ERROR("Input file `%s' was given more than once.",
+    } else {
+      ERROR("Cannot recognize file `%s' as an ASN.1 or TTCN-3 module. "
+        "Use the command-line switch `-A' or `-T' to set its type.",
         module->file_name);
-    } else {
-            module->module_type = Module::MOD_TTCN;
-#ifdef LICENSE
-      ttcn3_modules_present = true;
-#endif
     }
-  } else {
-    ERROR("Cannot recognize file `%s' as an ASN.1 or TTCN-3 module. "
-      "Use the command-line switch `-A' or `-T' to set its type.",
-      module->file_name);
-  }
+        }
+        fclose(fp);
+      } else {
+        ERROR("Cannot open input file `%s' for reading: %s", module->file_name,
+    strerror(errno));
+        errno = 0;
+        // do not invoke the real parsers on that file
+        module->module_type = Module::MOD_UNKNOWN;
       }
-      fclose(fp);
-    } else {
-      ERROR("Cannot open input file `%s' for reading: %s", module->file_name,
-  strerror(errno));
-      errno = 0;
-      // do not invoke the real parsers on that file
-      module->module_type = Module::MOD_UNKNOWN;
     }
-  }
   }
 
 #if defined(MINGW)

@@ -111,7 +111,9 @@ void def_encdec(const char *p_classname,
      "    ASN_BER_TLV_t *tlv=BER_encode_TLV(p_td, BER_coding);\n"
      "    tlv->put_in_buffer(p_buf);\n"
      "    ASN_BER_TLV_t::destruct(tlv);\n"
-     "    break;}\n"
+     "    break;}\n", p_classname);
+  if (!asn1_enc_only) {
+    src = mputprintf(src,
      "  case TTCN_EncDec::CT_RAW: {\n"
      "    TTCN_EncDec_ErrorContext ec(\"While RAW-encoding type"
      " '%%s': \", p_td.name);\n"
@@ -132,7 +134,9 @@ void def_encdec(const char *p_classname,
      "      TTCN_EncDec_ErrorContext::error_internal\n"
      "      (\"No TEXT descriptor available for type '%%s'.\", p_td.name);\n"
      "    TEXT_encode(p_td,p_buf);\n"
-     "    break;}\n"
+     "    break;}\n", is_leaf ? "TRUE" : "FALSE");
+  }
+  src = mputprintf(src,
      /* XERSTUFF encoder */
      "  case TTCN_EncDec::CT_XER: {\n"
      "    TTCN_EncDec_ErrorContext ec("
@@ -176,9 +180,7 @@ void def_encdec(const char *p_classname,
      "  }\n"
      "  va_end(pvar);\n"
      "}\n"
-     "\n"
-    , p_classname, is_leaf?"TRUE":"FALSE"
-    );
+     "\n");
 
   src=mputprintf(src,
 #ifndef NDEBUG
@@ -199,6 +201,12 @@ void def_encdec(const char *p_classname,
      "    BER_decode_TLV(p_td, tlv, L_form);\n"
      "    if(tlv.isComplete) p_buf.increase_pos(tlv.get_len());\n"
      "    break;}\n"
+#ifndef NDEBUG
+     , __FUNCTION__, __LINE__
+#endif
+     , p_classname);
+  if (!asn1_enc_only) {
+    src = mputprintf(src,
      "  case TTCN_EncDec::CT_RAW: {\n"
      "    TTCN_EncDec_ErrorContext ec(\"While RAW-decoding"
      " type '%%s': \", p_td.name);\n"
@@ -255,7 +263,9 @@ void def_encdec(const char *p_classname,
      "      p_buf.cut_end();\n"
      "      p_buf.set_pos(actpos);\n"
      "    }\n"
-     "    break;}\n"
+     "    break;}\n");
+  }
+  src = mputprintf(src,
      /* XERSTUFF decoder */
      "  case TTCN_EncDec::CT_XER: {\n"
      "    TTCN_EncDec_ErrorContext ec("
@@ -305,11 +315,7 @@ void def_encdec(const char *p_classname,
      " type '%%s'\", p_td.name);\n"
      "  }\n"
      "  va_end(pvar);\n"
-     "}\n\n"
-#ifndef NDEBUG
-     , __FUNCTION__, __LINE__
-#endif
-     , p_classname);
+     "}\n\n");
 
   *p_classdef=mputstr(*p_classdef, def);
   Free(def);

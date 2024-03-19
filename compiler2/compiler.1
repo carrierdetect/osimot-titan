@@ -42,6 +42,11 @@ module.asn ...
 .RB "[\| " \-
 schema.json
 .RB " \|]"
+.br
+or
+.br
+.B compiler \-\-asn1enc
+module.asn ...
 .SH DESCRIPTION
 This manual page is a quick reference for the TTCN-3 and ASN.1 to C++ (or JSON schema)
 compiler of the TTCN-3 Test Executor. It only summarizes the meaning of
@@ -408,6 +413,10 @@ the name of the first input file (by replacing its suffix with
 or appending
 .I \.json
 to the end of the file).
+.TP
+.B \-\-asn1enc
+Generates code to be used for ASN.1 encoding and decoding only.
+Cannot be used together with any other command line option. Must be followed by a list of ASN.1 files.
 .SH EXIT STATUS
 The compiler exits with a status of zero when no errors were encountered
 during its operation. A status of one will be returned if syntax or

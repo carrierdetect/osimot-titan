@@ -96,7 +96,7 @@ TTCN_EncDec::error_behavior[TTCN_EncDec::ET_ALL] = {
 };
 
 TTCN_EncDec::error_type_t TTCN_EncDec::last_error_type=ET_NONE;
-char *TTCN_EncDec::error_str=NULL;
+TTCN_EncDec::smart_str TTCN_EncDec::error_str=NULL;
 
 static const unsigned char CSN1_L_H_Mask = 0x2B; // 00101011
 
@@ -106,6 +106,18 @@ static TTCN_EncDec::error_type_t& operator++(TTCN_EncDec::error_type_t& eb)
     =(eb==TTCN_EncDec::ET_NONE)
     ?TTCN_EncDec::ET_UNDEF
     :TTCN_EncDec::error_type_t(eb+1);
+}
+
+TTCN_EncDec::smart_str::~smart_str()
+{
+  Free(str);
+}
+
+char* TTCN_EncDec::smart_str::operator=(char* p_str)
+{
+  Free(str);
+  str = p_str;
+  return str;
 }
 
 void TTCN_EncDec::set_error_behavior(error_type_t p_et, error_behavior_t p_eb)
@@ -147,20 +159,19 @@ TTCN_EncDec::get_default_error_behavior(error_type_t p_et)
 void TTCN_EncDec::clear_error()
 {
   last_error_type=ET_NONE;
-  Free(error_str); error_str=NULL;
+  error_str=NULL;
 }
 
 void TTCN_EncDec::error(error_type_t p_et, char *msg)
 {
   last_error_type=p_et;
-  Free(error_str);
   error_str=msg;
   if (p_et >= ET_UNDEF && p_et < ET_ALL) {
     switch(error_behavior[p_et]) {
     case TTCN_EncDec::EB_ERROR:
-      TTCN_error("%s", error_str);
+      TTCN_error("%s", error_str.get());
     case TTCN_EncDec::EB_WARNING:
-      TTCN_warning("%s", error_str);
+      TTCN_warning("%s", error_str.get());
       break;
     default:
       break;

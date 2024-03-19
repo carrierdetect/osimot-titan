@@ -197,8 +197,7 @@ namespace Asn {
       duplicate_underscores ? module_name : modid->get_ttcnname().c_str());
 
     target->functions.pre_init = mputprintf(target->functions.pre_init,
-      "%s%s.pre_init_module();\n", module_name,
-      "::module_object");
+      asn1_enc_only ? "%s::init_module();\n" : "%s::module_object.pre_init_module();\n", module_name);
   }
 
   // =================================

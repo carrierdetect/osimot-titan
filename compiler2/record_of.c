@@ -411,74 +411,76 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
     "return ret_val;\n"
     "}\n\n", name, name, name, dispname, name, type, type);
 
-  /* substr() */
-  def = mputprintf(def,
-    "%s substr(int index, int returncount) const;\n\n", name);
-  src = mputprintf(src,
-    "%s %s::substr(int index, int returncount) const\n"
-    "{\n"
-    "if (val_ptr == NULL) "
-      "TTCN_error(\"The first argument of substr() is an unbound value of "
-        "type %s.\");\n"
-    "check_substr_arguments(val_ptr->n_elements, index, returncount, "
-      "\"%s\",\"element\");\n"
-    "%s ret_val;\n"
-    "ret_val.set_size(returncount);\n"
-    "for (int i=0; i<returncount; i++) {\n"
-    "if (val_ptr->value_elements[i+index] != NULL) {\n"
-    "ret_val.val_ptr->value_elements[i] = "
-    "new %s(*val_ptr->value_elements[i+index]);\n"
-    "}\n"
-    "}\n"
-    "return ret_val;\n"
-    "}\n\n", name, name, dispname, dispname, name, type);
-
-  /* replace() */
-  def = mputprintf(def,
-    "%s replace(int index, int len, const %s& repl) const;\n\n", name, name);
-  src = mputprintf(src,
-    "%s %s::replace(int index, int len, const %s& repl) const\n"
-    "{\n"
-    "if (val_ptr == NULL) "
-      "TTCN_error(\"The first argument of replace() is an unbound value of "
-        "type %s.\");\n"
-    "if (repl.val_ptr == NULL) "
-      "TTCN_error(\"The fourth argument of replace() is an unbound value of "
-        "type %s.\");\n"
-    "check_replace_arguments(val_ptr->n_elements, index, len, "
-      "\"%s\",\"element\");\n"
-    "%s ret_val;\n"
-    "ret_val.set_size(val_ptr->n_elements + repl.val_ptr->n_elements - len);\n"
-    "for (int i = 0; i < index; i++) {\n"
-    "if (val_ptr->value_elements[i] != NULL) {\n"
-    "ret_val.val_ptr->value_elements[i] = new %s(*val_ptr->value_elements[i]);\n"
-    "}\n"
-    "}\n"
-    "for (int i = 0; i < repl.val_ptr->n_elements; i++) {\n"
-    "if (repl.val_ptr->value_elements[i] != NULL) {\n"
-    "ret_val.val_ptr->value_elements[i+index] = "
-    "new %s(*repl.val_ptr->value_elements[i]);\n"
-    "}\n"
-    "}\n"
-    "for (int i = 0; i < val_ptr->n_elements - index - len; i++) {\n"
-    "if (val_ptr->value_elements[index+i+len] != NULL) {\n"
-    "ret_val.val_ptr->value_elements[index+i+repl.val_ptr->n_elements] = "
-    "new %s(*val_ptr->value_elements[index+i+len]);\n"
-    "}\n"
-    "}\n"
-    "return ret_val;\n"
-  "}\n\n", name, name, name, dispname, dispname, dispname, name, type, type, type);
-  if (!sdef->containsClass) {
+  if (!asn1_enc_only) {
+    /* substr() */
     def = mputprintf(def,
-      "%s replace(int index, int len, const %s_template& repl) const;\n\n",
-      name, name);
+      "%s substr(int index, int returncount) const;\n\n", name);
     src = mputprintf(src,
-      "%s %s::replace(int index, int len, const %s_template& repl) const\n"
+      "%s %s::substr(int index, int returncount) const\n"
       "{\n"
-      "if (!repl.is_value()) TTCN_error(\"The fourth argument of function "
-	"replace() is a template with non-specific value.\");\n"
-      "return replace(index, len, repl.valueof());\n"
-      "}\n\n", name, name, name);
+      "if (val_ptr == NULL) "
+        "TTCN_error(\"The first argument of substr() is an unbound value of "
+          "type %s.\");\n"
+      "check_substr_arguments(val_ptr->n_elements, index, returncount, "
+        "\"%s\",\"element\");\n"
+      "%s ret_val;\n"
+      "ret_val.set_size(returncount);\n"
+      "for (int i=0; i<returncount; i++) {\n"
+      "if (val_ptr->value_elements[i+index] != NULL) {\n"
+      "ret_val.val_ptr->value_elements[i] = "
+      "new %s(*val_ptr->value_elements[i+index]);\n"
+      "}\n"
+      "}\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, dispname, dispname, name, type);
+
+    /* replace() */
+    def = mputprintf(def,
+      "%s replace(int index, int len, const %s& repl) const;\n\n", name, name);
+    src = mputprintf(src,
+      "%s %s::replace(int index, int len, const %s& repl) const\n"
+      "{\n"
+      "if (val_ptr == NULL) "
+        "TTCN_error(\"The first argument of replace() is an unbound value of "
+          "type %s.\");\n"
+      "if (repl.val_ptr == NULL) "
+        "TTCN_error(\"The fourth argument of replace() is an unbound value of "
+          "type %s.\");\n"
+      "check_replace_arguments(val_ptr->n_elements, index, len, "
+        "\"%s\",\"element\");\n"
+      "%s ret_val;\n"
+      "ret_val.set_size(val_ptr->n_elements + repl.val_ptr->n_elements - len);\n"
+      "for (int i = 0; i < index; i++) {\n"
+      "if (val_ptr->value_elements[i] != NULL) {\n"
+      "ret_val.val_ptr->value_elements[i] = new %s(*val_ptr->value_elements[i]);\n"
+      "}\n"
+      "}\n"
+      "for (int i = 0; i < repl.val_ptr->n_elements; i++) {\n"
+      "if (repl.val_ptr->value_elements[i] != NULL) {\n"
+      "ret_val.val_ptr->value_elements[i+index] = "
+      "new %s(*repl.val_ptr->value_elements[i]);\n"
+      "}\n"
+      "}\n"
+      "for (int i = 0; i < val_ptr->n_elements - index - len; i++) {\n"
+      "if (val_ptr->value_elements[index+i+len] != NULL) {\n"
+      "ret_val.val_ptr->value_elements[index+i+repl.val_ptr->n_elements] = "
+      "new %s(*val_ptr->value_elements[index+i+len]);\n"
+      "}\n"
+      "}\n"
+      "return ret_val;\n"
+    "}\n\n", name, name, name, dispname, dispname, dispname, name, type, type, type);
+    if (!sdef->containsClass) {
+      def = mputprintf(def,
+        "%s replace(int index, int len, const %s_template& repl) const;\n\n",
+        name, name);
+      src = mputprintf(src,
+        "%s %s::replace(int index, int len, const %s_template& repl) const\n"
+        "{\n"
+        "if (!repl.is_value()) TTCN_error(\"The fourth argument of function "
+    "replace() is a template with non-specific value.\");\n"
+        "return replace(index, len, repl.valueof());\n"
+        "}\n\n", name, name, name);
+    }
   }
 
   /* set_size function */
@@ -579,44 +581,69 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
     "}\n\n", name, dispname);
 
   /* log function */
-  def = mputstr(def, "void log() const;\n");
-  src = mputprintf
-    (src,
-     "void %s::log() const\n"
-     "{\n"
-     "if (val_ptr == NULL) {;\n"
-     "TTCN_Logger::log_event_unbound();\n"
-     "return;\n"
-     "}\n"
-     "switch (val_ptr->n_elements) {\n"
-     "case 0:\n"
-     "TTCN_Logger::log_event_str(\"{ }\");\n"
-     "break;\n"
-     "default:\n"
-     "TTCN_Logger::log_event_str(\"{ \");\n"
-     "for (int elem_count = 0; elem_count < val_ptr->n_elements; "
-     "elem_count++) {\n"
-     "if (elem_count > 0) TTCN_Logger::log_event_str(\", \");\n"
-     "%s"
-     "(*this)[elem_count].log();\n"
-     "%s"
-     "}\n"
-     "TTCN_Logger::log_event_str(\" }\");\n"
-     "}\n"
-     "}\n\n", name,
-     sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
-     sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
+  if (asn1_enc_only) {
+    def = mputstr(def, "CHARSTRING log() const;\n");
+    src = mputprintf(src,
+      "CHARSTRING %s::log() const\n"
+      "{\n"
+      "if (val_ptr == NULL) {;\n"
+      "return UNBOUND_VALUE_LOG;\n"
+      "}\n"
+      "if (val_ptr->n_elements == 0) {\n"
+      "return CHARSTRING(\"{ }\");\n"
+      "}\n"
+      "else {\n"
+      "CHARSTRING ret_val(\"{ \");\n"
+      "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++) {\n"
+      "if (elem_count > 0) ret_val += CHARSTRING(\", \");\n"
+      "ret_val += (*this)[elem_count].log();\n"
+      "}\n"
+      "return ret_val + CHARSTRING(\" }\");\n"
+      "}\n"
+      "}\n\n", name);
+  }
+  else {
+    def = mputstr(def, "void log() const;\n");
+    src = mputprintf
+      (src,
+      "void %s::log() const\n"
+      "{\n"
+      "if (val_ptr == NULL) {;\n"
+      "TTCN_Logger::log_event_unbound();\n"
+      "return;\n"
+      "}\n"
+      "switch (val_ptr->n_elements) {\n"
+      "case 0:\n"
+      "TTCN_Logger::log_event_str(\"{ }\");\n"
+      "break;\n"
+      "default:\n"
+      "TTCN_Logger::log_event_str(\"{ \");\n"
+      "for (int elem_count = 0; elem_count < val_ptr->n_elements; "
+      "elem_count++) {\n"
+      "if (elem_count > 0) TTCN_Logger::log_event_str(\", \");\n"
+      "%s"
+      "(*this)[elem_count].log();\n"
+      "%s"
+      "}\n"
+      "TTCN_Logger::log_event_str(\" }\");\n"
+      "}\n"
+      "}\n\n", name,
+      sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+      sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
+  }
 
-  /* set implicit omit function, recursive */
-  def = mputstr(def, "  void set_implicit_omit();\n");
-  src = mputprintf(src,
-    "void %s::set_implicit_omit()\n{\n"
-    "if (val_ptr == NULL) return;\n"
-    "for (int i = 0; i < val_ptr->n_elements; i++) {\n"
-    "if (val_ptr->value_elements[i] != NULL) val_ptr->value_elements[i]->set_implicit_omit();\n"
-    "}\n}\n\n", name);
+  if (!asn1_enc_only) {
+    /* set implicit omit function, recursive */
+    def = mputstr(def, "  void set_implicit_omit();\n");
+    src = mputprintf(src,
+      "void %s::set_implicit_omit()\n{\n"
+      "if (val_ptr == NULL) return;\n"
+      "for (int i = 0; i < val_ptr->n_elements; i++) {\n"
+      "if (val_ptr->value_elements[i] != NULL) val_ptr->value_elements[i]->set_implicit_omit();\n"
+      "}\n}\n\n", name);
+  }
 
-  if (!sdef->containsClass) {
+  if (!sdef->containsClass && !asn1_enc_only) {
     /* set_param function */
     def = mputstr(def, "void set_param(Module_Param& param);\n");
     src = mputprintf(src,

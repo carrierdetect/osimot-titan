@@ -344,32 +344,52 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
   }
 
   /* log function */
-  def = mputstr(def, "void log() const;\n");
-  src = mputprintf(src, "void %s::log() const\n"
-    "{\n"
-    "switch (union_selection) {\n", name);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputprintf(src, "case %s_%s:\n"
-      "TTCN_Logger::log_event_str(\"{ %s := \");\n"
-      "%s"
-      "field_%s->log();\n"
-      "%s"
-      "TTCN_Logger::log_event_str(\" }\");\n"
-      "break;\n", selection_prefix, sdef->elements[i].name,
-      sdef->elements[i].dispname,
-      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
-      sdef->elements[i].name,
-      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
+  if (!asn1_enc_only) {
+    def = mputstr(def, "void log() const;\n");
+    src = mputprintf(src, "void %s::log() const\n"
+      "{\n"
+      "switch (union_selection) {\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src, "case %s_%s:\n"
+        "TTCN_Logger::log_event_str(\"{ %s := \");\n"
+        "%s"
+        "field_%s->log();\n"
+        "%s"
+        "TTCN_Logger::log_event_str(\" }\");\n"
+        "break;\n", selection_prefix, sdef->elements[i].name,
+        sdef->elements[i].dispname,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        sdef->elements[i].name,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
+    }
+    src = mputstr(src, "default:\n"
+      "TTCN_Logger::log_event_unbound();\n"
+      "}\n");
+    if (use_runtime_2) {
+      src = mputstr(src, "if (err_descr) err_descr->log();\n");
+    }
+    src = mputstr(src, "}\n\n");
   }
-  src = mputstr(src, "default:\n"
-    "TTCN_Logger::log_event_unbound();\n"
-    "}\n");
-  if (use_runtime_2) {
-    src = mputstr(src, "if (err_descr) err_descr->log();\n");
+  else {
+    def = mputstr(def, "CHARSTRING log() const;\n");
+    src = mputprintf(src, "CHARSTRING %s::log() const\n"
+      "{\n"
+      "switch (union_selection) {\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src,
+        "case %s_%s:\n"
+        "return CHARSTRING(\"{ %s := \") + field_%s->log() + CHARSTRING(\" }\");\n",
+        selection_prefix, sdef->elements[i].name,
+        sdef->elements[i].dispname, sdef->elements[i].name);
+    }
+    src = mputstr(src,
+      "default:\n"
+      "return UNBOUND_VALUE_LOG;\n"
+      "}\n"
+      "}\n\n");
   }
-  src = mputstr(src, "}\n\n");
 
-  if (!sdef->containsClass) {
+  if (!sdef->containsClass && !asn1_enc_only) {
     /* set_param function */
     def = mputstr(def, "void set_param(Module_Param& param);\n");
     src = mputprintf(src, "void %s::set_param(Module_Param& param)\n"
@@ -489,7 +509,9 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
 	"  return m_p;\n"
 	"}\n\n");
     }
+  }
 
+  if (!asn1_enc_only) {
     /* set implicit omit function, recursive */
     def = mputstr(def, "  void set_implicit_omit();\n");
     src = mputprintf(src,
@@ -502,8 +524,10 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
 	selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
     }
     src = mputstr(src, "default: break;\n}\n}\n\n");
+  }
 
     /* encode_text function */
+  if (!sdef->containsClass && !asn1_enc_only) {
     def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
     src = mputprintf(src, "void %s::encode_text(Text_Buf& text_buf) const\n"
       "{\n"
@@ -793,23 +817,27 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
           src = mputprintf(src, "  }\n"
             "  if (union_selection == %s) {\n"
             "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
-              "open type: broken component relation constraint.\");\n"
-            "    if (TTCN_EncDec::get_error_behavior("
-              "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
-            "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
-            " constraining component%s:\");\n", unbound_value,
-            anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
-          for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
-            AtNotation_t *an = anl->elements + anl_i;
+              "open type: broken component relation constraint.\");\n",
+            unbound_value);
+          if (!asn1_enc_only) {
             src = mputprintf(src,
-              "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
-              "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
-              "      f_%lu.log();\n"
-              "      TTCN_Logger::end_event();\n", an->dispname,
-              (unsigned long) (anl_i + 1));
-          } /* for anl_i */
-          src = mputstr(src, "    }\n"
-            "  }\n");
+              "    if (TTCN_EncDec::get_error_behavior("
+                "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
+              "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
+              " constraining component%s:\");\n",
+              anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
+            for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
+              AtNotation_t *an = anl->elements + anl_i;
+              src = mputprintf(src,
+                "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
+                "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
+                "      f_%lu.log();\n"
+                "      TTCN_Logger::end_event();\n", an->dispname,
+                (unsigned long) (anl_i + 1));
+            } /* for anl_i */
+            src = mputstr(src, "    }\n");
+          }
+          src = mputstr(src, "  }\n");
         } /* if oal->nElements>0 */
         else {
           src = mputstr(src, "  ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, "
@@ -2655,23 +2683,27 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
           src = mputprintf(src, "  }\n"
             "  if (union_selection == %s) {\n"
             "    ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
-              "open type: broken component relation constraint.\");\n"
-            "    if (TTCN_EncDec::get_error_behavior("
-              "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
-            "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
-            " constraining component%s:\");\n", unbound_value,
-            anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
-          for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
-            AtNotation_t *an = anl->elements + anl_i;
+              "open type: broken component relation constraint.\");\n",
+            unbound_value);
+          if (!asn1_enc_only) {
             src = mputprintf(src,
-              "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
-              "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
-              "      f_%lu.log();\n"
-              "      TTCN_Logger::end_event();\n", an->dispname,
-              (unsigned long) (anl_i + 1));
-          } /* for anl_i */
-          src = mputstr(src, "    }\n"
-            "  }\n");
+              "    if (TTCN_EncDec::get_error_behavior("
+                "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
+              "      TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
+              " constraining component%s:\");\n",
+              anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
+            for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
+              AtNotation_t *an = anl->elements + anl_i;
+              src = mputprintf(src,
+                "      TTCN_Logger::begin_event(TTCN_WARNING);\n"
+                "      TTCN_Logger::log_event_str(\"Component '%s': \");\n"
+                "      f_%lu.log();\n"
+                "      TTCN_Logger::end_event();\n", an->dispname,
+                (unsigned long) (anl_i + 1));
+            } /* for anl_i */
+            src = mputstr(src, "    }\n");
+          }
+          src = mputstr(src, "  }\n");
         } /* if oal->nElements>0 */
         else {
           src = mputstr(src, "  ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, "
@@ -2911,23 +2943,27 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
           src = mputprintf(src, "}\n"
             "if (union_selection == %s) {\n"
             "ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, \"Cannot decode "
-              "open type: broken component relation constraint.\");\n"
-            "if (TTCN_EncDec::get_error_behavior("
-              "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
-            "TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
-            " constraining component%s:\");\n", unbound_value,
-            anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
-          for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
-            AtNotation_t *an = anl->elements + anl_i;
+              "open type: broken component relation constraint.\");\n",
+            unbound_value);
+          if (!asn1_enc_only) {
             src = mputprintf(src,
-              "TTCN_Logger::begin_event(TTCN_WARNING);\n"
-              "TTCN_Logger::log_event_str(\"Component '%s': \");\n"
-              "f_%lu.log();\n"
-              "TTCN_Logger::end_event();\n", an->dispname,
-              (unsigned long) (anl_i + 1));
-          } /* for anl_i */
-          src = mputstr(src, "}\n"
-            "}\n");
+              "if (TTCN_EncDec::get_error_behavior("
+                "TTCN_EncDec::ET_DEC_OPENTYPE) != TTCN_EncDec::EB_IGNORE) {\n"
+              "TTCN_Logger::log_str(TTCN_WARNING, \"The value%s of"
+              " constraining component%s:\");\n",
+              anl->nElements > 1 ? "s" : "", anl->nElements > 1 ? "s" : "");
+            for (anl_i = 0; anl_i < anl->nElements; anl_i++) {
+              AtNotation_t *an = anl->elements + anl_i;
+              src = mputprintf(src,
+                "TTCN_Logger::begin_event(TTCN_WARNING);\n"
+                "TTCN_Logger::log_event_str(\"Component '%s': \");\n"
+                "f_%lu.log();\n"
+                "TTCN_Logger::end_event();\n", an->dispname,
+                (unsigned long) (anl_i + 1));
+            } /* for anl_i */
+            src = mputstr(src, "}\n");
+          }
+          src = mputstr(src, "}\n");
         } /* if oal->nElements > 0 */
         else {
           src = mputstr(src, "ec_0.error(TTCN_EncDec::ET_DEC_OPENTYPE, "

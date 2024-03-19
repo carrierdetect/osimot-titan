@@ -904,95 +904,118 @@ namespace Common {
     }
     // pre_init function
     bool has_pre_init = false;
+    bool has_post_init = false;
     bool profiled = MOD_TTCN == get_moduletype() && is_file_profiled(get_filename());
     bool debugged = debugger_active && MOD_TTCN == get_moduletype();
     // always generate pre_init_module if the file is profiled
-    if (output->functions.pre_init || profiled || debugged) {
-      output->source.static_function_prototypes =
-	  mputprintf(output->source.static_function_prototypes,
-	    "%svoid pre_init_module();\n", split_to_slices ? "extern " : "static ");
-    output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-	    "%svoid pre_init_module()\n"
-          "{\n", split_to_slices ? "" : "static ");
-      if (include_location_info) {
+    if (!asn1_enc_only) {
+      if (output->functions.pre_init || profiled || debugged) {
+        output->source.static_function_prototypes =
+      mputprintf(output->source.static_function_prototypes,
+        "%svoid pre_init_module();\n", split_to_slices ? "extern " : "static ");
+      output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
+        "%svoid pre_init_module()\n"
+            "{\n", split_to_slices ? "" : "static ");
+        if (include_location_info) {
+          output->source.static_function_bodies =
+            mputstr(output->source.static_function_bodies,
+                (tcov_enabled && has_pre_init_before_tcov) ? "TTCN_Location_Statistics current_location(\""
+                                                      : "TTCN_Location current_location(\"");
+          output->source.static_function_bodies =
+            Code::translate_string(output->source.static_function_bodies, (tcov_enabled && has_pre_init_before_tcov) ? get_tcov_file_name(get_filename()) : get_filename());
+          output->source.static_function_bodies =
+            mputprintf(output->source.static_function_bodies,
+                      (tcov_enabled && has_pre_init_before_tcov) ? "\", 0, TTCN_Location_Statistics::LOCATION_UNKNOWN, \"%s\");\n"
+                                                                  : "\", 0, TTCN_Location::LOCATION_UNKNOWN, \"%s\");\n", get_modid().get_dispname().c_str());
+          if (tcov_enabled && has_pre_init_before_tcov) {
+              effective_module_lines =
+                mputprintf(effective_module_lines, "%s0",
+                      (effective_module_lines ? ", " : ""));
+              effective_module_functions =
+                mputprintf(effective_module_functions, "%s\"%s\"",
+                      (effective_module_functions ? ", " : ""), get_modid().get_dispname().c_str());
+          }
+          if (profiled) {
+            output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
+              "%s::init_ttcn3_profiler();\n"
+              "TTCN3_Stack_Depth stack_depth;\n"
+              "ttcn3_prof.execute_line(\"%s\", 0);\n", get_modid().get_name().c_str(), get_filename());
+          }
+          if (debugged) {
+            output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
+              "%s::init_ttcn3_debugger();\n", get_modid().get_name().c_str());
+          }
+        }
         output->source.static_function_bodies =
-          mputstr(output->source.static_function_bodies,
-        		  (tcov_enabled && has_pre_init_before_tcov) ? "TTCN_Location_Statistics current_location(\""
-        			 	                                     : "TTCN_Location current_location(\"");
+          mputstr(output->source.static_function_bodies, output->functions.pre_init);
         output->source.static_function_bodies =
-          Code::translate_string(output->source.static_function_bodies, (tcov_enabled && has_pre_init_before_tcov) ? get_tcov_file_name(get_filename()) : get_filename());
-        output->source.static_function_bodies =
-          mputprintf(output->source.static_function_bodies,
-                     (tcov_enabled && has_pre_init_before_tcov) ? "\", 0, TTCN_Location_Statistics::LOCATION_UNKNOWN, \"%s\");\n"
-                       	                                        : "\", 0, TTCN_Location::LOCATION_UNKNOWN, \"%s\");\n", get_modid().get_dispname().c_str());
-        if (tcov_enabled && has_pre_init_before_tcov) {
+          mputstr(output->source.static_function_bodies, "}\n\n");
+        Free(output->functions.pre_init);
+        output->functions.pre_init = NULL;
+        has_pre_init = true;
+      }
+      bool has_post_init_before_tcov = output->functions.post_init != NULL;
+      // post_init function
+      if (output->functions.post_init) {
+        output->source.static_function_prototypes = mputprintf(output->source.static_function_prototypes,
+            "%svoid post_init_module();\n", split_to_slices ? "extern " : "static ");
+        output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
+      "%svoid post_init_module()\n"
+            "{\n", split_to_slices ? "" : "static ");
+        if (include_location_info) {
+          output->source.static_function_bodies =
+            mputstr(output->source.static_function_bodies,
+                (tcov_enabled && has_post_init_before_tcov) ? "TTCN_Location_Statistics current_location(\""
+                                                        : "TTCN_Location current_location(\"");
+          output->source.static_function_bodies =
+            Code::translate_string(output->source.static_function_bodies, (tcov_enabled && has_post_init_before_tcov) ? get_tcov_file_name(get_filename()) : get_filename());
+          output->source.static_function_bodies =
+            mputprintf(output->source.static_function_bodies,
+                  (tcov_enabled && has_post_init_before_tcov) ? "\", 0, TTCN_Location_Statistics::LOCATION_UNKNOWN, \"%s\");\n"
+                                                                : "\", 0, TTCN_Location::LOCATION_UNKNOWN, \"%s\");\n", get_modid().get_dispname().c_str());
+          if (tcov_enabled && has_post_init_before_tcov) {
             effective_module_lines =
               mputprintf(effective_module_lines, "%s0",
-              		   (effective_module_lines ? ", " : ""));
+                    (effective_module_lines ? ", " : ""));
             effective_module_functions =
               mputprintf(effective_module_functions, "%s\"%s\"",
-              		   (effective_module_functions ? ", " : ""), get_modid().get_dispname().c_str());
+                    (effective_module_functions ? ", " : ""), get_modid().get_dispname().c_str());
+          }
+          if (MOD_TTCN == get_moduletype() && is_file_profiled(get_filename())) {
+            output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
+              "TTCN3_Stack_Depth stack_depth;\n"
+              "ttcn3_prof.execute_line(\"%s\", 0);\n", get_filename());
+          }
         }
-        if (profiled) {
-          output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-            "%s::init_ttcn3_profiler();\n"
-            "TTCN3_Stack_Depth stack_depth;\n"
-            "ttcn3_prof.execute_line(\"%s\", 0);\n", get_modid().get_name().c_str(), get_filename());
-        }
-        if (debugged) {
-          output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-            "%s::init_ttcn3_debugger();\n", get_modid().get_name().c_str());
-        }
+        output->source.static_function_bodies =
+          mputstr(output->source.static_function_bodies, output->functions.post_init);
+        output->source.static_function_bodies =
+          mputstr(output->source.static_function_bodies, "}\n\n");
+        Free(output->functions.post_init);
+        output->functions.post_init = NULL;
+        has_post_init = true;
       }
-      output->source.static_function_bodies =
-        mputstr(output->source.static_function_bodies, output->functions.pre_init);
-      output->source.static_function_bodies =
-        mputstr(output->source.static_function_bodies, "}\n\n");
-      Free(output->functions.pre_init);
-      output->functions.pre_init = NULL;
-      has_pre_init = true;
     }
-    bool has_post_init_before_tcov = output->functions.post_init != NULL;
-    // post_init function
-    bool has_post_init = false;
-    if (output->functions.post_init) {
-      output->source.static_function_prototypes = mputprintf(output->source.static_function_prototypes,
-          "%svoid post_init_module();\n", split_to_slices ? "extern " : "static ");
-      output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-	  "%svoid post_init_module()\n"
-          "{\n", split_to_slices ? "" : "static ");
-      if (include_location_info) {
-        output->source.static_function_bodies =
-          mputstr(output->source.static_function_bodies,
-        		  (tcov_enabled && has_post_init_before_tcov) ? "TTCN_Location_Statistics current_location(\""
-        				                                      : "TTCN_Location current_location(\"");
-        output->source.static_function_bodies =
-          Code::translate_string(output->source.static_function_bodies, (tcov_enabled && has_post_init_before_tcov) ? get_tcov_file_name(get_filename()) : get_filename());
-        output->source.static_function_bodies =
-          mputprintf(output->source.static_function_bodies,
-        		     (tcov_enabled && has_post_init_before_tcov) ? "\", 0, TTCN_Location_Statistics::LOCATION_UNKNOWN, \"%s\");\n"
-                      		                                     : "\", 0, TTCN_Location::LOCATION_UNKNOWN, \"%s\");\n", get_modid().get_dispname().c_str());
-        if (tcov_enabled && has_post_init_before_tcov) {
-          effective_module_lines =
-            mputprintf(effective_module_lines, "%s0",
-            		   (effective_module_lines ? ", " : ""));
-          effective_module_functions =
-            mputprintf(effective_module_functions, "%s\"%s\"",
-            		   (effective_module_functions ? ", " : ""), get_modid().get_dispname().c_str());
-        }
-        if (MOD_TTCN == get_moduletype() && is_file_profiled(get_filename())) {
-          output->source.static_function_bodies = mputprintf(output->source.static_function_bodies,
-            "TTCN3_Stack_Depth stack_depth;\n"
-            "ttcn3_prof.execute_line(\"%s\", 0);\n", get_filename());
-        }
+    else { // i.e. if asn1_enc_only
+      output->header.function_prototypes = mputstr(output->header.function_prototypes,
+        "extern void init_module();\n");
+      output->source.static_function_bodies = mputstr(output->source.static_function_bodies,
+        "void init_module()\n"
+        "{\n");
+      if (output->functions.pre_init != NULL) {
+        output->source.static_function_bodies = mputstr(output->source.static_function_bodies,
+          output->functions.pre_init);
+        Free(output->functions.pre_init);
+        output->functions.pre_init = NULL;
       }
-      output->source.static_function_bodies =
-        mputstr(output->source.static_function_bodies, output->functions.post_init);
-      output->source.static_function_bodies =
-        mputstr(output->source.static_function_bodies, "}\n\n");
-      Free(output->functions.post_init);
-      output->functions.post_init = NULL;
-      has_post_init = true;
+      if (output->functions.post_init != NULL) {
+        output->source.static_function_bodies = mputstr(output->source.static_function_bodies,
+          output->functions.post_init);
+        Free(output->functions.post_init);
+        output->functions.post_init = NULL;
+      }
+      output->source.static_function_bodies = mputstr(output->source.static_function_bodies,
+        "}\n\n");
     }
     // set_param function
     bool has_set_param;
@@ -1189,90 +1212,94 @@ namespace Common {
     } // if TTCN
 
 
-    // module object
-    output->header.global_vars = mputprintf(output->header.global_vars,
-	"extern TTCN_Module %s;\n",
-  "module_object");
+      // module object
+    if (!asn1_enc_only) {
+      output->header.global_vars = mputprintf(output->header.global_vars,
+    "extern TTCN_Module %s;\n",
+    "module_object");
 
-    output->source.global_vars = mputprintf(output->source.global_vars,
-	"TTCN_Module %s(\"%s\", __DATE__, __TIME__, %s, %s",
-  "module_object",
-
-	modid->get_dispname().c_str(),
-	(has_checksum ? "module_checksum" : "NULL"),
-	has_pre_init ? "pre_init_module" : "NULL");
-
-    if (moduletype == MOD_TTCN) {
-      // TTCN-3 specific function pointers
-      if (product_number == NULL) {
-        output->source.global_vars = mputstr(output->source.global_vars, ", NULL");
-      } else {
-        output->source.global_vars = mputprintf(output->source.global_vars, ", \"%s\"", product_number);
-      }
-      string extra_str = extra ? ( string('"') + extra + string('"') ) : string("NULL");
       output->source.global_vars = mputprintf(output->source.global_vars,
-	", %uU, %uU, %uU, %uU, %s, %luLU, %s, %s, %s, %s, %s, %s, %s, %s, %s",
-        suffix, release, patch, build, extra_str.c_str(),
-        (unsigned long)num_xml_namespaces,
-        ((num_xml_namespaces || (control_ns && control_ns_prefix)) ? "xml_namespaces" : "0"),
-	has_post_init ? "post_init_module" : "NULL",
-	has_set_param ? "set_module_param" : "NULL",
-	has_get_param ? "get_module_param" : "NULL",
-	has_log_param ? "log_module_param" : "NULL",
-	has_init_comp ? "init_comp_type" : "NULL",
-	has_init_system_port ? "init_system_port" : "NULL",
-	has_start ? "start_ptc_function" : "NULL",
-	output->functions.basic_control ? "module_control_part" : "NULL");
-    } else {
-      // self checks for ASN.1 modules
-      if (has_post_init)
-	FATAL_ERROR("Module::generate_functions(): post_init function in ASN.1 module");
-      if (has_set_param)
-	FATAL_ERROR("Module::generate_functions(): set_param function in ASN.1 module");
-      if (has_get_param)
-	FATAL_ERROR("Module::generate_functions(): get_param function in ASN.1 module");
-      if (has_log_param)
-	FATAL_ERROR("Module::generate_functions(): log_param function in ASN.1 module");
-      if (has_init_comp)
-	FATAL_ERROR("Module::generate_functions(): init_comp function in ASN.1 module");
-      if (has_init_system_port)
-	FATAL_ERROR("Module::generate_functions(): init_system_port function in ASN.1 module");
-      if (has_start)
-	FATAL_ERROR("Module::generate_functions(): startable function in ASN.1 module");
-      if (has_control)
-	FATAL_ERROR("Module::generate_functions(): control part in ASN.1 module");
+    "TTCN_Module %s(\"%s\", __DATE__, __TIME__, %s, %s",
+    "module_object",
+
+    modid->get_dispname().c_str(),
+    (has_checksum ? "module_checksum" : "NULL"),
+    has_pre_init ? "pre_init_module" : "NULL");
+
+      if (moduletype == MOD_TTCN) {
+        // TTCN-3 specific function pointers
+        if (product_number == NULL) {
+          output->source.global_vars = mputstr(output->source.global_vars, ", NULL");
+        } else {
+          output->source.global_vars = mputprintf(output->source.global_vars, ", \"%s\"", product_number);
+        }
+        string extra_str = extra ? ( string('"') + extra + string('"') ) : string("NULL");
+        output->source.global_vars = mputprintf(output->source.global_vars,
+    ", %uU, %uU, %uU, %uU, %s, %luLU, %s, %s, %s, %s, %s, %s, %s, %s, %s",
+          suffix, release, patch, build, extra_str.c_str(),
+          (unsigned long)num_xml_namespaces,
+          ((num_xml_namespaces || (control_ns && control_ns_prefix)) ? "xml_namespaces" : "0"),
+    has_post_init ? "post_init_module" : "NULL",
+    has_set_param ? "set_module_param" : "NULL",
+    has_get_param ? "get_module_param" : "NULL",
+    has_log_param ? "log_module_param" : "NULL",
+    has_init_comp ? "init_comp_type" : "NULL",
+    has_init_system_port ? "init_system_port" : "NULL",
+    has_start ? "start_ptc_function" : "NULL",
+    output->functions.basic_control ? "module_control_part" : "NULL");
+      } else {
+        // self checks for ASN.1 modules
+        if (has_post_init)
+    FATAL_ERROR("Module::generate_functions(): post_init function in ASN.1 module");
+        if (has_set_param)
+    FATAL_ERROR("Module::generate_functions(): set_param function in ASN.1 module");
+        if (has_get_param)
+    FATAL_ERROR("Module::generate_functions(): get_param function in ASN.1 module");
+        if (has_log_param)
+    FATAL_ERROR("Module::generate_functions(): log_param function in ASN.1 module");
+        if (has_init_comp)
+    FATAL_ERROR("Module::generate_functions(): init_comp function in ASN.1 module");
+        if (has_init_system_port)
+    FATAL_ERROR("Module::generate_functions(): init_system_port function in ASN.1 module");
+        if (has_start)
+    FATAL_ERROR("Module::generate_functions(): startable function in ASN.1 module");
+        if (has_control)
+    FATAL_ERROR("Module::generate_functions(): control part in ASN.1 module");
+      }
+      output->source.global_vars = mputstr(output->source.global_vars, ");\n");
     }
-    output->source.global_vars = mputstr(output->source.global_vars, ");\n");
     // #include into the source file
     output->source.includes = mputprintf(output->source.includes,
       "#include \"%s.hh\"\n",
       duplicate_underscores ? module_name : modid->get_ttcnname().c_str());
 
-    output->source.global_vars = mputprintf(output->source.global_vars,
-      "\n%sconst RuntimeVersionChecker ver_checker("
-      "  current_runtime_version.requires_major_version_%d,\n"
-      "  current_runtime_version.requires_minor_version_%d,\n"
-      "  current_runtime_version.requires_patch_level_%d,"
-      "  current_runtime_version.requires_runtime_%d);\n",
-      split_to_slices ? "" : "static ",
-      TTCN3_MAJOR, TTCN3_MINOR, TTCN3_PATCHLEVEL, use_runtime_2 ? 2 : 1
-      );
-    if (split_to_slices) {
-      output->header.global_vars = mputprintf(output->header.global_vars,
-        "extern const RuntimeVersionChecker ver_checker;\n");
-    }
-    if (tcov_enabled) {
+    if (!asn1_enc_only) {
       output->source.global_vars = mputprintf(output->source.global_vars,
-        "\n%sconst int effective_module_lines[] = { %s };\n" \
-        "%sconst char *effective_module_functions[] = { %s };\n",
+        "\n%sconst RuntimeVersionChecker ver_checker("
+        "  current_runtime_version.requires_major_version_%d,\n"
+        "  current_runtime_version.requires_minor_version_%d,\n"
+        "  current_runtime_version.requires_patch_level_%d,"
+        "  current_runtime_version.requires_runtime_%d);\n",
         split_to_slices ? "" : "static ",
-        effective_module_lines ? static_cast<const char *>(effective_module_lines) : "",
-        split_to_slices ? "" : "static ",     
-        effective_module_functions ? static_cast<const char *>(effective_module_functions) : "");
+        TTCN3_MAJOR, TTCN3_MINOR, TTCN3_PATCHLEVEL, use_runtime_2 ? 2 : 1
+        );
       if (split_to_slices) {
         output->header.global_vars = mputprintf(output->header.global_vars,
-          "extern const int effective_module_lines[];\n" \
-          "extern const char *effective_module_functions[];\n");
+          "extern const RuntimeVersionChecker ver_checker;\n");
+      }
+      if (tcov_enabled) {
+        output->source.global_vars = mputprintf(output->source.global_vars,
+          "\n%sconst int effective_module_lines[] = { %s };\n" \
+          "%sconst char *effective_module_functions[] = { %s };\n",
+          split_to_slices ? "" : "static ",
+          effective_module_lines ? static_cast<const char *>(effective_module_lines) : "",
+          split_to_slices ? "" : "static ",     
+          effective_module_functions ? static_cast<const char *>(effective_module_functions) : "");
+        if (split_to_slices) {
+          output->header.global_vars = mputprintf(output->header.global_vars,
+            "extern const int effective_module_lines[];\n" \
+            "extern const char *effective_module_functions[];\n");
+        }
       }
     }
   }

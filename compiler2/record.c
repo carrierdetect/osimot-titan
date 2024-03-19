@@ -4050,46 +4050,66 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
   }
 
   /* log function */
-  def = mputstr(def, "  void log() const;\n");
-  src = mputprintf(src, 
-    "void %s::log() const\n{\n"
-    "if (!is_bound()) {\n"
-    "TTCN_Logger::log_event_unbound();\n"
-    "return;\n"
-    "}\n", name);
-  for (i = 0; i < sdef->nElements; i++) {
-    src = mputstr(src, "TTCN_Logger::log_event_str(\"");
-    if (i == 0) src = mputc(src, '{');
-    else src = mputc(src, ',');
-    src = mputprintf(src, " %s := \");\n"
-      "%s"
-      "field_%s.log();\n"
-      "%s",
-      sdef->elements[i].dispname,
-      sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
-      sdef->elements[i].name,
-      sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
-  }
-  src = mputstr(src, "TTCN_Logger::log_event_str(\" }\");\n}\n\n");
-
-  /* set implicit omit function, recursive */
-  def = mputstr(def, "  void set_implicit_omit();\n");
-  src = mputprintf(src, "void %s::set_implicit_omit()\n{\n", name);
-  for (i = 0; i < sdef->nElements; i++) {
-    if (sdef->elements[i].isOptional) {
+  if (asn1_enc_only) {
+    def = mputstr(def, "  CHARSTRING log() const;\n");
+    src = mputprintf(src, 
+      "CHARSTRING %s::log() const\n{\n"
+      "if (!is_bound()) {\n"
+      "return UNBOUND_VALUE_LOG;\n"
+      "}\n"
+      "return ", name);
+    for (i = 0; i < sdef->nElements; i++) {
       src = mputprintf(src,
-        "if (!%s().is_bound()) %s() = OMIT_VALUE;\n"
-        "else %s().set_implicit_omit();\n",
-        sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
-    } else {
-      src = mputprintf(src,
-        "if (%s().is_bound()) %s().set_implicit_omit();\n",
-        sdef->elements[i].name, sdef->elements[i].name);
+        "CHARSTRING(\"%c %s := \") + field_%s.log() +\n",
+        (i == 0) ? '{' : ',', sdef->elements[i].dispname,
+        sdef->elements[i].name);
     }
+    src = mputstr(src, "CHARSTRING(\" }\");\n}\n\n");
   }
-  src = mputstr(src, "}\n\n");
+  else {
+    def = mputstr(def, "  void log() const;\n");
+    src = mputprintf(src, 
+      "void %s::log() const\n{\n"
+      "if (!is_bound()) {\n"
+      "TTCN_Logger::log_event_unbound();\n"
+      "return;\n"
+      "}\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputstr(src, "TTCN_Logger::log_event_str(\"");
+      if (i == 0) src = mputc(src, '{');
+      else src = mputc(src, ',');
+      src = mputprintf(src, " %s := \");\n"
+        "%s"
+        "field_%s.log();\n"
+        "%s",
+        sdef->elements[i].dispname,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+        sdef->elements[i].name,
+        sdef->elements[i].sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
+    }
+    src = mputstr(src, "TTCN_Logger::log_event_str(\" }\");\n}\n\n");
+  }
 
-  if (!sdef->containsClass) {
+  if (!asn1_enc_only) {
+    /* set implicit omit function, recursive */
+    def = mputstr(def, "  void set_implicit_omit();\n");
+    src = mputprintf(src, "void %s::set_implicit_omit()\n{\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].isOptional) {
+        src = mputprintf(src,
+          "if (!%s().is_bound()) %s() = OMIT_VALUE;\n"
+          "else %s().set_implicit_omit();\n",
+          sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
+      } else {
+        src = mputprintf(src,
+          "if (%s().is_bound()) %s().set_implicit_omit();\n",
+          sdef->elements[i].name, sdef->elements[i].name);
+      }
+    }
+    src = mputstr(src, "}\n\n");
+  }
+
+  if (!sdef->containsClass && !asn1_enc_only) {
     /* set param function */
     def = mputstr(def, "  void set_param(Module_Param& param);\n");
     src = mputprintf
@@ -7236,37 +7256,47 @@ static void defEmptyRecordClass(const struct_def *sdef,
 	"{ if (!bound_flag) TTCN_error(\"%s\", err_msg); }\n");
 
     /* log function */
-    def = mputstr(def, "void log() const;\n");
-    src = mputprintf(src, "void %s::log() const\n"
-	"{\n"
-	"if (bound_flag) TTCN_Logger::log_event_str(\"{ }\");\n"
-	"else TTCN_Logger::log_event_unbound();\n"
-	"}\n\n", name);
+    if (asn1_enc_only) {
+      def = mputstr(def, "CHARSTRING log() const;\n");
+      src = mputprintf(src, "CHARSTRING %s::log() const\n"
+        "{\n"
+        "if (bound_flag) return CHARSTRING(\"{ }\");\n"
+        "else return UNBOUND_VALUE_LOG;\n"
+        "}\n\n", name);
+    }
+    else {
+      def = mputstr(def, "void log() const;\n");
+      src = mputprintf(src, "void %s::log() const\n"
+        "{\n"
+        "if (bound_flag) TTCN_Logger::log_event_str(\"{ }\");\n"
+        "else TTCN_Logger::log_event_unbound();\n"
+        "}\n\n", name);
 
-    /* set_param function */
-    def = mputstr(def, "void set_param(Module_Param& param);\n");
-    src = mputprintf(src, "void %s::set_param(Module_Param& param)\n"
-      "{\n"
-      "  param.basic_check(Module_Param::BC_VALUE, \"empty record/set value (i.e. { })\");\n"
-      "  if (param.get_type()!=Module_Param::MP_Value_List || param.get_size()>0) {\n"
-      "    param.type_error(\"empty record/set value (i.e. { })\", \"%s\");\n"
-      "  }\n"
-      "  bound_flag = TRUE;\n"
-      "}\n\n", name, dispname);
+      /* set_param function */
+      def = mputstr(def, "void set_param(Module_Param& param);\n");
+      src = mputprintf(src, "void %s::set_param(Module_Param& param)\n"
+        "{\n"
+        "  param.basic_check(Module_Param::BC_VALUE, \"empty record/set value (i.e. { })\");\n"
+        "  if (param.get_type()!=Module_Param::MP_Value_List || param.get_size()>0) {\n"
+        "    param.type_error(\"empty record/set value (i.e. { })\", \"%s\");\n"
+        "  }\n"
+        "  bound_flag = TRUE;\n"
+        "}\n\n", name, dispname);
 
-    /* encode_text function */
-    def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
-    src = mputprintf(src, "void %s::encode_text(Text_Buf& /*text_buf*/) const\n"
-	"{\n"
-	"must_bound(\"Text encoder: Encoding an unbound value of type %s.\");\n"
-	"}\n\n", name, dispname);
+      /* encode_text function */
+      def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
+      src = mputprintf(src, "void %s::encode_text(Text_Buf& /*text_buf*/) const\n"
+        "{\n"
+        "must_bound(\"Text encoder: Encoding an unbound value of type %s.\");\n"
+        "}\n\n", name, dispname);
 
-    /* decode_text function */
-    def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
-    src = mputprintf(src, "void %s::decode_text(Text_Buf& /*text_buf*/)\n"
-	"{\n"
-	"bound_flag = TRUE;\n"
-	"}\n\n", name);
+      /* decode_text function */
+      def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
+      src = mputprintf(src, "void %s::decode_text(Text_Buf& /*text_buf*/)\n"
+        "{\n"
+        "bound_flag = TRUE;\n"
+        "}\n\n", name);
+    }
 
     if(ber_needed || raw_needed || text_needed || xer_needed || json_needed
       || oer_needed || per_needed) {

@@ -21,8 +21,10 @@
 
 #include "../common/memory.h"
 #include "Error.hh"
+#ifndef TITAN_ASN1ENC
 #include "Logger.hh"
 #include "Template.hh"
+#endif
 
 #include "../common/dbgnew.hh"
 #include <string.h>
@@ -159,6 +161,7 @@ boolean compare_set_of(const Base_Type *left_ptr, int left_size,
   an ANY_OR_NONE / ANY element
  */
 
+#ifndef TITAN_ASN1ENC
 boolean match_array(const Base_Type *value_ptr, int value_size,
   const Restricted_Length_Template *template_ptr, int template_size,
   match_function_t match_function, boolean legacy)
@@ -1794,3 +1797,4 @@ void log_match_heuristics(const Base_Type *value_ptr, int value_size,
   if(TTCN_Logger::VERBOSITY_COMPACT != TTCN_Logger::get_matching_verbosity())
     TTCN_Logger::log_event_str(" }");
 }
+#endif // #ifndef TITAN_ASN1ENC
