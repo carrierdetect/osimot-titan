@@ -44,6 +44,9 @@ export PATH := $(TTCN3_DIR)/bin:$(PATH)
 # Command for compiling TTCN-3 and ASN.1 modules
 TTCN3_COMPILER := $(TTCN3_DIR)/bin/compiler
 
+# The standalone ASN.1 encoder tests need a compiler with no extra command line options.
+ASN1_COMPILER := $(TTCN3_COMPILER)
+
 # Many tests ignore COMPILER_FLAGS. Append any common options to the compiler name.
 TTCN3_COMPILER += -g -L
 

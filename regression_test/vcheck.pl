@@ -35,6 +35,10 @@ while (<>)
   elsif (/Entering directory `([^']+)'/) { # from make
     $dirname = $1;
   }
+  elsif (/\.\/(\S+)/)
+  {
+    $exename = $1; # Executable with no config file
+  }
 
   if (     s/(?:\S+@\S+:\s+)?(Verdict statistics: \d+ none \(\d+\.\d+ %\), \d+ pass \((\d+)\.\d+ %\).*)/$1/ )
   # filter out "MTC@host: " on the verdict statistics line in parallel mode

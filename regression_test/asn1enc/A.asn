@@ -1,0 +1,89 @@
+--/////////////////////////////////////////////////////////////////////////////
+-- Copyright (c) 2000-2024 Ericsson Telecom AB
+-- All rights reserved. This program and the accompanying materials
+-- are made available under the terms of the Eclipse Public License v2.0
+-- which accompanies this distribution, and is available at
+-- https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+--
+-- Contributors:
+--   Baranyi, Botond
+--
+--/////////////////////////////////////////////////////////////////////////////
+A
+DEFINITIONS
+AUTOMATIC TAGS ::= BEGIN
+IMPORTS
+  Int, Oct FROM B;
+
+Enum ::= ENUMERATED { one(1), zero(0), two(2), seven(7), other }
+
+Choice ::= CHOICE {
+  a1 [1] INTEGER,
+  a2 [0] OCTET STRING,
+  a3 [2] BOOLEAN,
+  ...,
+  e1 [3] INTEGER,
+  e2 [4] OCTET STRING,
+  [[ e3 [5] OCTET STRING, e4 [6] INTEGER (1) ]]
+}
+
+SetOf ::= SET (SIZE(3..80000)) OF OCTET STRING
+
+Seq ::= SEQUENCE {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [16] OCTET STRING OPTIONAL,
+  ...,
+  e1 OCTET STRING,
+  e2 [2] OCTET STRING,
+  [[
+    g1 [3] OCTET STRING,
+    g2 [4] OCTET STRING OPTIONAL
+  ]],
+  [[
+    g3 [5] OCTET STRING,
+    g4 [6] OCTET STRING DEFAULT ''H
+  ]],
+  e3 [7] INTEGER (2),
+  ...,
+  f4 [15] OCTET STRING DEFAULT ''H
+}
+
+ERROR-CLASS ::= CLASS
+{
+  &category PrintableString (SIZE(1)),
+  &code INTEGER,
+  &Type
+}
+WITH SYNTAX { &category &code &Type }
+
+ErrorSet ERROR-CLASS ::=
+{
+  {"A" 1 INTEGER} |
+  {"A" 2 REAL} |
+  {"B" 1 CHARACTER STRING} |
+  {"B" 2 GeneralString}
+}
+
+ErrorReturn ::= SEQUENCE
+{
+  errorCategory ERROR-CLASS.&category ({ErrorSet}) OPTIONAL,
+  errors SEQUENCE OF SEQUENCE
+  {
+    errorCode ERROR-CLASS.&code ({ErrorSet}{@errorCategory}),
+    errorInfo ERROR-CLASS.&Type ({ErrorSet}{@errorCategory,@.errorCode})
+  } OPTIONAL
+}
+
+EmbPdv ::= EMBEDDED PDV ( WITH COMPONENTS { identification ( fixed : NULL ) } )
+
+objid-val OBJECT IDENTIFIER ::= { itu-t(0) recommendation(0) a(1) b(3) }
+
+CharStr ::= CHARACTER STRING ( WITH COMPONENTS { identification ( syntaxes : { abstract objid-val, transfer objid-val } ) } )
+
+External ::= EXTERNAL
+
+Any ::= ANY
+
+
+END
