@@ -36,6 +36,9 @@
 // this is needed so the global debug_new_counter object is destroyed after
 // the global objects in the generated C++ files are destroyed
 #include "dbgnew.hh"
+#else
+// include memory.h directly, if it's not included through dbgnew.hh
+#include "memory.h"
 #endif
 
 #include "version.h"

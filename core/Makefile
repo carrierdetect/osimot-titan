@@ -174,10 +174,14 @@ OBJECTS := $(patsubst %.cc,%.o,$(patsubst %.c,%.o,$(SOURCES)))
 PROFMERGE_OBJECTS := ProfMerge_main.o ProfilerTools.profmerge.o \
 	../common/JSON_Tokenizer.o ../common/memory.o
 
-COMMON_OBJECTS := $(addprefix ../common/, memory.o pattern_la.o pattern_p.o \
+COMMON_OBJECTS := $(addprefix ../common/, memory.o Quadruple.o JSON_Tokenizer.o)
+
+ifneq ($(ASN1ENC_RUNTIME), yes)
+COMMON_OBJECTS += $(addprefix ../common/, pattern_la.o pattern_p.o \
 	            config_preproc.o config_preproc_la.o config_preproc_p.tab.o \
-	            path.o pattern_uni.o Quadruple.o NetworkHandler.o Path2.o \
-	            ModuleVersion.o JSON_Tokenizer.o UnicharPattern.o git_version.o)
+	            path.o pattern_uni.o NetworkHandler.o Path2.o \
+	            ModuleVersion.o UnicharPattern.o git_version.o)
+endif
 
 ifeq ($(DEBUG), yes)
   COMMON_OBJECTS += ../common/new.o
