@@ -51,7 +51,7 @@ selectUnion templateExclusiveRange any_from templatePatternRef indexWithRecofArr
 connectMapOperTest fuzzy portTranslation ischosen functionSubref done \
 nondeterministicDefaultParam predefFunction2 realtime portTranslationCentralStorage \
 locale oop references unicharstrToCharstr defaultAlternative map_param reverseOrderInit \
-controlFunction lazyFuzzyVar any_type_param asn1enc
+controlFunction lazyFuzzyVar any_type_param
 
 ifdef DYN
 DIRS += loggerplugin junitlogger 
@@ -59,6 +59,8 @@ endif
 
 ifdef RT2
 DIRS += typeCompat negativeTest templateConcat
+else
+DIRS += asn1enc
 endif
 
 ifeq (LTTNGUSTLOGGER, yes)

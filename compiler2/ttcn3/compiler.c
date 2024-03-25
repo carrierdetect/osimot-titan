@@ -238,9 +238,18 @@ void write_output(output_struct *output, const char *module_name,
     " %s\n"
     "#endif\n",
     use_runtime_2 ? "n" : "",
-    use_runtime_2 ?
-      "Code was generated with -R option but -DTITAN_RUNTIME_2 was not used.":
-      "Code was generated without -R option but -DTITAN_RUNTIME_2 was used.");
+    asn1_enc_only ?
+	  "Code was generated with --asn1enc option but -DTITAN_RUNTIME_2 was used." :
+	  (use_runtime_2 ?
+        "Code was generated with -R option but -DTITAN_RUNTIME_2 was not used.":
+        "Code was generated without -R option but -DTITAN_RUNTIME_2 was used."));
+  if (asn1_enc_only) {
+	fprintf(fp, "\n"
+      "#ifndef TITAN_ASN1ENC\n"
+      "#error Generated code does not match with used runtime.\\\n"
+	  " Code was generated with --asn1enc option but -DTITAN_ASN1ENC was not used.\n"
+      "#endif\n");
+  }
 
     /* #include directives must be the first in order to make GCC's
      * precompiled headers working. */
