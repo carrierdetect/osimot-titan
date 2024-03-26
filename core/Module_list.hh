@@ -23,11 +23,11 @@
 
 #include <stdio.h>
 #include "Types.h"
+#ifndef TITAN_ASN1ENC
 #ifdef USAGE_STATS
 #include <pthread.h>
 #endif
 
-#ifndef TITAN_ASN1ENC
 class Text_Buf;
 class TTCN_Module;
 class Module_Param;

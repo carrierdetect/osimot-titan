@@ -3601,7 +3601,12 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
       int_limit_t min_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t(int_val_t((Int)0));
       ret = root->bitstring_st->get_size_limit(true, sl);
       int_limit_t max_limit = ret == TTRUE ? sl.to_int_limit() : int_limit_t::maximum;
-      generate_per_size_constraint(target, descr_name, min_limit, max_limit, extendable);
+      char* size_cons_name = mprintf("%s_size", descr_name);
+      generate_per_size_constraint(target, size_cons_name, min_limit, max_limit, extendable);
+      src = mputprintf(src,
+        "static Per_BitString_Constraint %s_per_cons_(%s, &%s_per_cons_);\n",
+        descr_name, my_owner->has_named_bits() ? "TRUE" : "FALSE", size_cons_name);
+      Free(size_cons_name);
       return;
     }
     break;
@@ -3725,7 +3730,6 @@ void SubType::generate_per_constraints(output_struct *target, const char* descr_
       return;
     }
     break;
-  // todo: the rest
   default:
     break;
   }

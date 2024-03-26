@@ -1274,6 +1274,8 @@ namespace Common {
     /** Applicably only if typetype == T_CLASS */
     Ttcn::ClassTypeBody* get_class_type_body();
 
+    bool has_named_bits() const;
+
     /** Retruns true if it is a tagged type.*/
     bool is_tagged() const {return tags!=0;}
     void add_tag(Tag *p_tag);

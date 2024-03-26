@@ -286,6 +286,19 @@ Per_Seq_Set_Constraint::Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext
 
 ////////////////////////////////////////////////////////////////////////////////
 
+Per_BitString_Constraint::Per_BitString_Constraint(boolean p_has_named_bits,
+  const Per_Integer_Constraint* p_size_constraint)
+: Per_Constraint(p_size_constraint->has_extension_marker()),
+  named_bits(p_has_named_bits), size_constraint(p_size_constraint)
+{
+}
+
+Per_BitString_Constraint::~Per_BitString_Constraint()
+{
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static Per_String_Constraint::PER_String_Char_Set_Node NumericString_Char_Set[] = {
   { 32, FALSE }, // space
   { 48, TRUE },  // 0..
@@ -667,8 +680,10 @@ const ASN_PERdescriptor_t INTEGER_per_ = { &INTEGER_per_cons_ };
 
 static Per_Integer_Constraint default_size_per_cons_(Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);
 const ASN_PERdescriptor_t OCTETSTRING_per_ = { &default_size_per_cons_ };
-const ASN_PERdescriptor_t BITSTRING_per_ = { &default_size_per_cons_ };
 const ASN_PERdescriptor_t ASN_ANY_per_ = { &default_size_per_cons_ };
+
+static Per_BitString_Constraint BITSTRING_per_cons_(FALSE, &default_size_per_cons_);
+const ASN_PERdescriptor_t BITSTRING_per_ = { &BITSTRING_per_cons_ };
 
 static Per_String_Constraint NumericString_per_cons_(Per_String_Constraint::PER_NumericString, NULL, &default_size_per_cons_);
 const ASN_PERdescriptor_t NumericString_per_ = { &NumericString_per_cons_ };

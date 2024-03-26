@@ -1258,6 +1258,19 @@ void Type::generate_code_perdescriptor(output_struct *target)
   
   char*& src = target->source.global_vars;
   switch (typetype) {
+  case T_BSTR_A:
+    if (sub_type == NULL) {
+      // this is only reached, if the type has named bits
+      src = mputprintf(src,
+        "static const Per_Integer_Constraint %s_size_per_cons_("
+        "Per_Integer_Constraint::PER_INT_RANGE_PLUS_INFINITY, new INTEGER(0), FALSE);\n"
+        "static Per_BitString_Constraint %s_per_cons_(TRUE, &%s_size_per_cons_);\n",
+        descr_name.c_str(), descr_name.c_str(), descr_name.c_str());
+    }
+    else {
+      sub_type->generate_per_constraints(target, descr_name.c_str());
+    }
+    break;
   case T_SEQOF:
   case T_SETOF:
     if (sub_type == NULL) {
@@ -1304,7 +1317,6 @@ void Type::generate_code_perdescriptor(output_struct *target)
       Free(ext_add_array_name);
       break;
     }
-  // todo: other structures
   default: // structures in RT1 and built-in types
     if (sub_type == NULL || is_structured_type()) {
       // generate a dummy constraint

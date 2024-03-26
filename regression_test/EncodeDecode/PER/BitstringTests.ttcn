@@ -138,12 +138,30 @@ testcase tc_per_bitstring_encode_unaligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding bitstring #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  var Bit9 x10 := '00000000000000000000000'B; // all trailing zeros are removed, and only an empty bitstring is encoded
+  enc_exp := '00000000'B;
+  enc := enc_bit9(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #11 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
   
   // named bits, constrained
   enc_exp := '0001001000000000'B;
   enc := enc_bit10(bit_val2);
   if (enc != enc_exp) {
-    setverdict(fail, "Encoding bitstring #11 failed. Got: ", enc, ", expected: ", enc_exp);
+    setverdict(fail, "Encoding bitstring #12 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Bit10 x11 := '1100100'B; // one trailing '0' is removed before encoding
+  enc_exp := '0001100100000000'B;
+  enc := enc_bit10(x11);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #13 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Bit10 x12 := '1100100100'B; // both trailing '0's are removed before encoding
+  enc_exp := '0101100100100000'B;
+  enc := enc_bit10(x12);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #14 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }
@@ -226,12 +244,30 @@ testcase tc_per_bitstring_encode_aligned() runs on CT {
   if (enc != enc_exp) {
     setverdict(fail, "Encoding bitstring #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
+  var Bit9 x10 := '00000000000000000000000'B; // all trailing zeros are removed, and only an empty bitstring is encoded
+  enc_exp := '00000000'B;
+  enc := enc_bit9_a(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #11 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
   
   // named bits, constrained
   enc_exp := '0000000010010000'B;
   enc := enc_bit10_a(bit_val2);
   if (enc != enc_exp) {
-    setverdict(fail, "Encoding bitstring #11 failed. Got: ", enc, ", expected: ", enc_exp);
+    setverdict(fail, "Encoding bitstring #12 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Bit10 x11 := '1100100'B; // one trailing '0' is removed before encoding
+  enc_exp := '0000000011001000'B;
+  enc := enc_bit10_a(x11);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #13 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Bit10 x12 := '1100100100'B; // both trailing '0's are removed before encoding
+  enc_exp := '0100000011001001'B;
+  enc := enc_bit10_a(x12);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding bitstring #14 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }

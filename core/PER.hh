@@ -110,6 +110,19 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+class Per_BitString_Constraint : public Per_Constraint {
+  boolean named_bits;
+  const Per_Integer_Constraint* size_constraint;
+public:
+  Per_BitString_Constraint(boolean p_has_named_bits,
+    const Per_Integer_Constraint* p_size_constraint);
+  ~Per_BitString_Constraint();
+  boolean has_named_bits() const { return named_bits; }
+  const Per_Integer_Constraint* get_size_constraint() const { return size_constraint; }
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
 class Per_String_Constraint : public Per_Constraint {
 public:
   enum PER_String_Type {

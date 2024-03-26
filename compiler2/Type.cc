@@ -6757,6 +6757,14 @@ namespace Common {
     return u.class_;
   }
 
+  bool Type::has_named_bits() const
+  {
+    if (typetype != T_BSTR_A) {
+      return false;
+    }
+    return u.namednums.nvs != NULL;
+  }
+
   void Type::add_tag(Tag *p_tag)
   {
     if(!tags) tags=new Tags();
@@ -8277,7 +8285,7 @@ namespace Common {
           (!is_anytype && t->xerattrib && !t->xerattrib->empty() ) ||
           (asn1_xer && t->is_asn1() && t->ownertype != OT_RECORD_OF && t->ownertype != OT_REF_SPEC) ||
           (t->oerattrib && !t->oerattrib->empty() && t->is_asn1()) ||
-          (t->is_asn1() && (t->is_structured_type() ||
+          (t->is_asn1() && (t->is_structured_type() || t->has_named_bits() ||
            (t->get_sub_type() != NULL && t->get_sub_type()->get_asn_constraints() != NULL &&
             t->get_sub_type()->has_per_visible_constraints()))))
       {
@@ -8523,8 +8531,8 @@ namespace Common {
   string Type::get_genname_perdescriptor()
   {
     Type *t = this;
-    while (true) { // todo: check subtypes
-      if (t->has_encoding(CT_PER) && (t->is_structured_type() ||
+    while (true) {
+      if (t->has_encoding(CT_PER) && (t->is_structured_type() || t->has_named_bits() ||
           (t->sub_type != NULL && t->get_sub_type()->get_asn_constraints() != NULL &&
            t->get_sub_type()->has_per_visible_constraints()))) {
         return t->get_genname_own(my_scope);
