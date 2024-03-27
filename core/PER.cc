@@ -275,7 +275,7 @@ boolean Per_Integer_Constraint::is_within_extension_root(const INTEGER& x) const
 ////////////////////////////////////////////////////////////////////////////////
 
 Per_Seq_Set_Constraint::Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext_adds,
-                                         int* p_ext_add_indexes, boolean p_ext)
+                                               ext_add_info* p_ext_add_indexes, boolean p_ext)
 : Per_Constraint(p_ext), field_order(p_field_order), nof_ext_adds(p_nof_ext_adds),
   ext_add_indexes(p_ext_add_indexes)
 {

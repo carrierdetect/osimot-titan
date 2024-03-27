@@ -1301,12 +1301,13 @@ void Type::generate_code_perdescriptor(output_struct *target)
       char* ext_add_array_name = (perattrib->ext_add_indexes != NULL) ?
         mprintf("%s_per_ext_add_indexes_", descr_name.c_str()) : mprintf("NULL");
       if (perattrib->ext_add_indexes != NULL) {
-        src = mputprintf(src, "static int %s[] = { ", ext_add_array_name);
+        src = mputprintf(src, "static Per_Seq_Set_Constraint::ext_add_info %s[] = { ", ext_add_array_name);
         for (int i = 0; i < perattrib->nof_ext_adds; ++i) {
           if (i != 0) {
             src = mputstr(src, ", ");
           }
-          src = mputprintf(src, "%d", perattrib->ext_add_indexes[i]);
+          src = mputprintf(src, "{ %d, %s }",
+            perattrib->ext_add_indexes[i].start_idx, perattrib->ext_add_indexes[i].is_group ? "TRUE" : "FALSE");
         }
         src = mputstr(src, " };\n");
       }

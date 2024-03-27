@@ -98,14 +98,20 @@ public:
 ////////////////////////////////////////////////////////////////////////////////
 
 class Per_Seq_Set_Constraint : public Per_Constraint {
+public:
+  struct ext_add_info {
+    int start_idx;
+    boolean is_group;
+  };
+private:
   int* field_order;
   int nof_ext_adds;
-  int* ext_add_indexes;
+  ext_add_info* ext_add_indexes;
 public:
-  Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext_adds, int* p_ext_add_indexes, boolean p_ext);
+  Per_Seq_Set_Constraint(int* p_field_order, int p_nof_ext_adds, ext_add_info* p_ext_add_indexes, boolean p_ext);
   const int* get_field_order() const { return field_order; }
   int get_nof_ext_adds() const { return nof_ext_adds; }
-  const int* get_ext_add_indexes() const { return ext_add_indexes; }
+  const ext_add_info* get_ext_add_indexes() const { return ext_add_indexes; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////

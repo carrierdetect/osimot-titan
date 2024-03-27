@@ -120,13 +120,6 @@ Seq1 ::= SEQUENCE {
   f4 [2] OCTET STRING DEFAULT ''H
 }
 
-Set1 ::= SET {
-  f1 [1] OCTET STRING,
-  f2 [0] OCTET STRING,
-  f3 [3] OCTET STRING OPTIONAL,
-  f4 [2] OCTET STRING DEFAULT ''H
-}
-
 Seq2 ::= SEQUENCE {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,
@@ -164,6 +157,20 @@ Seq3 ::= SEQUENCE {
   }
 }
 
+Seq4 ::= SEQUENCE {
+  f INTEGER,
+  ...,
+  e1 BIT STRING (SIZE (1..8)) OPTIONAL,
+  [[ e2 BIT STRING (SIZE (1..8)) OPTIONAL ]]
+}
+
+Set1 ::= SET {
+  f1 [1] OCTET STRING,
+  f2 [0] OCTET STRING,
+  f3 [3] OCTET STRING OPTIONAL,
+  f4 [2] OCTET STRING DEFAULT ''H
+}
+
 Set2 ::= SET {
   f1 [1] OCTET STRING,
   f2 [0] OCTET STRING,
@@ -199,6 +206,13 @@ Set3 ::= SET {
       d2 [1] INTEGER
     }
   }
+}
+
+Set4 ::= SET {
+  f [1] INTEGER,
+  ...,
+  e1 [2] BIT STRING (SIZE (1..8)) OPTIONAL,
+  [[ e2 [3] BIT STRING (SIZE (1..8)) OPTIONAL ]]
 }
 
 EmptySeq1 ::= SEQUENCE { }

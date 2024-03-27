@@ -728,6 +728,19 @@ namespace Common {
     return 0;
   }
 
+  boolean ExtAdds::is_group_atIndex(size_t n) const
+  {
+    size_t offset = n;
+    for (size_t i = 0; i < eas.size(); i++) {
+      size_t size = eas[i]->get_nof_comps();
+      if (offset < size) return eas[i]->is_ext_attr_group();
+      else offset -= size;
+    }
+    FATAL_ERROR("%s: Requested index %lu does not exist.", \
+      get_fullname().c_str(), (unsigned long) n);
+    return FALSE;
+  }
+
   bool ExtAdds::has_comp_withName(const Identifier& p_name) const
   {
     for(size_t i=0; i<eas.size(); i++)

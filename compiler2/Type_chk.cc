@@ -3412,13 +3412,14 @@ void Type::chk_per()
         }
         last_idx = group_idx;
       }
-      perattrib->ext_add_indexes = new int[perattrib->nof_ext_adds];
+      perattrib->ext_add_indexes = new ext_add_info[perattrib->nof_ext_adds];
       last_idx = 0;
       int next_ext_add_idx = 0;
       for (size_t i = 0; i < ext_adds->get_nof_comps(); i++) {
         int group_idx = ext_adds->get_group_byIndex(i);
         if (group_idx == 0 || group_idx != last_idx) { // always true for i == 0
-          perattrib->ext_add_indexes[next_ext_add_idx++] = nof_root_comps + i;
+          perattrib->ext_add_indexes[next_ext_add_idx].start_idx = nof_root_comps + i;
+          perattrib->ext_add_indexes[next_ext_add_idx++].is_group = ext_adds->is_group_atIndex(i);
         }
         last_idx = group_idx;
       }

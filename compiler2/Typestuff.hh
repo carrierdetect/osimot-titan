@@ -23,6 +23,7 @@
 #define _Common_Typestuff_HH
 
 #include "Setting.hh"
+#include "datatypes.h"
 
 namespace Asn {
   class TagCollection;
@@ -187,6 +188,7 @@ namespace Common {
     size_t get_nof_comps() const;
     CompField* get_comp_byIndex(size_t n) const;
     int get_group_byIndex(size_t n) const;
+    boolean is_group_atIndex(size_t n) const;
     bool has_comp_withName(const Identifier& p_name) const;
     CompField* get_comp_byName(const Identifier& p_name) const;
     void tr_compsof(ReferenceChain *refch, bool is_set);

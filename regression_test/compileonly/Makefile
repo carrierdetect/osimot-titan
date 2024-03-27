@@ -32,7 +32,7 @@ CODIRS := dynamicTemplate styleGuide topLevelPdu \
 	typeDescrGenWIthNoXER languageSpec asn1_opentype openTypeXER \
 	asnStringSubtypes componentParameter realtimeKeywords Bug550526 \
 	Bug550623 Bug552232 Bug568340 Bug568592 optionalExtensionAdditions \
-	ModuleAttributeCheck
+	ModuleAttributeCheck asn1_reference
 
 ifdef DYN
 CODIRS +=  mfgen-xsd

@@ -18,19 +18,23 @@ import from Tools all;
 external function enc_set1(in Set1 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_set2(in Set2 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 external function enc_set3(in Set3 x) return bitstring with { extension "prototype(convert) encode(PER)" }
+external function enc_set4(in Set4 x) return bitstring with { extension "prototype(convert) encode(PER)" }
 
 external function dec_set1(in bitstring x) return Set1 with { extension "prototype(convert) decode(PER)" }
 external function dec_set2(in bitstring x) return Set2 with { extension "prototype(convert) decode(PER)" }
 external function dec_set3(in bitstring x) return Set3 with { extension "prototype(convert) decode(PER)" }
+external function dec_set4(in bitstring x) return Set4 with { extension "prototype(convert) decode(PER)" }
 
 // aligned
 external function enc_set1_a(in Set1 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_set2_a(in Set2 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 external function enc_set3_a(in Set3 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
+external function enc_set4_a(in Set4 x) return bitstring with { extension "prototype(convert) encode(PER:ALIGNED)" }
 
 external function dec_set1_a(in bitstring x) return Set1 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_set2_a(in bitstring x) return Set2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_set3_a(in bitstring x) return Set3 with { extension "prototype(convert) decode(PER:ALIGNED)" }
+external function dec_set4_a(in bitstring x) return Set4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
 testcase tc_per_set_encode_unaligned() runs on CT {
   // set with optional and default, but no extension
@@ -91,6 +95,14 @@ testcase tc_per_set_encode_unaligned() runs on CT {
   enc := enc_set3(x9);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding set #9 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // set with a single extension addition and an extension addition group with one field
+  var Set4 x10 := { f := 13, e1 := '11010'B, e2 := '11010'B };
+  enc_exp := '100000001000011010000001110000000110011010000000101100110100000000000000'B;
+  enc := enc_set4(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding set #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }
@@ -154,6 +166,14 @@ testcase tc_per_set_encode_aligned() runs on CT {
   enc := enc_set3_a(x9);
   if (enc != enc_exp) {
     setverdict(fail, "Encoding set #9 failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  
+  // set with a single extension addition and an extension addition group with one field
+  var Set4 x10 := { f := 13, e1 := '11010'B, e2 := '11010'B };
+  enc_exp := '1000000000000001000011010000001110000000000000101000000011010000000000101100000011010000'B;
+  enc := enc_set4_a(x10);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding set #10 failed. Got: ", enc, ", expected: ", enc_exp);
   }
   setverdict(pass);
 }
@@ -234,6 +254,14 @@ testcase tc_per_set_decode_unaligned() runs on CT {
   if (x11 != x11_exp) {
     setverdict(fail, "Decoding set #11 failed. Got: ", x11, ", expected: ", x11_exp);
   }
+  
+  // set with a single extension addition and an extension addition group with one field
+  enc := '100000001000011010000001110000000110011010000000101100110100000000000000'B;
+  var Set4 x12 := dec_set4(enc);
+  var Set4 x12_exp := { f := 13, e1 := '11010'B, e2 := '11010'B };
+  if (x12 != x12_exp) {
+    setverdict(fail, "Decoding set #12 failed. Got: ", x12, ", expected: ", x12_exp);
+  }
   setverdict(pass);
 }
 
@@ -312,6 +340,14 @@ testcase tc_per_set_decode_aligned() runs on CT {
   var Set3 x11_exp := { a1 := 20, a2 := { be := '11011'B }, a3 := { c2 := { d1 := 'AB'O } } };
   if (x11 != x11_exp) {
     setverdict(fail, "Decoding set #11 failed. Got: ", x11, ", expected: ", x11_exp);
+  }
+  
+  // set with a single extension addition and an extension addition group with one field
+  enc := '1000000000000001000011010000001110000000000000101000000011010000000000101100000011010000'B;
+  var Set4 x12 := dec_set4_a(enc);
+  var Set4 x12_exp := { f := 13, e1 := '11010'B, e2 := '11010'B };
+  if (x12 != x12_exp) {
+    setverdict(fail, "Decoding set #12 failed. Got: ", x12, ", expected: ", x12_exp);
   }
   setverdict(pass);
 }

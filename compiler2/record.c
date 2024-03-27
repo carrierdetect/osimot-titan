@@ -5576,9 +5576,8 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
       char* ext_bit_str = mprintf("boolean ext_bit = ");
       if (sdef->perExtAddCount != 0) {
         for (i = 0; i < sdef->perExtAddCount; ++i) {
-          int ext_start_idx = sdef->perExtAddIndexes[i];
-          int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1];
-          if (ext_start_idx == ext_end_idx - 1) {
+          int ext_start_idx = sdef->perExtAddIndexes[i].start_idx;
+          if (!sdef->perExtAddIndexes[i].is_group) {
             // single extension addition
             src = mputprintf(src, "boolean ext_%d_present = field_%s.is_present()",
               (int)i, sdef->elements[sdef->perFieldOrder[ext_start_idx]].name);
@@ -5591,6 +5590,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           }
           else {
             // extension addition group
+            int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1].start_idx;
             char* ext_add_present_str = mprintf("boolean ext_%d_present = ", (int)i);
             for (int j = ext_start_idx; j < ext_end_idx; ++j) {
               src = mputprintf(src, "boolean field_%s_present = field_%s.is_present()",
@@ -5628,7 +5628,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
     }
 
    
-    int root_end_idx = sdef->perExtAddIndexes != NULL ? sdef->perExtAddIndexes[0] : sdef->nElements;
+    int root_end_idx = sdef->perExtAddIndexes != NULL ? sdef->perExtAddIndexes[0].start_idx : sdef->nElements;
     if (root_end_idx != 0) {
       src = generate_per_encode_fields(src, sdef, 0, root_end_idx, FALSE);
     }
@@ -5662,9 +5662,8 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
         src = mputprintf(src,
           "if (ext_%d_present) {\n"
           "TTCN_Buffer ext_add_buf;\n", (int)i);
-        int ext_start_idx = sdef->perExtAddIndexes[i];
-        int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1];
-        if (ext_start_idx == ext_end_idx - 1) {
+        int ext_start_idx = sdef->perExtAddIndexes[i].start_idx;
+        if (!sdef->perExtAddIndexes[i].is_group) {
           // single extension addition
           src = mputprintf(src,
             "field_%s.PER_encode(%s_descr_, ext_add_buf, p_options);\n",
@@ -5673,6 +5672,7 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
         }
         else {
           // extension addition group -> encode as if it was a SEQUENCE with no extensions
+          int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1].start_idx;
           src = generate_per_encode_fields(src, sdef, ext_start_idx, ext_end_idx, TRUE);
         }
         src = mputstr(src,
@@ -5734,9 +5734,9 @@ void defRecordClass1(const struct_def *sdef, output_struct *output)
           "if (ext_presences[%d]) {\n"
           "TTCN_Buffer ext_add_buf;\n"
           "PER_decode_opentype(p_buf, ext_add_buf, p_options);\n", (int)i);
-        int ext_start_idx = sdef->perExtAddIndexes[i];
-        int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1];
-        if (ext_start_idx == ext_end_idx - 1) {
+        int ext_start_idx = sdef->perExtAddIndexes[i].start_idx;
+        int ext_end_idx = (i == sdef->perExtAddCount - 1) ? sdef->nElements : sdef->perExtAddIndexes[i + 1].start_idx;
+        if (!sdef->perExtAddIndexes[i].is_group) {
           // single extension addition
           src = mputprintf(src,
             "field_%s.PER_decode(%s_descr_, ext_add_buf, p_options);\n",

@@ -7661,7 +7661,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   int field_count = get_count();
   const int* field_order = cons->get_field_order();
   int nof_ext_adds = cons->get_nof_ext_adds();
-  const int* ext_add_indexes = cons->get_ext_add_indexes();
+  const Per_Seq_Set_Constraint::ext_add_info* ext_add_indexes = cons->get_ext_add_indexes();
   boolean ext_bit = FALSE;
   Vector<OptDefFieldList> ext_opt_def_lists;
   Vector<int> ext_opt_def_count;
@@ -7672,8 +7672,8 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     ext_opt_def_count.reserve(nof_ext_adds);
     ext_presences.reserve(nof_ext_adds);
     for (int i = 0; i < nof_ext_adds; ++i) {
-      int ext_add_start_idx = ext_add_indexes[i];
-      int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+      int ext_add_start_idx = ext_add_indexes[i].start_idx;
+      int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1].start_idx;
       int opt_def_count;
       ext_opt_def_lists.push_back(PER_create_opt_def_list(field_order, ext_add_start_idx, 
         ext_add_end_idx, TRUE, opt_def_count));
@@ -7703,7 +7703,7 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   // encoding of the fields in the extension root,
   // including presence bits for optional and default fields
   int root_opt_def_count; // out parameter of PER_create_opt_def_list
-  int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
+  int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0].start_idx : field_count;
   OptDefFieldList root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, TRUE, root_opt_def_count);
   if (root_end_idx != 0) {
     PER_encode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
@@ -7733,16 +7733,16 @@ void Record_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     // encoding of extension addition fields
     for (int i = 0; i < nof_ext_adds; ++i) {
       if (ext_presences[i]) {
-        int ext_add_start_idx = ext_add_indexes[i];
-        int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+        int ext_add_start_idx = ext_add_indexes[i].start_idx;
         TTCN_Buffer ext_add_buf;
-        if (ext_add_end_idx - ext_add_start_idx == 1) {
+        if (!ext_add_indexes[i].is_group) {
           // single extension addition
           get_at(field_order[ext_add_start_idx])->PER_encode(
             *fld_descr(field_order[ext_add_start_idx]), ext_add_buf, p_options);
         }
         else {
           // extension addition group -> encode as if it was a SEQUENCE with no extensions
+          int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1].start_idx;
           PER_encode_fields(ext_add_buf, p_options, field_order, ext_add_start_idx, ext_add_end_idx,
             ext_opt_def_lists[i], ext_opt_def_count[i]);
         }
@@ -7819,14 +7819,14 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
   int field_count = get_count();
   const int* field_order = cons->get_field_order();
   int nof_ext_adds = cons->get_nof_ext_adds();
-  const int* ext_add_indexes = cons->get_ext_add_indexes();
+  const Per_Seq_Set_Constraint::ext_add_info* ext_add_indexes = cons->get_ext_add_indexes();
   boolean ext_bit = extendable ? p_buf.PER_get_bit() : FALSE;
   Vector<boolean> ext_presences;
 
   // encoding of the fields in the extension root,
   // including presence bits for optional and default fields
   int root_opt_def_count; // out parameter of PER_create_opt_def_list
-  int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0] : field_count;
+  int root_end_idx = ext_add_indexes != NULL ? ext_add_indexes[0].start_idx : field_count;
   OptDefFieldList root_opt_def_list = PER_create_opt_def_list(field_order, 0, root_end_idx, FALSE, root_opt_def_count);
   if (root_end_idx != 0) {
     PER_decode_fields(p_buf, p_options, field_order, 0, root_end_idx, root_opt_def_list, root_opt_def_count);
@@ -7860,15 +7860,15 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
 
   // decoding of extension addition fields
   for (int i = 0; i < nof_ext_adds; ++i) {
-    int ext_add_start_idx = ext_add_indexes[i];
-    int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1];
+    int ext_add_start_idx = ext_add_indexes[i].start_idx;
+    int ext_add_end_idx = (i == nof_ext_adds -1) ? field_count : ext_add_indexes[i + 1].start_idx;
     int ext_opt_def_count;
     OptDefFieldList ext_opt_def_list = PER_create_opt_def_list(
       field_order, ext_add_start_idx, ext_add_end_idx, FALSE, ext_opt_def_count);
     if (ext_presences[i]) {
       TTCN_Buffer ext_add_buf;
       PER_decode_opentype(p_buf, ext_add_buf, p_options);
-      if (ext_add_end_idx - ext_add_start_idx == 1) {
+      if (!ext_add_indexes[i].is_group) {
         // single extension addition
         get_at(field_order[ext_add_start_idx])->PER_decode(
           *fld_descr(field_order[ext_add_start_idx]), ext_add_buf, p_options);
@@ -7915,8 +7915,6 @@ void Record_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_b
     TTCN_Type_list p_typelist;
     PER_decode_opentypes(p_typelist, p_options);
   }
-
-
 }
 
 void Record_Type::PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options)

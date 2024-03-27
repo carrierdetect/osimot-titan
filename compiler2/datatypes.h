@@ -59,6 +59,11 @@ typedef enum {
   JSON_ANY_VALUE  = 0x3F  // unions with the "as value" coding instruction
 } json_value_t;
 
+typedef struct {
+  int start_idx;
+  boolean is_group;
+} ext_add_info;
+
 /* Compound type definitions */
 
 /* record, set, union */
@@ -129,7 +134,7 @@ typedef struct {
   boolean perExtendable;
   int* perFieldOrder; /**< field order for the PER codec */
   int perExtAddCount; /**< number of extension additions */
-  int* perExtAddIndexes; /**< starting indexes for extension additions */
+  ext_add_info* perExtAddIndexes; /**< starting indexes for extension additions */
   /** The index of the last field which can generate empty XML, or -1 */
   int exerMaybeEmptyIndex; /* for union */
   const char * control_ns_prefix;

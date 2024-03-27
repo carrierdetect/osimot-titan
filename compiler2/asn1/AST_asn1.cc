@@ -2395,14 +2395,18 @@ namespace Asn {
     return b;
   }
 
-  void Ref_defd::generate_code(expression_struct_t *)
+  void Ref_defd::generate_code(expression_struct_t *expr)
   {
-    FATAL_ERROR("Ref_defd::generate_code()");
+    Common::Assignment* c_ass = my_scope->get_ass_bySRef(this);
+    if (c_ass == NULL) {
+      FATAL_ERROR("Ref_defd::generate_code()");
+    }
+    expr->expr = mputstr(expr->expr, c_ass->get_genname_from_scope(my_scope).c_str());
   }
 
-  void Ref_defd::generate_code_const_ref(expression_struct */*expr*/)
+  void Ref_defd::generate_code_const_ref(expression_struct *expr)
   {
-    FATAL_ERROR("Ref_defd::generate_code_const_ref()");
+    generate_code(expr);
   }
 
   // =================================

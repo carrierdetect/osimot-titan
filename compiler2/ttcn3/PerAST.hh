@@ -19,7 +19,7 @@ public:
   boolean extendable;
   int* field_order;
   int nof_ext_adds;
-  int* ext_add_indexes;
+  ext_add_info* ext_add_indexes;
   int* enum_values;
   int* enum_codes;
   PerAST();
