@@ -25,14 +25,12 @@
  ******************************************************************************/
 #include "Charstring.hh"
 #include "../common/memory.h"
-#include "../common/pattern.hh"
 #include "Integer.hh"
 #include "Octetstring.hh"
 #include "String_struct.hh"
 #include "Error.hh"
 #include "Encdec.hh"
 #include "BER.hh"
-#include "XER.hh"
 #include "JSON.hh"
 #include "Addfunc.hh"
 #include "Optional.hh"
@@ -43,6 +41,8 @@
 #include "Logger.hh"
 #include "RAW.hh"
 #include "TEXT.hh"
+#include "XER.hh"
+#include "../common/pattern.hh"
 #endif
 
 #include "../common/dbgnew.hh"
@@ -856,13 +856,13 @@ void CHARSTRING::encode(const TTCN_Typedescriptor_t& p_td,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     p_buf.put_c('\n');
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -954,7 +954,6 @@ void CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
       p_buf.set_pos(actpos);
     }
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -969,6 +968,7 @@ void CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -1231,7 +1231,6 @@ int CHARSTRING::TEXT_encode(const TTCN_Typedescriptor_t& p_td,
   }
   return encoded_length;
 }
-#endif
 
 #ifdef TITAN_RUNTIME_2
 int CHARSTRING::encode_raw(TTCN_Buffer& p_buf) const
@@ -1600,7 +1599,6 @@ int CHARSTRING::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
   return 1;
 }
 
-#ifndef TITAN_ASN1ENC
 int CHARSTRING::RAW_encode(const TTCN_Typedescriptor_t& p_td,
   RAW_enc_tree& myleaf) const
 {

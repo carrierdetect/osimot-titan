@@ -191,7 +191,6 @@ public:
   int TEXT_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,
                   Limit_Token_List&, boolean no_err = FALSE, boolean first_call=TRUE);
-#endif
 
   /** @brief Encode according to XML Encoding Rules.
    **/
@@ -201,6 +200,7 @@ public:
    **/
   int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
                  unsigned int flavor, unsigned int flavor2, embed_values_dec_struct_t*);
+#endif
   
   /** Encodes accordingly to the JSON encoding rules.
     * Returns the length of the encoded data. */

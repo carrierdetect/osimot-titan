@@ -31,7 +31,6 @@
 #include "BER.hh"
 #include "OER.hh"
 #include "Charstring.hh"
-#include "XmlReader.hh"
 #include "Optional.hh"
 
 #ifndef TITAN_ASN1ENC
@@ -40,6 +39,7 @@
 #include "Logger.hh"
 #include "RAW.hh"
 #include "TEXT.hh"
+#include "XmlReader.hh"
 #endif
 
 #ifndef TITAN_ASN1ENC
@@ -254,12 +254,12 @@ void BOOLEAN::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -350,7 +350,6 @@ void BOOLEAN::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
       p_buf.set_pos(actpos);
     }
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -364,6 +363,7 @@ void BOOLEAN::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -670,7 +670,6 @@ int BOOLEAN::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   decode_length += buff.increase_pos_padd(p_td.raw->padding);
   return decode_length + prepaddlength;
 }
-#endif
 
 int BOOLEAN::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int /*flavor2*/, int indent, embed_values_enc_struct_t*) const
@@ -793,6 +792,7 @@ int BOOLEAN::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
 fini:
   return 1;
 }
+#endif
 
 int BOOLEAN::JSON_encode(const TTCN_Typedescriptor_t&, JSON_Tokenizer& p_tok, boolean) const
 {

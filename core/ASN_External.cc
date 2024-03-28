@@ -120,10 +120,12 @@ namespace { /* anonymous namespace */
 #endif
     ASN_BER_TLV_t* BER_encode_TLV(const TTCN_Typedescriptor_t& p_td, unsigned p_coding) const;
     boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td, const ASN_BER_TLV_t& p_tlv, unsigned L_form);
+#ifndef TITAN_ASN1ENC
     int XER_encode(const XERdescriptor_t& p_td,
                    TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const;
     int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
                    unsigned int flavor, unsigned int flavor2, embed_values_dec_struct_t*);
+#endif
     int OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const;
     int OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, OER_struct& p_oer);
   private:
@@ -180,10 +182,12 @@ namespace { /* anonymous namespace */
 #endif
     ASN_BER_TLV_t* BER_encode_TLV(const TTCN_Typedescriptor_t& p_td, unsigned p_coding) const;
     boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td, const ASN_BER_TLV_t& p_tlv, unsigned L_form);
+#ifndef TITAN_ASN1ENC
     int XER_encode(const XERdescriptor_t& p_td,
                    TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const;
     int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
                    unsigned int flavor, unsigned int flavor2, embed_values_dec_struct_t*);
+#endif                   
     int OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const;
     int OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, OER_struct& p_oer);
   };
@@ -223,33 +227,33 @@ namespace { /* anonymous namespace */
 
   static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_descr_ = { "EXTERNALtransfer.encoding", &CHOICE_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_single__ASN1__type_tag_[] = { { ASN_TAG_CONT, 0u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_single__ASN1__type_ber_ = { 1u, EXTERNALtransfer_encoding_single__ASN1__type_tag_ };
   static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_single__ASN1__type_descr_ = { "EXTERNALtransfer.encoding.single-ASN1-type", &EXTERNALtransfer_encoding_single__ASN1__type_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_octet__aligned_tag_[] = { { ASN_TAG_CONT, 1u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_octet__aligned_ber_ = { 1u, EXTERNALtransfer_encoding_octet__aligned_tag_ };
   static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_octet__aligned_descr_ = { "EXTERNALtransfer.encoding.octet-aligned", &EXTERNALtransfer_encoding_octet__aligned_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   static const ASN_Tag_t EXTERNALtransfer_encoding_arbitrary_tag_[] = { { ASN_TAG_CONT, 2u } };
   static const ASN_BERdescriptor_t EXTERNALtransfer_encoding_arbitrary_ber_ = { 1u, EXTERNALtransfer_encoding_arbitrary_tag_ };
   static const TTCN_Typedescriptor_t EXTERNALtransfer_encoding_arbitrary_descr_ = { "EXTERNALtransfer.encoding.arbitrary", &EXTERNALtransfer_encoding_arbitrary_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
   /* Member functions of C++ classes */
 
@@ -437,6 +441,7 @@ namespace { /* anonymous namespace */
     return TRUE;
   }
 
+#ifndef TITAN_ASN1ENC
   int EXTERNALtransfer_encoding::XER_encode(const XERdescriptor_t& p_td,
     TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
   {
@@ -529,6 +534,7 @@ namespace { /* anonymous namespace */
     bail:
     return 0; // FIXME return value
   }
+#endif
   
   int EXTERNALtransfer_encoding::OER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf) const {
     switch (union_selection) {
@@ -636,6 +642,7 @@ namespace { /* anonymous namespace */
     return TRUE;
   }
 
+#ifndef TITAN_ASN1ENC
   int EXTERNALtransfer::XER_encode(const XERdescriptor_t& p_td,
     TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
   {
@@ -696,6 +703,7 @@ namespace { /* anonymous namespace */
     }
     return 1; // decode successful
   }
+#endif
   
   int EXTERNALtransfer::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
     char c = 0;
@@ -823,6 +831,7 @@ boolean EXTERNAL::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td, const ASN_BE
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int EXTERNAL::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
 {
@@ -843,6 +852,7 @@ int EXTERNAL::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
   transfer(&xfer);
   return 1; // decode successful
 }
+#endif
 
 int EXTERNAL::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
   if(!is_bound()) {
@@ -3643,12 +3653,12 @@ void EXTERNAL::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3697,7 +3707,6 @@ void EXTERNAL::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3712,6 +3721,7 @@ void EXTERNAL::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal

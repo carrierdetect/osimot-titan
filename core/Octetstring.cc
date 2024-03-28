@@ -677,12 +677,12 @@ void OCTETSTRING::encode(const TTCN_Typedescriptor_t& p_td,
         ("No TEXT descriptor available for type '%s'.", p_td.name);
     TEXT_encode(p_td,p_buf);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While TEXT-encoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -774,7 +774,6 @@ void OCTETSTRING::decode(const TTCN_Typedescriptor_t& p_td,
       p_buf.set_pos(actpos);
     }
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -789,6 +788,7 @@ void OCTETSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -1007,7 +1007,6 @@ int OCTETSTRING::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   }
   return decoded_length;
 }
-#endif
 
 // From Charstring.cc
 extern char  base64_decoder_table[256];
@@ -1209,7 +1208,6 @@ finished:
   return 1; // decode successful
 }
 
-#ifndef TITAN_ASN1ENC
 int OCTETSTRING::TEXT_encode(const TTCN_Typedescriptor_t& p_td,
                  TTCN_Buffer& buff) const{
   int encoded_length=0;

@@ -24,12 +24,12 @@
 #include "Octetstring.hh"
 #include "Charstring.hh"
 #include "String_struct.hh"
-#include "XER.hh"
 #include "PER.hh"
 #include "Error.hh"
 #ifndef TITAN_ASN1ENC
 #include "Logger.hh"
 #include "RAW.hh"
+#include "XER.hh"
 #endif
 #include "string.h"
 
@@ -179,6 +179,7 @@ void TTCN_EncDec::error(error_type_t p_et, char *msg)
   }
 }
 
+#ifndef TITAN_ASN1ENC
 void TTCN_EncDec::get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
                                       coding_t* coding, unsigned int* extra,
                                       boolean encode)
@@ -224,16 +225,13 @@ void TTCN_EncDec::get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
     TTCN_error("Missing dynamic encoding string or default encoding string");
   }
   else {
-#ifndef TITAN_ASN1ENC
     TTCN_Logger::begin_event_log2str();
     coding_str.log();
     TTCN_error("Invalid encoding string: %s",
       (const char*) TTCN_Logger::end_event_log2str());
-#else
-    TTCN_error("Invalid encoding string: %s", (const char*) coding_str.log());
-#endif
   }
 }
+#endif
 
 TTCN_EncDec_ErrorContext *TTCN_EncDec_ErrorContext::head=NULL;
 TTCN_EncDec_ErrorContext *TTCN_EncDec_ErrorContext::tail=NULL;

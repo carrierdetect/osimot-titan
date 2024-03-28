@@ -381,7 +381,7 @@ void Type::generate_code_typedescriptor(output_struct *target)
     if (generate_xer)
       target->source.global_vars = mputprintf(target->source.global_vars,
         "&%s_xer_, ", gennamexerdescriptor.c_str());
-    else
+    else if (!asn1_enc_only)
       target->source.global_vars = mputprintf(target->source.global_vars,
         "NULL, ");
     

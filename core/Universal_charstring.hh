@@ -27,11 +27,11 @@
 #include "Basetype.hh"
 #ifndef TITAN_ASN1ENC
 #include "Template.hh"
+#include <regex.h>
 #endif
 #include "Error.hh"
 #include "CharCoding.hh"
 
-#include <regex.h>
 #include "Charstring.hh"
 
 class CHARSTRING;
@@ -377,10 +377,10 @@ public:
                  TTCN_Buffer&) const;
   int TEXT_decode(const TTCN_Typedescriptor_t&, TTCN_Buffer&,  Limit_Token_List&,
                   boolean no_err=FALSE, boolean first_call=TRUE);
-#endif
 
   int XER_encode(const XERdescriptor_t&, TTCN_Buffer&, unsigned int, unsigned int, int, embed_values_enc_struct_t*) const;
   int XER_decode(const XERdescriptor_t&, XmlReaderWrap& reader, unsigned int, unsigned int, embed_values_dec_struct_t*);
+#endif
   /** Decodes UTF-8 into the internal representation (UCS4-BE)
    *
    * @param n_octets number of UTF-8 bytes (not characters)

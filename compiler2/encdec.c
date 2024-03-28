@@ -134,9 +134,7 @@ void def_encdec(const char *p_classname,
      "      TTCN_EncDec_ErrorContext::error_internal\n"
      "      (\"No TEXT descriptor available for type '%%s'.\", p_td.name);\n"
      "    TEXT_encode(p_td,p_buf);\n"
-     "    break;}\n", is_leaf ? "TRUE" : "FALSE");
-  }
-  src = mputprintf(src,
+     "    break;}\n"
      /* XERSTUFF encoder */
      "  case TTCN_EncDec::CT_XER: {\n"
      "    TTCN_EncDec_ErrorContext ec("
@@ -148,7 +146,9 @@ void def_encdec(const char *p_classname,
        * <ttcn>type newtype oldtype;</ttcn> */
      "    XER_encode(*(p_td.xer),p_buf, XER_coding, 0, 0, 0);\n"
      "    p_buf.put_c('\\n');\n" /* make sure it has a newline */
-     "    break;}\n"
+     "    break;}\n", is_leaf ? "TRUE" : "FALSE");
+  }
+  src = mputprintf(src,
      "  case TTCN_EncDec::CT_JSON: {\n"
      "    TTCN_EncDec_ErrorContext ec("
      "\"While JSON-encoding type '%%s': \", p_td.name);\n"
@@ -263,9 +263,7 @@ void def_encdec(const char *p_classname,
      "      p_buf.cut_end();\n"
      "      p_buf.set_pos(actpos);\n"
      "    }\n"
-     "    break;}\n");
-  }
-  src = mputprintf(src,
+     "    break;}\n"
      /* XERSTUFF decoder */
      "  case TTCN_EncDec::CT_XER: {\n"
      "    TTCN_EncDec_ErrorContext ec("
@@ -279,7 +277,9 @@ void def_encdec(const char *p_classname,
      "    XER_decode(*(p_td.xer), reader, XER_coding | XER_TOPLEVEL, XER_NONE, 0);\n"
      "    size_t bytes = reader.ByteConsumed();\n"
      "    p_buf.set_pos(bytes);\n"
-     "    break;}\n"
+     "    break;}\n");
+  }
+  src = mputprintf(src,
      "  case TTCN_EncDec::CT_JSON: {\n"
      "    TTCN_EncDec_ErrorContext ec(\"While JSON-decoding type '%%s': \","
      " p_td.name);\n"

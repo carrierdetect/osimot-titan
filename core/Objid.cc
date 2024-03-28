@@ -25,6 +25,7 @@
 #include "../common/dbgnew.hh"
 #include <errno.h>
 #include <limits.h>
+#include <cstring>
 #include "../common/static_check.h"
 #include "Integer.hh"
 #include "Octetstring.hh"
@@ -326,12 +327,12 @@ void OBJID::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     TTCN_EncDec_ErrorContext::error_internal
       ("No RAW descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -381,7 +382,6 @@ void OBJID::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     TTCN_EncDec_ErrorContext::error_internal
       ("No RAW descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -396,6 +396,7 @@ void OBJID::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -563,6 +564,7 @@ boolean OBJID::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
 }
 
 
+#ifndef TITAN_ASN1ENC
 int OBJID::XER_encode(const XERdescriptor_t& p_td,
 		  TTCN_Buffer& p_buf, unsigned int flavor, unsigned int /*flavor2*/, int indent, embed_values_enc_struct_t*) const
 {
@@ -595,6 +597,7 @@ int OBJID::XER_encode(const XERdescriptor_t& p_td,
 
   return (int)p_buf.get_len() - encoded_length;
 }
+#endif
 
 void OBJID::from_string(char* p_str)
 {
@@ -621,6 +624,7 @@ void OBJID::from_string(char* p_str)
   }
 }
 
+#ifndef TITAN_ASN1ENC
 int OBJID::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
 		  unsigned int flavor, unsigned int /*flavor2*/, embed_values_dec_struct_t*)
 {
@@ -660,6 +664,7 @@ int OBJID::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
   }
   return 1; // decode successful
 }
+#endif
 
 int OBJID::JSON_encode(const TTCN_Typedescriptor_t&, JSON_Tokenizer& p_tok, boolean) const
 {

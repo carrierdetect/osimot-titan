@@ -127,7 +127,7 @@ OER.cc OOP.cc PER.cc $(RT2_SOURCES)
 ifneq ($(ASN1ENC_RUNTIME), yes)
   SOURCES := $(GENERATED_SOURCES) $(STATIC_SOURCES)
 else
-  SOURCES := Encdec.cc BER.cc OER.cc PER.cc JSON.cc XmlReader.cc XER.cc Error.cc Addfunc.cc Basetype.cc \
+  SOURCES := Encdec.cc BER.cc OER.cc PER.cc JSON.cc Error.cc Addfunc.cc Basetype.cc \
     RInt.cc Integer.cc Charstring.cc Octetstring.cc Bitstring.cc Universal_charstring.cc Float.cc \
 	Boolean.cc Objid.cc ASN_Null.cc ASN_Any.cc ASN_EmbeddedPDV.cc ASN_External.cc ASN_CharacterString.cc \
 	Module_list.cc Struct_of.cc

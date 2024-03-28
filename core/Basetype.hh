@@ -69,8 +69,8 @@ struct TTCN_Typedescriptor_t {
 #ifndef TITAN_ASN1ENC
   const TTCN_RAWdescriptor_t * const raw; /**< Information for RAW coding */
   const TTCN_TEXTdescriptor_t * const text; /**< Information for TEXT coding */
-#endif
   const XERdescriptor_t * const xer; /**< Information for XER */
+#endif
   const TTCN_JSONdescriptor_t * const json; /**< Information for JSON coding */
   const TTCN_OERdescriptor_t * const oer; /**< Information for OER coding */
   const ASN_PERdescriptor_t * const per; /**< Information for PER coding */
@@ -486,7 +486,6 @@ public:
   VIRTUAL_IF_RUNTIME_2 int TEXT_decode(
     const TTCN_Typedescriptor_t&, TTCN_Buffer&, Limit_Token_List&,
     boolean no_err=FALSE, boolean first_call=TRUE);
-#endif
 
   /** Write the XER encoding of the current object into the buffer.
    *
@@ -605,6 +604,7 @@ public:
    */
   VIRTUAL_IF_RUNTIME_2 void end_xml  (const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
     unsigned int flavor, int indent, boolean empty, unsigned int flavor2 = 0) const;
+#endif
   
   /** Encode JSON.
    * @return encoded length

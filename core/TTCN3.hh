@@ -43,6 +43,7 @@
 
 #include "version.h"
 #include <cversion.h>
+#include <cstring>
 
 #include "JSON.hh"
 #include "Vector.hh"
@@ -65,11 +66,9 @@
 #include "Addfunc.hh"
 #include "Encdec.hh"
 #include "BER.hh"
-#include "XER.hh"
 #include "OER.hh"
 #include "PER.hh"
 #include "Error.hh"
-#include "XmlReader.hh"
 
 #ifndef TITAN_ASN1ENC
 #include "Verdicttype.hh"
@@ -96,6 +95,8 @@
 #include "Runtime.hh"
 #include "RAW.hh"
 #include "TEXT.hh"
+#include "XER.hh"
+#include "XmlReader.hh"
 #include "Profiler.hh"
 #include "Debugger.hh"
 #include "OOP.hh"

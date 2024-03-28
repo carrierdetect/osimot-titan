@@ -58,105 +58,105 @@ static const ASN_Tag_t EMBEDDED_PDV_identification_tag_[] = { { ASN_TAG_CONT, 0u
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_ber_ = { 1u, EMBEDDED_PDV_identification_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_descr_ = { "EMBEDDED PDV.identification", &EMBEDDED_PDV_identification_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_syntaxes_abstract_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_syntaxes_abstract_ber_ = { 1u, EMBEDDED_PDV_identification_syntaxes_abstract_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_syntaxes_abstract_descr_ = { "EMBEDDED PDV.identification.syntaxes.abstract", &EMBEDDED_PDV_identification_syntaxes_abstract_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_syntaxes_transfer_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_syntaxes_transfer_ber_ = { 1u, EMBEDDED_PDV_identification_syntaxes_transfer_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_syntaxes_transfer_descr_ = { "EMBEDDED PDV.identification.syntaxes.transfer", &EMBEDDED_PDV_identification_syntaxes_transfer_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_syntaxes_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_syntaxes_ber_ = { 1u, EMBEDDED_PDV_identification_syntaxes_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_syntaxes_descr_ = { "EMBEDDED PDV.identification.syntaxes", &EMBEDDED_PDV_identification_syntaxes_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_syntax_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_syntax_ber_ = { 1u, EMBEDDED_PDV_identification_syntax_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_syntax_descr_ = { "EMBEDDED PDV.identification.syntax", &EMBEDDED_PDV_identification_syntax_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_presentation__context__id_tag_[] = { { ASN_TAG_CONT, 2u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_presentation__context__id_ber_ = { 1u, EMBEDDED_PDV_identification_presentation__context__id_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_presentation__context__id_descr_ = { "EMBEDDED PDV.identification.presentation-context-id", &EMBEDDED_PDV_identification_presentation__context__id_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_context__negotiation_presentation__context__id_tag_[] = { { ASN_TAG_CONT, 0u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_context__negotiation_presentation__context__id_ber_ = { 1u, EMBEDDED_PDV_identification_context__negotiation_presentation__context__id_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_context__negotiation_presentation__context__id_descr_ = { "EMBEDDED PDV.identification.context-negotiation.presentation-context-id", &EMBEDDED_PDV_identification_context__negotiation_presentation__context__id_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_context__negotiation_transfer__syntax_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_context__negotiation_transfer__syntax_ber_ = { 1u, EMBEDDED_PDV_identification_context__negotiation_transfer__syntax_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_context__negotiation_transfer__syntax_descr_ = { "EMBEDDED PDV.identification.context-negotiation.transfer-syntax", &EMBEDDED_PDV_identification_context__negotiation_transfer__syntax_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_context__negotiation_tag_[] = { { ASN_TAG_CONT, 3u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_context__negotiation_ber_ = { 1u, EMBEDDED_PDV_identification_context__negotiation_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_context__negotiation_descr_ = { "EMBEDDED PDV.identification.context-negotiation", &EMBEDDED_PDV_identification_context__negotiation_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_transfer__syntax_tag_[] = { { ASN_TAG_CONT, 4u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_transfer__syntax_ber_ = { 1u, EMBEDDED_PDV_identification_transfer__syntax_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_transfer__syntax_descr_ = { "EMBEDDED PDV.identification.transfer-syntax", &EMBEDDED_PDV_identification_transfer__syntax_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::OBJID };
 
 static const ASN_Tag_t EMBEDDED_PDV_identification_fixed_tag_[] = { { ASN_TAG_CONT, 5u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_identification_fixed_ber_ = { 1u, EMBEDDED_PDV_identification_fixed_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_identification_fixed_descr_ = { "EMBEDDED PDV.identification.fixed", &EMBEDDED_PDV_identification_fixed_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_data__value_tag_[] = { { ASN_TAG_CONT, 2u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_data__value_ber_ = { 1u, EMBEDDED_PDV_data__value_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_data__value_descr_ = { "EMBEDDED PDV.data-value", &EMBEDDED_PDV_data__value_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::DONTCARE };
 
 static const ASN_Tag_t EMBEDDED_PDV_data__value__descriptor_tag_[] = { { ASN_TAG_CONT, 1u }};
 static const ASN_BERdescriptor_t EMBEDDED_PDV_data__value__descriptor_ber_ = { 1u, EMBEDDED_PDV_data__value__descriptor_tag_ };
 static const TTCN_Typedescriptor_t EMBEDDED_PDV_data__value__descriptor_descr_ = { "EMBEDDED PDV.data-value-descriptor", &EMBEDDED_PDV_data__value__descriptor_ber_,
 #ifndef TITAN_ASN1ENC
-  NULL, NULL,
+  NULL, NULL, NULL,
 #endif
-  NULL, NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING };
+  NULL, NULL, NULL, NULL, TTCN_Typedescriptor_t::GRAPHICSTRING };
 
 /******************** EMBEDDED_PDV_identification ********************/
 
@@ -854,6 +854,7 @@ boolean EMBEDDED_PDV_identification::BER_decode_TLV(const TTCN_Typedescriptor_t&
 
 // FIXME maybe: XER_encode and decode is virtually identical to CHARACTER_STRING
 
+#ifndef TITAN_ASN1ENC
 int EMBEDDED_PDV_identification::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
 {
@@ -959,6 +960,7 @@ int EMBEDDED_PDV_identification::XER_decode(const XERdescriptor_t& p_td,
   bail:
   return 1;
 }
+#endif
 
 int EMBEDDED_PDV_identification::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
   switch (union_selection) {
@@ -1999,6 +2001,7 @@ boolean EMBEDDED_PDV_identification_syntaxes::BER_decode_TLV(const TTCN_Typedesc
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int EMBEDDED_PDV_identification_syntaxes::XER_encode(const XERdescriptor_t& p_td,
     TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
 {
@@ -2044,6 +2047,7 @@ int EMBEDDED_PDV_identification_syntaxes::XER_decode(const XERdescriptor_t& /*p_
   }
   return 0; // TODO maybe return proper value
 }
+#endif
 
 int EMBEDDED_PDV_identification_syntaxes::OER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf) const {
   field_abstract.OER_encode(OBJID_descr_, p_buf);
@@ -2778,6 +2782,7 @@ boolean EMBEDDED_PDV_identification_context__negotiation::BER_decode_TLV(const T
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int EMBEDDED_PDV_identification_context__negotiation::XER_encode(const XERdescriptor_t& p_td,
     TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const
 {
@@ -2825,6 +2830,7 @@ int EMBEDDED_PDV_identification_context__negotiation::XER_decode(
   }
   return 0; // TODO sensible return value
 }
+#endif
 
 int EMBEDDED_PDV_identification_context__negotiation::OER_encode(const TTCN_Typedescriptor_t&, TTCN_Buffer& p_buf) const {
   field_presentation__context__id.OER_encode(INTEGER_descr_, p_buf);
@@ -3557,12 +3563,12 @@ void EMBEDDED_PDV::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer,p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3611,7 +3617,6 @@ void EMBEDDED_PDV::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     TTCN_EncDec_ErrorContext::error_internal
       ("No TEXT descriptor available for type '%s'.", p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -3626,6 +3631,7 @@ void EMBEDDED_PDV::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     TTCN_EncDec_ErrorContext::error_internal
@@ -3703,6 +3709,7 @@ boolean EMBEDDED_PDV::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td, const AS
   return TRUE;
 }
 
+#ifndef TITAN_ASN1ENC
 int EMBEDDED_PDV::XER_encode(const XERdescriptor_t& p_td,
   TTCN_Buffer& p_buf, unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t*) const {
   if(!is_bound()) {
@@ -3769,6 +3776,7 @@ int EMBEDDED_PDV::XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader,
   }
   return 1;
 }
+#endif
 
 int EMBEDDED_PDV::OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
   if(!is_bound()) {

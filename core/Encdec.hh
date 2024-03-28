@@ -173,8 +173,10 @@ public:
   
   /** Extract the parameters (coding type and extra settings) from the dynamic
     * coding string of coding predefined functions. */
+#ifndef TITAN_ASN1ENC
   static void get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
     coding_t* coding, unsigned int* extra, boolean encode);
+#endif
 
 private:
   /** Default error behaviours for all error types */

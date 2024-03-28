@@ -219,7 +219,7 @@ boolean enable_text()
 
 boolean enable_xer()
 {
-  if (xer_disabled) return FALSE;
+  if (asn1_enc_only || xer_disabled) return FALSE;
 #ifdef LICENSE
   if (!has_xer_feature) {
     WARNING("The license key does not allow the generation of "

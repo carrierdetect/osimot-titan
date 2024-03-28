@@ -38,7 +38,6 @@
 #include "PER.hh"
 #include "Charstring.hh"
 #include "Addfunc.hh"
-#include "XmlReader.hh"
 #include "Octetstring.hh"
 #include "Integer.hh"
 
@@ -46,6 +45,7 @@
 #include "Param_Types.hh"
 #include "Logger.hh"
 #include "RAW.hh"
+#include "XmlReader.hh"
 #endif
 
 #include "../common/dbgnew.hh"
@@ -407,12 +407,12 @@ void FLOAT::encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     RAW_encode(p_td, root);
     root.put_to_buf(p_buf);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-encoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
     XER_encode(*p_td.xer, p_buf, XER_coding, 0, 0, 0);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-encoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -477,7 +477,6 @@ void FLOAT::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
         " message was received"
         , p_td.name);
     break;}
-#endif
   case TTCN_EncDec::CT_XER: {
     TTCN_EncDec_ErrorContext ec("While XER-decoding type '%s': ", p_td.name);
     unsigned XER_coding=va_arg(pvar, unsigned);
@@ -491,6 +490,7 @@ void FLOAT::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     size_t bytes = reader.ByteConsumed();
     p_buf.set_pos(bytes);
     break;}
+#endif
   case TTCN_EncDec::CT_JSON: {
     TTCN_EncDec_ErrorContext ec("While JSON-decoding type '%s': ", p_td.name);
     if(!p_td.json)
@@ -919,7 +919,6 @@ int FLOAT::RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& buff,
   float_value = tmp;
   return decode_length + prepaddlength;
 }
-#endif
 
 const char* XER_POS_INF_STR = "INF";
 const char* XER_NEG_INF_STR = "-INF";
@@ -1149,6 +1148,7 @@ tagless:
   } // if not attribute
   return 1; // decode successful
 }
+#endif
 
 const char* POS_INF_STR = "\"infinity\"";
 const char* NEG_INF_STR = "\"-infinity\"";

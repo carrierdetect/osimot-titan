@@ -31,15 +31,15 @@
 #include "BER.hh"
 #include "Encdec.hh"
 #include "Error.hh"
-#include "XER.hh"
 #include "JSON.hh"
-#include "XmlReader.hh"
 
 #ifndef TITAN_ASN1ENC
 #include "Param_Types.hh"
 #include "Logger.hh"
 #include "Textbuf.hh"
 #include "Parameters.h"
+#include "XER.hh"
+#include "XmlReader.hh"
 #else
 #include <cstdio>
 #include <cstdlib>
@@ -286,7 +286,6 @@ public:
 #endif
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
-#endif
 
 #ifdef TITAN_RUNTIME_2
   virtual int RAW_decode(const TTCN_Typedescriptor_t& td, TTCN_Buffer& buf, int limit,
@@ -314,6 +313,7 @@ public:
     unsigned int flavor, unsigned int flavor2, embed_values_dec_struct_t* emb_val);
 
   char ** collect_ns(const XERdescriptor_t& p_td, size_t& num, bool& def_ns, unsigned int flavor = 0) const;
+#endif
 
   operator T_type&();
   operator const T_type&() const;
@@ -1129,6 +1129,7 @@ int OPTIONAL<T_type>::RAW_decode(const TTCN_Typedescriptor_t& p_td,
 }
 #endif
 
+#ifndef TITAN_ASN1ENC
 template<typename T_type>
 int
 OPTIONAL<T_type>::XER_encode(const XERdescriptor_t& p_td, TTCN_Buffer& buf, unsigned int flavor,
@@ -1300,6 +1301,7 @@ char ** OPTIONAL<T_type>::collect_ns(const XERdescriptor_t& p_td, size_t& num, b
     return 0;
   }
 }
+#endif
 
 template<typename T_type>
 boolean OPTIONAL<T_type>::BER_decode_TLV(const TTCN_Typedescriptor_t& p_td,
