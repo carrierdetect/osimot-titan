@@ -76,6 +76,7 @@ protected: // for ASN_ANY which is derived from OCTETSTRING
 public:
   OCTETSTRING();
   OCTETSTRING(int n_octets, const unsigned char* octets_ptr);
+  OCTETSTRING(const char* str);
   OCTETSTRING(const OCTETSTRING_ELEMENT& other_value);
   OCTETSTRING(const OCTETSTRING& other_value);
   ~OCTETSTRING();

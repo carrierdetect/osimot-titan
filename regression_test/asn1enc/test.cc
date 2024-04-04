@@ -71,7 +71,7 @@ verdicttype run_tests()
     
     // SetOf decoding
     A::SetOf x4;
-    INTEGER ret_val = A::SetOf_decoder(res4, x4, ASN_EncDec::CT_PER, PER_ALIGNED | PER_CANONICAL);
+    INTEGER ret_val = A::SetOf_decoder(res4, x4, ASN_EncDec::CT_PER, PER_ALIGNED_CANONICAL);
     exp = "{ 'ABCD'O, 'EF01'O, '123456'O }";
     CHARSTRING ret_exp("0");
     CHARSTRING buf_exp("''O");
@@ -94,7 +94,7 @@ verdicttype run_tests()
     const unsigned char x5_f4_os[] = { 0x78 };
     x5.f4() = OCTETSTRING(1, x5_f4_os);
     OCTETSTRING res5;
-    A::Seq_encoder(x5, res5, ASN_EncDec::CT_PER, 0);
+    A::Seq_encoder(x5, res5, ASN_EncDec::CT_PER, PER_UNALIGNED);
     exp = "'E0224026802AC02F011204039A0200'O";
     if (res5.log() != exp) {
       fprintf(stderr, "Invalid Seq encoding: %s\n", (const char*) res5.log());
@@ -103,7 +103,7 @@ verdicttype run_tests()
     
     // Seq decoding
     A::Seq x6;
-    INTEGER ret_val2 = A::Seq_decoder(res5, x6, ASN_EncDec::CT_PER, 0);
+    INTEGER ret_val2 = A::Seq_decoder(res5, x6, ASN_EncDec::CT_PER, PER_BASIC);
     exp = "{ f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := <unbound>, e2 := 'CD'O, g1 := <unbound>, g2 := omit, g3 := <unbound>, g4 := ''O, e3 := 2, f4 := '78'O }";
     if (x6.log() != exp || ret_val2.log() != ret_exp || res5.log() != buf_exp) {
       fprintf(stderr, "Invalid Seq decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x6.log(), (const char*) ret_val2.log(), (const char*) res5.log());
@@ -133,7 +133,7 @@ verdicttype run_tests()
     A::Choice x9;
     x9.a3() = TRUE;
     OCTETSTRING res7;
-    A::Choice_encoder(x9, res7, ASN_EncDec::CT_PER, PER_ALIGNED);
+    A::Choice_encoder(x9, res7, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'50'O";
     if (res7.log() != exp) {
       fprintf(stderr, "Invalid Choice encoding: %s\n", (const char*) res7.log());
@@ -142,7 +142,7 @@ verdicttype run_tests()
     
     // Choice decoding
     A::Choice x10;
-    INTEGER ret_val4 = A::Choice_decoder(res7, x10, ASN_EncDec::CT_PER, PER_ALIGNED);
+    INTEGER ret_val4 = A::Choice_decoder(res7, x10, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "{ a3 := true }";
     if (x10.log() != exp || ret_val4.log() != ret_exp || res7.log() != buf_exp) {
       fprintf(stderr, "Invalid Choice decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x10.log(), (const char*) ret_val4.log(), (const char*) res7.log());
@@ -158,7 +158,7 @@ verdicttype run_tests()
     x11.errors()()[1].errorCode() = 2;
     x11.errors()()[1].errorInfo().rEAL() = 12.3;
     OCTETSTRING res8;
-    A::ErrorReturn_encoder(x11, res8, ASN_EncDec::CT_PER, PER_ALIGNED);
+    A::ErrorReturn_encoder(x11, res8, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'D04002010102011501020908033132332E452D31'O";
     if (res8.log() != exp) {
       fprintf(stderr, "Invalid ErrorReturn encoding: %s\n", (const char*) res8.log());
@@ -167,7 +167,7 @@ verdicttype run_tests()
     
     // ErrorReturn decoding
     A::ErrorReturn x12;
-    INTEGER ret_val5 = A::ErrorReturn_decoder(res8, x12, ASN_EncDec::CT_PER, PER_ALIGNED);
+    INTEGER ret_val5 = A::ErrorReturn_decoder(res8, x12, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "{ errorCategory := \"A\", errors := { { errorCode := 1, errorInfo := { iNTEGER := 21 } }, { errorCode := 2, errorInfo := { rEAL := 12.300000 } } } }";
     if (x12.log() != exp || ret_val5.log() != ret_exp || res8.log() != buf_exp) {
       fprintf(stderr, "Invalid ErrorReturn decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x12.log(), (const char*) ret_val5.log(), (const char*) res8.log());
@@ -181,7 +181,7 @@ verdicttype run_tests()
     const unsigned char x13_data_os[] = { 0x12, 0x34 };
     x13.data__value() = OCTETSTRING(2, x13_data_os);
     OCTETSTRING res9;
-    A::EmbPdv_encoder(x13, res9, ASN_EncDec::CT_PER, 0);
+    A::EmbPdv_encoder(x13, res9, ASN_EncDec::CT_PER, PER_UNALIGNED_BASIC);
     exp = "'021234'O";
     if (res9.log() != exp) {
       fprintf(stderr, "Invalid EmbPdv encoding: %s\n", (const char*) res9.log());
@@ -190,7 +190,7 @@ verdicttype run_tests()
     
     // EmbPdv decoding
     A::EmbPdv x14;
-    INTEGER ret_val6 = A::EmbPdv_decoder(res9, x14, ASN_EncDec::CT_PER, 0);
+    INTEGER ret_val6 = A::EmbPdv_decoder(res9, x14, ASN_EncDec::CT_PER, PER_UNALIGNED_BASIC);
     exp = "{ identification := { fixed := NULL }, data_value_descriptor := omit, data_value := '1234'O }";
     if (x14.log() != exp || ret_val6.log() != ret_exp || res9.log() != buf_exp) {
       fprintf(stderr, "Invalid EmbPdv decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x14.log(), (const char*) ret_val6.log(), (const char*) res9.log());
@@ -205,7 +205,7 @@ verdicttype run_tests()
     const unsigned char x15_data_os[] = { 0x12, 0x34 };
     x15.string__value() = OCTETSTRING(2, x15_data_os);
     OCTETSTRING res10;
-    A::CharStr_encoder(x15, res10, ASN_EncDec::CT_PER, PER_ALIGNED);
+    A::CharStr_encoder(x15, res10, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'021234'O";
     if (res10.log() != exp) {
       fprintf(stderr, "Invalid CharStr encoding: %s\n", (const char*) res10.log());
@@ -214,7 +214,7 @@ verdicttype run_tests()
     
     // CharStr decoding
     A::CharStr x16;
-    INTEGER ret_val7 = A::CharStr_decoder(res10, x16, ASN_EncDec::CT_PER, PER_ALIGNED);
+    INTEGER ret_val7 = A::CharStr_decoder(res10, x16, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "{ identification := { syntaxes := { abstract := objid { 0 0 1 3 }, transfer := objid { 0 0 1 3 } } }, data_value_descriptor := omit, string_value := '1234'O }";
     if (x16.log() != exp || ret_val7.log() != ret_exp || res10.log() != buf_exp) {
       fprintf(stderr, "Invalid CharStr decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x16.log(), (const char*) ret_val7.log(), (const char*) res10.log());
@@ -228,7 +228,7 @@ verdicttype run_tests()
     const unsigned char x17_data_os[] = { 0x12, 0x34 };
     x17.data__value() = OCTETSTRING(2, x17_data_os);
     OCTETSTRING res11;
-    A::External_encoder(x17, res11, ASN_EncDec::CT_PER, PER_ALIGNED);
+    A::External_encoder(x17, res11, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'40017540021234'O";
     if (res11.log() != exp) {
       fprintf(stderr, "Invalid External encoding: %s\n", (const char*) res11.log());
@@ -237,7 +237,7 @@ verdicttype run_tests()
     
     // External decoding
     A::External x18;
-    INTEGER ret_val8 = A::External_decoder(res11, x18, ASN_EncDec::CT_PER, PER_ALIGNED);
+    INTEGER ret_val8 = A::External_decoder(res11, x18, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "{ identification := { presentation_context_id := 117 }, data_value_descriptor := omit, data_value := '1234'O }";
     if (x18.log() != exp || ret_val8.log() != ret_exp || res11.log() != buf_exp) {
       fprintf(stderr, "Invalid External decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x18.log(), (const char*) ret_val8.log(), (const char*) res11.log());
@@ -248,7 +248,7 @@ verdicttype run_tests()
     const unsigned char x19_os[] = { 0x12, 0x34 };
     A::Any x19(2, x19_os);
     OCTETSTRING res12;
-    A::Any_encoder(x19, res12, ASN_EncDec::CT_PER, PER_ALIGNED);
+    A::Any_encoder(x19, res12, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'021234'O";
     if (res12.log() != exp) {
       fprintf(stderr, "Invalid Any encoding: %s\n", (const char*) res12.log());
@@ -257,13 +257,55 @@ verdicttype run_tests()
     
     // Any decoding
     A::Any x20;
-    INTEGER ret_val9 = A::Any_decoder(res12, x20, ASN_EncDec::CT_PER, PER_ALIGNED);
+    INTEGER ret_val9 = A::Any_decoder(res12, x20, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
     exp = "'1234'O";
     if (x20.log() != exp || ret_val9.log() != ret_exp || res12.log() != buf_exp) {
       fprintf(stderr, "Invalid Any decoding: %s (returned: %s, remaining bytes: %s)\n", (const char*) x20.log(), (const char*) ret_val9.log(), (const char*) res12.log());
       return FAIL;
     }
     
+    // API tests
+    // ---------
+    
+    // initializing a BIT STRING from a null-terminated string
+    BITSTRING bs1("");
+    exp = "''B"; 
+    if (bs1.log() != exp) {
+      fprintf(stderr, "Invalid BIT STRING inilialization #1: %s\n", (const char*) bs1.log());
+      return FAIL;
+    }
+    BITSTRING bs2("11010");
+    exp = "'11010'B"; 
+    if (bs2.log() != exp) {
+      fprintf(stderr, "Invalid BIT STRING inilialization #2: %s\n", (const char*) bs2.log());
+      return FAIL;
+    }
+    BITSTRING bs3("0000111101101001001");
+    exp = "'0000111101101001001'B"; 
+    if (bs3.log() != exp) {
+      fprintf(stderr, "Invalid BIT STRING inilialization #3: %s\n", (const char*) bs3.log());
+      return FAIL;
+    }
+    
+    // initializing an OCTET STRING from a null-terminated string
+    OCTETSTRING os1("");
+    exp = "''O"; 
+    if (os1.log() != exp) {
+      fprintf(stderr, "Invalid OCTET STRING inilialization #1: %s\n", (const char*) os1.log());
+      return FAIL;
+    }
+    OCTETSTRING os2("1234ABCD");
+    exp = "'1234ABCD'O"; 
+    if (os2.log() != exp) {
+      fprintf(stderr, "Invalid OCTET STRING inilialization #2: %s\n", (const char*) os2.log());
+      return FAIL;
+    }
+    OCTETSTRING os3("0f1e2d3c4b5a");
+    exp = "'0F1E2D3C4B5A'O"; 
+    if (os3.log() != exp) {
+      fprintf(stderr, "Invalid OCTET STRING inilialization #3: %s\n", (const char*) os3.log());
+      return FAIL;
+    }
   }
   catch (ASN_Error e) {
     fprintf(stderr, "%s\n", e.get_message());
@@ -282,7 +324,7 @@ verdicttype run_tests()
   }
   catch (ASN_Error e) {
     if (strcmp(e.get_message(), "ASN.1 runtime error: Integer division by zero.") != 0) {
-      fprintf(stderr, "Invalid message: %s\n", e.get_message());
+      fprintf(stderr, "Invalid message #1: %s\n", e.get_message());
       return FAIL;
     }
   }
@@ -296,7 +338,69 @@ verdicttype run_tests()
   }
   catch (const ASN_Error& e) {
     if (strcmp(e.get_message(), "ASN.1 runtime error: While PER-decoding type 'BIT STRING': Buffer overflow while PER-decoding. Requested bits: 1, remaining bits in buffer: 0") != 0) {
-      fprintf(stderr, "Invalid message: %s\n", e.get_message());
+      fprintf(stderr, "Invalid message #2: %s\n", e.get_message());
+      return FAIL;
+    }
+  }
+  
+  try {
+    // initializing a BIT STRING with a null pointer
+    const char* s = NULL;
+    BITSTRING x(s);
+    return FAIL;
+  }
+  catch (ASN_Error e) {
+    if (strcmp(e.get_message(), "ASN.1 runtime error: Cannot convert NULL pointer to BIT STRING.") != 0) {
+      fprintf(stderr, "Invalid message #3: %s\n", e.get_message());
+      return FAIL;
+    }
+  }
+  
+  try {
+    // initializing a BIT STRING with a string containing an invalid character
+    BITSTRING x("01a");
+    return FAIL;
+  }
+  catch (ASN_Error e) {
+    if (strcmp(e.get_message(), "ASN.1 runtime error: Cannot convert `01a' to BIT STRING.") != 0) {
+      fprintf(stderr, "Invalid message #4: %s\n", e.get_message());
+      return FAIL;
+    }
+  }
+  
+  try {
+    // initializing an OCTET STRING with a null pointer
+    const char* s = NULL;
+    OCTETSTRING x(s);
+    return FAIL;
+  }
+  catch (ASN_Error e) {
+    if (strcmp(e.get_message(), "ASN.1 runtime error: Cannot convert NULL pointer to OCTET STRING.") != 0) {
+      fprintf(stderr, "Invalid message #5: %s\n", e.get_message());
+      return FAIL;
+    }
+  }
+  
+  try {
+    // initializing an OCTET STRING with a string containing an odd number of characters
+    OCTETSTRING x("12345");
+    return FAIL;
+  }
+  catch (ASN_Error e) {
+    if (strcmp(e.get_message(), "ASN.1 runtime error: Cannot convert a string of length 5 to OCTET STRING.") != 0) {
+      fprintf(stderr, "Invalid message #6: %s\n", e.get_message());
+      return FAIL;
+    }
+  }
+  
+  try {
+    // initializing an OCTET STRING with a string containing an invalid character
+    OCTETSTRING x("abcx");
+    return FAIL;
+  }
+  catch (ASN_Error e) {
+    if (strcmp(e.get_message(), "ASN.1 runtime error: Cannot convert `abcx' to OCTET STRING.") != 0) {
+      fprintf(stderr, "Invalid message #7: %s\n", e.get_message());
       return FAIL;
     }
   }

@@ -300,7 +300,7 @@ void json2cbor_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, size_t& num_of_ite
       INTEGER length = token == JSON_TOKEN_NAME ? len : len - 2; // 2 "-s
       encode_int_cbor(buff, c, length);
       char * str = mcopystrn(token == JSON_TOKEN_NAME ? content : content+1, length.get_val().get_val()); // Remove "-s
-      buff.put_string(str);
+      buff.put_string(CHARSTRING(str));
       Free(str);
       num_of_items++;
       break;
@@ -1202,7 +1202,7 @@ void json2bson_coding(TTCN_Buffer& buff, JSON_Tokenizer& tok, bool in_object,
       put_name(buff, length, obj_name, in_array);
       encode_int_bson(buff, len-1, length); // Remove "-s but add terminating null
       char * tmp_str = mcopystrn(content+1, len-2); // Remove "-s
-      buff.put_string(tmp_str);
+      buff.put_string(CHARSTRING(tmp_str));
       buff.put_c(0); // Closing 0
       length = length + (int)len-1; // Remove "-s but add terminating null
       Free(tmp_str);

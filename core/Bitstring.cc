@@ -115,6 +115,27 @@ BITSTRING::BITSTRING(int n_bits, const unsigned char *bits_ptr)
   clear_unused_bits();
 }
 
+BITSTRING::BITSTRING(const char* str)
+{
+  if (str == NULL) {
+    TTCN_error("Cannot convert NULL pointer to BIT STRING.");
+  }
+  size_t len = strlen(str);
+  init_struct(len);
+  for (size_t i = 0; i < len; ++i) {
+    if (str[i] == '0') {
+      set_bit(i, FALSE);
+    }
+    else if (str[i] == '1') {
+      set_bit(i, TRUE);
+    }
+    else {
+      clean_up();
+      TTCN_error("Cannot convert `%s' to BIT STRING.", str);
+    }
+  }
+}
+
 BITSTRING::BITSTRING(const BITSTRING& other_value)
 : Base_Type(other_value)
 {

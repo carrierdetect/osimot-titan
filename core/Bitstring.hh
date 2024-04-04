@@ -87,6 +87,7 @@ class BITSTRING : public Base_Type {
 public:
   BITSTRING();
   BITSTRING(int init_n_bits, const unsigned char* init_bits);
+  BITSTRING(const char* str);
 
   /** Copy constructor.
    *

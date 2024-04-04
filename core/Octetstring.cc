@@ -107,6 +107,31 @@ OCTETSTRING::OCTETSTRING(int n_octets, const unsigned char* octets_ptr)
   memcpy(val_ptr->octets_ptr, octets_ptr, n_octets);
 }
 
+OCTETSTRING::OCTETSTRING(const char* str)
+{
+  if (str == NULL) {
+    TTCN_error("Cannot convert NULL pointer to OCTET STRING.");
+  }
+  size_t len = strlen(str);
+  if (len % 2 != 0) {
+    TTCN_error("Cannot convert a string of length %d to OCTET STRING.", (int) len);
+  }
+  init_struct(len / 2);
+  for (size_t i = 0; i < len; ++i) {
+    unsigned char hex_digit = char_to_hexdigit(str[i]);
+    if (hex_digit > 0x0F) {
+      clean_up();
+      TTCN_error("Cannot convert `%s' to OCTET STRING.", str);
+    }
+    if (i % 2 != 0) {
+      val_ptr->octets_ptr[i / 2] |= hex_digit;
+    }
+    else {
+      val_ptr->octets_ptr[i / 2] = hex_digit << 4;
+    }
+  }
+}
+
 OCTETSTRING::OCTETSTRING(const OCTETSTRING& other_value)
 : Base_Type(other_value)
 {
