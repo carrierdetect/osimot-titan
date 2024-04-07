@@ -306,6 +306,17 @@ verdicttype run_tests()
       fprintf(stderr, "Invalid OCTET STRING inilialization #3: %s\n", (const char*) os3.log());
       return FAIL;
     }
+    
+    // setting unbound optional fields to omit, and default fields to their default value
+    A::Seq seq_io;
+    seq_io.f1() = OCTETSTRING("12");
+    seq_io.f2() = OCTETSTRING("34");
+    seq_io.set_implicit_omit();
+    exp = "{ f1 := '12'O, f2 := '34'O, f3 := omit, e1 := omit, e2 := omit, g1 := omit, g2 := omit, g3 := omit, g4 := ''O, e3 := omit, f4 := ''O }";
+    if (seq_io.log() != exp) {
+      fprintf(stderr, "Setting implicit omit failed: %s\n", (const char*) seq_io.log());
+      return FAIL;
+    }
   }
   catch (ASN_Error e) {
     fprintf(stderr, "%s\n", e.get_message());

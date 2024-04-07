@@ -511,20 +511,18 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     }
   }
 
-  if (!asn1_enc_only) {
-    /* set implicit omit function, recursive */
-    def = mputstr(def, "  void set_implicit_omit();\n");
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src,
+    "void %s::set_implicit_omit()\n{\n"
+    "switch (union_selection) {\n", name);
+  for (i = 0; i < sdef->nElements; i++) {
     src = mputprintf(src,
-      "void %s::set_implicit_omit()\n{\n"
-      "switch (union_selection) {\n", name);
-    for (i = 0; i < sdef->nElements; i++) {
-      src = mputprintf(src,
-	"case %s_%s:\n"
-	"field_%s->set_implicit_omit(); break;\n",
-	selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
-    }
-    src = mputstr(src, "default: break;\n}\n}\n\n");
+"case %s_%s:\n"
+"field_%s->set_implicit_omit(); break;\n",
+selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
   }
+  src = mputstr(src, "default: break;\n}\n}\n\n");
 
     /* encode_text function */
   if (!sdef->containsClass && !asn1_enc_only) {

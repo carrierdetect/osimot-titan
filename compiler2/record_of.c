@@ -632,16 +632,14 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
       sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   }
 
-  if (!asn1_enc_only) {
-    /* set implicit omit function, recursive */
-    def = mputstr(def, "  void set_implicit_omit();\n");
-    src = mputprintf(src,
-      "void %s::set_implicit_omit()\n{\n"
-      "if (val_ptr == NULL) return;\n"
-      "for (int i = 0; i < val_ptr->n_elements; i++) {\n"
-      "if (val_ptr->value_elements[i] != NULL) val_ptr->value_elements[i]->set_implicit_omit();\n"
-      "}\n}\n\n", name);
-  }
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src,
+    "void %s::set_implicit_omit()\n{\n"
+    "if (val_ptr == NULL) return;\n"
+    "for (int i = 0; i < val_ptr->n_elements; i++) {\n"
+    "if (val_ptr->value_elements[i] != NULL) val_ptr->value_elements[i]->set_implicit_omit();\n"
+    "}\n}\n\n", name);
 
   if (!sdef->containsClass && !asn1_enc_only) {
     /* set_param function */
