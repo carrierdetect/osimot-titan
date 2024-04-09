@@ -566,7 +566,22 @@ boolean is_excluded_folder(const char *path) {
 }
 
 // data structure to manage files/modules with code splitting enabled
-static map<cstring, const char> code_splitting_requested;
+static vector<const char> code_splitting_requested;
+boolean EnableCodeSplittingButAllFalse = FALSE;
+
+// updates an item in the vector
+// returns the index where the old item was found, or -1 if not found
+int update_code_splitting_requested(const char* new_item, const char* old_item) {
+  if (old_item && new_item) {
+    for (size_t i = 0; i < code_splitting_requested.size(); i++) {
+      if (code_splitting_requested[i] && !strcmp(old_item, code_splitting_requested[i])) {
+        code_splitting_requested[i] = new_item;
+        return i;
+      }
+    }
+  }
+  return -1;
+}
 
 // How do you treat a raw info? You cook it, of course!
 // Returns a newly allocated string.
@@ -1395,7 +1410,12 @@ extern "C" tpd_result process_tpd(const char **p_tpd_name, const char *actcfg,
     char **local_argv = *p_argv;
     // If code splitting option is provided, but not requested for any specific file/module,
     // then apply code splitting for all modules
-    if (local_csmode && strcmp(local_csmode, "none") && code_splitting_requested.empty() && local_argc > 0) {
+    if (EnableCodeSplittingButAllFalse) {
+      NOTIFY("The file property 'EnableCodeSplitting' is used, but set to 'false' for each affected file "
+        "or each of them is excluded. Thus, code splitting is turned off.");
+    }
+    if (local_csmode && strcmp(local_csmode, "none") && code_splitting_requested.empty() &&
+        local_argc > 0 && !EnableCodeSplittingButAllFalse) {
       *first2split = local_argv[0];
     }
     // Otherwise, reorganize argv by splitting it into two parts, first/front part has the modules/files
@@ -1403,18 +1423,19 @@ extern "C" tpd_result process_tpd(const char **p_tpd_name, const char *actcfg,
     // for which code splitting is requested
     if (local_csmode && strcmp(local_csmode, "none") && !code_splitting_requested.empty() && local_argc > 0) {
       char **new_argv = (char**)Malloc(sizeof(char*) * local_argc);
-      for (int i = 0, ifront = 0, iback = local_argc - 1; i < local_argc; i++) {
+      int i = 0, ifront = 0, iback = local_argc - 1;
+      for (; i < local_argc; i++) {
+        bool found = false;
         for (size_t j = 0; j < code_splitting_requested.size(); j++) {
-          if (!strcmp(code_splitting_requested.get_nth_elem(j), local_argv[i])) {
+          if (!strcmp(code_splitting_requested[j], local_argv[i])) {
             new_argv[iback--] = local_argv[i];
-            if (!*first2split) { 
-              *first2split = local_argv[i];
-            }
-          } else {
-            new_argv[ifront++] = local_argv[i];
+            found = true;
+            break;
           }
         }
+        if (!found) new_argv[ifront++] = local_argv[i];
       }
+      *first2split = new_argv[++iback];
       Free(local_argv);
       *p_argv = new_argv;
     }
@@ -1914,14 +1935,24 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
 
     xmlNodeSetPtr nodes = theConfigEx->nodesetval;
     if (nodes) for (int i = 0; i < nodes->nodeNr; ++i) {
-      xmlNodePtr curnode = nodes->nodeTab[i];
-      cstring aa((const char*)curnode->content);
-      if (!code_splitting_requested.has_key(aa)) {
-        code_splitting_requested.add(aa, *p_project_name);
-      } else {
-        WARNING("Multiple code splitting of file %s", (const char*)curnode->content);
+      const char* aa = (const char*)(nodes->nodeTab[i]->content);
+      if (update_code_splitting_requested(aa, aa) != -1) {
+         WARNING("Multiple code splitting of file %s", aa);
       }
+      code_splitting_requested.add(aa);
     }
+  }
+  {
+    expstring_t xpathActCfgPaths = mprintf(
+      "/TITAN_Project_File_Information/Configurations/Configuration[@name='%s']"
+      "/FileProperties/FileResource/FileProperties/EnableCodeSplitting[text()='false']"
+      "/parent::*/parent::*/FilePath/text()",
+      actcfg);
+    XPathObject theConfigEx(run_xpath(xpathCtx, xpathActCfgPaths));
+    Free(xpathActCfgPaths);
+
+    xmlNodeSetPtr nodes = theConfigEx->nodesetval;
+    if (nodes) EnableCodeSplittingButAllFalse = TRUE;
   }
 
   // Gather the excluded folders in the active config
@@ -2070,8 +2101,12 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
           Free(abs_dir_path);
           Free(abs_file_name);
         }
-      } else if (code_splitting_requested.has_key(cpath)) {
-        code_splitting_requested.erase(cpath);
+      } else {
+        int index = update_code_splitting_requested(path, path);
+        if (index != -1) {
+          code_splitting_requested.replace(index, 1, NULL);
+          if (code_splitting_requested.empty()) EnableCodeSplittingButAllFalse = TRUE;
+        }
       }
     } // next FileResource
   }
@@ -2086,19 +2121,11 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
     Free(xpathActCfgCodeSplitting);
     if (codeSplittingObj->nodesetval && codeSplittingObj->nodesetval->nodeNr > 0) {
       const char* content = (const char*)codeSplittingObj->nodesetval->nodeTab[0]->content;
-      if (local_argc != 0) { // top level project
-        // Get the code splitting without thinking
-        *p_csmode = mcopystr(content);
-      } else if (*p_csmode == NULL && strcmp(content, "none") != 0) { // todo config in error message?
-        ERROR("The top level project does not have code splitting set, but the `%s' project has `%s' code splitting set.",
-          *p_project_name, content);
-      } else if (*p_csmode != NULL && strcmp(content, *p_csmode)) {
+      if (*p_csmode && strcmp(content, *p_csmode)) {
         ERROR("Code splitting must be the same. Top level project has `%s', `%s' project has `%s' code splitting set.",
           *p_csmode, *p_project_name, content);
       }
-    } else if (*p_csmode != NULL && strcmp(*p_csmode, "none") != 0) {
-      ERROR("The top level project have `%s' code splitting set, but the `%s' project has none.",
-        *p_csmode, *p_project_name);
+      if (!*p_csmode) *p_csmode = mcopystr(content);
     }
   }
 
@@ -3104,6 +3131,8 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
           ttcn3prep, linkerlibs, additionalObjects, linkerlibsearchp, Vflag, FALSE, &my_Zflag, 
           &my_Hflag, NULL, NULL, prefix_workdir, run_command_list, seen_tpd_files, required_configs, profiled_file_list,
           search_paths, n_search_paths, makefileScript, all_configs);
+
+        if (success == TPD_SUCCESS && !*p_csmode && my_csmode) *p_csmode = my_csmode;
         
         autostring sub_proj_abs_work_dir_as(sub_proj_abs_work_dir); // ?!
         abs_projectLocationURI = abs_projectLocationURIchar;
@@ -3248,15 +3277,11 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
         if (*p_cflag) {
           // compose with workdir
           new_argv[n] = compose_path_name(abs_workdir, file_n);
-          if (code_splitting_requested.has_key(file_key)) {
-            code_splitting_requested[file_key] = new_argv[n];
-          }
+          update_code_splitting_requested(new_argv[n], (const char*)file_key);
         } else {
           // it's an absolute path, copy verbatim
           new_argv[n] = mcopystr(fn); // fn will be destroyed, pass a copy
-          if (code_splitting_requested.has_key(file_key)) {
-            code_splitting_requested[file_key] = new_argv[n];
-          }
+          update_code_splitting_requested(new_argv[n], (const char*)file_key);
         }
       }
       else { // relative path
@@ -3265,16 +3290,12 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
           new_argv[n] = compose_path_name(abs_workdir, file_n);
           // Do not call file_n.extract() : the composed path will be returned,
           // its component will need to be deallocated here.
-          if (code_splitting_requested.has_key(file_key)) {
-            code_splitting_requested[file_key] = new_argv[n];
-          }
+          update_code_splitting_requested(new_argv[n], (const char*)file_key);
         }
         else {
           // compose with tpd dir
           new_argv[n] = const_cast<char*>(abs_n.extract());
-          if (code_splitting_requested.has_key(file_key)) {
-            code_splitting_requested[file_key] = new_argv[n];
-          }
+          update_code_splitting_requested(new_argv[n], (const char*)file_key);
         }
       }
     }
@@ -3320,9 +3341,7 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
         }
       }
       new_argv[n] = const_cast<char *>(file_n.extract());
-      if (code_splitting_requested.has_key(file_key)) {
-        code_splitting_requested[file_key] = new_argv[n];
-      }
+      update_code_splitting_requested(new_argv[n], (const char*)file_key);
     }
   }
   // Print the TPD too.
