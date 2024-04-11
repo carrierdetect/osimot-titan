@@ -29,8 +29,8 @@ namespace Asn {
   // =================================
 
   AtNotation::AtNotation(int p_levels, FieldName *p_cids)
-    : Node(), levels(p_levels), cids(p_cids), oc_fieldname(0),
-      firstcomp(0), lastcomp(0), correction_needed(false)
+    : Node(), levels(p_levels), correction_needed(false),
+      cids(p_cids), oc_fieldname(0), firstcomp(0), lastcomp(0)
   {
     if(!p_cids)
       FATAL_ERROR("NULL parameter: Asn::AtNotation::AtNotation()");
