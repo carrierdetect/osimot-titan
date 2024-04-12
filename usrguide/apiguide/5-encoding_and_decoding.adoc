@@ -898,7 +898,10 @@ void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
 
 The parameter `p_coding` must be set to `TTCN_EncDec::CT_PER`.
 
-The variable argument list (...) must be set to one `int` argument with the value 0 (to encode basic, unaligned PER), or the flags `PER_ALIGNED` and `PER_CANONICAL` can be used if aligned and/or canonical PER encoding is desired.
+The variable argument list (...) must be set to one `int` argument. The following flags are available for convenience:
+* basic, unaligned PER: `PER_UNALIGNED`, `PER_BASIC`;
+* aligned PER: `PER_ALIGNED`;
+* canonical PER: `PER_CANONICAL`.
 
 ==== Decoding
 
@@ -908,7 +911,10 @@ void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
 
 The parameter `p_coding` must be set to `TTCN_EncDec::CT_PER`.
 
-The variable argument list (...) must be set to one `int` argument with the value 0 (to decode basic, unaligned PER), or the flags `PER_ALIGNED` and `PER_CANONICAL` can be used if aligned and/or canonical PER decoding is desired.
+The variable argument list (...) must be set to one `int` argument. The following flags are available for convenience:
+* basic, unaligned PER: `PER_UNALIGNED`, `PER_BASIC`;
+* aligned PER: `PER_ALIGNED`;
+* canonical PER: `PER_CANONICAL`.
 
 === Example
 

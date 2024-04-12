@@ -1277,15 +1277,19 @@ int main(int argc, char *argv[])
       }
 
       std::stringstream stream;
-      stream << "compiler";
-      std::set<ModuleVersion> versions = modules->getVersionsWithProductNumber();
-      if (!versions.empty()) {
-        stream << "&products=";
-        for (std::set<ModuleVersion>::iterator it = versions.begin(); it != versions.end(); ++it) {
-          if (it != versions.begin()) {
-            stream << ",";
+      if (asn1_enc_only) {
+        stream << "asn1enc";
+      } else {
+        stream << "compiler";
+        std::set<ModuleVersion> versions = modules->getVersionsWithProductNumber();
+        if (!versions.empty()) {
+          stream << "&products=";
+          for (std::set<ModuleVersion>::iterator it = versions.begin(); it != versions.end(); ++it) {
+            if (it != versions.begin()) {
+              stream << ",";
+            }
+            stream << it->toString();
           }
-          stream << it->toString();
         }
       }
 

@@ -62,38 +62,38 @@ The class `INTEGER` has the following public member functions:
 |`explicit INTEGER(const char *)` |Initializes with the (NUL terminated) string representation of an integer.
 |`explicit INTEGER(BIGNUM *other_value)` |Initializes with a BIGNUM object.
 ^.^|_Destructor_
-|`˜INTEGER()` |
+|`~INTEGER()` |
 .2+^.^|_Assignment operators_
 |`INTEGER()` |Initializes to unbound value.
 |`INTEGER()` |Initializes to unbound value.
 .12+^.^|_Comparison operators_
-| boolean operator==(int) const | Returns TRUE if equals
-| boolean operator==(const INTEGER&) const | and FALSE otherwise.
-| boolean operator!=(int) const  |
-| boolean operator!=(const INTEGER&) const  |
-| boolean operator<(int) const  |
-| boolean operator<(const INTEGER&) const  |
-| boolean operator<=(int) const  |
-| boolean operator<=(const INTEGER&) const  |
-| boolean operator>(int) const  |
-| boolean operator>(const INTEGER&) const  |
-| boolean operator>=(int) const  |
-| boolean operator>=(const INTEGER&) const  |
+| `boolean operator==(int) const` | Returns TRUE if equals
+| `boolean operator==(const INTEGER&) const` | and FALSE otherwise.
+| `boolean operator!=(int) const`  |
+| `boolean operator!=(const INTEGER&) const`  |
+| `boolean operator<(int) const`  |
+| `boolean operator<(const INTEGER&) const`  |
+| `boolean operator<=(int) const`  |
+| `boolean operator<=(const INTEGER&) const`  |
+| `boolean operator>(int) const`  |
+| `boolean operator>(const INTEGER&) const`  |
+| `boolean operator>=(int) const`  |
+| `boolean operator>=(const INTEGER&) const`  |
 .12+^.^|_Arithmetic operators_
-| INTEGER operator+() const |Unary plus.
-| INTEGER operator-() const |Unary minus.
-| INTEGER operator+(int) const |Addition.
-| INTEGER operator+(const INTEGER&) const |
-| INTEGER operator-(int) const |Subtraction.
-| INTEGER operator-(const INTEGER&) const |
-| INTEGER operator*(int) const |Multiplication.
-| INTEGER operator*(const INTEGER&) const |
-| INTEGER operator/(int) const |Integer division.
-| INTEGER operator/(const INTEGER&) const |
-| INTEGER& operator++() |Incrementation (prefix).
-| INTEGER& operator—() |Decrementation (prefix).
+| `INTEGER operator+() const` |Unary plus.
+| `INTEGER operator-() const` |Unary minus.
+| `INTEGER operator+(int) const` |Addition.
+| `INTEGER operator+(const INTEGER&) const` |
+| `INTEGER operator-(int) const` |Subtraction.
+| `INTEGER operator-(const INTEGER&) const` |
+| `INTEGER operator*(int) const` |Multiplication.
+| `INTEGER operator*(const INTEGER&) const` |
+| `INTEGER operator/(int) const` |Integer division.
+| `INTEGER operator/(const INTEGER&) const` |
+| `INTEGER& operator++()` |Incrementation (prefix).
+| `INTEGER& operator—()` |Decrementation (prefix).
 ^.^|_Casting operator_
-| operator int() const |Returns the value.
+| `operator int() const` |Returns the value.
 .5+^.^|_Other member functions_
 | `void log() const` |Puts the value into log.
 | `boolean is_bound() const` |Returns whether the value is bound.
@@ -112,7 +112,7 @@ Please note that if the value stored in an `INTEGER` object is too big (that is,
 unsigned int get_unsigned_int_val(const INTEGER& other_value)
 {
   unsigned int ret_val = 0;
-  sscanf((const char *)int2str(), “%u”, &ret_val);
+  sscanf((const char *)int2str(), "%u", &ret_val);
   return ret_val;
 }
 ----
@@ -159,36 +159,36 @@ The class `FLOAT` has the following public member functions:
 |`FLOAT(double)` |Initializes to a given value.
 |`FLOAT(const FLOAT&`) |Copy constructor.
 ^.^|_Destructor_
-|`˜FLOAT()` |
+|`~FLOAT()` |
 .2+^.^|Assignment operators
 |`FLOAT& operator=(double)`  |Assigns the given value
 |`FLOAT& operator=(const FLOAT&)` |and sets the bound flag.
 .12+^.^|_Comparison operators_
-|boolean operator==(double) const |Returns TRUE if equals
-|boolean operator==(const FLOAT&) const  |and FALSE otherwise.
-|boolean operator!=(double) const  |
-|boolean operator!=(const FLOAT&) const  |
-|boolean operator<(double) const  |
-|boolean operator<(const FLOAT&) const  |
-|boolean operator<=(double) const  |
-|boolean operator<=(const FLOAT&) const  |
-|boolean operator>(double) const  |
-|boolean operator>(const FLOAT&) const  |
-|boolean operator>=(double) const  |
-|boolean operator>=(const FLOAT&) const  |
+|`boolean operator==(double) const` |Returns TRUE if equals
+|`boolean operator==(const FLOAT&) const`  |and FALSE otherwise.
+|`boolean operator!=(double) const`  |
+|`boolean operator!=(const FLOAT&) const`  |
+|`boolean operator<(double) const`  |
+|`boolean operator<(const FLOAT&) const`  |
+|`boolean operator<=(double) const`  |
+|`boolean operator<=(const FLOAT&) const`  |
+|`boolean operator>(double) const`  |
+|`boolean operator>(const FLOAT&) const`  |
+|`boolean operator>=(double) const`  |
+|`boolean operator>=(const FLOAT&) const`  |
 .10+^.^|_Arithmetic operators_
-|double operator+() const  |Unary plus.
-|double operator-() const  |Unary minus.
-|double operator+(double) const |Addition.
-|double operator+(const FLOAT&) const  |
-|double operator-(double) const  |Subtraction.
-|double operator-(const FLOAT&) const  |
-|double operator*(double) const  |Multiplication.
-|double operator*(const FLOAT&) const  |
-|double operator/(double) const  |Division.
-|double operator/(const FLOAT&) const  |
+|`double operator+() const`  |Unary plus.
+|`double operator-() const`  |Unary minus.
+|`double operator+(double) const` |Addition.
+|`double operator+(const FLOAT&) const`  |
+|`double operator-(double) const`  |Subtraction.
+|`double operator-(const FLOAT&) const`  |
+|`double operator*(double) const`  |Multiplication.
+|`double operator*(const FLOAT&) const`  |
+|`double operator/(double) const`  |Division.
+|`double operator/(const FLOAT&) const`  |
 ^.^|_Casting operator_
-|operator double() const |Returns the value.
+|`operator double() const` |Returns the value.
 .3+^.^|_Other member functions_
 |`void log() const`|Puts the value into log, either in exponential or decimal dot notation.
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -226,25 +226,25 @@ The class `BOOLEAN` has the following public member functions:
 |`BOOLEAN(boolean)` |Initializes to a given value.
 |`BOOLEAN(const BOOLEAN&)` | Copy constructor.
 ^.^|_Destructor_
-|`˜BOOLEAN()` |
+|`~BOOLEAN()` |
 .2+^.^|_Assignment operators_
 |`BOOLEAN& operator=(boolean)` |Assigns the given value
 |`BOOLEAN& operator=(const BOOLEAN&)` |and sets the bound flag.
 .4+^.^|_Comparison operators_
-|boolean operator==(boolean) const |Returns TRUE if equals
-|boolean operator==(const BOOLEAN&) const |and FALSE otherwise.
-|boolean operator!=(boolean) const |Same as XOR.
-|boolean operator!=(const BOOLEAN&) const |
-.8+^.^|_Logical operators_
-|boolean operator!() const |Negation (NOT).
-|boolean operator&&(boolean) const |Logical AND.
-|boolean operator&&(const BOOLEAN&) const |
-|boolean operator|(boolean) const |Logical OR.
-|boolean operator|(const BOOLEAN&) const |
-|boolean operatorˆ(boolean) const |Exclusive or (XOR).
-|boolean operatorˆ(const BOOLEAN&) const |
+|`boolean operator==(boolean) const` |Returns TRUE if equals
+|`boolean operator==(const BOOLEAN&) const` |and FALSE otherwise.
+|`boolean operator!=(boolean) const` |Same as XOR.
+|`boolean operator!=(const BOOLEAN&) const` |
+.7+^.^|_Logical operators_
+|`boolean operator!() const` |Negation (NOT).
+|`boolean operator&&(boolean) const` |Logical AND.
+|`boolean operator&&(const BOOLEAN&) const` |
+|`boolean operator\|(boolean) const` |Logical OR.
+|`boolean operator\|(const BOOLEAN&) const` |
+|`boolean operator^(boolean) const` |Exclusive or (XOR).
+|`boolean operator^(const BOOLEAN&) const` |
 ^.^|_Casting operator_
-|operator boolean() const |Returns the value.
+|`operator boolean() const` |Returns the value.
 .3+^.^|_Other member functions_
 |`void log() const` |Puts the value into log. Like “TRUE” or “FALSE”.
 |`boolean is_bound() const` |Returns whether the value is bound
@@ -279,19 +279,19 @@ The order of these values is `NONE < PASS < INCONC < FAIL < ERROR`. The class `V
 |`VERDICTTYPE(verdicttype)`  |Initializes to a given value.
 |`VERDICTTYPE(const VERDICTTYPE&)`  |Copy constructor.
 ^.^|_Destructor_
-|`˜VERDICTTYPE()` |
+|`~VERDICTTYPE()` |
 .2+^.^|_Assignment operators_
 |`VERDICTTYPE& operator=(verdicttype)` |Assigns the given value
 |`VERDICTTYPE& operator= (const VERDICTTYPE&)`  |and sets the bound flag.
 .4+^.^|_Comparison operators_
-|boolean operator==(verdicttype) const |Returns TRUE if equals
-|boolean operator==(const VERDICTTYPE&) const  |and FALSE otherwise.
-|boolean operator!=(verdicttype) const  |
-|boolean operator!=(const VERDICTTYPE&) const  |
-^.^|_Casting operator_ |Returns the value.
-|operator verdicttype() const  |Returns the value.
+|`boolean operator==(verdicttype) const` |Returns TRUE if equals
+|`boolean operator==(const VERDICTTYPE&) const`  |and FALSE otherwise.
+|`boolean operator!=(verdicttype) const`  |
+|`boolean operator!=(const VERDICTTYPE&) const`  |
+^.^|_Casting operator_
+|`operator verdicttype() const`  |Returns the value.
 .3+^.^|_Other member functions_ |Puts the value into log.
-|`void log() const`|Puts the value into log. |Like “pass” or “fail”.
+|`void log() const` |Puts the value into log. |Like “pass” or “fail”.
 |`boolean is_bound() const` | Returns whether the value is bound.
 |`void clean_up()` | Deletes the value, setting it to unbound.
 |==================================================
@@ -328,52 +328,53 @@ The class `BITSTRING` has the following public member functions:
 [width="100%",cols=",,"]
 |==============================================================================================================================
 2+^.^|*Member functions* |*Notes*
-.4+^.^|_Constructors_
+.5+^.^|_Constructors_
 |`BITSTRING()` |Initializes to unbound value.
 |`BITSTRING(int n_bits, unsigned char *bits_ptr)` |Initializes from a given length
 and pointer to character array.
+|`BITSTRING(const char* str)` |Initializes from a null-terminated character array or string literal
 |`BITSTRING(const BITSTRING&)` |Copy constructor.
 |`BITSTRING(const BITSTRING_ELEMENT&)` |Initializes from a single bitstring element.
 ^.^|_Destructor_
-|`˜BITSTRING()` |
+|`~BITSTRING()` |
 .2+^.^|_Assignment operators_
 |`BITSTRING& operator=(const BITSTRING&)` |Assigns the given value and sets the bound flag.
-|`BITSTRING& operator=(const BITSTRING_ELEMENT&`) |Assigns the given single bitstring element.
+|`BITSTRING& operator=(const BITSTRING_ELEMENT&)` |Assigns the given single bitstring element.
 .4+^.^|_Comparison operators_
-|boolean operator==(const BITSTRING&) const |Returns TRUE if equals
-|boolean operator==(const BITSTRING_ELEMENT&) const |and FALSE otherwise.
-|boolean operator!=(const BITSTRING&) const |
-|boolean operator!=(const BITSTRING_ELEMENT&) const |
+|`boolean operator==(const BITSTRING&) const` |Returns TRUE if equals
+|`boolean operator==(const BITSTRING_ELEMENT&) const` |and FALSE otherwise.
+|`boolean operator!=(const BITSTRING&) const` |
+|`boolean operator!=(const BITSTRING_ELEMENT&) const` |
 .2+^.^|_Concatenation operator_
-|BITSTRING operator+(const BITSTRING&) const |Concatenates two bitstrings.
-|BITSTRING operator+(const BITSTRING_ELEMENT&) const |Concatenates a bitstring and a bitstring element.
+|`BITSTRING operator+(const BITSTRING&) const` |Concatenates two bitstrings.
+|`BITSTRING operator+(const BITSTRING_ELEMENT&) const` |Concatenates a bitstring and a bitstring element.
 .4+^.^|_Index operator_
-|BITSTRING_ELEMENT operator[](int) |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
-|BITSTRING_ELEMENT operator[](const INTEGER&) |
-|const BITSTRING_ELEMENT operator[](int) const |Gives read-only access to the given element.
-|const BITSTRING_ELEMENT operator[](const INTEGER&) const |
-.8+^.^|_Bitwise operators_
-|BITSTRING operator~() const |{cpp} equivalent of operator not4b. (bitwise negation)
-|BITSTRING operator&(const BITSTRING&) const |{cpp} equivalent of operator
+|`BITSTRING_ELEMENT operator[](int)` |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
+|`BITSTRING_ELEMENT operator[](const INTEGER&)` |
+|`const BITSTRING_ELEMENT operator[](int) const` |Gives read-only access to the given element.
+|`const BITSTRING_ELEMENT operator[](const INTEGER&) const` |
+.7+^.^|_Bitwise operators_
+|`BITSTRING operator~() const` |{cpp} equivalent of operator not4b. (bitwise negation)
+|`BITSTRING operator&(const BITSTRING&) const` |{cpp} equivalent of operator
 and4b. (bitwise and)
-|BITSTRING operator&(const BITSTRING_ELEMENT&) const |
-|BITSTRING operator|(const BITSTRING&) const |{cpp} equivalent of operator
+|`BITSTRING operator&(const BITSTRING_ELEMENT&) const` |
+|`BITSTRING operator\|(const BITSTRING&) const` |{cpp} equivalent of operator
 or4b. (bitwise or)
-|BITSTRING operator|(const BITSTRING_ELEMENT&) const |
-|BITSTRING operatorˆ(const BITSTRING&) const |{cpp} equivalent of operator
+|`BITSTRING operator\|(const BITSTRING_ELEMENT&) const` |
+|`BITSTRING operator^(const BITSTRING&) const` |{cpp} equivalent of operator
 xor4b. (bitwise xor)
-|BITSTRING operator^(const BITSTRING_ELEMENT&) const |
+|`BITSTRING operator^(const BITSTRING_ELEMENT&) const` |
 .8+^.^|_Shifting and rotating operators_
-|BITSTRING operator<<(int) const |{cpp} equivalent of operator
-|BITSTRING operator<<(const INTEGER&) const |<<.(shift left)
-|BITSTRING operator>>(int) const |{cpp} equivalent of operator
-|BITSTRING operator>>(const INTEGER&) const |>>. (shift right)
-|BITSTRING operator<<=(int) const |{cpp} equivalent of operator
-|BITSTRING operator<<=(const INTEGER&) const |< @. (rotate left)
-|BITSTRING operator>>=(int) const |{cpp} equivalent of operator
-|BITSTRING operator>>=(const INTEGER&) const |@ >. (rotate right)
+|`BITSTRING operator<<(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator<<(const INTEGER&) const` |<<.(shift left)
+|`BITSTRING operator>>(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator>>(const INTEGER&) const` |>>. (shift right)
+|`BITSTRING operator<<=(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator<<=(const INTEGER&) const` |< @. (rotate left)
+|`BITSTRING operator>>=(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator>>=(const INTEGER&) const` |@ >. (rotate right)
 ^.^|_Casting operator_
-|operator const unsigned char*() const |Returns a pointer to the character array.
+|`operator const unsigned char*() const` |Returns a pointer to the character array.
 .4+^.^|_Other member functions_
 |`int lengthof() const` |Returns the length measured in bits.
 |`void log() const` |Puts the value into log.
@@ -398,40 +399,40 @@ The class `BITSTRING_ELEMENT` has the following public member functions:
 [width="100%",cols=,,",,]
 |========================================================================================================================================================
 2+^.^|*Member functions* |*Notes*
-|_Constructor_
-|`BITSTRING_ELEMENT`(boolean par_bound_flag, BITSTRING& par_str_val, int par_bit_pos) |Initializes the object with an unbound value or a reference to a bit in an existring BITSTRING object.
+^.^|_Constructor_
+|`BITSTRING_ELEMENT(boolean par_bound_flag, BITSTRING& par_str_val, int par_bit_pos)` |Initializes the object with an unbound value or a reference to a bit in an existring `BITSTRING` object.
 .2+^.^|_Assignment operators_
 |`BITSTRING_ELEMENT& operator=(const BITSTRING&)` |Sets the referenced bit to the given bitstring of length 1.
 |`BITSTRING_ELEMENT& operator=(const BITSTRING_ELEMENT&)` |Sets the referenced bit to the given bitstring element.
 .4+^.^|_Comparison operators_
-|boolean operator==(const BITSTRING&) const |Comparison with a bitstring or a bitstring element (the value of the referenced bits is compared, not the references and indexes).
-|boolean operator==(const BITSTRING_ELEMENT&) const |
-|boolean operator!=(const BITSTRING&) const |
-|boolean operator!=(const BITSTRING_ELEMENT&) const |
+|`boolean operator==(const BITSTRING&) const` |Comparison with a bitstring or a bitstring element (the value of the referenced bits is compared, not the references and indexes).
+|`boolean operator==(const BITSTRING_ELEMENT&) const` |
+|`boolean operator!=(const BITSTRING&) const` |
+|`boolean operator!=(const BITSTRING_ELEMENT&) const` |
 .2+^.^|_Concatenation operator_
-|BITSTRING operator+(const BITSTRING&) const |Concatenates a bitstring element with a bitstring, or two bitstring elements.
-|BITSTRING operator+(const BITSTRING_ELEMENT&) const |
-.8+^.^|_Bitwise operators_
-|BITSTRING operator~() const |{cpp} equivalent of operator not4b. (bitwise negation)
-|BITSTRING operator&(const BITSTRING&) const |{cpp} equivalent of operator
+|`BITSTRING operator+(const BITSTRING&) const` |Concatenates a bitstring element with a bitstring, or two bitstring elements.
+|`BITSTRING operator+(const BITSTRING_ELEMENT&) const` |
+.7+^.^|_Bitwise operators_
+|`BITSTRING operator~() const` |{cpp} equivalent of operator not4b. (bitwise negation)
+|`BITSTRING operator&(const BITSTRING&) const` |{cpp} equivalent of operator
 and4b. (bitwise and)
-|BITSTRING operator&(const BITSTRING_ELEMENT&) const  |
-|BITSTRING operator|(const BITSTRING&) const  | {cpp} equivalent of operator
+|`BITSTRING operator&(const BITSTRING_ELEMENT&) const`  |
+|`BITSTRING operator\|(const BITSTRING&) const`  | {cpp} equivalent of operator
 or4b. (bitwise or)
-|BITSTRING operator|(const BITSTRING_ELEMENT&) const  |
-|BITSTRING operatorˆ(const BITSTRING&) const | {cpp} equivalent of operator
+|`BITSTRING operator\|(const BITSTRING_ELEMENT&) const`  |
+|`BITSTRING operator^(const BITSTRING&) const` | {cpp} equivalent of operator
 xor4b. (bitwise xor)
-|BITSTRING operatorˆ(const BITSTRING_ELEMENT&) const |
+|`BITSTRING operator^(const BITSTRING_ELEMENT&) const` |
 .8+^.^|_Shifting and rotating operators_
-|BITSTRING operator<<(int) const |{cpp} equivalent of operator
-|BITSTRING operator<<(const INTEGER&) const |<<.(shift left)
-|BITSTRING operator>>(int) const |{cpp} equivalent of operator
-|BITSTRING operator>>(const INTEGER&) const |>>. (shift right)
-|BITSTRING operator<<=(int) const |{cpp} equivalent of operator
-|BITSTRING operator<<=(const INTEGER&) const |< @. (rotate left)
-|BITSTRING operator>>=(int) const |{cpp} equivalent of operator
-|BITSTRING operator>>=(const INTEGER&) const |@ >. (rotate right)
-.4+^.^|_Other member functions_
+|`BITSTRING operator<<(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator<<(const INTEGER&) const` |<<.(shift left)
+|`BITSTRING operator>>(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator>>(const INTEGER&) const` |>>. (shift right)
+|`BITSTRING operator<<=(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator<<=(const INTEGER&) const` |< @. (rotate left)
+|`BITSTRING operator>>=(int) const` |{cpp} equivalent of operator
+|`BITSTRING operator>>=(const INTEGER&) const` |@ >. (rotate right)
+.3+^.^|_Other member functions_
 |`boolean get_bit() const` |Returns the referenced bit.
 |`void log() const` | Puts the value into log.
 Example: '1'B.
@@ -457,45 +458,45 @@ The class `HEXSTRING` has the following public member functions:
 |`HEXSTRING(const HEXSTRING&)`|
 |`HEXSTRING(const HEXSTRING_ELEMENT&)`|
 ^.^|_Destructor_
-|`˜HEXSTRING()`  |
+|`~HEXSTRING()`  |
 .2+^.^|_Assignment operators_
 |`HEXSTRING& operator=(const HEXSTRING&)` |Assigns the given value
 |`HEXSTRING& operator=(const HEXSTRING_ELEMENT&)` |
 .4+^.^|_Comparison operators_
-|boolean operator==(const HEXSTRING&) const  |Returns TRUE if equals and FALSE otherwise.
-|boolean operator==(const HEXSTRING_ELEMENT&) const |
-|boolean operator!=(const HEXSTRING&) const  |
-|boolean operator!=(const HEXSTRING_ELEMENT&) const |
+|`boolean operator==(const HEXSTRING&) const`  |Returns TRUE if equals and FALSE otherwise.
+|`boolean operator==(const HEXSTRING_ELEMENT&) const` |
+|`boolean operator!=(const HEXSTRING&) const`  |
+|`boolean operator!=(const HEXSTRING_ELEMENT&) const` |
 .2+^.^|_Concatenation operator_
-|HEXSTRING operator+(const HEXSTRING&) const |Concatenates two hexstrings.
-|HEXSTRING operator+(const HEXSTRING_ELEMENT&) const |Concatenates a hexstring and a hexstring element.
+|`HEXSTRING operator+(const HEXSTRING&) const` |Concatenates two hexstrings.
+|`HEXSTRING operator+(const HEXSTRING_ELEMENT&) const` |Concatenates a hexstring and a hexstring element.
 .4+^.^|_Index operator_
-|HEXSTRING_ELEMENT operator[](int) |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
-|HEXSTRING_ELEMENT operator[](const INTEGER&) |
-|const HEXSTRING_ELEMENT operator[](int) const |
-|const HEXSTRING_ELEMENT operator[](const INTEGER&) const |
-.8+^.^|_Bitwise operators_
-|HEXSTRING operator~() const  |{cpp} equivalent of operator not4b. (bitwise negation)
-|HEXSTRING operator&(const HEXSTRING&) const  |{cpp} equivalent of operator
+|`HEXSTRING_ELEMENT operator[](int)` |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
+|`HEXSTRING_ELEMENT operator[](const INTEGER&)` |
+|`const HEXSTRING_ELEMENT operator[](int) const` |
+|`const HEXSTRING_ELEMENT operator[](const INTEGER&) const` |
+.7+^.^|_Bitwise operators_
+|`HEXSTRING operator~() const`  |{cpp} equivalent of operator not4b. (bitwise negation)
+|`HEXSTRING operator&(const HEXSTRING&) const`  |{cpp} equivalent of operator
 and4b. (bitwise and)
-|HEXSTRING operator&(const HEXSTRING_ELEMENT&) const  |
-|HEXSTRING operator|(const HEXSTRING&) const  |{cpp} equivalent of operator
+|`HEXSTRING operator&(const HEXSTRING_ELEMENT&) const`  |
+|`HEXSTRING operator\|(const HEXSTRING&) const`  |{cpp} equivalent of operator
 or4b. (bitwise or)
-|HEXSTRING operator|(const HEXSTRING_ELEMENT&) const  |
-|HEXSTRING operatorˆ(const HEXSTRING&) const  |{cpp} equivalent of operator
+|`HEXSTRING operator\|(const HEXSTRING_ELEMENT&) const`  |
+|`HEXSTRING operator^(const HEXSTRING&) const`  |{cpp} equivalent of operator
 xor4b. (bitwise xor)
-|HEXSTRING operator^(const HEXSTRING_ELEMENT&) const  |
+|`HEXSTRING operator^(const HEXSTRING_ELEMENT&) const`  |
 .8+^.^|_Shifting and rotating operators_
-|HEXSTRING operator<<(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator<<(const INTEGER&) const  |<<.(shift left)
-|HEXSTRING operator>>(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator>>(const INTEGER&) const  |>>. (shift right)
-|HEXSTRING operator<<=(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator<<=(const INTEGER&) const  |< @. (rotate left)
-|HEXSTRING operator>>=(int) const |{cpp} equivalent of operator
-|HEXSTRING operator>>=(const INTEGER&) const  |@ >. (rotate right)
+|`HEXSTRING operator<<(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator<<(const INTEGER&) const`  |<<.(shift left)
+|`HEXSTRING operator>>(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator>>(const INTEGER&) const`  |>>. (shift right)
+|`HEXSTRING operator<<=(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator<<=(const INTEGER&) const`  |< @. (rotate left)
+|`HEXSTRING operator>>=(int) const` |{cpp} equivalent of operator
+|`HEXSTRING operator>>=(const INTEGER&) const`  |@ >. (rotate right)
 ^.^|_Casting operator_
-|operator const unsigned char*() const |Returns a pointer to the character array. The pointer might be NULL if the length is 0.
+|`operator const unsigned char*() const` |Returns a pointer to the character array. The pointer might be NULL if the length is 0.
 .4+^.^|_Other member functions_
 |`int lengthof() const` |Returns the length measured in nibbles.
 |`void log() const` |Puts the value into log. Example: ’5A7’H.
@@ -505,7 +506,7 @@ xor4b. (bitwise xor)
 
 Using the value of an unbound `HEXSTRING` variable for anything will cause a dynamic test case error.
 
-==== `Hexstring` element
+==== `Hexstring element`
 
 The {cpp} class `HEXSTRING_ELEMENT` is the equivalent of the TTCN-3 `hexstring`’s element type (the result of indexing a `hexstring` value). The class does not store the actual hexadecimal digit (nibble), only a reference to the original HEXSTRING object, an index value and a bound flag.
 
@@ -524,33 +525,33 @@ The class `HEXSTRING_ELEMENT` has the following public member functions:
 |`HEXSTRING_ELEMENT& operator=(const HEXSTRING&)` |Sets the referenced nibble to the given hexstring of length 1.
 |`HEXSTRING_ELEMENT& operator=(const HEXSTRING_ELEMENT&)` | Sets the referenced nibble to the given hexstring element.
 .4+^.^|_Comparison operators_
-|boolean operator==(const HEXSTRING&) const |Comparison with a hexstring or a hexstring element (the value of the referenced nibbles is compared, not the references and indexes).
-|boolean operator==(const HEXSTRING_ELEMENT&) const  |
-|boolean operator!=(const HEXSTRING&) const |
-|boolean operator!=(const HEXSTRING_ELEMENT&) const  |
+|`boolean operator==(const HEXSTRING&) const` |Comparison with a hexstring or a hexstring element (the value of the referenced nibbles is compared, not the references and indexes).
+|`boolean operator==(const HEXSTRING_ELEMENT&) const`  |
+|`boolean operator!=(const HEXSTRING&) const` |
+|`boolean operator!=(const HEXSTRING_ELEMENT&) const`  |
 .2+^.^|_Concatenation operator_
-|HEXSTRING operator+(const HEXSTRING&) const  |Concatenates a hexstring element with a hexstring, or two hexstring elements.
-|HEXSTRING operator+(const HEXSTRING_ELEMENT&) const |
-.8+^.^|_Bitwise operators_
-|HEXSTRING operator~() const  |{cpp} equivalent of operator not4b. (bitwise negation)
-|HEXSTRING operator&(const HEXSTRING&) const |{cpp} equivalent of operator
+|`HEXSTRING operator+(const HEXSTRING&) const`  |Concatenates a hexstring element with a hexstring, or two hexstring elements.
+|`HEXSTRING operator+(const HEXSTRING_ELEMENT&) const` |
+.7+^.^|_Bitwise operators_
+|`HEXSTRING operator~() const`  |{cpp} equivalent of operator not4b. (bitwise negation)
+|`HEXSTRING operator&(const HEXSTRING&) const` |{cpp} equivalent of operator
 and4b. (bitwise and)
-|HEXSTRING operator&(const HEXSTRING_ELEMENT&) const  |
-|HEXSTRING operator|(const HEXSTRING&) const  |{cpp} equivalent of operator
+|`HEXSTRING operator&(const HEXSTRING_ELEMENT&) const`  |
+|`HEXSTRING operator\|(const HEXSTRING&) const`  |{cpp} equivalent of operator
 or4b. (bitwise or)
-|HEXSTRING operator|(const HEXSTRING_ELEMENT&) const  |
-|HEXSTRING operatorˆ(const HEXSTRING&) const |{cpp} equivalent of operator
+|`HEXSTRING operator\|(const HEXSTRING_ELEMENT&) const`  |
+|`HEXSTRING operator^(const HEXSTRING&) const` |{cpp} equivalent of operator
 xor4b. (bitwise xor)
-|HEXSTRING operatorˆ(const HEXSTRING_ELEMENT&) const |
+|`HEXSTRING operator^(const HEXSTRING_ELEMENT&) const` |
 .8+^.^|_Shifting and rotating operators_
-|HEXSTRING operator<<(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator<<(const INTEGER&) const  |<<.(shift left)
-|HEXSTRING operator>>(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator>>(const INTEGER&) const  |>>. (shift right)
-|HEXSTRING operator<<=(int) const  |{cpp} equivalent of operator
-|HEXSTRING operator<<=(const INTEGER&) const  |< @. (rotate left)
-|HEXSTRING operator>>=(int) const |{cpp} equivalent of operator
-|HEXSTRING operator>>=(const INTEGER&) const  |@ >. (rotate right)
+|`HEXSTRING operator<<(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator<<(const INTEGER&) const`  |<<.(shift left)
+|`HEXSTRING operator>>(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator>>(const INTEGER&) const`  |>>. (shift right)
+|`HEXSTRING operator<<=(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator<<=(const INTEGER&) const`  |< @. (rotate left)
+|`HEXSTRING operator>>=(int) const`  |{cpp} equivalent of operator
+|`HEXSTRING operator>>=(const INTEGER&) const`  |@ >. (rotate right)
 .3+^.^|_Other member functions_
 |`unsigned char get_nibble() const` |Returns the referenced nibble (stored in the lower 4 bits of the returned character).
 |`void log() const` |Puts the value into log.
@@ -571,55 +572,56 @@ The class `OCTETSTRING` has the following public member functions:
 [width="100%",cols=",,",options="header",]
 |==============================================================================================================================
 2+^.^|*Member functions* |*Notes*
-.4+^.^|_Constructors_
+.5+^.^|_Constructors_
 |`OCTETSTRING()` |Initializes to unbound value.
 |`OCTETSTRING(int n_octets, const unsigned char *octets_ptr)` |Initializes from a given length and pointer to character array.
+|`OCTETSTRING(const char* str)` |Initializes from a null-terminated character array or string literal
 |`OCTETSTRING(const OCTETSTRING&)` |Copy constructor.
 |`OCTETSTRING(const OCTETSTRING_ELEMENT&)` |Initializes from a single octetstring element.
 ^.^|_Destructor_
-|`˜OCTETSTRING()` |
+|`~OCTETSTRING()` |
 .2+^.^|_Assignment operators_
 |`OCTETSTRING& operator=(const OCTETSTRING&)` |Assigns the given value and sets the bound flag.
 |`OCTETSTRING& operator=(const OCTETSTRING_ELEMENT&)` |Assigns the given octetstring element.
 .4+^.^|_Comparison operators_
-| boolean operator==(const OCTETSTRING&) const  |Returns TRUE if equals
-| boolean operator==(const OCTETSTRING_ELEMENT&) const  |and FALSE otherwise.
-| boolean operator!=(const OCTETSTRING&) const  |
-| boolean operator!=(const OCTETSTRING_ELEMENT&) const  |
+|`boolean operator==(const OCTETSTRING&) const`  |Returns TRUE if equals
+|`boolean operator==(const OCTETSTRING_ELEMENT&) const`  |and FALSE otherwise.
+|`boolean operator!=(const OCTETSTRING&) const`  |
+|`boolean operator!=(const OCTETSTRING_ELEMENT&) const`  |
 .4+^.^|_Concatenation operator_
-|OCTETSTRING operator+(const OCTETSTRING&) const |Concatenates two octetstrings.
-|OCTETSTRING operator+(const OCTETSTRING_ELEMENT&) const |Concatenates an octetstring and an octetstring element.
-|OCTETSTRING& operator+=(const OCTETSTRING&) const |Appends an octetstring to this one.
-|OCTETSTRING& operator+=(const OCTETSTRING_ELEMENT&) const |Appends an octetstring element to this octetstring.
+|`OCTETSTRING operator+(const OCTETSTRING&) const` |Concatenates two octetstrings.
+|`OCTETSTRING operator+(const OCTETSTRING_ELEMENT&) const` |Concatenates an octetstring and an octetstring element.
+|`OCTETSTRING& operator+=(const OCTETSTRING&) const` |Appends an octetstring to this one.
+|`OCTETSTRING& operator+=(const OCTETSTRING_ELEMENT&) const` |Appends an octetstring element to this octetstring.
 .4+^.^|_Index operator_
-|OCTETSTRING_ELEMENT operator[](int) |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
-|OCTETSTRING_ELEMENT operator[](const INTEGER&) |
-|const OCTETSTRING_ELEMENT operator[](int) const |Gives read-only access to the given element.
-|const OCTETSTRING_ELEMENT operator[](const INTEGER&) const |
-.8+^.^|_Bitwise operators_
-|OCTETSTRING operator˜() const  |{cpp} equivalent of operator not4b.(bitwise negation)
-|OCTETSTRING operator&(const OCTETSTRING&) const |{cpp} equivalent of operator and4b.
+|`OCTETSTRING_ELEMENT operator[](int)` |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
+|`OCTETSTRING_ELEMENT operator[](const INTEGER&)` |
+|`const OCTETSTRING_ELEMENT operator[](int) const` |Gives read-only access to the given element.
+|`const OCTETSTRING_ELEMENT operator[](const INTEGER&) const` |
+.7+^.^|_Bitwise operators_
+|`OCTETSTRING operator~() const` |{cpp} equivalent of operator not4b.(bitwise negation)
+|`OCTETSTRING operator&(const OCTETSTRING&) const` |{cpp} equivalent of operator and4b.
 (bitwise and)
-|OCTETSTRING operator&(const OCTETSTRING_ELEMENT&) const |
-|OCTETSTRING operator|(const OCTETSTRING&) const  |{cpp} equivalent of operator or4b.
+|`OCTETSTRING operator&(const OCTETSTRING_ELEMENT&) const` |
+|`OCTETSTRING operator\|(const OCTETSTRING&) const` |{cpp} equivalent of operator or4b.
 (bitwise or)
-|OCTETSTRING operator|(const OCTETSTRING_ELEMENT&) const |
-|OCTETSTRING operatorˆ(const OCTETSTRING&) const |{cpp} equivalent of operator xor4b.
+|`OCTETSTRING operator\|(const OCTETSTRING_ELEMENT&) const` |
+|`OCTETSTRING operator^(const OCTETSTRING&) const` |{cpp} equivalent of operator xor4b.
 (bitwise xor)
-|OCTETSTRING operator^(const OCTETSTRING_ELEMENT&) const |
+|`OCTETSTRING operator^(const OCTETSTRING_ELEMENT&) const` |
 .8+^.^|_Shifting and rotating operators_
-|OCTETSTRING operator<<(int) const |{cpp} equivalent of operator <<.
-|OCTETSTRING operator<<(const INTEGER&) const |(shift left)
-|OCTETSTRING operator>>(int) const  |{cpp} equivalent of operator >>.
-|OCTETSTRING operator>>(const INTEGER&) const  |(shift right)
-|OCTETSTRING operator<<=(int) const  |{cpp} equivalent of operator < @.
-|OCTETSTRING operator<<=(const INTEGER&) const  |(rotate left)
-|OCTETSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
-|OCTETSTRING operator>>=(const INTEGER&) const  |(rotate right)
+|`OCTETSTRING operator<<(int) const` |{cpp} equivalent of operator <<.
+|`OCTETSTRING operator<<(const INTEGER&) const` |(shift left)
+|`OCTETSTRING operator>>(int) const` |{cpp} equivalent of operator >>.
+|`OCTETSTRING operator>>(const INTEGER&) const` |(shift right)
+|`OCTETSTRING operator<<=(int) const` |{cpp} equivalent of operator < @.
+|`OCTETSTRING operator<<=(const INTEGER&) const` |(rotate left)
+|`OCTETSTRING operator>>=(int) const` |{cpp} equivalent of operator @ >.
+|`OCTETSTRING operator>>=(const INTEGER&) const` |(rotate right)
 ^.^|_Casting operator_
-|operator const unsigned char*() const |Returns a pointer to the character array. The pointer might be NULL if the length is 0.
+|`operator const unsigned char*() const` |Returns a pointer to the character array. The pointer might be NULL if the length is 0.
 .4+^.^|_Other member functions_
-|`int lengthof() const`  |Returns the length measured in octets.
+|`int lengthof() const` |Returns the length measured in octets.
 |`void log() const` |Puts the value into log.
 Like ’073CF0’O.
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -629,7 +631,7 @@ Like ’073CF0’O.
 
 Using the value of an unbound `OCTETSTRING` variable for anything will cause dynamic test case error.
 
-==== `Octetstring` element
+==== `Octetstring element`
 
 The {cpp} class `OCTETSTRING_ELEMENT` is the equivalent of the TTCN-3 `octetstring`’s element type (the result of indexing an `octetstring` value). The class does not store the actual octet, only a reference to the original OCTETSTRING object, an index value and a bound flag.
 
@@ -648,33 +650,33 @@ The class `OCTETSTRING_ELEMENT` has the following public member functions:
 |`OCTETSTRING_ELEMENT& operator=(const OCTETSTRING&)` |Sets the referenced octet to the given octetstring of length 1.
 |`OCTETSTRING_ELEMENT& operator=(const OCTETSTRING_ELEMENT&)` |Sets the referenced octet to the given octetstring element.
 .4+^.^|_Comparison operators_
-|boolean operator==(const OCTETSTRING&) const |Comparison with an octetstring or an octetstring element (the value of the referenced octets is compared, not the references and indexes).
-|boolean operator==(const OCTETSTRING_ELEMENT&) const  |
-|boolean operator!=(const OCTETSTRING&) const |
-|boolean operator!=(const OCTETSTRING_ELEMENT&) const  |
+|`boolean operator==(const OCTETSTRING&) const` |Comparison with an octetstring or an octetstring element (the value of the referenced octets is compared, not the references and indexes).
+|`boolean operator==(const OCTETSTRING_ELEMENT&) const`  |
+|`boolean operator!=(const OCTETSTRING&) const` |
+|`boolean operator!=(const OCTETSTRING_ELEMENT&) const`  |
 .2+^.^|_Concatenation operator_
-| OCTETSTRING operator+(const OCTETSTRING&) const |Concatenates an octetstring element with an octetstring, or two octetstring elements.
-| OCTETSTRING operator+(const OCTETSTRING_ELEMENT&) const |
-.8+^.^|_Bitwise operators_
-|OCTETSTRING operator~() const |{cpp} equivalent of operator (bitwise negation)
-|OCTETSTRING operator&(const OCTETSTRING&) const |{cpp} equivalent of operator
+| `OCTETSTRING operator+(const OCTETSTRING&) const` |Concatenates an octetstring element with an octetstring, or two octetstring elements.
+| `OCTETSTRING operator+(const OCTETSTRING_ELEMENT&) const` |
+.7+^.^|_Bitwise operators_
+|`OCTETSTRING operator~() const` |{cpp} equivalent of operator (bitwise negation)
+|`OCTETSTRING operator&(const OCTETSTRING&) const` |{cpp} equivalent of operator
 and4b. (bitwise and)
-|OCTETSTRING operator&(const OCTETSTRING_ELEMENT&) const  |
-|HEXSTRING operator|(const OCTETSTRING&) const  | {cpp} equivalent of operator
+|`OCTETSTRING operator&(const OCTETSTRING_ELEMENT&) const`  |
+|`OCTETSTRING operator\|(const OCTETSTRING&) const`  | {cpp} equivalent of operator
 or4b. (bitwise or)
-|OCTETSTRING operator|(const OCTETSTRING_ELEMENT&) const  |
-|OCTETSTRING operatorˆ(const OCTETSTRING&) const |{cpp} equivalent of operator
+|`OCTETSTRING operator\|(const OCTETSTRING_ELEMENT&) const`  |
+|`OCTETSTRING operator^(const OCTETSTRING&) const` |{cpp} equivalent of operator
 xor4b. (bitwise xor)
-|OCTETSTRING operatorˆ(const OCTETSTRING_ELEMENT&) const |
+|`OCTETSTRING operator^(const OCTETSTRING_ELEMENT&) const` |
 .8+^.^|_Shifting and rotating operators_
-|OCTETSTRING operator<<(int) const |{cpp} equivalent of operator <<.
-|OCTETSTRING operator<<(const INTEGER&) const |(shift left)
-|OCTETSTRING operator>>(int) const  |{cpp} equivalent of operator >>.
-|OCTETSTRING operator>>(const INTEGER&) const  |(shift right)
-|OCTETSTRING operator<<=(int) const  |{cpp} equivalent of operator < @.
-|OCTETSTRING operator<<=(const INTEGER&) const  |(rotate left)
-|OCTETSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
-|OCTETSTRING operator>>=(const INTEGER&) const  |(rotate right)
+|`OCTETSTRING operator<<(int) const` |{cpp} equivalent of operator <<.
+|`OCTETSTRING operator<<(const INTEGER&) const` |(shift left)
+|`OCTETSTRING operator>>(int) const`  |{cpp} equivalent of operator >>.
+|`OCTETSTRING operator>>(const INTEGER&) const`  |(shift right)
+|`OCTETSTRING operator<<=(int) const`  |{cpp} equivalent of operator < @.
+|`OCTETSTRING operator<<=(const INTEGER&) const`  |(rotate left)
+|`OCTETSTRING operator>>=(int) const`  |{cpp} equivalent of operator @ >.
+|`OCTETSTRING operator>>=(const INTEGER&) const`  |(rotate right)
 .3+^.^|_Other member functions_
 |`unsigned char get_octet() const` |Returns the referenced octet.
 |`void log() const` |Puts the value into log.
@@ -711,44 +713,44 @@ The class `CHARSTRING` has the following public member functions:
 |`CHARSTRING(const CHARSTRING&)`|Copy constructor.
 |`CHARSTRING(const CHARSTRING_ELEMENT&)`|Initializes from a charstring element.
 ^.^|_Destructor_
-|`˜CHARSTRING()` |
+|`~CHARSTRING()` |
 .4+^.^|_Assignment operators_
 |`CHARSTRING& operator=(const CHARSTRING&)`|Assigns the given value and sets the bound flag.
 |`CHARSTRING& operator=(const char *)`|Assigns the NUL terminated string.
 |`CHARSTRING& operator=(const CHARSTRING_ELEMENT&)`|Assigns the given charstring element.
 |`CHARSTRING& operator=(const UNIVERSAL_CHARSTRING&)`|Assigns the given universal charstring value.
 .8+^.^|_Comparison operators_
-|boolean operator==(const CHARSTRING&) const  |Returns TRUE if equals and FALSE otherwise.
-|boolean operator==(const char *) const |Compares to the NUL terminated string.
-|boolean operator==(const CHARSTRING_ELEMENT&) const |Comparison with a charstring element.
-|boolean operator==(const UNIVERSAL_CHARSTRING&) const |Comparison with a universal charstring.
-|boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const |Comparison with a universal charstring element.
-|boolean operator!=(const CHARSTRING&) const  |
-|boolean operator!=(const char *) const |
-|boolean operator!=(const CHARSTRING_ELEMENT&) const |
+|`boolean operator==(const CHARSTRING&) const`  |Returns TRUE if equals and FALSE otherwise.
+|`boolean operator==(const char *) const` |Compares to the NUL terminated string.
+|`boolean operator==(const CHARSTRING_ELEMENT&) const` |Comparison with a charstring element.
+|`boolean operator==(const UNIVERSAL_CHARSTRING&) const` |Comparison with a universal charstring.
+|vboolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |Comparison with a universal charstring element.
+|`boolean operator!=(const CHARSTRING&) const`  |
+|`boolean operator!=(const char *) const` |
+|`boolean operator!=(const CHARSTRING_ELEMENT&) const` |
 .9+^.^|_Concatenation operator_
-|CHARSTRING operator+(const CHARSTRING&) const  |Concatenates two charstrings.
-|CHARSTRING operator+(const char *) const |Concatenates with a NUL terminated string.
-|CHARSTRING operator+(const CHARSTRING_ELEMENT) const |Concatenates with a charstring element.
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const |Concatenates with a universal charstring.
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const |Concatenates with a universal charstring element.
-|CHARSTRING operator+=(char) |Appends a character.
-|CHARSTRING operator+=(const char *) |Appends a NUL terminated string.
-|CHARSTRING operator+=(const CHARSTRING&) |Appends a charstring.
-|CHARSTRING operator+=(const CHARSTRING_ELEMENT&) |Appends a charstring element.
+|`CHARSTRING operator+(const CHARSTRING&) const`  |Concatenates two charstrings.
+|`CHARSTRING operator+(const char *) const` |Concatenates with a NUL terminated string.
+|`CHARSTRING operator+(const CHARSTRING_ELEMENT) const` |Concatenates with a charstring element.
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const` |Concatenates with a universal charstring.
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |Concatenates with a universal charstring element.
+|`CHARSTRING operator+=(char)` |Appends a character.
+|`CHARSTRING operator+=(const char *)` |Appends a NUL terminated string.
+|`CHARSTRING operator+=(const CHARSTRING&)` |Appends a charstring.
+|`CHARSTRING operator+=(const CHARSTRING_ELEMENT&)` |Appends a charstring element.
 .4+^.^|_Index operator_
-|CHARSTRING_ELEMENT operator[](int) |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
-|CHARSTRING_ELEMENT operator[](const INTEGER&) |
-|const CHARSTRING_ELEMENT operator[](int) const |Gives read-only access to the given element.
-|const CHARSTRING_ELEMENT operator[](const INTEGER&) const |
+|`CHARSTRING_ELEMENT operator[](int)` |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
+|`CHARSTRING_ELEMENT operator[](const INTEGER&)` |
+|`const CHARSTRING_ELEMENT operator[](int) const` |Gives read-only access to the given element.
+|`const CHARSTRING_ELEMENT operator[](const INTEGER&) const` |
 .4+^.^|_Rotating operators_
-|CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @.(rotate left)
-|CHARSTRING operator<<=(const INTEGER&) const |
-|CHARSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
+|`CHARSTRING operator<<=(int) const` |{cpp} equivalent of operator < @.(rotate left)
+|`CHARSTRING operator<<=(const INTEGER&) const` |
+|`CHARSTRING operator>>=(int) const`  |{cpp} equivalent of operator @ >.
 (rotate right)
-|CHARSTRING operator>>=(const INTEGER&) const |
+|`CHARSTRING operator>>=(const INTEGER&) const` |
 ^.^|_Casting operator_
-|operator const char*() const |Returns a pointer to the character array. The string is always terminated by NUL.
+|`operator const char*() const` |Returns a pointer to the character array. The string is always terminated by NUL.
 .3+^.^|_Other member functions_
 |`int lengthof() const` |Returns the length measured in characters not including the terminator NUL.
 |`void log() const` |Puts the value into log.
@@ -781,7 +783,7 @@ CHARSTRING operator+(const char* string_value,
                        const CHARSTRING_ELEMENT& other_value);  // Concatenation
 ----
 
-==== `Charstring` element
+==== `Charstring element`
 
 The {cpp} class `CHARSTRING_ELEMENT` is the equivalent of the TTCN-3 `charstring`’s element type (the result of indexing a `charstring` value). The class does not store the actual character, only a reference to the original CHARSTRING object, an index value and a bound flag.
 
@@ -795,32 +797,32 @@ The class `CHARSTRING_ELEMENT` has the following public member functions:
 |================================================================================================================================================================================================================================================================================
 2+^.^|*Member functions* |*Notes*
 ^.^|_Constructor_
-|`CHARSTRING_ELEMENT(boolean par_bound_flag`, `CHARSTRING& par_str_val`, `int par_char_pos)` |Initializes the object with an unbound value or a reference to a character in an existring CHARSTRING object.
+|`CHARSTRING_ELEMENT(boolean par_bound_flag, CHARSTRING& par_str_val, int par_char_pos)` |Initializes the object with an unbound value or a reference to a character in an existring CHARSTRING object.
 .3+^.^|_Assignment operators_
 |`CHARSTRING_ELEMENT& operator=(const char*)` |Sets the referenced character to the given null-terminated string of length 1.
 |`CHARSTRING_ELEMENT& operator=(const CHARSTRING&)` |Sets the referenced character to the given charstring of length 1.
 |`CHARSTRING_ELEMENT& operator=(const CHARSTRING_ELEMENT&)` |Sets the referenced character to the given charstring element.
 .8+^.^|_Comparison operators_
-|boolean operator==(const char*) const |Comparison with a null-terminated string, a charstring, a universal charstring, a charstring element or a universal charstring element (when comparing element types, the value of the referenced characters is compared, not the references and indexes).
-|boolean operator==(const CHARSTRING&) const |
-|boolean operator==(const CHARSTRING_ELEMENT&) const  |
-|boolean operator==(const UNIVERSAL_CHARSTRING&) const |
-|boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const |
-|boolean operator!=(const char*) const  |
-|boolean operator!=(const CHARSTRING&) const |
-|boolean operator!=(const CHARSTRING_ELEMENT&) const  |
+|`boolean operator==(const char*) const` |Comparison with a null-terminated string, a charstring, a universal charstring, a charstring element or a universal charstring element (when comparing element types, the value of the referenced characters is compared, not the references and indexes).
+|`boolean operator==(const CHARSTRING&) const` |
+|`boolean operator==(const CHARSTRING_ELEMENT&) const`  |
+|`boolean operator==(const UNIVERSAL_CHARSTRING&) const` |
+|`boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |
+|`boolean operator!=(const char*) const`  |
+|`boolean operator!=(const CHARSTRING&) const` |
+|`boolean operator!=(const CHARSTRING_ELEMENT&) const`  |
 .5+^.^|_Concatenation operator_
-|CHARSTRING operator+(const char*) const  |Concatenates this object with a null-terminated string, a charstring, a charstring element, a universal charstring or a universal charstring element.
-|CHARSTRING operator+(const CHARSTRING&) const |
-|CHARSTRING operator+(const CHARSTRING_ELEMENT&) const |
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const |
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const  |
+|`CHARSTRING operator+(const char*) const`  |Concatenates this object with a null-terminated string, a charstring, a charstring element, a universal charstring or a universal charstring element.
+|`CHARSTRING operator+(const CHARSTRING&) const` |
+|`CHARSTRING operator+(const CHARSTRING_ELEMENT&) const` |
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const` |
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const`  |
 .4+^.^|_Rotating operators_
-|CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @.(rotate left)
-|CHARSTRING operator<<=(const INTEGER&) const |
-|CHARSTRING operator>>=(int) const  |{cpp} equivalent of operator @ >.
+|`CHARSTRING operator<<=(int) const` |{cpp} equivalent of operator < @.(rotate left)
+|`CHARSTRING operator<<=(const INTEGER&) const` |
+|`CHARSTRING operator>>=(int) const`  |{cpp} equivalent of operator @ >.
 (rotate right)
-|CHARSTRING operator>>=(const INTEGER&) const |
+|`CHARSTRING operator>>=(const INTEGER&) const` |
 .3+^.^|_Other member functions_
 |`char get_char() const` |Returns the referenced character.
 |`void log() const` |Puts the value into log. Example: “a”.
@@ -873,7 +875,7 @@ The class `UNIVERSAL_CHARSTRING` has the following public member functions:
 |`UNIVERSAL_CHARSTRING (const UNIVERSAL_CHARSTRING&)`| Copy constructor.
 |`UNIVERSAL_CHARSTRING (const UNIVERSAL_CHARSTRING_ELEMENT&)`| Constructs a string containing the given singe universal charstring element.
 ^.^|_Destructor_
-|`˜UNIVERSAL_CHARSTRING()` |
+|`~UNIVERSAL_CHARSTRING()` |
 .6+^.^|_Assignment operators_
 |`UNIVERSAL_CHARSTRING& operator= (const UNIVERSAL_CHARSTRING&)`  |Assigns another string.
 |`UNIVERSAL_CHARSTRING& operator= (const universal_char&)` |Assigns a single character.
@@ -883,41 +885,41 @@ single-octet string.
 |`UNIVERSAL_CHARSTRING& operator= (const CHARSTRING_ELEMENT&)` |Assigns a single charstring element.
 |`UNIVERSAL_CHARSTRING& operator= (const UNIVERSAL_CHARSTRING_ELEMENT&)` |Assigns a single universal charstring element.
 .12+^.^|_Comparison operators_
-|boolean operator==(const UNIVERSAL_CHARSTRING&) const  |Returns TRUE if the strings are identical or FALSE otherwise.
-|boolean operator==(const universal_char&) const  |Compares to a single character.
-|boolean operator==(const char*) const |Compares to a NUL terminated printable string.
-|boolean operator==(const CHARSTRING&) const |Compares to a charstring.
-|boolean operator==(const CHARSTRING_ELEMENT&) const |Compares to a charstring element.
-|boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const |Compares to a universal charstring element.
-|boolean operator!=(const UNIVERSAL_CHARSTRING&) const  |
-|boolean operator!= (const universal_char&) const  |
-|boolean operator!=(const char*) const  |
-|boolean operator!=(const CHARSTRING&) |
-|boolean operator!=(const CHARSTRING_ELEMENT&) const |
-|boolean operator!=(const UNIVERSAL_CHARSTRING_ELEMENT&) const |
+|`boolean operator==(const UNIVERSAL_CHARSTRING&) const`  |Returns TRUE if the strings are identical or FALSE otherwise.
+|`boolean operator==(const universal_char&) const`  |Compares to a single character.
+|`boolean operator==(const char*) const` |Compares to a NUL terminated printable string.
+|`boolean operator==(const CHARSTRING&) const` |Compares to a charstring.
+|`boolean operator==(const CHARSTRING_ELEMENT&) const` |Compares to a charstring element.
+|`boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |Compares to a universal charstring element.
+|`boolean operator!=(const UNIVERSAL_CHARSTRING&) const`  |
+|`boolean operator!= (const universal_char&) const`  |
+|`boolean operator!=(const char*) const`  |
+|`boolean operator!=(const CHARSTRING&)` |
+|`boolean operator!=(const CHARSTRING_ELEMENT&) const` |
+|`boolean operator!=(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |
 .6+^.^|_Concatenation operator_
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const  |Concatenates two strings.
-|UNIVERSAL_CHARSTRING operator+(const universal_char&) const  |Concatenates a single character.
-|UNIVERSAL_CHARSTRING operator+(const char*) const  |Concatenates a NUL terminated single-octet string.
-|UNIVERSAL_CHARSTRING operator+(const CHARSTRING&) const |Concatenates a charstring.
-|UNIVERSAL_CHARSTRING operator+(const CHARSTRING_ELEMENT&) const |Concatenates a charstring element.
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const  |Concatenates a universal charstring element.
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const`  |Concatenates two strings.
+|`UNIVERSAL_CHARSTRING operator+(const universal_char&) const`  |Concatenates a single character.
+|`UNIVERSAL_CHARSTRING operator+(const char*) const`  |Concatenates a NUL terminated single-octet string.
+|`UNIVERSAL_CHARSTRING operator+(const CHARSTRING&) const` |Concatenates a charstring.
+|`UNIVERSAL_CHARSTRING operator+(const CHARSTRING_ELEMENT&) const` |Concatenates a charstring element.
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const`  |Concatenates a universal charstring element.
 .4+^.^|_Index operator_
-|UNIVERSAL_CHARSTRING_ELEMENT operator[](int) |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
-|UNIVERSAL_CHARSTRING_ELEMENT operator[](const INTEGER&) |
-|const UNIVERSAL_CHARSTRING_ELEMENT operator[](int) const |Gives read-only access to the given element.
-|const UNIVERSAL_CHARSTRING_ELEMENT operator[](const INTEGER&) const |
+|`UNIVERSAL_CHARSTRING_ELEMENT operator[](int)` |Gives access to the given element. Indexing begins from zero. Index overflow causes dynamic test case error.
+|`UNIVERSAL_CHARSTRING_ELEMENT operator[](const INTEGER&)` |
+|`const UNIVERSAL_CHARSTRING_ELEMENT operator[](int) const` |Gives read-only access to the given element.
+|`const UNIVERSAL_CHARSTRING_ELEMENT operator[](const INTEGER&) const` |
 .4+^.^|_Rotating operators_
-|UNIVERSAL_CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @(rotate left).
-|UNIVERSAL_CHARSTRING operator<<=(const INTEGER&) const |
-|UNIVERSAL_CHARSTRING operator>>=(int) const |{cpp} equivalent of operator @ >
+|`UNIVERSAL_CHARSTRING operator<<=(int) const` |{cpp} equivalent of operator < @(rotate left).
+|`UNIVERSAL_CHARSTRING operator<<=(const INTEGER&) const` |
+|`UNIVERSAL_CHARSTRING operator>>=(int) const` |{cpp} equivalent of operator @ >
 (rotate right).
-|UNIVERSAL_CHARSTRING operator>>=(const INTEGER&) const |
+|`UNIVERSAL_CHARSTRING operator>>=(const INTEGER&) const` |
 ^.^|_Casting operator_
-|operator const universal_char*() const |Returns a pointer to the array of characters. There is no terminator character at the end.
+|`operator const universal_char*() const` |Returns a pointer to the array of characters. There is no terminator character at the end.
 .2+^.^|_UTF-8 encoding and decoding_
-|void encode_utf8(TTCN_Buffer& buf) const |Appends the UTF-8 representation of the string to the given buffer
-|void decode_utf8(int n_octets, const unsigned char *octets_ptr) |
+|`void encode_utf8(TTCN_Buffer& buf) const` |Appends the UTF-8 representation of the string to the given buffer
+|`void decode_utf8(int n_octets, const unsigned char *octets_ptr)` |
 .4+^.^|_Other member functions_
 |`int lengthof() const` |Returns the length measured in characters.
 |`boolean is_bound() const ` |Returns whether the value is bound.
@@ -971,7 +973,7 @@ UNIVERSAL_CHARSTRING operator+(const char* string_value,
              const UNIVERSAL_CHARSTRING_ELEMENT& other_value);   // Concatenation
 ----
 
-==== `Universal charstring` element
+==== `Universal charstring element`
 
 The {cpp} class `UNIVERSAL_CHARSTRING_ELEMENT` is the equivalent of the TTCN-3 `universal charstring`’s element type (the result of indexing a `universal charstring` value). The class does not store the actual character, only a reference to the original `UNIVERSAL_CHARSTRING` object, an index value and a bound flag.
 
@@ -985,7 +987,7 @@ The class `UNIVERSAL_CHARSTRING_ELEMENT` has the following public member functio
 |=======================================================================================================================================================================================================================================================================================================
 2+^.^|*Member functions* |*Notes*
 ^.^|_Constructor_
-|`UNIVERSAL_CHARSTRING_ELEMENT(boolean par_bound_flag`, `UNIVERSAL_CHARSTRING& par_str_val, int par_uchar_pos)` |Initializes the object with an unbound value or a reference to a character in an existring UNIVERSAL_CHARSTRING object.
+|`UNIVERSAL_CHARSTRING_ELEMENT(boolean par_bound_flag, UNIVERSAL_CHARSTRING& par_str_val, int par_uchar_pos)` |Initializes the object with an unbound value or a reference to a character in an existring UNIVERSAL_CHARSTRING object.
 .6+^.^|_Assignment operators_
 |`UNIVERSAL_CHARSTRING_ELEMENT& operator=(const universal_char&)` |Sets the referenced character to the given universal character.
 |`UNIVERSAL_CHARSTRING_ELEMENT& operator=(const char*)` |
@@ -994,31 +996,31 @@ The class `UNIVERSAL_CHARSTRING_ELEMENT` has the following public member functio
 |`UNIVERSAL_CHARSTRING_ELEMENT& operator=(const UNIVERSAL_CHARSTRING&)` |
 |`UNIVERSAL_CHARSTRING_ELEMENT& operator=(const UNIVERSAL_CHARSTRING_ELEMENT&)` |
 .12+^.^|_Comparison operators_
-|boolean operator==(const universal_char&) const |Comparison with a universal character, a null-terminated string, a charstring, a universal charstring, a charstring element or a universal charstring element (when comparing element types, the value of the referenced characters is compared, not the references and indexes).
-|boolean operator==(const char*) const |
-|boolean operator==(const CHARSTRING&) const |
-|boolean operator==(const CHARSTRING_ELEMENT&) const  |
-|boolean operator==(const UNIVERSAL_CHARSTRING&) const |
-|boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const |
-|boolean operator!=(const universal_char&) const |
-|boolean operator!=(const char*) const |
-|boolean operator!=(const CHARSTRING&) const |
-|boolean operator!=(const CHARSTRING_ELEMENT&) const  |
-|boolean operator!=(const UNIVERSAL_CHARSTRING&) const |
-|boolean operator!=(const UNIVERSAL_CHARSTRING_ELEMENT&) const |
+|`boolean operator==(const universal_char&) const` |Comparison with a universal character, a null-terminated string, a charstring, a universal charstring, a charstring element or a universal charstring element (when comparing element types, the value of the referenced characters is compared, not the references and indexes).
+|`boolean operator==(const char*) const` |
+|`boolean operator==(const CHARSTRING&) const` |
+|`boolean operator==(const CHARSTRING_ELEMENT&) const`  |
+|`boolean operator==(const UNIVERSAL_CHARSTRING&) const` |
+|`boolean operator==(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |
+|`boolean operator!=(const universal_char&) const` |
+|`boolean operator!=(const char*) const` |
+|`boolean operator!=(const CHARSTRING&) const` |
+|`boolean operator!=(const CHARSTRING_ELEMENT&) const`  |
+|`boolean operator!=(const UNIVERSAL_CHARSTRING&) const` |
+|`boolean operator!=(const UNIVERSAL_CHARSTRING_ELEMENT&) const` |
 .6+^.^|_Concatenation operator_
-|CHARSTRING operator+(const universal_char&) const |Concatenates this object with a universal character, a null-terminated string, a charstring, a charstring element, a universal charstring or a universal charstring element.
-|CHARSTRING operator+(const char*) const |
-|CHARSTRING operator+(const CHARSTRING&) const |
-|CHARSTRING operator+(const CHARSTRING_ELEMENT&) const |
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const |
-|UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const  |
+|`CHARSTRING operator+(const universal_char&) const` |Concatenates this object with a universal character, a null-terminated string, a charstring, a charstring element, a universal charstring or a universal charstring element.
+|`CHARSTRING operator+(const char*) const` |
+|`CHARSTRING operator+(const CHARSTRING&) const` |
+|`CHARSTRING operator+(const CHARSTRING_ELEMENT&) const` |
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING&) const` |
+|`UNIVERSAL_CHARSTRING operator+(const UNIVERSAL_CHARSTRING_ELEMENT&) const`  |
 .4+^.^|_Rotating operators_
-|UNIVERSAL_CHARSTRING operator<<=(int) const |{cpp} equivalent of operator < @(rotate left).
-|UNIVERSAL_CHARSTRING operator<<=(const INTEGER&) const |
-|UNIVERSAL_CHARSTRING operator>>=(int) const |{cpp} equivalent of operator @ >
+|`UNIVERSAL_CHARSTRING operator<<=(int) const` |{cpp} equivalent of operator < @(rotate left).
+|`UNIVERSAL_CHARSTRING operator<<=(const INTEGER&) const` |
+|`UNIVERSAL_CHARSTRING operator>>=(int) const` |{cpp} equivalent of operator @ >
 (rotate right).
-|UNIVERSAL_CHARSTRING operator>>=(const INTEGER&) const |
+|`UNIVERSAL_CHARSTRING operator>>=(const INTEGER&) const` |
 .3+^.^|_Other member functions_
 |`const universal_char& get_char() const` |Returns the referenced character.
 |`void log() const` |Puts the value into log. Example: “a” or char(0, 0, 1, 113).
@@ -1040,20 +1042,20 @@ The object identifier type of TTCN–3 (`objid`) is implemented in class OBJID. 
 |`OBJID()` |Initializes to unbound value.
 |`OBJID(int n_components, const objid_element *components_ptr)` |Initializes the number of components to n components and copies all components from an array of integers starting at components_ptr.
 |`OBJID(int n_components, ...)` |Initializes the number of components to n_components. The components themselves shall be given as additional integer arguments after each other, starting with the first one.
-|OBJID(const OBJID&) |Copy constructor.
+|`OBJID(const OBJID&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜OBJID()` |
+|`~OBJID()` |
 ^.^|_Assignment operator_
 |`OBJID& operator=(const OBJID&)` |Assigns the given value and sets the bound flag.
 .2+^.^|_Comparison operators_
-|boolean operator==(const OBJID&) const |Returns TRUE if the two values are equal and FALSE otherwise.
-|boolean operator!=(const OBJID&) const |
+|`boolean operator==(const OBJID&) const` |Returns TRUE if the two values are equal and FALSE otherwise.
+|`boolean operator!=(const OBJID&) const` |
 .2+^.^|_Indexing operators_
-|objid_element& operator[](int i)  |Returns a reference to the _i th_ component.
-|const objid_element & operator[](int i) const |Returns a read-only reference to the i th component.
+|`objid_element& operator[](int i)`  |Returns a reference to the _i^th^_ component.
+|`const objid_element & operator[](int i) const` |Returns a read-only reference to the _i^th^_ component.
 ^.^|_Casting operator_
-|operator const objid_element *() const  |Returns a pointer to the read-only array of components.
-|_Other member functions_
+|`operator const objid_element *() const`  |Returns a pointer to the read-only array of components.
+.4+^.^|_Other member functions_
 |`int lengthof() const` |Returns the number of components.
 |`void log() const` |Puts the value into log in NumberForm. Like this: “objid 0 4 0 ”.
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -1102,12 +1104,12 @@ The class `COMPONENT` has the following public member functions:
 |`COMPONENT& operator=(component)`|Assigns the given value
 |`COMPONENT& operator=(const COMPONENT&)`|and sets the bound flag.
 .4+^.^|_Comparison operators_
-|boolean operator==(component) const  |Returns TRUE if equals
-|boolean operator==(const COMPONENT&) const |and FALSE otherwise.
-|boolean operator!=(component) const |
-|boolean operator!=(const COMPONENT&) const |
+|`boolean operator==(component) const`  |Returns TRUE if equals
+|`boolean operator==(const COMPONENT&) const` |and FALSE otherwise.
+|`boolean operator!=(component) const` |
+|`boolean operator!=(const COMPONENT&) const` |
 ^.^|_Casting operator_
-|operator component() const |Returns the value.
+|`operator component() const` |Returns the value.
 .3+^.^|Other member functions
 |`void log() const` |Puts the value into log in decimal form or in symbolic format for special constants. Like 3 or mtc.
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -1156,15 +1158,15 @@ The generated {cpp} class `Dummy` will have the following member functions:
 |`Dummy(null type)` |Initializes to the only possible value.
 |`Dummy(const Dummy&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜Dummy()` |
+|`~Dummy()` |
 .2+^.^|_Assignment operators_
 |`Dummy& operator=(null type)` |Assigns the only possible value and sets the bound flag.
 |`Dummy& operator=(const Dummy&)` |
 .4+^.^|_Comparison operators_
-|boolean operator==(Dummy) const  |Returns TRUE if both arguments are bound.
-|boolean operator==(const Dummy&) const |
-|boolean operator!=(address) const | Returns FALSE if both arguments are bound.
-|boolean operator!=(const Dummy&) const |
+|`boolean operator==(Dummy) const`  |Returns TRUE if both arguments are bound.
+|`boolean operator==(const Dummy&) const` |
+|`boolean operator!=(address) const` | Returns FALSE if both arguments are bound.
+|`boolean operator!=(const Dummy&) const` |
 .3+^.^|_Other member functions_
 |`void log() const` |Puts the value, that is, {}, into log.
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -1210,15 +1212,15 @@ The generated class `t3` will have the following public member functions:
 |`t3(const t1& par_f1, const t2& par_f2)` |Initializes from given field values. The number of arguments equals to the number of fields.
 |`t3(const t3&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜t3()` |
+|`~t3()` |
 ^.^|_Assignment operator_
 |`t3& operator=(const t3&)`  |Assigns the given value and setsthe bound flag for each field.
 .2+^.^|_Comparison operators_
-|boolean operator==(const t3&) const |Returns TRUE if all fields are equal and FALSE otherwise.
-|boolean operator!=(const t3&) const |
+|`boolean operator==(const t3&) const` |Returns TRUE if all fields are equal and FALSE otherwise.
+|`boolean operator!=(const t3&) const` |
 .2+^.^|_Field access functions_
-|t1& f1();                     t2& f2(); |Gives access to the first/second field.
-|const t1& f1() const; const t2& f2() const; |The same, but it gives read-only access.
+|`t1& f1();                     t2& f2();` |Gives access to the first/second field.
+|`const t1& f1() const; const t2& f2() const;` |The same, but it gives read-only access.
 .4+^.^|_Other member functions_
 |`int size_of() const` |Returns the size (number of fields).
 |`void log() const` |Puts the value into log. Like { f1 := 5, f2 := ”abc”}.
@@ -1253,12 +1255,12 @@ The instantiated template class `OPTIONAL<t2>` will have the following member fu
 |`OPTIONAL(template_sel init_val)` |Initializes to omit value, if the argument is OMIT VALUE.
 |`OPTIONAL(const t2& init_val)`  |Initializes to given value.
 |`OPTIONAL(const OPTIONAL& init_val)`  |Copy constructor.
-|`template <typename T_tmp> `|Initializes to given value of different (compatible) type.
+|`template <typename T_tmp>` |Initializes to given value of different (compatible) type.
 |`OPTIONAL(const OPTIONAL<T_tmp>&)` |
 |`template <typename T_tmp>` |Initializes to given optional value of different (compatible) type.
 |`OPTIONAL(const T_tmp&)` |
 ^.^|_Destructor_
-|`˜OPTIONAL()` |
+|`~OPTIONAL()` |
 .6+^.^|_Assignment operators_
 |`OPTIONAL& operator=(template_sel)` |Assigns omit value, if the right value is OMIT VALUE.
 |`OPTIONAL& operator=(const OPTIONAL&)` |Assigns the given optional value.
@@ -1267,19 +1269,19 @@ The instantiated template class `OPTIONAL<t2>` will have the following member fu
 |`template <typename T_tmp>` |Assigns the given value of different (compatible) type.
 |`OPTIONAL& operator=(const T_tmp&)` |
 .7+^.^|_Comparison operators_
-|boolean operator==(template_sel) const |Returns TRUE if the value is omit and the right side is OMIT VALUE or FALSE otherwise.
-|boolean operator==(const OPTIONAL&) const |Returns TRUE if the two values are equal or FALSE otherwise.
-|template <typename T_tmp> |Returns TRUE if the two values of different (compatible) types are equal or FALSE otherwise.
-|boolean operator!=(template_sel) const  |
-|boolean operator!=(const OPTIONAL&) const |
-|template <typename T_tmp> |
-|boolean operator!=(const OPTIONAL<T_tmp>&) const |
+|`boolean operator==(template_sel) const` |Returns TRUE if the value is omit and the right side is OMIT VALUE or FALSE otherwise.
+|`boolean operator==(const OPTIONAL&) const` |Returns TRUE if the two values are equal or FALSE otherwise.
+|`template <typename T_tmp>` |Returns TRUE if the two values of different (compatible) types are equal or FALSE otherwise.
+|`boolean operator!=(template_sel) const`  |
+|`boolean operator!=(const OPTIONAL&) const` |
+|`template <typename T_tmp>` |
+|`boolean operator!=(const OPTIONAL<T_tmp>&) const` |
 .2+^.^|_Casting operators_
-|operator t2&() |Gives read-write access to the value. If the value was not previously present, sets the bound flag true and the value will be initialized to unbound.
-|operator const t2&() const |Gives read-only access to the value. If the value is not present, causes a dynamic test case error.
+|`operator t2&()` |Gives read-write access to the value. If the value was not previously present, sets the bound flag true and the value will be initialized to unbound.
+|`operator const t2&() const` |Gives read-only access to the value. If the value is not present, causes a dynamic test case error.
 .2+^.^|_Function call operators_
-|t2& operator()() |Gives read-write access to the value. If the value was not previously present, sets the bound flag true and the value will be initialized to unbound.
-|const t2& operator()() const |Gives read-only access to the value. If the value is not present, causes a dynamic test case error.
+|`t2& operator()()` |Gives read-write access to the value. If the value was not previously present, sets the bound flag true and the value will be initialized to unbound.
+|`const t2& operator()() const` |Gives read-only access to the value. If the value is not present, causes a dynamic test case error.
 .4+^.^|_Other member functions_
 |`boolean ispresent() const` |Returns TRUE if the value is present, FALSE if the value is omit or causes dynamic test case error if the value is unbound.
 |`void log() const` |Puts the optional value into log. Either ”omit” or the value of t2.
@@ -1321,17 +1323,17 @@ The generated class `t3` will have the following public member functions:
 |`t3()` |Initializes to unbound value.
 |`t3(const t3&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜t3()` |
+|`~t3()` |
 ^.^|_Assignment operator_
 |`t3& operator=(const t3&)` |Assigns the given value.
 .2+^.^|_Comparison operators_
-|boolean operator==(const t3&) const |Returns TRUE if the selections and field values are equal and FALSE otherwise.
-|boolean operator!=(const t3&) const |
+|`boolean operator==(const t3&) const` |Returns TRUE if the selections and field values are equal and FALSE otherwise.
+|`boolean operator!=(const t3&) const` |
 .4+^.^|_Field access functions_
-|const t1& f1() const  |Selects and gives access to the first field. If other field was previously selected, its value will be destroyed.
-|t1& f1() |Gives read-only access to the first field. If other field is selected, this function will cause a dynamic test case error. So use get_selection() first.
-|t2& f2() |
-|const t2& f2() const |
+|`const t1& f1() const`  |Selects and gives access to the first field. If other field was previously selected, its value will be destroyed.
+|`t1& f1()` |Gives read-only access to the first field. If other field is selected, this function will cause a dynamic test case error. So use get_selection() first.
+|`t2& f2()` |
+|`const t2& f2() const` |
 .4+^.^|_Other member functions_
 |`union_selection_type get_selection() const` |Returns the current selection. It will return t3::UNBOUND VALUE if the value is unbound, t3::ALT_f1 if the first field was selected, and so on.
 |`void log() const` |Puts the value into log. Example: { f1 := 5 } or { f2 := "abc" }.
@@ -1402,27 +1404,27 @@ Class `t2` will have the following public member functions:
 |`t2(null type)` |Initializes to the empty value.
 |`t2(const t2&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜t2()` |
+|`~t2()` |
 .2+^.^|_Assignment operator_
 |`t2& operator=(null type)` |Assigns the empty value.
 |`t2& operator=(const t2&)` |Assigns the given value.
 .4+^.^|_Comparison operators_
-|boolean operator==(null type) const  |Returns TRUE if the two values are equal and FALSE otherwise.
-|boolean operator==(const t2&) const |
-|boolean operator!=(null type) const |
-|boolean operator!=(const t2&) const |
+|`boolean operator==(null type) const`  |Returns TRUE if the two values are equal and FALSE otherwise.
+|`boolean operator==(const t2&) const` |
+|`boolean operator!=(null type) const` |
+|`boolean operator!=(const t2&) const` |
 .4+^.^|_Index operators_
-|t1& operator[](int) |Gives access to the given element. Indexing begins from zero. If this element of the variable was never used before, new (unbound) elements will be allocated up to (and including) this index.
-|t1& opetator[](const INTEGER&) |
-|const t1& operator[](int) const |Gives read-only access to the given element. Index overflow causes dynamic test case error.
-|const t1& opetator[](const INTEGER&) const |
+|`t1& operator[](int)` |Gives access to the given element. Indexing begins from zero. If this element of the variable was never used before, new (unbound) elements will be allocated up to (and including) this index.
+|`t1& opetator[](const INTEGER&)` |
+|`const t1& operator[](int) const` |Gives read-only access to the given element. Index overflow causes dynamic test case error.
+|`const t1& opetator[](const INTEGER&) const` |
 .4+^.^|_Rotating operators_
-|t2 operator<<=(int) |{cpp} equivalent of operator <@. (rotate left)
-|t2 operator<<=(const INTEGER&) |
-|t2 operator>>=(int) |{cpp} equivalent of operator @>. (rotate right)
-|t2 operator>>=(const INTEGER&) |
+|`t2 operator<<=(int)` |{cpp} equivalent of operator <@. (rotate left)
+|`t2 operator<<=(const INTEGER&)` |
+|`t2 operator>>=(int)` |{cpp} equivalent of operator @>. (rotate right)
+|`t2 operator>>=(const INTEGER&)` |
 ^.^|_Concatenation operator_
-|t2 operator+(const t2&) const |Concatenates two arrays.
+|`t2 operator+(const t2&) const` |Concatenates two arrays.
 .7+^.^|_Other member functions_
 |`int size_of() const` |Returns the number of elements, that is, the largest used index plus one and zero for the empty value.
 |`void set_size(int new_size)` |Sets the number of elements to the given value. If the value has fewer elements new (unbound) elements are allocated at the end. The excess elements at the end are erased if the value has more elements than necessary.
@@ -1484,7 +1486,7 @@ The {cpp} classes for the `record of` and `set of` constructs of most predefined
 |`PREGEN\__SET__OF\__HEXSTRING__OPTIMIZED` |`set of hexstring with { extension "optimize:memalloc" }`
 |`PREGEN\__SET__OF\__OCTETSTRING__OPTIMIZED` |`set of octetstring with { extension "optimize:memalloc" }`
 |`PREGEN\__SET__OF\__CHARSTRING__OPTIMIZED` |`set of charstring with { extension "optimize:memalloc" }`
-|`PREGEN\__SET__OF\__UNIVERSAL__CHARSTRING__OPTIMIZED` |`set OF\ universal charstring with { extension "optimize:memalloc" }`
+|`PREGEN\__SET__OF\__UNIVERSAL__CHARSTRING__OPTIMIZED` |`set ofs universal charstring with { extension "optimize:memalloc" }`
 |====================================================================================================================================
 
 === `Set of` Type Construct
@@ -1525,36 +1527,36 @@ Only valid values are accepted.
 |`Day(enum_type)` |Initializes to a given value.
 |`Day(const Day&)`  |Copy constructor.
 ^.^|_Destructor_
-|`˜Day()` |
+|`~Day()` |
 .3+^.^|_Assignment operator_
 |`Day& operator=(int)` |Converts the given numeric value to Day::enum_type and assigns it. Only valid values are accepted.
 |`Day& operator=(enum_type)` |Assigns the given value.
 |`Day& operator=(const Day&)` |
 .12+^.^|_Comparison operators_
-|boolean operator==(enum_type) const |Returns TRUE if the two values are equal and FALSE otherwise.
-|boolean operator==(const Day&) const |
-|boolean operator!=(enum_type) const |
-|boolean operator!=(const Day&) const |
-|boolean operator<(enum_type) const |
-|boolean operator<(const Day&) const |
-|boolean operator<=(enum_type) const |
-|boolean operator<=(const Day&) const |
-|boolean operator>(enum_type) const |
-|boolean operator>(const Day&) const |
-|boolean operator>=(enum_type) const |
-|boolean operator>=(const Day&) const |
+|`boolean operator==(enum_type) const` |Returns TRUE if the two values are equal and FALSE otherwise.
+|`boolean operator==(const Day&) const` |
+|`boolean operator!=(enum_type) const` |
+|`boolean operator!=(const Day&) const` |
+|`boolean operator<(enum_type) const` |
+|`boolean operator<(const Day&) const` |
+|`boolean operator<=(enum_type) const` |
+|`boolean operator<=(const Day&) const` |
+|`boolean operator>(enum_type) const` |
+|`boolean operator>(const Day&) const` |
+|`boolean operator>=(enum_type) const` |
+|`boolean operator>=(const Day&) const` |
 ^.^|_Casting operator_
-|operator enum_type() const |Returns the enum_value.
+|`operator enum_type() const` |Returns the enum_value.
 .5+^.^|_Static conversion functions_
-|static const char *enum_to_str(enum_type) |See below.
-|static enum_type str_to_enum(const char *)  |
-|static boolean is_valid_enum(int) |
-|static int enum2int(enum_type); |
-|static int enum2int(const Day&); |
+|`static const char *enum_to_str(enum_type)` |See below.
+|`static enum_type str_to_enum(const char *)`  |
+|`static boolean is_valid_enum(int)` |
+|`static int enum2int(enum_type)` |
+|`static int enum2int(const Day&)` |
 .3+^.^|_Non-static conversion functions_
-|int as_int() const; |See below
-|void from_int(int); |
-|void int2enum(int); |
+|`int as_int() const` |See below
+|`void from_int(int)` |
+|`void int2enum(int)` |
 .3+^.^|_Other member functions_
 |`void log() const` |Puts the value into log. Like this: Monday
 |`boolean is_bound() const` |Returns whether the value is bound.
@@ -1966,10 +1968,10 @@ The generated class `MyProc_call` will have the following public member function
 |==============================================================
 2+^.^|*Member functions* |*Notes*
 .4+^.^|_Parameter access functions_
-|INTEGER& inPar() |Gives access to parameter inPar.
-|const INTEGER& inPar() const  |
-|BITSTRING& inoutPar() |The same, but it gives read-only access.
-|const BITSTRING& inoutPar() const  |
+|`INTEGER& inPar()` |Gives access to parameter inPar.
+|`const INTEGER& inPar() const`  |
+|`BITSTRING& inoutPar()` |The same, but it gives read-only access.
+|`const BITSTRING& inoutPar() const`  |
 ^.^|_Other member functions_
 |`void log() const` |Puts the parameters into log.
 |==============================================================
@@ -1986,11 +1988,11 @@ The output parameters and return value (if defined) are represented by the class
 |=====================================================================
 2+^.^|*Member functions* |*Notes*
 .2+^.^|_Parameter access functions_
-|FLOAT& outPar()const FLOAT& outPar() const |Gives access to parameter outPar.
-|BITSTRING& inoutPar() const BITSTRING& inoutPar() const |The same, but it gives read-only access.
+|`FLOAT& outPar()const FLOAT& outPar() const` |Gives access to parameter outPar.
+|`BITSTRING& inoutPar() const BITSTRING& inoutPar() const` |The same, but it gives read-only access.
 .2+^.^|_Access function for return value_
-|HEXSTRING& return value() |Gives access to the return value.
-|const HEXSTRING& return value() const |
+|`HEXSTRING& return value()` |Gives access to the return value.
+|`const HEXSTRING& return value() const` |
 ^.^|_Other member functions_
 |`void log() const` |Puts the parameters into log.
 |=====================================================================
@@ -2010,14 +2012,14 @@ The class representing the exceptions of a signature (remote procedure) is simil
 |`MyProc_exception()` |Initializes to unbound value.
 |`MyProc_exception(const MyProc_exception&)` |Copy constructor.
 ^.^|_Destructor_
-|`˜MyProc_exception()` |
+|`~MyProc_exception()` |
 ^.^|_Assignment_ _operator_
 |`MyProc_exception& operator=(const MyProc_exception&)` |Assigns the given value.
 .4+^.^|_Field access functions_
-|CHARSTRING& CHARSTRING_field() |Selects and gives access to the CHARSTRING field. If other field was previously selected, its value will be destroyed.
-|const CHARSTRING&CHARSTRING_field() cons |Gives read-only access to the CHARSTRING field. If other field is selected, this function will cause dynamic test case error. So use get selection() first.
-|INTEGER& INTEGER_field() const INTEGER& INTEGER_field() const |
-|BOOLEAN& BOOLEAN_field()const BOOLEAN& BOOLEAN_field() const  |
+|`CHARSTRING& CHARSTRING_field()` |Selects and gives access to the CHARSTRING field. If other field was previously selected, its value will be destroyed.
+|`const CHARSTRING&CHARSTRING_field() const` |Gives read-only access to the CHARSTRING field. If other field is selected, this function will cause dynamic test case error. So use get selection() first.
+|`INTEGER& INTEGER_field() const` |
+|`BOOLEAN& BOOLEAN_field() const`  |
 .2+^.^|_Other member functions_
 |`MyProc_exception::exception_selection_type 	get_selection() const` |Returns the current selection. It will return MyProc exception::UNBOUND VALUE if the exception is unbound, MyProc exception::ALT CHARSTRING if a charstring value is present in the exception, and so on.
 |`void log() const` |Puts the contents of the exception into the log.
