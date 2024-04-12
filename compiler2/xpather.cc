@@ -2105,11 +2105,13 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
         int index = update_code_splitting_requested(path, path);
         if (index != -1) {
           code_splitting_requested.replace(index, 1, NULL);
-          if (code_splitting_requested.empty()) EnableCodeSplittingButAllFalse = TRUE;
         }
       }
     } // next FileResource
   }
+
+  EnableCodeSplittingButAllFalse = EnableCodeSplittingButAllFalse ? code_splitting_requested.empty() : FALSE;
+
   
   // Gather the code splitting mode from the active configuration
   {
