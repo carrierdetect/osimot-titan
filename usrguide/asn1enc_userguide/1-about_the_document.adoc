@@ -1,0 +1,21 @@
+= About the Document
+
+== Purpose
+
+The purpose of this document is to provide detailed information on using the Standalone ASN.1 Encoder from the TITAN toolset, that is, encoding and decoding values of types defined in ASN.1 modules.
+
+== Target Groups
+
+This document is intended for users of the TITAN Standalone ASN.1 Encoder.
+
+== Typographical Conventions
+
+This document uses the following typographical conventions:
+
+* *Bold* is used to represent graphical user interface (GUI) components such as buttons, menus, menu items, dialog box options, fields and keywords, as well as menu commands. Bold is also used with '+' to represent key combinations. For example, *Ctrl+Click*
+
+* The character '*/*' is used to denote a menu and sub-menu sequence. For example, *File / Open*.
+
+* `Monospaced` font is used represent system elements such as command and parameter names, program names, path names, URLs, directory names and code examples.
+
+* `*Bold monospaced*` font is used for commands that must be entered at the Command Line Interface (CLI).

@@ -1,0 +1,49 @@
+---
+Author: Botond Baranyi
+Version: 10.0.0
+Date: 2024-04-15
+
+---
+= User Guide for TITAN Standalone ASN.1 Encoder
+:author: Botond Baranyi
+:revnumber: 10.0.0
+:revdate: 2024-04-15
+:title-logo-image: images/titan_logo.png
+:sectnums:
+:doctype: book
+:toc:
+
+ifdef::env-github,backend-html5[]
+image::images/titan_logo.png[alt]
+endif::[]
+
+*Abstract*
+
+This document describes detailed information on using the TITAN Standalone ASN.1 Encoder.
+
+*Copyright*
+
+Copyright (c) 2000-2024 Ericsson Telecom AB +
+All rights reserved. This program and the accompanying materials are made available under the terms of the Eclipse Public License v2.0 that accompanies this distribution, and
+
+https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+
+*Disclaimer*
+
+The contents of this document are subject to revision without notice due to continued progress in methodology, design and manufacturing. Ericsson should have no liability for any error or damage of any kind resulting from the use of this document.
+
+ifdef::env-github,backend-html5[]
+* link:1-about_the_document.adoc[About the Document]
+* link:2-overview.adoc[Overview]
+* link:3-generating_code_and_building.adoc[Generating Code and Building]
+* link:4-the_api.adoc[The API]
+* link:5-references.adoc[References]
+endif::[]
+
+ifndef::env-github,backend-html5[]
+include::1-about_the_document.adoc[leveloffset=+1]
+include::2-overview.adoc[leveloffset=+1]
+include::3-generating_code_and_building.adoc[leveloffset=+1]
+include::4-the_api.adoc[leveloffset=+1]
+include::5-references.adoc[leveloffset=+1]
+endif::[]
