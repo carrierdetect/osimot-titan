@@ -221,9 +221,9 @@ The Application Programming Interface for ASN.1 type encoding and decoding is de
 
 [source, subs="+quotes"]
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod, unsigned int p_BER_coding) const;
+	TTCN_EncDec::coding_t p_cod, ...) const;
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_BER`. The parameter `p_BER_coding` is used to choose between CER and DER.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_BER`. The variable argument list (...) must be set to one `int` argument, which is used to choose between CER and DER.
 
 `BER_ENCODE_CER` = CER coding.
 
@@ -233,9 +233,9 @@ The parameter `p_cod` must be set to `TTCN_EncDec::CT_BER`. The parameter `p_BER
 
 [source, subs="+quotes"]
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod, unsigned int p_len_form);
+	TTCN_EncDec::coding_t p_cod, ...);
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_BER`. The parameter `p_len_form` determines which length forms are accepted.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_BER`. The variable argument list (...) must be set to one `int` argument, which determines which length forms are accepted.
 
 * `BER_ACCEPT_SHORT`
 +
@@ -362,10 +362,10 @@ The {cpp} Application Programming Interface for RAW encoding and decoding is des
 [source]
 ----
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod) const;
+            TTCN_EncDec::coding_t p_cod, ...) const;
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_RAW`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_RAW`. The variable argument list (...) is ignored.
 
 [[decoding-0]]
 ==== Decoding
@@ -373,10 +373,10 @@ The parameter `p_cod` must be set to `TTCN_EncDec::CT_RAW`.
 [source]
 ----
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod);
+            TTCN_EncDec::coding_t p_cod, ...);
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_RAW`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_RAW`. The variable argument list (...) is ignored.
 
 [[example-0]]
 === Example
@@ -463,9 +463,9 @@ The Application Programming Interface for TEXT encoding and decoding is describe
 [source]
 ----
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod) const;
+            TTCN_EncDec::coding_t p_cod, ...) const;
 ----
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_TEXT`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_TEXT`. The variable argument list (...) is ignored.
 
 [[decoding-1]]
 ==== Decoding
@@ -473,10 +473,10 @@ The parameter `p_cod` must be set to `TTCN_EncDec::CT_TEXT`.
 [source]
 ----
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod);
+            TTCN_EncDec::coding_t p_cod, ...);
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_TEXT`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_TEXT`. The variable argument list (...) is ignored.
 
 [[example-1]]
 === Example
@@ -584,10 +584,10 @@ The Application Programming Interface for XML encoding and decoding is described
 [source]
 ----
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod, unsigned int p_XER_coding) const;
+	TTCN_EncDec::coding_t p_cod, ...) const;
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_XER`. The parameter `p_XER_coding` is used to choose between BXER, CXER and EXER:
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_XER`. The variable argument list (...) must be set to one `int` argument, which is used to choose between BXER, CXER and EXER:
 
 `XER_BASIC` = Basic XER (BXER)
 
@@ -601,10 +601,10 @@ The parameter `p_cod` must be set to `TTCN_EncDec::CT_XER`. The parameter `p_XER
 [source]
 ----
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod, unsigned int p_XER_coding);
+	TTCN_EncDec::coding_t p_cod, ...);
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_XER`. The parameter `p_XER_coding` is used to choose between BXER, CXER and EXER:
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_XER`. The variable argument list (...) must be set to one `int` argument, which is used to choose between BXER, CXER and EXER:
 
 `XER_BASIC` = Basic XER (BXER)
 
@@ -745,10 +745,14 @@ The Application Programming Interface for JSON encoding and decoding is describe
 [source]
 ----
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod) const;
+            TTCN_EncDec::coding_t p_cod, ...) const;
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_JSON`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_JSON`. The variable argument list (...) must be set to one `int` argument, which indicates how the JSON language elements are printed:
+
+`0` = compact printing (i.e. no extra whitespaces are added between JSON language elements),
+
+`1` = pretty printing (i.e. extra whitespaces are added between JSON language elements).
 
 [[decoding-3]]
 ==== Decoding
@@ -756,10 +760,10 @@ The parameter `p_cod` must be set to `TTCN_EncDec::CT_JSON`.
 [source]
 ----
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-            TTCN_EncDec::coding_t p_cod);
+            TTCN_EncDec::coding_t p_cod, ...);
 ----
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_JSON`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_JSON`. The variable argument list (...) is ignored.
 
 [[example-3]]
 === Example
@@ -822,17 +826,17 @@ The Application Programming Interface for ASN.1 type encoding and decoding is de
 
 [source, subs="+quotes"]
 void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod) const;
+	TTCN_EncDec::coding_t p_cod, ...) const;
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_OER`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_OER`. The variable argument list (...) is ignored.
 
 ==== Decoding
 
 [source, subs="+quotes"]
 void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
-	TTCN_EncDec::coding_t p_cod);
+	TTCN_EncDec::coding_t p_cod, ...);
 
-The parameter `p_cod` must be set to `TTCN_EncDec::CT_OER`.
+The parameter `p_cod` must be set to `TTCN_EncDec::CT_OER`. The variable argument list (...) is ignored.
 
 === Example
 
@@ -899,6 +903,7 @@ void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
 The parameter `p_coding` must be set to `TTCN_EncDec::CT_PER`.
 
 The variable argument list (...) must be set to one `int` argument. The following flags are available for convenience:
+
 * basic, unaligned PER: `PER_UNALIGNED`, `PER_BASIC`;
 * aligned PER: `PER_ALIGNED`;
 * canonical PER: `PER_CANONICAL`.
@@ -912,6 +917,7 @@ void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
 The parameter `p_coding` must be set to `TTCN_EncDec::CT_PER`.
 
 The variable argument list (...) must be set to one `int` argument. The following flags are available for convenience:
+
 * basic, unaligned PER: `PER_UNALIGNED`, `PER_BASIC`;
 * aligned PER: `PER_ALIGNED`;
 * canonical PER: `PER_CANONICAL`.
