@@ -5975,8 +5975,7 @@ compile_time:
           ctor_init_list = mputstr(ctor_init_list, ", ");
           ctor_call_str = mputstr(ctor_call_str, ", ");
         }
-        members_str = fp->generate_code_fpar(members_str);
-        members_str = mputstr(members_str, ";\n");
+        members_str = fp->generate_code_object(members_str, "");
         ctor_sig_str = fp->generate_code_fpar(ctor_sig_str);
         ctor_init_list = mputprintf(ctor_init_list, "%s(%s)",
           fp->get_genname().c_str(),fp->get_genname().c_str());

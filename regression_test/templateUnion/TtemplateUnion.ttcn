@@ -288,6 +288,41 @@ testcase templateUnionDynamic() runs on templateUnion_mycomp {
   setverdict(pass);
 }
 
+type union Uni2 {
+  Uni2 v,
+  integer n
+};
+
+template Uni2 m_d (
+  charstring p_name,
+  template Uni2 p_v
+) := @dynamic {
+  log(p_name);
+  log(p_v);
+  log(value);
+  return match(value, p_v);
+};
+
+testcase templateUnionDynamic2() runs on templateUnion_mycomp {
+  var Uni2 f := {
+    v := {
+      n := 1
+    }
+  };
+  var template Uni2 m2 := m_d("2", Uni2: { n := 1 });
+  var template Uni2 m1 := m_d("1", Uni2: { v := m2 });
+  log(match(f, m1));
+  if (not match(f, m1)) {
+    setverdict(fail, match(f, m1));
+  }
+  
+  log(match(f, m_d("1", Uni2: { v := m_d("2", Uni2: { n := 1 }) })));
+  if (not match(f, m_d("1", Uni2: { v := m_d("2", Uni2: { n := 1 }) }))) {
+    setverdict(fail, match(f, m1));
+  }
+  setverdict(pass);
+}
+
 control {
  execute(templateUnionSpec());
  execute(templateUnionList());
@@ -301,5 +336,6 @@ control {
  execute(templateUnionConjunction());
  execute(templateUnionImplication());
  execute(templateUnionDynamic());
+ execute(templateUnionDynamic2());
 }
 }

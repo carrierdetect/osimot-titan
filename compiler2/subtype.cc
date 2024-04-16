@@ -2116,6 +2116,9 @@ void SubType::chk_this_template(Template *templ)
 	  chk_this_template_pattern("universal charstring", templ);
 	  break;
   case Template::TEMPLATE_NOTUSED:
+  case Template::DYNAMIC_MATCH:
+  case Template::CONJUNCTION_MATCH:
+  case Template::IMPLICATION_MATCH:
     break;
   case Template::TEMPLATE_ERROR:
     break;
