@@ -25,11 +25,11 @@ The generated {cpp} header and source files contain the following:
 
 In order to use the types or values defined in an ASN.1 module from {cpp}, the header file generated from that module must be included, and the `init_module` function generated for that module must be called. If an ASN.1 module imports from another module, then its generated header will automatically include the imported module's header, and its `init_module` function will automatically call the imported module's `init_module` function.
 
-NOTE: Everything defined in a module's generated code is inside a namespace created for that module. A namespace prefix, or a `using` declaration, will be require when referencing these definitions.
+NOTE: Everything defined in a module's generated code is inside a namespace created for that module. A namespace prefix, or a `using` declaration, will be required when referencing these definitions.
 
 === Initializing and Using Values
 
-All values declared in ASN.1 are included in the generated code and can be accessed from {cpp}, including the default values of SEQUENCE/SET fields.
+All values declared in ASN.1 are included in the generated code and can be accessed from {cpp}, including the default values of `SEQUENCE`/`SET` fields.
 
 New values of ASN.1 types can also be defined in {cpp}. They can be initialized using the constructor of the corresponding class and various class methods.
 

@@ -2,7 +2,7 @@
 
 This section describes the steps needed to integrate ASN.1 modules into an existing {cpp} project using the TITAN Standalone ASN.1 Encoder.
 
-NOTE: The instructions and examples in this section assume that the environment variable $TTCN3_DIR contains the installation path of TITAN.
+NOTE: The instructions and examples in this section assume that the environment variable `$TTCN3_DIR` contains the installation path of TITAN.
 
 == Compiling ASN.1 Modules and Generating Code
 
@@ -17,7 +17,7 @@ Example:
 $TTCN3_DIR/bin/compiler --asn1enc MyModule1.asn MyModule2.asn
 ----
 
-This command analyses the ASN.1 modules MyModule1.asn and MyModule2.asn, and generates the {cpp} headers MyModule1.hh and MyModule2.hh, and the {cpp} source files MyModule1.cc and MyModule2.cc (if no syntax or semantic errors were found).
+This command analyses the ASN.1 modules `MyModule1.asn` and `MyModule2.asn`, and generates the {cpp} headers `MyModule1.hh` and `MyModule2.hh`, and the {cpp} source files `MyModule1.cc` and `MyModule2.cc` (if no syntax or semantic errors were found).
 
 == {cpp} Compilation and Linking
 
