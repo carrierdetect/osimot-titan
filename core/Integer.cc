@@ -951,8 +951,11 @@ void INTEGER::decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf,
     if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
       "No PER descriptor available for type '%s'.", p_td.name);
     int opt = va_arg(pvar, int);
-    PER_decode(p_td, p_buf, opt);
-    p_buf.PER_octet_align(FALSE);
+    try {
+      PER_decode(p_td, p_buf, opt);
+      p_buf.PER_octet_align(FALSE);
+    }
+    catch (PER_Buffer_Exception) { }
     break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
@@ -2334,13 +2337,6 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   enc_val.PER_encode_unconstrained(p_buf, p_options, range, cons->has_lower_bound());
 }
 
-struct PER_buffer {
-  int len;
-  unsigned char* data;
-  PER_buffer(int p_len): len(p_len), data(new unsigned char[len]) { }
-  ~PER_buffer() { delete[] data; }
-};
-
 void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, int& p_value)
 {
   if (p_bits_used == 0) {
@@ -2348,7 +2344,7 @@ void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_sign
     return;
   }
   int bytes_used = (p_bits_used + 7) / 8;
-  PER_buffer per_buf(bytes_used);
+  Smart_Buffer per_buf(bytes_used);
   p_buf.PER_get_bits(p_bits_used, per_buf.data);
   p_value = (p_signed && (per_buf.data[0] & 0x80) != 0) ? -1 : 0;
   for (int i = 0; i < bytes_used; ++i) {
@@ -2367,7 +2363,7 @@ void INTEGER::PER_decode_int(TTCN_Buffer& p_buf, int p_bits_used, boolean p_sign
 void INTEGER::PER_decode_bignum(TTCN_Buffer& p_buf, int p_bits_used, boolean p_signed, BIGNUM*& p_value)
 {
   int bytes_used = (p_bits_used + 7) / 8;
-  PER_buffer per_buf(bytes_used);
+  Smart_Buffer per_buf(bytes_used);
   p_buf.PER_get_bits(p_bits_used, per_buf.data);
   boolean negative = p_signed && (per_buf.data[0] & 0x80) != 0;
   if (negative) {

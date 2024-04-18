@@ -2936,6 +2936,11 @@ void Type::generate_code_coding_handlers(output_struct* target)
       dec_str = mputstr(dec_str, "}\n");
     }
   }
+  else {
+    // in the standalone ASN.1 encoder, the user is responsible for setting error behavior,
+    // but the decoder function must at least clear the last error before decoding
+    dec_str = mputstr(dec_str, "TTCN_EncDec::clear_error();\n");
+  }
   if (has_built_in_codecs) {
     enc_str = mputprintf(enc_str,
       "TTCN_Buffer ttcn_buf;\n"

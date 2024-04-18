@@ -264,6 +264,26 @@ verdicttype run_tests()
       return FAIL;
     }
     
+    // Seq decoding, imitating a sliding decoder
+    A::Seq y;
+    OCTETSTRING buf1("E001120134015601780850030001"); // only a partial encoding
+    TTCN_EncDec::set_error_behavior(TTCN_EncDec::ET_ALL, TTCN_EncDec::EB_WARNING);
+    INTEGER ret_val_sliding = A::Seq_decoder(buf1, y, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
+    if (ret_val_sliding != INTEGER(2)) {
+      fprintf(stderr, "Sliding PER decoder #1 failed. Return value: %d", (int) ret_val_sliding);
+      return FAIL;
+    }
+    OCTETSTRING buf2("AB0100123456"); // the rest of the encoding, plus an extra '123456'O
+    buf1 = buf1 + buf2; // octetstring concatenation
+    ret_val_sliding = A::Seq_decoder(buf1, y, ASN_EncDec::CT_PER, PER_ALIGNED_BASIC);
+    exp = "{ f1 := '12'O, f2 := '34'O, f3 := '56'O, e1 := <unbound>, e2 := <unbound>, g1 := 'AB'O, g2 := omit, g3 := <unbound>, g4 := ''O, e3 := 2, f4 := '78'O }";
+    buf_exp = "'123456'O";
+    if (y.log() != exp || ret_val_sliding != INTEGER(0) || buf1.log() != buf_exp) {
+      fprintf(stderr, "Sliding PER decoder #2 failed. Decoded value: %s (returned: %s, remaining bytes: %s)\n", (const char*) y.log(), (const char*) ret_val_sliding.log(), (const char*) buf1.log());
+      return FAIL;
+    }
+    TTCN_EncDec::set_error_behavior(TTCN_EncDec::ET_ALL, TTCN_EncDec::EB_DEFAULT);
+    
     // API tests
     // ---------
     

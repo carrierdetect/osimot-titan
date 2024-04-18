@@ -71,6 +71,8 @@ Alternatively, the `encode` and `decode` member functions of each {cpp} class ma
 
 The coders can be instructed about what to do when certain error situations occur. This is done through the `TTCN_EncDec` class (or its alias `ASN_EncDec`), which is described in section 5.1.1 of the <<_3, TITAN API guide>>.
 
+NOTE: By default, the generated decoder functions throw exceptions for most error situations (instead of returning `1` or `2`). If these return values are desired instead of an exception, then the error situations need to be set to warnings.
+
 === Logging and Error Handling
 
 The Standalone ASN.1 Encoder does not have a built-in logging tool. Instead, the `log` member functions of {cpp} class mapped from ASN.1 types return a `CHARSTRING` value.

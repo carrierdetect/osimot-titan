@@ -41,6 +41,12 @@ external function dec_seq3_a(in bitstring x) return Seq3 with { extension "proto
 external function dec_seq4_a(in bitstring x) return Seq4 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 external function dec_emptyseq2_a(in bitstring x) return EmptySeq2 with { extension "prototype(convert) decode(PER:ALIGNED)" }
 
+// sliding
+external function dec_seq2_sliding(inout bitstring x, out Seq2 y) return integer
+  with { extension "prototype(sliding) decode(PER)" }
+external function dec_seq2_sliding_a(inout bitstring x, out Seq2 y) return integer
+  with { extension "prototype(sliding) decode(PER:PER_ALIGNED)" }
+
 testcase tc_per_sequence_encode_unaligned() runs on CT {
   // sequence with optional and default, but no extension
   var Seq1 x1 := { f1 := '12'O, f2 := '34'O, f3 := '56'O, f4 := '78'O };
@@ -286,6 +292,33 @@ testcase tc_per_sequence_decode_unaligned() runs on CT {
   if (x12 != x12_exp) {
     setverdict(fail, "Decoding sequence #12 failed. Got: ", x12, ", expected: ", x12_exp);
   }
+  
+  // using the sliding decoder
+  enc := '111000000010001001000000001001101000000000101010110000000010111100000001000010100000011000000001'B;
+  var bitstring enc_after := enc;
+  var Seq2 x13;
+  var integer res := dec_seq2_sliding(enc, x13);
+  if (res != 2) {
+    setverdict(fail, "Sliding decoder #1 for sequence failed. Return value: ", res, ", expected: 2");
+  }
+  if (enc != enc_after) {
+    setverdict(fail, "Sliding decoder #1 for sequence failed. Buffer after decoding: ", enc, ", expected: ", enc_after);
+  }
+  else {
+    enc_after := '000100100011010001010110'B;
+    enc := enc & '10101011000000000000001000000000'B & enc_after;
+    res := dec_seq2_sliding(enc, x13);
+    var Seq2 x13_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g1 := 'AB'O, g2 := omit, g4 := ''O, e3 := 2, f4 := '78'O };
+    if (x13 != x13_exp) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Decoded value: ", x13, ", expected: ", x13_exp);
+    }
+    if (res != 0) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Return value: ", res, ", expected: 0");
+    }
+    if (enc != enc_after) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Buffer after decoding: ", enc, ", expected: ", enc_after);
+    }
+  }
   setverdict(pass);
 }
 
@@ -372,6 +405,33 @@ testcase tc_per_sequence_decode_aligned() runs on CT {
   var Seq4 x12_exp := { f := 13, e1 := '11010'B, e2 := '11010'B };
   if (x12 != x12_exp) {
     setverdict(fail, "Decoding sequence #12 failed. Got: ", x12, ", expected: ", x12_exp);
+  }
+  
+  // using the sliding decoder
+  enc := '1110000000000001000100100000000100110100000000010101011000000001011110000000100001010000000000110000000000000001'B;
+  var bitstring enc_after := enc;
+  var Seq2 x13;
+  var integer res := dec_seq2_sliding_a(enc, x13);
+  if (res != 2) {
+    setverdict(fail, "Sliding decoder #1 for sequence failed. Return value: ", res, ", expected: 2");
+  }
+  if (enc != enc_after) {
+    setverdict(fail, "Sliding decoder #1 for sequence failed. Buffer after decoding: ", enc, ", expected: ", enc_after);
+  }
+  else {
+    enc_after := '000100100011010001010110'B;
+    enc := enc & '101010110000000100000000'B & enc_after;
+    res := dec_seq2_sliding_a(enc, x13);
+    var Seq2 x13_exp := { f1 := '12'O, f2 := '34'O, f3 := '56'O, g1 := 'AB'O, g2 := omit, g4 := ''O, e3 := 2, f4 := '78'O };
+    if (x13 != x13_exp) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Decoded value: ", x13, ", expected: ", x13_exp);
+    }
+    if (res != 0) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Return value: ", res, ", expected: 0");
+    }
+    if (enc != enc_after) {
+      setverdict(fail, "Sliding decoder #2 for sequence failed. Buffer after decoding: ", enc, ", expected: ", enc_after);
+    }
   }
   setverdict(pass);
 }

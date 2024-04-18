@@ -60,10 +60,9 @@ void PER_decode_opentype(TTCN_Buffer& p_main_buf, TTCN_Buffer& p_ot_buf, int p_o
   int mul_16k;
   do {
     mul_16k = length.PER_decode_length(p_main_buf, p_options);
-    unsigned char* data = new unsigned char[length];
-    p_main_buf.PER_get_bits(length * 8, data);
-    p_ot_buf.PER_put_bits(length * 8, data);
-    delete[] data;
+    Smart_Buffer per_buf(length);
+    p_main_buf.PER_get_bits(per_buf.len * 8, per_buf.data);
+    p_ot_buf.PER_put_bits(per_buf.len * 8, per_buf.data);
   }
   while (mul_16k > 0);
 }

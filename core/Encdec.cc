@@ -1485,7 +1485,7 @@ boolean TTCN_Buffer::PER_get_bit()
       "Buffer overflow while PER-decoding. Requested bits: 1, "
       "remaining bits in buffer: %li",
       ((long)buf_len - buf_pos) * 8 - bit_pos);
-    return FALSE;
+    throw PER_Buffer_Exception();
   }
   unsigned char bit = buf_ptr->data_ptr[buf_pos] << bit_pos;
   ++bit_pos;
@@ -1505,6 +1505,7 @@ void TTCN_Buffer::PER_get_bits(size_t len, unsigned char* s)
       "Buffer overflow while PER-decoding. Requested bits: %lu, "
       "remaining bits in buffer: %li",
       (unsigned long) len, ((long)buf_len - buf_pos) * 8 - bit_pos);
+    throw PER_Buffer_Exception();
   }
   if (bit_pos + len <= 8) { // the data is within one octet
     s[0] = (buf_ptr->data_ptr[buf_pos] << bit_pos) & FrontBitMask[len];
@@ -1556,6 +1557,7 @@ void TTCN_Buffer::PER_skip_bits(size_t len)
       "Buffer overflow while PER-decoding. Requested bits: %lu, "
       "remaining bits in buffer: %li",
       (unsigned long) len, ((long)buf_len - buf_pos) * 8 - bit_pos);
+    throw PER_Buffer_Exception();
   }
   bit_pos = new_bit_pos;
   buf_pos = new_buf_pos;

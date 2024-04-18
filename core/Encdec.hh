@@ -459,6 +459,15 @@ private:
 #endif
 };
 
+class PER_Buffer_Exception {};
+
+struct Smart_Buffer {
+  int len;
+  unsigned char* data;
+  Smart_Buffer(int p_len): len(p_len), data(new unsigned char[len]) { }
+  ~Smart_Buffer() { delete[] data; }
+};
+
 #ifdef TITAN_ASN1ENC
 typedef TTCN_EncDec ASN_EncDec;
 typedef TTCN_EncDec_ErrorContext ASN_EncDec_ErrorContext;

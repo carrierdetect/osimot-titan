@@ -91,8 +91,11 @@ void ASN_ANY::decode(const TTCN_Typedescriptor_t& p_td,
     if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
       "No PER descriptor available for type '%s'.", p_td.name);
     int opt = va_arg(pvar, int);
-    PER_decode(p_td, p_buf, opt);
-    p_buf.PER_octet_align(FALSE);
+    try {
+      PER_decode(p_td, p_buf, opt);
+      p_buf.PER_octet_align(FALSE);
+    }
+    catch (PER_Buffer_Exception) { }
     break; }
   case TTCN_EncDec::CT_RAW:
   default:

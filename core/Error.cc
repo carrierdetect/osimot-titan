@@ -453,7 +453,9 @@ void TTCN_warning(const char *warning_msg, ...)
 {
   va_list p_var;
   va_start(p_var, warning_msg);
+  fprintf(stderr, "ASN.1 runtime warning: ");
   vfprintf(stderr, warning_msg, p_var);
+  fprintf(stderr, "\n");
   va_end(p_var);
 }
 

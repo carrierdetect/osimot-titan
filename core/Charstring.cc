@@ -994,8 +994,11 @@ void CHARSTRING::decode(const TTCN_Typedescriptor_t& p_td,
     if(!p_td.per)  TTCN_EncDec_ErrorContext::error_internal(
       "No PER descriptor available for type '%s'.", p_td.name);
     int opt = va_arg(pvar, int);
-    PER_decode(p_td, p_buf, opt);
-    p_buf.PER_octet_align(FALSE);
+    try {
+      PER_decode(p_td, p_buf, opt);
+      p_buf.PER_octet_align(FALSE);
+    }
+    catch (PER_Buffer_Exception) { }
     break; }
   default:
     TTCN_error("Unknown coding method requested to decode type '%s'",
@@ -2305,10 +2308,9 @@ void CHARSTRING::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_bu
     int mul_16k;
     do {
       mul_16k = length.PER_decode_length(p_buf, p_options);
-      unsigned char* data = new unsigned char[length];
-      p_buf.PER_get_bits(length * 8, data);
-      ber_buf.PER_put_bits(length * 8, data);
-      delete[] data;
+      Smart_Buffer per_buf(length);
+      p_buf.PER_get_bits(per_buf.len * 8, per_buf.data);
+      ber_buf.PER_put_bits(per_buf.len * 8, per_buf.data);
     }
     while (mul_16k > 0);
     if (ber_buf.get_len() > 0) {
