@@ -1042,7 +1042,7 @@ int INTEGER::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
   TTCN_Buffer& buff, Limit_Token_List& limit, boolean no_err, boolean /*first_call*/)
 {
   int decoded_length = 0;
-  int str_len = 0;
+  int str_len = -1;
   if (p_td.text->begin_decode) {
     int tl;
     if ((tl = p_td.text->begin_decode->match_begin(buff)) < 0) {
@@ -1074,13 +1074,9 @@ int INTEGER::TEXT_decode(const TTCN_Typedescriptor_t& p_td,
     }
     str_len = tl;
   } else if (limit.has_token()) {
-    int tl;
-    if ((tl = limit.match(buff)) < 0) {
-      if (no_err) return -1;
-      else tl = 0;
-    }
-    str_len = tl;
-  } else {
+    str_len = limit.match(buff);
+  } 
+  if(str_len<0) {
     int tl;
     if ((tl = integer_value_match.match_begin(buff)) < 0) {
       if (no_err) return -1;
