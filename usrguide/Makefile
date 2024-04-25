@@ -38,7 +38,7 @@ PDF_GEN_CALL := asciidoctor-pdf --attribute skip-front-matter
 
 TITAN_PDFS := apiguide/Apiguide.pdf userguide/UserGuide.pdf installationguide/installationguide.pdf \
 referenceguide/ReferenceGuide.pdf java_referenceguide/JavaReferenceGuide.pdf releasenotes/releasenotes.pdf PRI/PRI.pdf SoC_TITAN/SoC_TITAN.pdf \
-SoC_XML_TITAN/SoC_XML_TITAN.pdf asn1_encuserguide/ASN1EncUserGuide.pdf
+SoC_XML_TITAN/SoC_XML_TITAN.pdf asn1enc_userguide/ASN1EncUserGuide.pdf
 
 ifeq ($(GEN_PDF), yes)
 
@@ -83,7 +83,7 @@ SoC_TITAN/SoC_TITAN.pdf: SoC_TITAN/*.adoc SoC_TITAN/images/*
 SoC_XML_TITAN/SoC_XML_TITAN.pdf: SoC_XML_TITAN/*.adoc SoC_XML_TITAN/images/*
 	$(PDF_GEN_CALL) SoC_XML_TITAN/SoC_XML_TITAN.adoc
 
-asn1_encuserguide/ASN1EncUserGuide.pdf: asn1enc_userguide/*.adoc asn1enc_userguide/images/*
+asn1enc_userguide/ASN1EncUserGuide.pdf: asn1enc_userguide/*.adoc asn1enc_userguide/images/*
 	$(PDF_GEN_CALL) asn1enc_userguide/ASN1EncUserGuide.adoc
 
 else
