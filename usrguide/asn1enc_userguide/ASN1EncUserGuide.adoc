@@ -1,13 +1,13 @@
 ---
 Author: Botond Baranyi
-Version: 10.0.0
-Date: 2024-04-15
+Version: 10.1.0
+Date: 2024-04-25
 
 ---
 = User Guide for TITAN Standalone ASN.1 Encoder
 :author: Botond Baranyi
-:revnumber: 10.0.0
-:revdate: 2024-04-15
+:revnumber: 10.1.0
+:revdate: 2024-04-25
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book

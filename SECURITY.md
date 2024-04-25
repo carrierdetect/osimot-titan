@@ -11,10 +11,11 @@ updates.
 
 | Version | Released   | Supported          | 
 | ------- | ---------- | ------------------ | 
+| 10.1.0  | 2024-04-25 | :white_check_mark: | 
 | 10.0.0  | 2023-11-15 | :white_check_mark: | 
-| 9.0.0   | 2023-05-17 | :white_check_mark: | 
-| 8.3.0   | 2023-01-17 | :white_check_mark: | 
-| 8.2.0   | 2022-05-09 | :white_check_mark: | 
+| 9.0.0   | 2023-05-17 | :x:                | 
+| 8.3.0   | 2023-01-17 | :x:                | 
+| 8.2.0   | 2022-05-09 | :x:                | 
 | < 8.1.0 | 2021-12-15 | :x:                | 
 
 ## Reporting a Vulnerability

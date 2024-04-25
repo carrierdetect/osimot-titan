@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 10.0.0
-Date: 2023-11-15
+Version: 10.1.0
+Date: 2024-04-25
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 10.0.0
-:revdate: 2023-11-15
+:revnumber: 10.1.0
+:revdate: 2024-04-25
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -27,12 +27,31 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 [[what-s-new-in-this-version]]
 = What’s new in this version?
 
+[[version-10-1-0]]
+== Version 10.1.0
+This release contains some new features and bugfixes:
+
+* C++ compiler
+  ** Bugfixes (592, 695, 703, 705, 707, 708, 709, 710, 711 ,717, 722, 725)
+  ** Standard uplift (600, 626, 634, 635, 639, 641, 645, 646, 648, 666, 668, 669, 670, 671, 675)
+  ** PER Encoder (718, 719, 720, 721, 724)
+     *** Standalone ASN.1 encoder generation (712, 714, 715, 723) 
+
+* Eclipse Plug-Ins
+  ** Bugfixes (515, 516, 517)
+
+* Language Server & NextGen Plug-Ins (VS Code, Theia, LS Eclipse)
+  ** Bugfixes (12, 14, 15, 22, 28, 30, 31, 32, 33, 35, 37, 39, 40, 41, 42, 43, 45)
+  ** General stability and robustness improvements
+
+* Usage of WSL2 as Windows alternative
+
 [[version-10-0-0]]
 == Version 10.0.0
 
 This release contains some new features and bugfixes:
 
-*	C++ compiler
+* C++ compiler
   ** Bugfixes (694, 699, 700, 701, 702)
   ** Standard uplift (647, 672, 677, 678, 679, 681, 683, 685, 686, 687, 693) 
   ** PER Encoder (691, see merge requests for details in this link)
@@ -43,7 +62,7 @@ This release contains some new features and bugfixes:
 * Language Server
   ** Bugfixes (1, 2, 3, 4)
 
-* NextGen Plug-Ins (VSCode, Theia, LS Eclipse)
+* NextGen Plug-Ins (VS Code, Theia, LS Eclipse)
   ** Bugfixes (1, 2, 4, 6, 11, 12)
   
 
