@@ -46,6 +46,7 @@ schema.json
 or
 .br
 .B compiler \-\-asn1enc
+.RB "[\| " \-bjop " \|]"
 module.asn ...
 .SH DESCRIPTION
 This manual page is a quick reference for the TTCN-3 and ASN.1 to C++ (or JSON schema)
@@ -416,7 +417,14 @@ to the end of the file).
 .TP
 .B \-\-asn1enc
 Generates code to be used for ASN.1 encoding and decoding only.
-Cannot be used together with any other command line option. Must be followed by a list of ASN.1 files.
+Must always be the first compiler option. From the previously listed options only the options
+for disabling the generation of BER, JSON and OER encoder/decoder functions can be used \(
+.B \-o
+is used for OER instead of 
+.B \-O
+\). There is also an option for disabling PER encoder/decoder functions:
+.B -p
+These options are followed by a list of ASN.1 file names.
 .SH EXIT STATUS
 The compiler exits with a status of zero when no errors were encountered
 during its operation. A status of one will be returned if syntax or

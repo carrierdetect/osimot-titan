@@ -30,6 +30,11 @@ or
 [source]
 compiler --ttcn2json [ -jf ] … [ -T ] module.ttcn [ -A ] module.asn … [ - schema.json ]
 
+or
+
+[source]
+compiler --asn1enc [ -bjop ] … module.asn …
+
 The compiler takes the name of files containing TTCN-3 and ASN.1 modules as arguments. The usual and recommended suffix is `.ttcn` for TTCN-3 and `.asn` for ASN.1 source files, but it is not stringentfootnote:[Other tool vendors may use .mp, .3mp or .asn1 suffixes as well.]. For TTCN-3 and ASN.1 modules, the names of the output files are the same as the name of the modules, except for the suffixes which are `.hh` and `.cc`.
 
 NOTE: In the ASN.1 module names hyphens are replaced by underscore character.
@@ -314,7 +319,7 @@ Disables attribute checks for `encvalue` and `decvalue`. Must be used together w
 +
 The single dash character as command line argument has a special meaning: it controls the selective code generation. After the list of all TTCN-3 and ASN.1 modules a subset of these files can be given separated by a dash. This option instructs the compiler to parse all modules, perform the semantic analysis on the entire module hierarchy, but generate code only for those modules that are listed after the dash again. It is not allowed to specify a file name after the dash that was not present in the list before the dash. If the single dash is not present in the command line the compiler will generate code for all modules.
 
-* `-ttcn2json`
+* `--ttcn2json`
 +
 Changes the purpose of the compiler to generate a JSON schema from the types defined in the specified TTCN-3 and ASN.1 modules.
 The parsing and semantic check of the input modules is still executed, but a JSON schema is generated instead of the {cpp} files.
@@ -331,6 +336,13 @@ Only types that have JSON encoding or decoding functions (or both) are validated
 * `- file`
 +
 The single dash character as command line argument can be used to specify the name of the generated JSON schema file (it must be followed by exactly one argument, which is the file name). If it is not present, the schema file name is generated from the name of the first input file (the extension "`.ttcn`" or "`.asn`" is replaced by "`.json`", or "`.json`" is appended to the end of the file name if neither extension is present).
+
+* `--asn1enc`
++
+Activates the standalone ASN.1 encoder/decoder operating mode of the compiler. This generates the minimum code needed to encode/decode ASN.1 values.
+The parsing and semantic check of the input modules is still executed, but all input files are treated as ASN.1 modules.
+This must always be the first compiler option, and the previously listed options don’t apply, apart from the options for disabling the generation of `BER`, `JSON` and `OER` encoder/decoder functions
+(`-o` is used for `OER` instead of `-O`). The option for disabling `PER` encoder/decoder functions is `-p`. See <<_30, [30]>> for defails about the Standalone ASN.1 Encoder.
 +
 The meaning of options is also included in the manual page of the compiler. If your TTCN-3 installation is correct, the command `man compiler` will show you this manual page. If not, check the `MANPATH` environment variable.
 

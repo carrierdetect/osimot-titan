@@ -406,7 +406,7 @@ static void usage()
     "	[-T] module.ttcn [-A] module.asn ...\n"
     "	or  %s -v\n"
     "	or  %s --ttcn2json [-jf] ... [-T] module.ttcn [-A] module.asn ... [- schema.json]\n"
-    "	or  %s --asn1enc module.asn ...\n"
+    "	or  %s --asn1enc [-bjop] module.asn ...\n"
     "\n"
     "OPTIONS:\n"
     "	-a:		force XER in ASN.1 files\n"
@@ -458,9 +458,15 @@ static void usage()
     "	-A file:	force interpretation of file as ASN.1 module\n"
     "	-v:		show version\n"
     "	--ttcn2json:	generate JSON schema from input modules\n"
+    "	--asn1enc:	only generate code for ASN.1 encoding & decoding\n"
     "JSON schema generator options:\n"
     "	-j:		only include types with JSON encoding\n"
-    "	-f:		only generate references to types with JSON encoding/decoding functions\n", argv0, argv0, argv0, argv0);
+    "	-f:		only generate references to types with JSON encoding/decoding functions\n"
+    "Standalone ASN.1 encoder options:\n"
+    "	-b:		disable BER encoder/decoder function generation\n"
+    "	-j:		disable JSON encoder/decoder function generation\n"
+    "	-o:		disable OER encoder/decoder function generation\n"
+    "	-p:		disable PER encoder/decoder function generation\n", argv0, argv0, argv0, argv0);
 }
 
 #define SET_FLAG(x) if (x##flag) {\
@@ -610,19 +616,45 @@ int main(int argc, char *argv[])
   }
   else if (0 == strcmp(argv[1], "--asn1enc")) {
     asn1_enc_only = TRUE;
-    for (int i = 2; i < argc; ++i) {
-      add_module(n_modules, module_list, argv[i], Module::MOD_ASN);
+    for ( ; ; ) {
+      int c = getopt(argc - 1, argv + 1, "bjop");
+      if (c == -1) {
+        break;
+      }
+      switch (c) {
+      case 'b':
+        ber_disabled = true;
+        break;
+      case 'j':
+        json_disabled = true;
+        break;
+      case 'o':
+        oer_disabled = true;
+        break;
+      case 'p':
+        per_disabled = true;
+        break;
+      default:
+        errflag = true;
+        print_usage = true;
+        break;
+      }
     }
-    if (0 == n_modules) {
-      ERROR("No ASN.1 modules specified after option `--asn1enc'");
-      errflag = true;
-      print_usage = true;
-    }
-    else {
-      asn1_modules_present = true;
-    }
-    for (size_t i = 0; i < n_modules; ++i) {
-      module_list[i].need_codegen = true;
+    if (!errflag) {
+      for (int i = optind + 1; i < argc; ++i) {
+        add_module(n_modules, module_list, argv[i], Module::MOD_ASN);
+      }
+      if (0 == n_modules) {
+        ERROR("No ASN.1 modules specified after option `--asn1enc'");
+        errflag = true;
+        print_usage = true;
+      }
+      else {
+        asn1_modules_present = true;
+      }
+      for (size_t i = 0; i < n_modules; ++i) {
+        module_list[i].need_codegen = true;
+      }
     }
   }
 

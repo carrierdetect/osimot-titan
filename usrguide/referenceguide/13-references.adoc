@@ -86,3 +86,6 @@
 
 [[_29]]
 * [29] link:https://www.itu.int/rec/T-REC-X.691-202102-I[ITU-T, X.691, Information technology - ASN.1 encoding rules: Specification of Packed Encoding Rules (PER)]
+
+[[_30]]
+* [30] link:https://gitlab.eclipse.org/eclipse/titan/titan.core/blob/master/usrguide/asn1enc_userguide/[User Guide for TITAN Standalone ASN.1 Encoder]
