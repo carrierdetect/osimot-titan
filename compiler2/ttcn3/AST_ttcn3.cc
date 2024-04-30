@@ -2833,7 +2833,7 @@ namespace Ttcn {
             "declared in this module. This is forbidden by the TTCN-3 standard, "
             "but is allowed in TITAN for backward compatibility",
             id.get_dispname().c_str());
-          parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+          parent_scope->get_enum_item_withId(id)->warning("Reused enumerated value is here");
         }
       }
     }
@@ -2884,7 +2884,7 @@ namespace Ttcn {
                 "declared in this module. This is forbidden by the TTCN-3 standard, "
                 "but is allowed in TITAN for backward compatibility",
                 id.get_dispname().c_str());
-              parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+              parent_scope->get_enum_item_withId(id)->warning("Reused enumerated value is here");
             }
           }
         }
@@ -11828,7 +11828,7 @@ namespace Ttcn {
               "declared in this module. This is forbidden by the TTCN-3 standard, "
               "but is allowed in TITAN for backward compatibility",
               id.get_dispname().c_str());
-            parent_scope->get_enum_item_withId(id)->note("Reused enumerated value is here");
+            parent_scope->get_enum_item_withId(id)->warning("Reused enumerated value is here");
           }
         }
       }
