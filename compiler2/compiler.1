@@ -418,12 +418,12 @@ to the end of the file).
 .B \-\-asn1enc
 Generates code to be used for ASN.1 encoding and decoding only.
 Must always be the first compiler option. From the previously listed options only the options
-for disabling the generation of BER, JSON and OER encoder/decoder functions can be used \(
+for disabling the generation of BER, JSON and OER encoder/decoder functions can be used (except
 .B \-o
-is used for OER instead of 
+is used instead of 
 .B \-O
-\). There is also an option for disabling PER encoder/decoder functions:
-.B -p
+for OER). There is also an option for disabling PER encoder/decoder functions:
+.B \-p.
 These options are followed by a list of ASN.1 file names.
 .SH EXIT STATUS
 The compiler exits with a status of zero when no errors were encountered
