@@ -190,7 +190,7 @@ void XMLParser::warningHandler(void *, const char *, ...) {
     return;
   }
 
-  xmlErrorPtr error = xmlGetLastError();
+  const xmlError *error = xmlGetLastError();
 
   if (error->file == NULL) {
     fprintf(stderr,
@@ -210,7 +210,7 @@ void XMLParser::warningHandler(void *, const char *, ...) {
 }
 
 void XMLParser::errorHandler(void *, const char *, ...) {
-  xmlErrorPtr error = xmlGetLastError();
+  const xmlError *error = xmlGetLastError();
 
   if (error->code == XML_SCHEMAP_SRC_RESOLVE) {
     return;
