@@ -3631,24 +3631,45 @@ namespace Ttcn {
     case Definition::A_PAR_VAL_IN:
     case Definition::A_PAR_VAL_OUT:
     case Definition::A_PAR_VAL_INOUT:
-      statementtype = S_START_COMP;
-      if (!t_val) {
-        error("The argument of start operation is missing, although it cannot "
-	  "be a start timer or start port operation");
-	goto error;
-      } else if (t_val->get_valuetype() != Value::V_REFD) {
-        t_val->error("The argument of start operation is not a function, "
-	  "although it cannot be a start timer or start port operation");
-	goto error;
-      } else {
-        comp_op.funcinstref = t_val->steal_ttcn_ref();
-	delete t_val;
+      switch (t_ass->get_Type()->get_typetype()) {
+      case Type::T_PORT:
+        statementtype = S_START_PORT;
+        port_op.portref = dynamic_cast<Reference*>(t_ref);
+        if (!port_op.portref) goto error;
+        if (t_val) {
+          t_val->error("Start port operation cannot have argument");
+          delete t_val;
+        }
+        chk_start_stop_port();
+        break;
+      case Type::T_TIMER:
+        statementtype = S_START_TIMER;
+        timer_op.timerref = dynamic_cast<Reference*>(t_ref);
+        if (!timer_op.timerref) goto error;
+        timer_op.value = t_val;
+        chk_start_timer();
+        break;
+      default:
+        statementtype = S_START_COMP;
+        if (!t_val) {
+          error("The argument of start operation is missing, although it cannot "
+            "be a start timer or start port operation");
+          goto error;
+        } else if (t_val->get_valuetype() != Value::V_REFD) {
+          t_val->error("The argument of start operation is not a function, "
+            "although it cannot be a start timer or start port operation");
+          goto error;
+        } else {
+          comp_op.funcinstref = t_val->steal_ttcn_ref();
+          delete t_val;
+        }
+        comp_op.compref = new Value(Value::V_REFD, t_ref);
+        comp_op.compref->set_my_scope(t_ref->get_my_scope());
+        comp_op.compref->set_fullname(t_ref->get_fullname());
+        comp_op.compref->set_location(*t_ref);
+        chk_start_comp();
+        break;
       }
-      comp_op.compref = new Value(Value::V_REFD, t_ref);
-      comp_op.compref->set_my_scope(t_ref->get_my_scope());
-      comp_op.compref->set_fullname(t_ref->get_fullname());
-      comp_op.compref->set_location(*t_ref);
-      chk_start_comp();
       break;
     default:
       t_ref->error("Port, timer or component reference was expected as the "
@@ -3698,12 +3719,29 @@ namespace Ttcn {
     case Definition::A_PAR_VAL_IN:
     case Definition::A_PAR_VAL_OUT:
     case Definition::A_PAR_VAL_INOUT:
-      statementtype = S_STOP_COMP;
-      comp_op.compref = new Value(Value::V_REFD, t_ref);
-      comp_op.compref->set_my_scope(t_ref->get_my_scope());
-      comp_op.compref->set_fullname(t_ref->get_fullname());
-      comp_op.compref->set_location(*t_ref);
-      chk_stop_kill_comp();
+      switch (t_ass->get_Type()->get_type_refd_last()->get_typetype()) {
+      case Type::T_PORT:
+        statementtype = S_STOP_PORT;
+        port_op.portref = dynamic_cast<Reference*>(t_ref);
+        if (!port_op.portref) goto error;
+        chk_start_stop_port();
+        break;
+      case Type::T_TIMER:
+        statementtype = S_STOP_TIMER;
+        timer_op.timerref = dynamic_cast<Reference*>(t_ref);
+        if (!timer_op.timerref) goto error;
+        timer_op.value = 0;
+        chk_stop_timer();
+        break;
+      default:
+        statementtype = S_STOP_COMP;
+        comp_op.compref = new Value(Value::V_REFD, t_ref);
+        comp_op.compref->set_my_scope(t_ref->get_my_scope());
+        comp_op.compref->set_fullname(t_ref->get_fullname());
+        comp_op.compref->set_location(*t_ref);
+        chk_stop_kill_comp();
+        break;
+      }
       break;
     default:
       t_ref->error("Port, timer or component reference was expected as the "
@@ -6526,6 +6564,23 @@ error:
       }
       if (p_ref->get_subrefs()) p_ref->error("Reference to %s cannot have "
 	"field or array sub-references", t_ass->get_description().c_str());
+      break;
+    case Common::Assignment::A_CONST:
+    case Common::Assignment::A_VAR:
+      if (t_ass->get_Type()->get_type_refd_last()->get_typetype() != Common::Type::T_TIMER) {
+        p_ref->error("Type mismatch: a timer value was expected instead of "
+          "type `%s'", t_ass->get_Type()->get_typename().c_str());
+      }
+      else {
+        if (p_any_from) {
+          p_ref->error("Reference to a timer array was expected instead of "
+            "a timer reference");
+        }
+        if (p_ref->get_subrefs()) {
+          p_ref->error("Reference to %s cannot have field or array sub-references",
+            t_ass->get_description().c_str());
+        }
+      }
       break;
     default:
       p_ref->error("Reference to a timer %s was expected instead of %s",

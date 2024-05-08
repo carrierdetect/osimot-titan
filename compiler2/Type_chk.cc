@@ -117,6 +117,7 @@ void Type::chk()
   case T_VERDICT:
   case T_DEFAULT:
   case T_ANY_T:
+  case T_TIMER:
     break;
   case T_INT_A:
     chk_Int_A();
@@ -4365,6 +4366,9 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
   case T_PORT:
     chk_this_value_Port(value, expected_value);
     break;
+  case T_TIMER:
+    chk_this_value_Timer(value, expected_value);
+    break;
   case T_SIGNATURE:
     self_ref = chk_this_value_Signature(value, lhs, expected_value, incomplete_allowed, out_inout_par_allowed, class_member_init);
     break;
@@ -4581,6 +4585,8 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     return self_ref;
   case Assignment::A_PORT:
   case Assignment::A_PAR_PORT:
+  case Assignment::A_TIMER:
+  case Assignment::A_PAR_TIMER:
     if (port_allowed != PORT_ALLOWED) {
       value->error("Reference to a %s was expected instead of %s",
         expected_value == EXPECTED_TEMPLATE ? "value or template" : "value",
@@ -6027,6 +6033,15 @@ void Type::chk_this_value_Port(Value* value, expected_value_t expected_value)
       value->get_valuetype() != Value::V_TTCN3_NULL) {
     value->error("Reference to a port or `null' was expected for port type `%s'",
                  get_fullname().c_str());
+    value->set_valuetype(Value::V_ERROR);
+  }
+}
+
+void Type::chk_this_value_Timer(Value* value, expected_value_t expected_value)
+{
+  if (expected_value != EXPECTED_TEMPLATE &&
+      value->get_valuetype() != Value::V_TTCN3_NULL) {
+    value->error("Reference to a timer or `null' was expected");
     value->set_valuetype(Value::V_ERROR);
   }
 }

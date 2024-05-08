@@ -1521,7 +1521,8 @@ namespace Ttcn {
             (gen_port_ref_postfix &&
              (ass->get_asstype() == Common::Assignment::A_CONST ||
               ass->get_asstype() == Common::Assignment::A_VAR) &&
-             ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT)) {
+             (ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT ||
+              ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_TIMER))) {
           exception_postfix = "()";
         }
         string lazy_fuzzy_postfix;
@@ -1614,7 +1615,8 @@ namespace Ttcn {
         (gen_port_ref_postfix &&
          (ass->get_asstype() == Common::Assignment::A_CONST ||
           ass->get_asstype() == Common::Assignment::A_VAR) &&
-         ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT)) {
+         (ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT ||
+          ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_TIMER))) {
       exception_postfix = "()";
     }
     string lazy_fuzzy_postfix;
@@ -6105,9 +6107,11 @@ namespace Ttcn {
       break;
     case Type::T_DEFAULT:
     case Type::T_PORT:
+    case Type::T_TIMER:
       if (asstype == A_EXCEPTION) {
         char* type_str = t->get_typetype() == Type::T_DEFAULT ?
-          mcopystr("the default type") : mprintf("port type `%s'", t->get_fullname().c_str());
+          mcopystr("the default type") : t->get_typetype() == Type::T_TIMER ?
+          mcopystr("the timer type") : mprintf("port type `%s'", t->get_fullname().c_str());
         error("Exception cannot be defined for %s", type_str);
         Free(type_str);
         break;
@@ -6823,6 +6827,12 @@ namespace Ttcn {
     Definition::set_my_scope(p_scope);
     if (dimensions) dimensions->set_my_scope(p_scope);
     if (default_duration) default_duration->set_my_scope(p_scope);
+  }
+
+  Type *Def_Timer::get_Type()
+  {
+    if (!checked) chk();
+    return Type::get_pooltype(Type::T_TIMER);
   }
 
   ArrayDimensions *Def_Timer::get_Dimensions()
@@ -10389,12 +10399,14 @@ namespace Ttcn {
 
   FormalPar::FormalPar(asstype_t p_asstype, Identifier* p_name,
     TemplateInstance *p_defval)
-    : Definition(p_asstype, p_name), type(0), my_parlist(0),
+    : Definition(p_asstype, p_name), my_parlist(0),
     used_as_lvalue(false), template_restriction(TR_NONE), eval(NORMAL_EVAL),
     defval_generated(false), usage_found(false)
   {
     if (p_asstype != A_PAR_TIMER)
       FATAL_ERROR("Ttcn::FormalPar::FormalPar(): invalid parameter type");
+    type = new Type(Type::T_TIMER);
+    type->set_ownertype(Type::OT_FORMAL_PAR, this);
     defval.ti = p_defval;
   }
   
@@ -10482,6 +10494,11 @@ namespace Ttcn {
             t->get_fullname().c_str(), get_assname());
         }
         break;
+      case Type::T_TIMER:
+        if (asstype != A_PAR_TIMER) {
+          FATAL_ERROR("FormalPar::chk()");
+        }
+        break;
       case Type::T_SIGNATURE:
         switch (asstype) {
         case A_PAR_TEMPL_IN:
@@ -10516,7 +10533,10 @@ namespace Ttcn {
           break;
         }
       }
-    } else if (asstype != A_PAR_TIMER) FATAL_ERROR("FormalPar::chk()");
+    }
+    else {
+      FATAL_ERROR("FormalPar::chk()");
+    }
     
     checked = true;
     
@@ -11123,9 +11143,14 @@ namespace Ttcn {
           ass->get_description().c_str());
         break; }
       case A_PAR_TIMER:
-        if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
-          "field or array sub-references", ass->get_description().c_str());
-        break;
+      case A_CONST:
+      case A_VAR:
+        if (ass->get_Type()->get_type_refd_last()->get_typetype() == Type::T_TIMER) {
+          if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
+            "field or array sub-references", ass->get_description().c_str());
+          break;
+        }
+        // else fall through
       default:
         ref->error("Reference to a timer or timer parameter was expected for "
           "a timer parameter instead of %s", ass->get_description().c_str());
@@ -11175,10 +11200,13 @@ namespace Ttcn {
       case A_PAR_PORT:
       case A_CONST:
       case A_VAR:
-        if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
-          "field or array sub-references", ass->get_description().c_str());
-        asstype_correct = true;
-        break;
+        if (ass->get_Type()->get_type_refd_last()->get_typetype() == Type::T_PORT) {
+          if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
+            "field or array sub-references", ass->get_description().c_str());
+          asstype_correct = true;
+          break;
+        }
+        // else fall through
       default:
         ref->error("Reference to a port or port parameter was expected for a "
           "port parameter instead of %s", ass->get_description().c_str());

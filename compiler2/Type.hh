@@ -55,7 +55,7 @@ enum namedbool { INCOMPLETE_NOT_ALLOWED = 0, INCOMPLETE_ALLOWED = 1, WARNING_FOR
   ASSIGNMENT_NOTATION = 14, VALUE_LIST_NOTATION = 15,
   OBJECT_NOT_ALLOWED = 0, OBJECT_ALLOWED = 16,
   OUT_INOUT_PAR_NOT_ALLOWED = 0, OUT_INOUT_PAR_ALLOWED = 17,
-  PORT_NOT_ALLOWED = 0, PORT_ALLOWED = 18, PORT_REF_ALLOWED = 19
+  PORT_NOT_ALLOWED = 0, PORT_ALLOWED = 18, PORT_REF_ALLOWED = 19 // also governs where timers are allowed
 };
 
 namespace Asn {
@@ -210,6 +210,7 @@ namespace Common {
       T_ANYTYPE, /**< anytype (TTCN-3) */
       T_CLASS, /**< class (TTCN-3) */
       T_ANY_T, /**< any (TTCN-3 open type) */
+      T_TIMER, /**< timer (TTCN-3) */
       // WRITE new type before this line
       T_LAST
     };       //DO NOT FORGET to update type_as_string[] in Type.cc 
@@ -1078,6 +1079,7 @@ namespace Common {
       namedbool implicit_omit, namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,
       namedbool class_member_init = NOT_CLASS_MEMBER_INIT);
     void chk_this_value_Port(Value* value, expected_value_t expected_value);
+    void chk_this_value_Timer(Value* value, expected_value_t expected_value);
     bool chk_this_value_Signature(Value *value, Common::Assignment *lhs,
       expected_value_t expected_value, namedbool incomplete_allowed,
       namedbool out_inout_par_allowed = OUT_INOUT_PAR_ALLOWED,

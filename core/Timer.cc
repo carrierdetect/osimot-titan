@@ -348,4 +348,188 @@ void TIMER::restore_control_timers()
   control_timers_saved = FALSE;
 }
 
+boolean TIMER::operator==(const TIMER& right_val) const
+{
+  return this == &right_val;
+}
+
+boolean TIMER::operator!=(const TIMER& right_val) const
+{
+  return this != &right_val;
+}
+
+boolean TIMER::operator==(null_type) const
+{
+  return FALSE;
+}
+
+boolean TIMER::operator!=(null_type) const
+{
+  return TRUE;
+}
+
+boolean operator==(null_type, const TIMER&)
+{
+  return FALSE;
+}
+
+boolean operator!=(null_type, const TIMER&)
+{
+  return TRUE;
+}
+
+
 TIMER testcase_timer("<testcase guard timer>");
+
+///////////////////////////////////////////////////////
+
+TIMER_REF::TIMER_REF()
+: ptr(NULL), bound_flag(FALSE)
+{
+
+}
+
+TIMER_REF::TIMER_REF(null_type)
+: ptr(NULL), bound_flag(TRUE)
+{
+
+}
+
+TIMER_REF::TIMER_REF(TIMER& p_timer)
+: ptr(&p_timer), bound_flag(TRUE)
+{
+
+}
+
+TIMER_REF::TIMER_REF(const TIMER_REF& p_other)
+: ptr(p_other.ptr), bound_flag(p_other.bound_flag)
+{
+  p_other.must_bound("Copying an unbound timer reference.");
+}
+
+TIMER_REF& TIMER_REF::operator=(null_type)
+{
+  ptr = NULL;
+  bound_flag = TRUE;
+  return *this;
+}
+
+TIMER_REF& TIMER_REF::operator=(TIMER& p_port)
+{
+  ptr = &p_port;
+  bound_flag = TRUE;
+  return *this;
+}
+
+TIMER_REF& TIMER_REF::operator=(const TIMER_REF& p_other)
+{
+  p_other.must_bound("Assignment of an unbound timer reference.");
+  ptr = p_other.ptr;
+  bound_flag = TRUE;
+  return *this;
+}
+
+boolean TIMER_REF::operator==(null_type) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  return ptr == NULL;
+}
+
+boolean TIMER_REF::operator!=(null_type) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  return ptr != NULL;
+}
+
+boolean TIMER_REF::operator==(const TIMER_REF& p_other) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  p_other.must_bound("Unbound right operand of timer reference comparison.");
+  return ptr == p_other.ptr;
+}
+
+boolean TIMER_REF::operator!=(const TIMER_REF& p_other) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  p_other.must_bound("Unbound right operand of timer reference comparison.");
+  return ptr != p_other.ptr;
+}
+
+boolean TIMER_REF::operator==(const TIMER& p_port) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  return ptr == &p_port;
+}
+
+boolean TIMER_REF::operator!=(const TIMER& p_port) const
+{
+  must_bound("Unbound left operand of timer reference comparison.");
+  return ptr != &p_port;
+}
+
+TIMER& TIMER_REF::operator()() const
+{
+  must_bound("Accessing an unbound timer reference.");
+  if (ptr == NULL) {
+    TTCN_error("Accessing a null timer reference.");
+  }
+  return *ptr;
+}
+
+void TIMER_REF::log() const
+{
+  if (!bound_flag) {
+    TTCN_Logger::log_event_unbound();
+  }
+  else if (ptr == NULL) {
+    TTCN_Logger::log_event_str("null");
+  }
+  else {
+    ptr->log();
+  }
+}
+
+void TIMER_REF::clean_up()
+{
+  ptr = NULL;
+  bound_flag = FALSE;
+}
+
+boolean TIMER_REF::is_bound() const
+{
+  return bound_flag;
+}
+
+boolean TIMER_REF::is_value() const
+{
+  return bound_flag;
+}
+
+boolean TIMER_REF::is_present() const
+{
+  return bound_flag && ptr != NULL;
+}
+
+boolean operator==(null_type, const TIMER_REF& right_val)
+{
+  right_val.must_bound("Unbound right operand of timer reference comparison.");
+  return right_val.ptr == NULL;
+}
+
+boolean operator!=(null_type, const TIMER_REF& right_val)
+{
+  right_val.must_bound("Unbound right operand of timer reference comparison.");
+  return right_val.ptr != NULL;
+}
+
+boolean operator==(const TIMER& left_val, const TIMER_REF& right_val)
+{
+  right_val.must_bound("Unbound right operand of timer reference comparison.");
+  return right_val.ptr == &left_val;
+}
+
+boolean operator!=(const TIMER& left_val, const TIMER_REF& right_val)
+{
+  right_val.must_bound("Unbound right operand of timer reference comparison.");
+  return right_val.ptr != &left_val;
+}

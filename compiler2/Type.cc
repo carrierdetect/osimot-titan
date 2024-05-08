@@ -169,7 +169,8 @@ namespace Common {
   "testcase reference(TTCN-3)",                  // T_TESTCASE
   "anytype(TTCN-3)",                             // T_ANYTYPE
   "class(TTCN-3)",                               // T_CLASS
-  "any(TTCN-3)"                                  // T_ANY_T
+  "any(TTCN-3)",                                 // T_ANY_T
+  "timer(TTCN-3)"                                // T_TIMER
   };
 
   // =================================
@@ -268,6 +269,7 @@ namespace Common {
     case T_DEFAULT:
     case T_CLASS: // for the built-in class 'object'
     case T_ANY_T:
+    case T_TIMER:
       break; // we have a pool type
     default:
       return 0; // no pool type for you!
@@ -506,6 +508,7 @@ namespace Common {
     case T_VERDICT:
     case T_DEFAULT:
     case T_ANY_T:
+    case T_TIMER:
       break;
     case T_INT_A:
     case T_BSTR_A:
@@ -725,6 +728,7 @@ namespace Common {
     case T_ADDRESS:
     case T_DEFAULT:
     case T_ANY_T:
+    case T_TIMER:
       break;
     case T_INT_A:
     case T_BSTR_A:
@@ -909,6 +913,7 @@ namespace Common {
     case T_VERDICT:
     case T_DEFAULT:
     case T_ANY_T:
+    case T_TIMER:
       break;
     case T_ANYTYPE: {
       u.secho.cfm = new CompFieldMap;
@@ -4375,6 +4380,7 @@ namespace Common {
     case T_ALTSTEP:
     case T_TESTCASE:
     case T_CLASS:
+    case T_TIMER:
       return p_tt1 == p_tt2;
     case T_OSTR:
       return p_tt2==T_OSTR || (!p_is_asn11 && p_tt2==T_ANY);
@@ -4598,6 +4604,7 @@ namespace Common {
     case T_HSTR:
     case T_VERDICT:
     case T_DEFAULT:
+    case T_TIMER:
       is_type_comp = (t1->typetype == t2->typetype);
       break;
     case T_OSTR:
@@ -8057,6 +8064,8 @@ namespace Common {
         string("OBJECT_REF<") + t->get_genname_own(p_scope) + string(">");
     case T_ANY_T:
       return string("ANY_TYPE");
+    case T_TIMER:
+      return string("TIMER_REF");
     case T_ARRAY:
       if (!t->u.array.in_typedef)
         return t->u.array.dimension->get_value_type(t->u.array.element_type,
@@ -8074,6 +8083,7 @@ namespace Common {
     switch (t->typetype) {
     case T_ERROR:
     case T_PORT:
+    case T_TIMER:
       // template classes do not exist for these types
       FATAL_ERROR("Type::get_genname_template()");
     case T_CLASS:
@@ -8266,6 +8276,8 @@ namespace Common {
       return "address";
     case T_ANY_T:
       return "any";
+    case T_TIMER:
+      return "timer";
     default:
       return 0;
     }
@@ -8862,6 +8874,9 @@ namespace Common {
       break;
     case T_ANY_T:
       DEBUG(level, "Type: any");
+      break;
+    case T_TIMER:
+      DEBUG(level, "Type: timer");
       break;
     default:
       DEBUG(level, "type (%d - %s)", typetype, const_cast<Type*>(this)->get_stringRepr().c_str());

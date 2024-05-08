@@ -4193,6 +4193,8 @@ namespace Common {
       case Assignment::A_PAR_TEMPL_INOUT:
       case Assignment::A_PORT:
       case Assignment::A_PAR_PORT:
+      case Assignment::A_TIMER:
+      case Assignment::A_PAR_TIMER:
         tmp_type=ass->get_Type();
         break;
       case Assignment::A_FUNCTION:
@@ -10454,6 +10456,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           case Assignment::A_PAR_VAL_INOUT:
           case Assignment::A_PORT:
           case Assignment::A_PAR_PORT:
+          case Assignment::A_TIMER:
+          case Assignment::A_PAR_TIMER:
             // the referred definition is not a constant
             u.ref.refd_last = this;
             break;

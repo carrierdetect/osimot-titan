@@ -395,7 +395,7 @@ namespace Ttcn {
     char* expr_cache;
     bool gen_class_defpar_prefix;
     bool gen_class_base_call_postfix;
-    bool gen_port_ref_postfix;
+    bool gen_port_ref_postfix; // also used for timer references
     
     /** Copy constructor. Private, used by Reference::clone() only */
     Reference(const Reference& p);
@@ -1423,6 +1423,7 @@ namespace Ttcn {
     virtual Def_Timer *clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);
+    virtual Type *get_Type();
     virtual ArrayDimensions *get_Dimensions();
     virtual void chk();
     virtual bool chk_identical(Definition *p_def);

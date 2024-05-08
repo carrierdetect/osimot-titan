@@ -1120,7 +1120,7 @@ static const string anyname("anytype");
 %type <type> NestedEnumDef NestedRecordDef NestedRecordOfDef NestedSetDef
   NestedSetOfDef NestedTypeDef NestedUnionDef PortDefAttribs ReferencedType
   Type TypeOrNestedTypeDef NestedFunctionTypeDef NestedAltstepTypeDef
-  NestedTestcaseTypeDef TypeOrAny
+  NestedTestcaseTypeDef TypeOrAny TypeOrTimer
 %type <types> optExtendsClassDef BaseClassList
 %type <types_with_mapping> TypeList AllOrTypeList AllOrTypeListWithFrom
 AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
@@ -1523,6 +1523,7 @@ TypeDef
 TypeDefBody
 TypeOrNestedTypeDef
 TypeOrAny
+TypeOrTimer
 UnionDef
 UnionFieldDef
 UnionFieldDefList
@@ -3935,8 +3936,13 @@ optBaseConstructorCall:
 
 /* A.1.6.1.2 Constant definitions */
 
+TypeOrTimer:
+  Type { $$ = $1; }
+| TimerKeyword { $$ = new Type(Type::T_TIMER); }
+;
+
 ConstDef: // 88
-  ConstKeyword Type ConstList
+  ConstKeyword TypeOrTimer ConstList
   {
     $$.nElements = $3.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
@@ -6305,7 +6311,7 @@ optInternalModifier:
 
 VarInstance: // 296
   VarKeyword optLazyOrFuzzyModifier optAbstractModifier
-  optFinalModifier optDeterministicModifier optInternalModifier Type VarList
+  optFinalModifier optDeterministicModifier optInternalModifier TypeOrTimer VarList
   {
     $$.nElements = $8.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(

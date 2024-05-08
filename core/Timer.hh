@@ -18,6 +18,7 @@
 #include <stdlib.h>
 
 #include "Types.h"
+#include "Error.hh"
 
 class FLOAT;
 class Index_Redirect;
@@ -108,8 +109,81 @@ public:
 
   static void save_control_timers();
   static void restore_control_timers();
+
+  boolean operator==(const TIMER& right_val) const;
+  boolean operator!=(const TIMER& right_val) const;
+  boolean operator==(null_type) const;
+  boolean operator!=(null_type) const;
 };
 
+boolean operator==(null_type, const TIMER&);
+boolean operator!=(null_type, const TIMER&);
+
 extern TIMER testcase_timer;
+
+class TIMER_REF
+{
+  friend boolean operator==(null_type, const TIMER_REF& right_val);
+  friend boolean operator!=(null_type, const TIMER_REF& right_val);
+  friend boolean operator==(const TIMER& left_val, const TIMER_REF& right_val);
+  friend boolean operator!=(const TIMER& left_val, const TIMER_REF& right_val);
+private:
+  TIMER* ptr; // NULL if it's a null reference
+  boolean bound_flag;
+public:
+  inline void must_bound(const char* err_msg) const {
+    if (!bound_flag) {
+      TTCN_error("%s", err_msg);
+    }
+  }
+  
+  TIMER_REF();
+
+  TIMER_REF(null_type);
+
+  TIMER_REF(TIMER& p_timer);
+
+  TIMER_REF(const TIMER_REF& p_other);
+
+  ~TIMER_REF() {}
+
+  TIMER_REF& operator=(null_type); // assignment operator for null reference
+
+  TIMER_REF& operator=(TIMER& p_port); // assignment operator for timer object
+
+  TIMER_REF& operator=(const TIMER_REF& p_other); // assignment operator for another timer reference
+
+  boolean operator==(null_type) const; // equality operator (with null reference)
+
+  boolean operator!=(null_type) const; // inequality operator (with null reference)
+  
+  boolean operator==(const TIMER_REF& p_other) const; // equality operator (with another timer reference)
+
+  boolean operator!=(const TIMER_REF& p_other) const; // inequality operator (with another timer reference)
+  
+  boolean operator==(const TIMER& p_port) const; // equality operator (with timer object)
+
+  boolean operator!=(const TIMER& p_port) const; // inequality operator (with timer object)
+
+  TIMER& operator()() const; // all access to the referenced timer is done through this operator
+  
+  void log() const;
+
+  void clean_up();
+
+  boolean is_bound() const;
+
+  boolean is_value() const;
+
+  boolean is_present() const;
+};
+
+boolean operator==(null_type, const TIMER_REF& right_val); // equality operator (with null reference, inverted)
+
+boolean operator!=(null_type, const TIMER_REF& right_val); // inequality operator (with null reference, inverted)
+
+boolean operator==(const TIMER& left_val, const TIMER_REF& right_val); // equality operator (with timer object, inverted)
+
+boolean operator!=(const TIMER& left_val, const TIMER_REF& right_val); // inequality operator (with timer object, inverted)
 
 #endif
