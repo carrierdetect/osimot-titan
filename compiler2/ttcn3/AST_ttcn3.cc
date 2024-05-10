@@ -11199,14 +11199,11 @@ namespace Ttcn {
         break; }
       case A_PAR_PORT:
       case A_CONST:
-      case A_VAR:
-        if (ass->get_Type()->get_type_refd_last()->get_typetype() == Type::T_PORT) {
-          if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
-            "field or array sub-references", ass->get_description().c_str());
-          asstype_correct = true;
-          break;
-        }
-        // else fall through
+      case A_VAR: // type of const/var is checked later
+        if (ref->get_subrefs()) ref->error("Reference to %s cannot have "
+          "field or array sub-references", ass->get_description().c_str());
+        asstype_correct = true;
+        break;
       default:
         ref->error("Reference to a port or port parameter was expected for a "
           "port parameter instead of %s", ass->get_description().c_str());
