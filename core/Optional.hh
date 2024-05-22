@@ -1066,12 +1066,20 @@ template<typename T_type>
 OPTIONAL<T_type>::operator const T_type&() const
 {
 #ifdef TITAN_RUNTIME_2
-  if (!is_present())
+  switch (get_selection()) {
 #else
-  if (optional_selection != OPTIONAL_PRESENT)
+  switch (optional_selection) {
 #endif
+  case OPTIONAL_OMIT:
     TTCN_error("Using the value of an optional field containing omit.");
-  return *optional_value;
+    break;
+  case OPTIONAL_PRESENT:
+    return *optional_value;
+  case OPTIONAL_UNBOUND:
+  default:
+    TTCN_error("Using the value of an unbound optional field.");
+    break;
+  }
 }
 
 template<typename T_type>
