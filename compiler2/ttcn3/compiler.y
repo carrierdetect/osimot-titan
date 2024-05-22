@@ -4260,7 +4260,14 @@ seqArraySpec:
 ;
 
 ArraySpec:
-  ArrayOrBitRef AssignmentChar TemplateBody
+  ArrayOrBitRef AssignmentChar NotUsedSymbol
+  {
+    Template* t = new Template(Template::TEMPLATE_NOTUSED);
+    t->set_location(infile, @3);
+    $$ = new IndexedTemplate($1, t);
+    $$->set_location(infile, @$);
+  }
+| ArrayOrBitRef AssignmentChar TemplateBody
   {
     $$ = new IndexedTemplate($1, $3);
     $$->set_location(infile, @$);
@@ -10477,7 +10484,7 @@ seqArrayExpressionSpec:
 ;
 
 ArrayExpressionSpec:
-  ArrayOrBitRef AssignmentChar Expression
+  ArrayOrBitRef AssignmentChar NotUsedOrExpression
   {
     $$ = new IndexedValue($1, $3);
     $$->set_location(infile, @$);

@@ -5859,10 +5859,20 @@ bool Type::chk_this_value_SeOf(Value *value, Common::Assignment *lhs, expected_v
           check_holes = false;
         }
         val->set_my_governor(u.seof.ofType);
-        u.seof.ofType->chk_this_value_ref(val);
-        self_ref |= u.seof.ofType->chk_this_value(val, lhs, expected_value,
-          incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
-          implicit_omit, NOT_STR_ELEM, class_member_init);
+        if (val->get_valuetype() == Value::V_NOTUSED) {
+          if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed) {
+            val->error("Not used symbol `-' is not allowed in this context");
+          }
+          else if (incomplete_allowed == WARNING_FOR_INCOMPLETE) {
+            val->warning("Not used symbol `-' in %s value", valuetypename);
+          }
+        }
+        else {
+          u.seof.ofType->chk_this_value_ref(val);
+          self_ref |= u.seof.ofType->chk_this_value(val, lhs, expected_value,
+            incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
+            implicit_omit, NOT_STR_ELEM, class_member_init);
+        }
       }
       if (check_holes) {
         if ((size_t)max_index != index_map.size() - 1) {

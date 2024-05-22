@@ -5067,6 +5067,9 @@ compile_time:
         // from here.
         for (size_t i = 0; i < nof_its; i++) {
           IndexedTemplate *it = u.indexed_templates->get_it_byIndex(i);
+          if (it->get_template()->templatetype == TEMPLATE_NOTUSED) {
+            continue;
+          }
           const string& tmp_id_1 = get_temporary_id();
           str = mputstr(str, "{\n");
           Value *index = (it->get_index()).get_val();

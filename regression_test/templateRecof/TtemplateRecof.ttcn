@@ -737,6 +737,73 @@ testcase templateRecofImplicationModulepar() runs on mycomp {
   setverdict(pass);
 }
 
+type record of bitstring RoBS;
+
+testcase templateRecofNotUsed() runs on mycomp {
+  var RoBS v := {
+    [0] := '111'B, 
+    [1] := '101'B, 
+    [2] := - 
+  };
+  
+  if (log2str(v) != "{ '111'B, '101'B }") {
+    setverdict(fail, "#1: ", v);
+  }
+
+  v := { '10111'B, -, '10'B }; 
+  
+  if (log2str(v) != "{ '10111'B, '101'B, '10'B }") {
+    setverdict(fail, "#2: ", v);
+  }
+
+  v := { 
+    [1] := '010'B
+  };
+  
+  if (log2str(v) != "{ '10111'B, '010'B, '10'B }") {
+    setverdict(fail, "#3: ", v);
+  }
+
+  v := {
+    [0] := -,
+    [1] := '001'B,
+    [2] := -
+  }; 
+  
+  if (log2str(v) != "{ '10111'B, '001'B, '10'B }") {
+    setverdict(fail, "#4: ", v);
+  }
+   
+  var template RoBS vt := {
+    [0] := '111?'B, 
+    [1] := ? length (1..3), 
+    [2] := - 
+  }
+  
+  if (log2str(vt) != "{ '111?'B, ? length (1 .. 3) }") {
+    setverdict(fail, "#5: ", vt);
+  }
+  
+  vt := { '111?'B, -, '10'B };
+  
+  if (log2str(vt) != "{ '111?'B, ? length (1 .. 3), '10'B }") {
+    setverdict(fail, "#6: ", vt);
+  }
+  
+  vt := { [2] := ? length (1..3) };
+  
+  if (log2str(vt) != "{ '111?'B, ? length (1 .. 3), ? length (1 .. 3) }") {
+    setverdict(fail, "#7: ", vt);
+  }
+  
+  vt := { [0] := -, [1] := ?, [2] := - };
+  
+  if (log2str(vt) != "{ '111?'B, ?, ? length (1 .. 3) }") {
+    setverdict(fail, "#8: ", vt);
+  }
+  setverdict(pass);
+}
+
 
 control {
  execute(templateRecofSpec());
@@ -773,5 +840,6 @@ control {
  execute(templateRecofDynamic());
  execute(templateRecofConjunctionModulepar());
  execute(templateRecofImplicationModulepar());
+ execute(templateRecofNotUsed());
 }
 }

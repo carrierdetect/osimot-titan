@@ -16060,6 +16060,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       const char *oftype_name_str = oftype_name.c_str();
       for (size_t i = 0; i < nof_ivs; i++)  {
         IndexedValue *iv = u.val_vs->get_iv_byIndex(i);
+        if (iv->get_value()->valuetype == V_NOTUSED) {
+          continue;
+        }
         const string& tmp_id_1 = get_temporary_id();
         str = mputstr(str, "{\n");
         Value *index = iv->get_index();
