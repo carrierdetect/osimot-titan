@@ -201,7 +201,7 @@ module NegSem_07_toplevel_003
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Using the value of an optional field containing omit.
+Dynamic test case error: Using the value of an unbound optional field.
 <END_RESULT>
 
 <END_TC>
