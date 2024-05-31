@@ -1338,8 +1338,8 @@ namespace Common {
 
   Module::Module(moduletype_t p_mt, Identifier *p_modid)
   : Scope(), moduletype(p_mt), modid(p_modid),
-    imp_checked(false), gen_code(false), has_checksum(false),
-    visible_mods(), module_checksum(),
+    imp_checked(false), gen_code(false), need_code_split(false),
+    has_checksum(false), visible_mods(), module_checksum(),
     bs_literals(), bp_literals(), hs_literals(), hp_literals(), os_literals(),
     op_literals(), cs_literals(), us_literals(), pp_literals(), mp_literals(),
     oid_literals(), tmp_id_count(0),

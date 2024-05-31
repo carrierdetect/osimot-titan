@@ -659,8 +659,12 @@ int main(int argc, char *argv[])
   }
 
   if (!ttcn2json && !asn1_enc_only) {
+    const char optstring[] = "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-";
+    const char optWArgs[] = "ACJKoPQTUVz";
+    const int numOptWArgs = strlen(optWArgs);
+
     for ( ; ; ) {
-      int c = getopt(argc, argv, "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-");
+      int c = getopt(argc, argv, optstring);
       if (c == -1) break;
       switch (c) {
       case 'U':
@@ -670,8 +674,18 @@ int main(int argc, char *argv[])
             "'type', or a positive number.", optarg);
           errflag = true;
         }
-        if (optind < argc && argv[optind][0] != '-') {
-          first_module_req_split = argv[optind];
+        for (int i = optind; i < argc; i++) {
+          if (argv[i][0] == '-') {
+            if (strlen(argv[i]) > 1)
+              for (int j = 0; j < numOptWArgs; j++)
+                if (argv[i][1] == optWArgs[j]) {
+                  i++;
+                  break;
+                }
+            continue;
+          }
+          first_module_req_split = argv[i];
+          break;
         }
         break;
       case 'a':

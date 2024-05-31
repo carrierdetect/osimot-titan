@@ -4897,8 +4897,12 @@ int main(int argc, char *argv[])
     return EXIT_FAILURE;
   }
 
+  const char optstring[] = "O:ab:c" C_flag "dDe:EfFgGhHiI:J:kK:o:lLmMnNpP:rRsSt:TU:vVwWXYz:Z";
+  const char optWArgs[] = "ObeIJKoPtUz";
+  const int numOptWArgs = strlen(optWArgs);
+
   for ( ; ; ) {
-    int c = getopt(argc, argv, "O:ab:c" C_flag "dDe:EfFgGhHiI:J:kK:o:lLmMnNpP:rRsSt:TU:vVwWXYz:Z");
+    int c = getopt(argc, argv, optstring);
     if (c == -1) break;
     switch (c) {
     case 'U':
@@ -4926,8 +4930,16 @@ int main(int argc, char *argv[])
         }
       }
       code_splitting_mode = n_slices == 1 ? "none" : optarg;
-      for (int i = optind; optind < argc; i++) {
-        if (argv[i][0] == '-') continue;
+      for (int i = optind; i < argc; i++) {
+        if (argv[i][0] == '-') {
+          if (strlen(argv[i]) > 1)
+            for (int j = 0; j < numOptWArgs; j++)
+              if (argv[i][1] == optWArgs[j]) {
+                i++;
+                break;
+              }
+          continue;
+        }
         first_module_req_split = argv[i];
         break;
       }
