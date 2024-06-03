@@ -654,6 +654,17 @@ namespace Common {
     virtual bool has_enum_item_withId(const Identifier& p_id) { return false; }
     virtual Common::Location* get_enum_item_withId(const Identifier& p_id)
       { FATAL_ERROR("Common::Assignment::get_enum_item_withId()"); }
+    
+    /** Helper class that tracks the execution of recursive functions in the 
+      * Type class in order to prevent infinite recursions. */
+    class RecursionTracker {
+      static map<Assignment*, void> asss;
+      Assignment* key;
+    public:
+      RecursionTracker(Assignment* t): key(t) { asss.add(t, NULL); }
+      ~RecursionTracker() { asss.erase(key); }
+      static bool is_happening(Assignment* t) { return asss.has_key(t); }
+    };
   };
 
   /** @} end of AST group */

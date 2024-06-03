@@ -1417,6 +1417,11 @@ namespace Ttcn {
   char* Reference::rearrange_init_code(char *str, Common::Module* usage_mod)
   {
     Common::Assignment* ass = get_refd_assignment_last();
+    // this helps avoid infinite recursions in case of TTCN-3 recursive functions
+    if (Common::Assignment::RecursionTracker::is_happening(ass)) {
+      return str;
+    }
+    Common::Assignment::RecursionTracker tracker(ass);
     switch (ass->get_asstype()) {
     case Common::Assignment::A_CONST:
     case Common::Assignment::A_VAR:

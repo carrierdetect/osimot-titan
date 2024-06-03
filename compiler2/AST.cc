@@ -53,6 +53,8 @@
 reffer::reffer(const char*) {}
 
 namespace Common {
+
+  map<Assignment*, void> Assignment::RecursionTracker::asss;
     
   // =================================
   // ===== Modules
