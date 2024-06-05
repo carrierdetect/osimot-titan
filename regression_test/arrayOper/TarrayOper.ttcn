@@ -907,6 +907,30 @@ testcase TemplateArray() runs on arrayOper_mycomp{
   { setverdict(pass); } else { setverdict(fail); };
 }
 
+//###########################################################################//
+
+type integer Arr[3..6];
+
+const Arr c_mixed := { 1, 2, [6] := 3, [5] := 4 };
+const Arr c_mixed_eq := { 1, 2, 4, 3 };
+
+testcase tc_array_mixed_notation() runs on arrayOper_mycomp {
+  var Arr v_mixed := { 4, 3, [5] := 2, [6] := 1 };
+  var Arr v_mixed_eq := { 4, 3, 2, 1 };
+  
+  if (c_mixed != c_mixed_eq) {
+    setverdict(fail, "#1: ", c_mixed);
+  }
+  
+  if (v_mixed != v_mixed_eq) {
+    setverdict(fail, "#2: ", v_mixed);
+  }
+  
+  log(c_mixed);
+  log(v_mixed);
+  setverdict(pass);
+}
+
 control
 {
  const arrayOper_tsetof2 cl_1[3][3]:={   // constant in control part
@@ -959,6 +983,8 @@ control
  execute(emptyTemplateArrayOneDimensional());
  execute(emptyTemplateArrayTwoDimensional());
  execute(TemplateArray());
+ 
+ execute(tc_array_mixed_notation());
 }
 
 }

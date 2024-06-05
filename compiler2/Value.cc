@@ -133,11 +133,13 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      u.val_vs=p.u.val_vs->clone();
+      u.seof.vs = p.u.seof.vs->clone();
+      u.seof.ivs = p.u.seof.ivs != NULL ? p.u.seof.ivs->clone() : NULL;
       break;
     case V_SEQ:
     case V_SET:
-      u.val_nvs=p.u.val_nvs->clone();
+      u.se.nvs = p.u.se.nvs->clone();
+      u.se.vs = p.u.se.vs != NULL ? p.u.se.vs->clone() : NULL;
       break;
     case V_REFD:
       u.ref.ref=p.u.ref.ref->clone();
@@ -744,11 +746,12 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      delete u.val_vs;
+      delete u.seof.vs;
+      delete u.seof.ivs;
       break;
     case V_SEQ:
     case V_SET:
-      delete u.val_nvs;
+      delete u.se.nvs;
       break;
     case V_REFD:
       delete u.ref.ref;
@@ -1173,7 +1176,7 @@ namespace Common {
     } // switch
   }
 
-  Value::Value(valuetype_t p_vt, Values *p_vs)
+  Value::Value(valuetype_t p_vt, Values *p_vs, Values *p_ivs)
     : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
   {
     if(!p_vs) FATAL_ERROR("NULL parameter");
@@ -1181,7 +1184,8 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      u.val_vs=p_vs;
+      u.seof.vs = p_vs;
+      u.seof.ivs = p_ivs;
       break;
     default:
       FATAL_ERROR("Value::Value()");
@@ -1736,14 +1740,15 @@ namespace Common {
     u.macro = p_macrotype;
   }
 
-  Value::Value(valuetype_t p_vt, NamedValues *p_nvs)
+  Value::Value(valuetype_t p_vt, NamedValues *p_nvs, Values *p_vs)
     : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
   {
     if(!p_nvs) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      u.val_nvs=p_nvs;
+      u.se.vs = p_vs;
+      u.se.nvs = p_nvs;
       break;
     default:
       FATAL_ERROR("Value::Value()");
@@ -1996,11 +2001,17 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      u.val_vs->set_fullname(p_fullname);
+      u.seof.vs->set_fullname(p_fullname);
+      if (u.seof.ivs != NULL) {
+        u.seof.ivs->set_fullname(p_fullname);
+      }
       break;
     case V_SEQ:
     case V_SET:
-      u.val_nvs->set_fullname(p_fullname);
+      u.se.nvs->set_fullname(p_fullname);
+      if (u.se.vs != NULL) {
+        u.se.vs->set_fullname(p_fullname);
+      }
       break;
     case V_REFD:
       u.ref.ref->set_fullname(p_fullname);
@@ -2039,11 +2050,17 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      u.val_vs->set_my_scope(p_scope);
+      u.seof.vs->set_my_scope(p_scope);
+      if (u.seof.ivs != NULL) {
+        u.seof.ivs->set_my_scope(p_scope);
+      }
       break;
     case V_SEQ:
     case V_SET:
-      u.val_nvs->set_my_scope(p_scope);
+      u.se.nvs->set_my_scope(p_scope);
+      if (u.se.vs != NULL) {
+        u.se.vs->set_my_scope(p_scope);
+      }
       break;
     case V_REFD:
       u.ref.ref->set_my_scope(p_scope);
@@ -2622,23 +2639,22 @@ namespace Common {
       break; }
     case V_SEQOF:
     case V_SETOF: {
-      if (!is_indexed()) {
-        size_t nof_vs = u.val_vs->get_nof_vs();
-        for (size_t i = 0; i < nof_vs; i++) {
-          string embedded_genname(p_genname);
-          embedded_genname += '[';
-          embedded_genname += Int2string(i);
-          embedded_genname += ']';
-          u.val_vs->get_v_byIndex(i)->set_genname_recursive(embedded_genname);
-        }
-      } else {
-        size_t nof_ivs = u.val_vs->get_nof_ivs();
+      size_t nof_vs = u.seof.vs->get_nof_vs();
+      for (size_t i = 0; i < nof_vs; i++) {
+        string embedded_genname(p_genname);
+        embedded_genname += '[';
+        embedded_genname += Int2string(i);
+        embedded_genname += ']';
+        u.seof.vs->get_v_byIndex(i)->set_genname_recursive(embedded_genname);
+      }
+      if (u.seof.ivs != NULL) {
+        size_t nof_ivs = u.seof.ivs->get_nof_ivs();
         for (size_t i = 0; i < nof_ivs; i++) {
           string embedded_genname(p_genname);
           embedded_genname += '[';
           embedded_genname += Int2string(i);
           embedded_genname += ']';
-          u.val_vs->get_iv_byIndex(i)->get_value()
+          u.seof.ivs->get_iv_byIndex(i)->get_value()
             ->set_genname_recursive(embedded_genname);
         }
       }
@@ -2648,23 +2664,22 @@ namespace Common {
       Type *type = my_governor->get_type_refd_last();
       if (type->get_typetype() != Type::T_ARRAY) return; // error recovery
       Int offset = type->get_dimension()->get_offset();
-      if (!is_indexed()) {
-        size_t nof_vs = u.val_vs->get_nof_vs();
-        for (size_t i = 0; i < nof_vs; i++) {
-          string embedded_genname(p_genname);
-          embedded_genname += '[';
-          embedded_genname += Int2string(offset + i);
-          embedded_genname += ']';
-          u.val_vs->get_v_byIndex(i)->set_genname_recursive(embedded_genname);
-        }
-      } else {
-        size_t nof_ivs = u.val_vs->get_nof_ivs();
+      size_t nof_vs = u.seof.vs->get_nof_vs();
+      for (size_t i = 0; i < nof_vs; i++) {
+        string embedded_genname(p_genname);
+        embedded_genname += '[';
+        embedded_genname += Int2string(offset + i);
+        embedded_genname += ']';
+        u.seof.vs->get_v_byIndex(i)->set_genname_recursive(embedded_genname);
+      }
+      if (u.seof.ivs != NULL) {
+        size_t nof_ivs = u.seof.ivs->get_nof_ivs();
         for (size_t i = 0; i < nof_ivs; i++) {
           string embedded_genname(p_genname);
           embedded_genname += '[';
           embedded_genname += Int2string(offset + i);
           embedded_genname += ']';
-          u.val_vs->get_iv_byIndex(i)->get_value()
+          u.seof.ivs->get_iv_byIndex(i)->get_value()
             ->set_genname_recursive(embedded_genname);
         }
       }
@@ -2674,9 +2689,9 @@ namespace Common {
       if (!my_governor) return; // error recovery
       Type *t = my_governor->get_type_refd_last();
       if (!t->is_secho()) return; // error recovery
-      size_t nof_nvs = u.val_nvs->get_nof_nvs();
+      size_t nof_nvs = u.se.nvs->get_nof_nvs();
       for (size_t i = 0; i < nof_nvs; i++) {
-	NamedValue *nv = u.val_nvs->get_nv_byIndex(i);
+	NamedValue *nv = u.se.nvs->get_nv_byIndex(i);
 	const Identifier& id = nv->get_name();
 	if (!t->has_comp_withName(id)) return; // error recovery
 	string embedded_genname(p_genname);
@@ -2703,19 +2718,19 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (!is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++)
-          u.val_vs->get_v_byIndex(i)->set_genname_prefix(p_genname_prefix);
-      } else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++)
-          u.val_vs->get_iv_byIndex(i)->get_value()
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        u.seof.vs->get_v_byIndex(i)->set_genname_prefix(p_genname_prefix);
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++)
+          u.seof.ivs->get_iv_byIndex(i)->get_value()
             ->set_genname_prefix(p_genname_prefix);
       }
       break;
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); i++)
-        u.val_nvs->get_nv_byIndex(i)->get_value()
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); i++)
+        u.se.nvs->get_nv_byIndex(i)->get_value()
 	  ->set_genname_prefix(p_genname_prefix);
       break;
     default:
@@ -3004,18 +3019,18 @@ namespace Common {
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (!is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++)
-          u.val_vs->get_v_byIndex(i)->set_code_section(p_code_section);
-      } else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++)
-          u.val_vs->get_iv_byIndex(i)->set_code_section(p_code_section);
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        u.seof.vs->get_v_byIndex(i)->set_code_section(p_code_section);
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++)
+          u.seof.ivs->get_iv_byIndex(i)->set_code_section(p_code_section);
       }
       break;
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); i++)
-        u.val_nvs->get_nv_byIndex(i)->get_value()
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); i++)
+        u.se.nvs->get_nv_byIndex(i)->get_value()
 	  ->set_code_section(p_code_section);
       break;
     case V_REFD:
@@ -3119,52 +3134,71 @@ namespace Common {
         v=dynamic_cast<Value*>(node);
         if(!v) {
           /* syntax error */
-          u.val_vs=new Values();
+          u.seof.vs = new Values();
+          u.seof.ivs = NULL;
         }
         else {
-          u.val_vs=v->u.val_vs; v->u.val_vs=0;
+          u.seof.vs = v->u.seof.vs;
+          u.seof.ivs = v->u.seof.ivs;
+          v->u.seof.vs = NULL;
+          v->u.seof.ivs = NULL;
         }
-        u.val_vs->set_my_scope(get_my_scope());
-	u.val_vs->set_fullname(get_fullname());
+        u.seof.vs->set_my_scope(get_my_scope());
+	      u.seof.vs->set_fullname(get_fullname());
+        if (u.seof.ivs != NULL) {
+          u.seof.ivs->set_my_scope(get_my_scope());
+          u.seof.ivs->set_fullname(get_fullname());
+        }
         break;}
       case V_SETOF: {
         Node *node=t_block->parse(KW_Block_SetOfValue);
         v=dynamic_cast<Value*>(node);
         if(!v) {
           /* syntax error */
-          u.val_vs=new Values();
+          u.seof.vs = new Values();
+          u.seof.ivs = NULL;
         }
         else {
-          u.val_vs=v->u.val_vs; v->u.val_vs=0;
+          u.seof.vs = v->u.seof.vs;
+          u.seof.ivs = v->u.seof.ivs;
+          v->u.seof.vs = NULL;
+          v->u.seof.ivs = NULL;
         }
-        u.val_vs->set_my_scope(get_my_scope());
-	u.val_vs->set_fullname(get_fullname());
+        u.seof.vs->set_my_scope(get_my_scope());
+	      u.seof.vs->set_fullname(get_fullname());
+        if (u.seof.ivs != NULL) {
+          u.seof.ivs->set_my_scope(get_my_scope());
+          u.seof.ivs->set_fullname(get_fullname());
+        }
         break;}
       case V_SEQ: {
         Node *node=t_block->parse(KW_Block_SequenceValue);
         v=dynamic_cast<Value*>(node);
         if(!v) {
           /* syntax error */
-          u.val_nvs=new NamedValues();
+          u.se.nvs = new NamedValues();
         }
         else {
-          u.val_nvs=v->u.val_nvs; v->u.val_nvs=0;
+          u.se.nvs = v->u.se.nvs;
+          v->u.se.nvs = NULL;
         }
-        u.val_nvs->set_my_scope(get_my_scope());
-	u.val_nvs->set_fullname(get_fullname());
+        u.se.nvs->set_my_scope(get_my_scope());
+	      u.se.nvs->set_fullname(get_fullname());
+        u.se.vs = NULL;
         break;}
       case V_SET: {
         Node *node=t_block->parse(KW_Block_SetValue);
         v=dynamic_cast<Value*>(node);
         if(!v) {
           /* syntax error */
-          u.val_nvs=new NamedValues();
+          u.se.nvs = new NamedValues();
         }
         else {
-          u.val_nvs=v->u.val_nvs; v->u.val_nvs=0;
+          u.se.nvs = v->u.se.nvs;
+          v->u.se.nvs = 0;
         }
-        u.val_nvs->set_my_scope(get_my_scope());
-	u.val_nvs->set_fullname(get_fullname());
+        u.se.nvs->set_my_scope(get_my_scope());
+	      u.se.nvs->set_fullname(get_fullname());
         break;}
       case V_OID: {
         Node *node=t_block->parse(KW_Block_OIDValue);
@@ -3358,7 +3392,8 @@ namespace Common {
     case V_SEQ:
       switch (p_valuetype) {
       case V_CHOICE: {
-        NamedValues *nvs = u.val_nvs;
+        delete u.se.vs;
+        NamedValues *nvs = u.se.nvs;
         if (nvs->get_nof_nvs() < 1) {
           error("Union value must have one active field");
           delete nvs;
@@ -3377,7 +3412,10 @@ namespace Common {
         // do nothing
         break;
       case V_REAL: {
-        NamedValues *nvs = u.val_nvs;
+        if (u.se.vs != NULL) {
+          FATAL_ERROR("Value::set_valuetype(seq->real)");
+        }
+        NamedValues *nvs = u.se.nvs;
         bool err = false;
         /* mantissa */
         Int i_mant = 0;
@@ -3467,41 +3505,16 @@ namespace Common {
         default:
           FATAL_ERROR("Value::set_valuetype()");
         }
-        Values *vals = u.val_vs;
-        size_t nof_vals = vals->get_nof_vs();
-        size_t nof_comps = t->get_nof_comps();
-        if (nof_vals > nof_comps) {
-          error("Too many elements in value list notation for type `%s': "
-                "%lu was expected instead of %lu",
-                t->get_typename().c_str(),
-                (unsigned long)nof_comps, (unsigned long)nof_vals);
+        if (u.seof.ivs != NULL) {
+          error("Index notation cannot be used for type `%s'", t->get_typename().c_str());
+          delete u.seof.ivs;
         }
-        size_t upper_limit;
-        bool allnotused;
-        if (nof_vals <= nof_comps) {
-          upper_limit = nof_vals;
-          allnotused = true;
-        } else {
-          upper_limit = nof_comps;
-          allnotused = false;
-        }
-        u.val_nvs = new NamedValues;
-        for (size_t i = 0; i < upper_limit; i++) {
-          Value *v = vals->steal_v_byIndex(i);
-          if (v->valuetype != V_NOTUSED) {
-            allnotused = false;
-          }
-            NamedValue *nv =
-              new NamedValue(t->get_comp_id_byIndex(i).clone(), v);
-            nv->set_location(*v);
-            u.val_nvs->add_nv(nv);
-        }
-        u.val_nvs->set_my_scope(get_my_scope());
-        u.val_nvs->set_fullname(get_fullname());
-        delete vals;
-        if (allnotused && nof_vals > 0)
-          warning("All elements of value list notation for type `%s' are not "
-                  "used symbols (`-')", t->get_typename().c_str());
+        u.se.vs = u.seof.vs;
+        u.se.nvs = new NamedValues;
+        valuetype = p_valuetype;
+        chk_mixed_notation();
+        u.se.nvs->set_my_scope(get_my_scope());
+        u.se.nvs->set_fullname(get_fullname());
         break; }
       case V_SETOF:
       case V_ARRAY:
@@ -6592,6 +6605,53 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     }
   }
 
+  void Value::chk_mixed_notation()
+  {
+    if (my_governor == NULL) {
+      FATAL_ERROR("Value::chk_mixed_notation()");
+    }
+    switch (valuetype) {
+    case V_SEQ:
+    case V_SET: 
+      if (u.se.vs != NULL) {
+        Type* t = my_governor->get_type_refd_last();
+        const char* notation_str = u.se.nvs->get_nof_nvs() != 0 ? "mixed" : "value list";
+        size_t nof_vals = u.se.vs->get_nof_vs();
+        size_t nof_comps = t->get_nof_comps();
+        if (nof_vals > nof_comps) {
+          error("Too many elements in %s notation for type `%s': %lu was expected instead of %lu",
+            notation_str, t->get_typename().c_str(),
+            (unsigned long) nof_comps, (unsigned long) nof_vals);
+        }
+        size_t upper_limit = nof_vals <= nof_comps ? nof_vals : nof_comps;
+        // go through the values in reverse order, so the last field in the value list notation
+        // is appended before the first field in the assignment notation
+        for (size_t i = upper_limit; i > 0; --i) {         Value *v = u.se.vs->steal_v_byIndex(i - 1);
+          NamedValue *nv = new NamedValue(t->get_comp_id_byIndex(i - 1).clone(), v);
+          nv->set_location(*v);
+          u.se.nvs->add_nv(nv, true); // append to the front of the existing named values
+        }
+        delete u.se.vs;
+        u.se.vs = NULL;
+        if (nof_vals > 0 && nof_vals <= nof_comps) {
+          bool allnotused = true;
+          for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+            if (u.se.nvs->get_nv_byIndex(i)->get_value()->valuetype!= V_NOTUSED) {
+              allnotused = false;
+            }
+          }
+          if (allnotused) {
+            warning("All elements of %s notation for type `%s' are not used symbols (`-')",
+              notation_str, t->get_typename().c_str());
+          }
+        }
+      }
+      break;
+    default:
+      FATAL_ERROR("Value::chk_mixed_notation()");
+    }
+  }
+
   void Value::chk_expr_operand_encode(ReferenceChain *refch,
                                       Type::expected_value_t exp_val)
   {
@@ -7234,7 +7294,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       case V_SEQOF:
       case V_SETOF:
       case V_ARRAY:
-        if (t_val->is_indexed()) {
+        if (t_val->get_nof_indexed_comps() != 0) {
           return -1;
         }
         break;
@@ -10035,11 +10095,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         switch (v1->valuetype) {
         case V_SEQOF:
         case V_SETOF:
-        case V_ARRAY: {
-          if(v1->u.val_vs->is_indexed())
-        	{ i = v1->u.val_vs->get_nof_ivs();}
-          else { i = v1->u.val_vs->get_nof_vs();}
-          break; }
+        case V_ARRAY:
+          i = v1->u.seof.vs->get_nof_vs() +
+            (v1->u.seof.ivs != NULL ? v1->u.seof.ivs->get_nof_ivs() : 0);
+          break;
         default:
           FATAL_ERROR("Value::evaluate_value()");
         }
@@ -10166,17 +10225,24 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++) {
-        if (!u.val_vs->get_v_byIndex(i)->evaluate_isvalue(false)) {
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        if (!u.seof.vs->get_v_byIndex(i)->evaluate_isvalue(false)) {
           return false;
+        }
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+          if (!u.seof.ivs->get_iv_byIndex(i)->get_value()->evaluate_isvalue(false)) {
+            return false;
+          }
         }
       }
       return true;
 
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); i++) {
-        if (!u.val_nvs->get_nv_byIndex(i)->get_value()
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); i++) {
+        if (!u.se.nvs->get_nv_byIndex(i)->get_value()
           ->evaluate_isvalue(true)) return false;
       }
       return true;
@@ -10554,22 +10620,23 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (!is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++) {
-          if (u.val_vs->get_v_byIndex(i)->is_unfoldable(refch, exp_val))
-            return true;
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        if (u.seof.vs->get_v_byIndex(i)->is_unfoldable(refch, exp_val)) {
+          return true;
         }
-      } else {
-    	  for(size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-    		  if (u.val_vs->get_iv_byIndex(i)->is_unfoldable(refch, exp_val))
+      }
+      if (u.seof.ivs != NULL) {
+    	  for(size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+    		  if (u.seof.ivs->get_iv_byIndex(i)->is_unfoldable(refch, exp_val)) {
     			  return true;
+          }
     	  }
       }
       return false;
     case V_SEQ:
     case V_SET:
-    	for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); i++) {
-    		if (u.val_nvs->get_nv_byIndex(i)->get_value()
+    	for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); i++) {
+    		if (u.se.nvs->get_nv_byIndex(i)->get_value()
     				->is_unfoldable(refch, exp_val)) return true;
     	}
       return false;
@@ -10914,9 +10981,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return 0;
     }
     // the common end for record & set types
-    if (u.val_nvs->has_nv_withName(field_id)) {
+    if (u.se.nvs->has_nv_withName(field_id)) {
       // everything is OK
-      return u.val_nvs->get_nv_byName(field_id)->get_value();
+      return u.se.nvs->get_nv_byName(field_id)->get_value();
     } else if (!is_asn1()) {
       if (!usedInIsbound && !silent) {
         loc.error("Reference to unbound field `%s'",
@@ -10931,7 +10998,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	Value *v = new Value(V_OMIT);
 	v->set_fullname(get_fullname() + "." + field_id.get_dispname());
 	v->set_my_scope(get_my_scope());
-	u.val_nvs->add_nv(new NamedValue(field_id.clone(), v));
+	u.se.nvs->add_nv(new NamedValue(field_id.clone(), v));
 	return v;
       } else if (cf->has_default()) {
 	// returning the component's default value
@@ -10996,33 +11063,36 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         switch (valuetype) {
         case V_SEQOF:
-          if (!is_indexed()) {
-            if (index >= static_cast<Int>(u.val_vs->get_nof_vs())) {
+          if (index >= static_cast<Int>(u.seof.vs->get_nof_vs())) {
+            if (u.seof.ivs == NULL) {
               if (!usedInIsbound && !silent) {
                 array_index->error("Index overflow in a value of `record of' "
-                                 "type `%s': the index is %s, but the value "
-                                 "has only %lu elements",
-                                 t->get_typename().c_str(),
-                                 Int2string(index).c_str(),
-                                 (unsigned long)u.val_vs->get_nof_vs());
+                  "type `%s': the index is %s, but the value has only %lu elements",
+                  t->get_typename().c_str(), Int2string(index).c_str(),
+                  (unsigned long)u.seof.vs->get_nof_vs());
               }
               return 0;
-            } else {
-              Value* temp = u.val_vs->get_v_byIndex((size_t)index);
-              if(!silent && temp->get_value_refd_last()->get_valuetype() == V_NOTUSED)
-                temp->error("Not used symbol is not allowed in this context");
-              return u.val_vs->get_v_byIndex((size_t)index);
             }
-          } else {
-            // Search the appropriate constant index.
-            for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-              Value *iv_index = u.val_vs->get_iv_byIndex(i)->get_index()
-                ->get_value_refd_last();
-              if (iv_index->get_valuetype() != V_INT) continue;
-              if (iv_index->get_val_Int()->get_val() == index)
-                return u.val_vs->get_iv_byIndex(i)->get_value();
+            else {
+              // Search the appropriate constant index.
+              for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+                Value *iv_index = u.seof.ivs->get_iv_byIndex(i)->get_index()->get_value_refd_last();
+                if (iv_index->get_valuetype() != V_INT) {
+                  continue;
+                }
+                if (iv_index->get_val_Int()->get_val() == index) {
+                  return u.seof.ivs->get_iv_byIndex(i)->get_value();
+                }
+              }
+              return 0;
             }
-            return 0;
+          }
+          else {
+            Value* temp = u.seof.vs->get_v_byIndex((size_t)index);
+            if (!silent && temp->get_value_refd_last()->get_valuetype() == V_NOTUSED) {
+              temp->error("Not used symbol is not allowed in this context");
+            }
+            return u.seof.vs->get_v_byIndex((size_t)index);
           }
           break;
         default:
@@ -11045,33 +11115,38 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         switch (valuetype) {
         case V_SETOF:
-          if (!is_indexed()) {
-            if (index >= static_cast<Int>(u.val_vs->get_nof_vs())) {
+          if (index >= static_cast<Int>(u.seof.vs->get_nof_vs())) {
+            if (u.seof.ivs == NULL) {
               if (!usedInIsbound && !silent) {
                 array_index->error("Index overflow in a value of `set of' type "
-                                 "`%s': the index is %s, but the value has "
-                                 "only %lu elements",
-                                 t->get_typename().c_str(),
-                                 Int2string(index).c_str(),
-                                 (unsigned long)u.val_vs->get_nof_vs());
+                  "`%s': the index is %s, but the value has only %lu elements",
+                  t->get_typename().c_str(), Int2string(index).c_str(),
+                  (unsigned long) u.seof.vs->get_nof_vs());
               }
               return 0;
-            } else {
-              Value* temp = u.val_vs->get_v_byIndex((size_t)index);
-              if(!silent && temp->get_value_refd_last()->get_valuetype() == V_NOTUSED)
-                temp->error("Not used symbol is not allowed in this context");
-              return temp;
             }
-          } else {
-            for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-              Value *iv_index = u.val_vs->get_iv_byIndex(i)->get_index()
-                ->get_value_refd_last();
-              if (iv_index->get_valuetype() != V_INT) continue;
-              if (iv_index->get_val_Int()->get_val() == index)
-                return u.val_vs->get_iv_byIndex(i)->get_value();
+            else {
+              for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+                Value *iv_index = u.seof.ivs->get_iv_byIndex(i)->get_index()
+                  ->get_value_refd_last();
+                if (iv_index->get_valuetype() != V_INT) {
+                  continue;
+                }
+                if (iv_index->get_val_Int()->get_val() == index) {
+                  return u.seof.ivs->get_iv_byIndex(i)->get_value();
+                }
+              }
+              return 0;
             }
-            return 0;
           }
+          else {
+            Value* temp = u.seof.vs->get_v_byIndex((size_t)index);
+            if (!silent && temp->get_value_refd_last()->get_valuetype() == V_NOTUSED) {
+              temp->error("Not used symbol is not allowed in this context");
+            }
+            return temp;
+          }
+          
           break;
         default:
           // remain silent, the error has been already reported
@@ -11088,23 +11163,28 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         if (valuetype == V_ARRAY && !dim->get_has_error()) {
           // perform the index transformation
           index -= dim->get_offset();
-          if (!is_indexed()) {
-            // check for index underflow/overflow or too few elements in the
-            // value
-            if (index < 0 ||
-                index >= static_cast<Int>(u.val_vs->get_nof_vs()))
-              return 0;
-            else return u.val_vs->get_v_byIndex((size_t)index);
-          } else {
-            if (index < 0) return 0;
-            for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-              Value *iv_index = u.val_vs->get_iv_byIndex(i)->get_index()
-                ->get_value_refd_last();
-              if (iv_index->get_valuetype() != V_INT) continue;
-              if (iv_index->get_val_Int()->get_val() == index)
-                return u.val_vs->get_iv_byIndex((size_t)index)->get_value();
-            }
+          if (index < 0) {
             return 0;
+          }
+          if (index < static_cast<Int>(u.seof.vs->get_nof_vs())) {
+            return u.seof.vs->get_v_byIndex((size_t)index);
+          }
+          else {
+            if (u.seof.ivs == NULL) {
+              return 0;
+            }
+            else {
+              for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+                Value *iv_index = u.seof.ivs->get_iv_byIndex(i)->get_index()->get_value_refd_last();
+                if (iv_index->get_valuetype() != V_INT) {
+                  continue;
+                }
+                if (iv_index->get_val_Int()->get_val() == index) {
+                  return u.seof.ivs->get_iv_byIndex((size_t)index)->get_value();
+                }
+              }
+              return 0;
+            }
           }
         } else {
           // remain silent, the error has been already reported
@@ -11432,11 +11512,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (u.val_vs->is_indexed()) return u.val_vs->get_nof_ivs();
-      else return u.val_vs->get_nof_vs();
+      return u.seof.vs->get_nof_vs() + (u.seof.ivs != NULL ? u.seof.ivs->get_nof_ivs() : 0);
     case V_SEQ:
     case V_SET:
-      return u.val_nvs->get_nof_nvs();
+      return u.se.nvs->get_nof_nvs();
     case V_BSTR:
     case V_HSTR:
     case V_CSTR:
@@ -11452,7 +11531,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     } // switch
   }
 
-  bool Value::is_indexed() const
+  size_t Value::get_nof_indexed_comps() const
   {
     switch (valuetype) {
     case V_SEQOF:
@@ -11460,9 +11539,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_ARRAY:
       // Applicable only for list-types.  Assigning a record/SEQUENCE or
       // set/SET with indexed notation is not supported.
-      return u.val_vs->is_indexed();
+      return u.seof.ivs != NULL ? u.seof.ivs->get_nof_ivs() : 0;
     default:
-      FATAL_ERROR("Value::is_indexed()");
+      FATAL_ERROR("Value::has_indexed_part()");
       break;
     }
     return false;
@@ -11543,9 +11622,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch (valuetype) {
     case V_SEQ:
     case V_SET:
-      if (!u.val_nvs)
-        u.val_nvs = new NamedValues();
-      u.val_nvs->add_nv(nv);
+      if (!u.se.nvs)
+        u.se.nvs = new NamedValues();
+      u.se.nvs->add_nv(nv);
       break;
     default:
       FATAL_ERROR("Value::add_se_comp()");
@@ -11557,7 +11636,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      return u.val_nvs->get_nv_byIndex(n);
+      return u.se.nvs->get_nv_byIndex(n);
     default:
       FATAL_ERROR("Value::get_se_comp_byIndex()");
       return 0;
@@ -11570,8 +11649,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (!is_indexed()) return u.val_vs->get_v_byIndex(n);
-      return u.val_vs->get_iv_byIndex(n)->get_value();
+      if (n < u.seof.vs->get_nof_vs()) {
+        return u.seof.vs->get_v_byIndex(n);
+      }
+      if (u.seof.ivs == NULL) {
+        FATAL_ERROR("Value::get_comp_byIndex()");
+      }
+      return u.seof.ivs->get_iv_byIndex(n - u.seof.vs->get_nof_vs())->get_value();
     default:
       FATAL_ERROR("Value::get_comp_byIndex()");
       return 0;
@@ -11584,8 +11668,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (!is_indexed()) FATAL_ERROR("Value::get_index_byIndex()");
-      return u.val_vs->get_iv_byIndex(n)->get_index();
+      if (u.seof.ivs == NULL) {
+        FATAL_ERROR("Value::get_index_byIndex()");
+      }
+      return u.seof.ivs->get_iv_byIndex(n - u.seof.vs->get_nof_vs())->get_index();
     default:
       FATAL_ERROR("Value::get_index_byIndex()");
       return 0;
@@ -11597,7 +11683,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      return u.val_nvs->has_nv_withName(p_name);
+      return u.se.nvs->has_nv_withName(p_name);
     case V_CHOICE:
       return u.choice.alt_name->get_dispname() == p_name.get_dispname();
     default:
@@ -11618,8 +11704,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     Value *v=get_value_refd_last();
     if(!(v->valuetype==V_SEQ || v->valuetype==V_SET))
       FATAL_ERROR("Value::field_is_present()");
-    return v->u.val_nvs->has_nv_withName(p_name)
-      && v->u.val_nvs->get_nv_byName(p_name)->get_value()
+    return v->u.se.nvs->has_nv_withName(p_name)
+      && v->u.se.nvs->get_nv_byName(p_name)->get_value()
       ->get_value_refd_last()->valuetype != V_OMIT;
   }
 
@@ -11628,7 +11714,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      return u.val_nvs->get_nv_byName(p_name);
+      return u.se.nvs->get_nv_byName(p_name);
     default:
       FATAL_ERROR("Value::get_se_comp_byName()");
       return 0;
@@ -11640,7 +11726,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      return u.val_nvs->get_nv_byName(p_name)->get_value();
+      return u.se.nvs->get_nv_byName(p_name)->get_value();
     case V_CHOICE:
       if(u.choice.alt_name->get_dispname() == p_name.get_dispname())
          return u.choice.alt_value;
@@ -11657,7 +11743,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch(valuetype) {
     case V_SEQ:
     case V_SET:
-      u.val_nvs->chk_dupl_id();
+      u.se.nvs->chk_dupl_id();
       break;
     default:
       FATAL_ERROR("Value::chk_dupl_id()");
@@ -11836,39 +11922,37 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (refch.add(v->get_fullname())) {
       switch (v->valuetype) {
       case V_CHOICE:
-	v->u.choice.alt_value->chk_recursions(refch);
-	break;
+        v->u.choice.alt_value->chk_recursions(refch);
+        break;
       case V_SEQOF:
       case V_SETOF:
       case V_ARRAY:
-        if (!v->is_indexed()) {
-          for (size_t i = 0; i < v->u.val_vs->get_nof_vs(); i++) {
+        for (size_t i = 0; i < v->u.seof.vs->get_nof_vs(); i++) {
+          refch.mark_state();
+          v->u.seof.vs->get_v_byIndex(i)->chk_recursions(refch);
+          refch.prev_state();
+        }
+        if (v->u.seof.ivs != NULL) {
+          for (size_t i = 0; i < v->u.seof.ivs->get_nof_ivs(); i++) {
             refch.mark_state();
-            v->u.val_vs->get_v_byIndex(i)->chk_recursions(refch);
-            refch.prev_state();
-          }
-        } else {
-          for (size_t i = 0; i < v->u.val_vs->get_nof_ivs(); i++) {
-            refch.mark_state();
-            v->u.val_vs->get_iv_byIndex(i)->get_value()
-              ->chk_recursions(refch);
+            v->u.seof.ivs->get_iv_byIndex(i)->get_value()->chk_recursions(refch);
             refch.prev_state();
           }
         }
         break;
       case V_SEQ:
       case V_SET:
-	for (size_t i = 0; i < v->u.val_nvs->get_nof_nvs(); i++) {
+	      for (size_t i = 0; i < v->u.se.nvs->get_nof_nvs(); i++) {
           refch.mark_state();
-	  v->u.val_nvs->get_nv_byIndex(i)->get_value()->chk_recursions(refch);
-	  refch.prev_state();
-	}
+          v->u.se.nvs->get_nv_byIndex(i)->get_value()->chk_recursions(refch);
+          refch.prev_state();
+        }
         break;
       case V_EXPR:
         chk_recursions_expr(refch);
         break;
       default:
-	break;
+	      break;
       }
       if (v->err_descrs) { // FIXME: make this work
         v->err_descrs->chk_recursions(refch);
@@ -12708,15 +12792,14 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SETOF:
     case V_ARRAY: {
       string ret_val("{ ");
-      if (!is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++) {
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        if (i > 0) ret_val += ", ";
+        ret_val += u.seof.vs->get_v_byIndex(i)->get_stringRepr();
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
           if (i > 0) ret_val += ", ";
-          ret_val += u.val_vs->get_v_byIndex(i)->get_stringRepr();
-        }
-      } else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-          if (i > 0) ret_val += ", ";
-          ret_val += u.val_vs->get_iv_byIndex(i)->get_value()->get_stringRepr();
+          ret_val += u.seof.ivs->get_iv_byIndex(i)->get_value()->get_stringRepr();
         }
       }
       ret_val += " }";
@@ -12725,9 +12808,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SET: {
       string ret_val("{ ");
       bool asn1_flag = !parse_only && is_asn1();
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); i++) {
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); i++) {
         if (i > 0) ret_val += ", ";
-          NamedValue *nv = u.val_nvs->get_nv_byIndex(i);
+          NamedValue *nv = u.se.nvs->get_nv_byIndex(i);
         ret_val += nv->get_name().get_dispname();
         if (asn1_flag) ret_val += ' ';
         else ret_val += " := ";
@@ -13521,58 +13604,76 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_ARRAY: {
       if (left->valuetype != right->valuetype) return false;
-      size_t ncomps = get_nof_comps();
+      size_t ncomps = left->get_nof_comps();
       if (ncomps != right->get_nof_comps()) return false;
 
-      if (left->is_indexed() && right->is_indexed()) { //both of them are indexed
+      size_t left_list_n = left->u.seof.vs->get_nof_vs();
+      size_t right_list_n = right->u.seof.vs->get_nof_vs();
+
+      // 1st part: value list on both sides
+      size_t list_end = left_list_n > right_list_n ? right_list_n : left_list_n;
+      for (size_t i = 0; i < list_end; i++) {
+        if (!(*(left->get_comp_byIndex(i)) == *(right->get_comp_byIndex(i)))) {
+          return false;
+        }
+      }
+
+      // 2nd part: value list on one side, indexed notation on the other
+      size_t mixed_end = left_list_n < right_list_n ? right_list_n : left_list_n;
+      if (mixed_end > list_end) {
+        Value* indexed_one = 0;
+        Value* not_indexed_one = 0;
+        Int indexed_offset = 0;
+
+        if (left_list_n < right_list_n) { // left is indexed, right is not
+          indexed_one = left;
+          not_indexed_one = right;
+          indexed_offset = left->valuetype == V_ARRAY ? left_governor->get_dimension()->get_offset() : 0;
+        }
+        else { // right indexed, left is not
+          indexed_one = right;
+          not_indexed_one = left;
+          indexed_offset = right->valuetype == V_ARRAY ? right_governor->get_dimension()->get_offset() : 0;
+        }
+
+        for (size_t i = list_end; i < mixed_end; ++i) {
+          Value* ind = indexed_one->get_index_byIndex(i)->get_value_refd_last();
+          if (!(ind->valuetype == V_INT &&
+                *(not_indexed_one->get_comp_byIndex(ind->u.val_Int->get_val() - indexed_offset)) ==
+                *(indexed_one->get_comp_byIndex(i)))) {
+            return false;
+          }
+        }
+      }
+
+      // 3rd part: indexed notation on both sides
+      if (ncomps > mixed_end) {
         bool found = false;
         map<IndexedValue*, void> uncovered;
-        for (size_t i = 0; i < left->get_nof_comps(); ++i)
-          uncovered.add(left->u.val_vs->get_iv_byIndex(i),0);
+        for (size_t i = mixed_end; i < ncomps; ++i) {
+          uncovered.add(left->u.seof.ivs->get_iv_byIndex(i), 0);
+        }
 
-        for (size_t i = 0; i < right->get_nof_comps(); ++i) {
+        for (size_t i = mixed_end; i < ncomps; ++i) {
           found = false;
           for (size_t j = 0; j < uncovered.size(); ++j) {
             if (*(uncovered.get_nth_key(j)->get_value()) ==
-              *(right->get_comp_byIndex(i)) &&
-              *(uncovered.get_nth_key(j)->get_index()) ==
-              *(right->get_index_byIndex(i))) {
-                found = true;
-                uncovered.erase(uncovered.get_nth_key(j));
-                break;
+                *(right->get_comp_byIndex(i)) &&
+                *(uncovered.get_nth_key(j)->get_index()) ==
+                *(right->get_index_byIndex(i))) {
+              found = true;
+              uncovered.erase(uncovered.get_nth_key(j));
+              break;
             }
           }
-          if (!found) break;
+          if (!found) {
+            break;
+          }
         }
         uncovered.clear();
         return found;
-      } else if (left->is_indexed() || right->is_indexed()) {
-        Value* indexed_one = 0;
-        Value* not_indexed_one = 0;
-
-        if(left->is_indexed()) { // left is indexed, right is not
-          indexed_one = left;
-          not_indexed_one = right;
-        } else { // right indexed, left is not
-          indexed_one = right;
-          not_indexed_one = left;
-        }
-
-        for(size_t i = 0; i < ncomps; ++i) {
-          Value* ind = indexed_one->get_index_byIndex(i)->get_value_refd_last();
-          if(!(ind->valuetype == V_INT &&
-            *(not_indexed_one->get_comp_byIndex(ind->u.val_Int->get_val())) ==
-            *(indexed_one->get_comp_byIndex(i))))
-            { return false; }
-        }
-        return true;
-      } else { // none of them is indexed
-        for (size_t i = 0; i < ncomps; i++) {
-          if (!(*(left->get_comp_byIndex(i)) == *(right->get_comp_byIndex(i))))
-            return false;
-        }
-        return true;
       }
+      return true;
     }
     case V_SETOF: {
       if (right->valuetype != V_SETOF) return false;
@@ -13666,21 +13767,19 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-          u.val_vs->get_iv_byIndex(i)->get_value()->reset_code_generated();
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->reset_code_generated();
         }
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->reset_code_generated();
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->reset_code_generated();
       }
       break;
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); ++i) {
-        u.val_nvs->get_nv_byIndex(i)->get_value()->reset_code_generated();
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->reset_code_generated();
       }
       break;
     case V_CHOICE:
@@ -13988,12 +14087,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case V_SEQOF:
     case V_SETOF:
-      if (!is_indexed()) str = generate_code_init_seof(str, name);
-      else str = generate_code_init_indexed(str, name);
+      str = generate_code_init_seof(str, name);
       break;
     case V_ARRAY:
-      if (!is_indexed()) str = generate_code_init_array(str, name);
-      else str = generate_code_init_indexed(str, name);
+      str = generate_code_init_array(str, name);
       break;
     case V_SEQ:
     case V_SET:
@@ -15214,7 +15311,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // which replace function to call (replace(int,int,X) or replace(int,int,X_template))
       Value* v4_last = v4->get_value_refd_last();
       if ((v4_last->valuetype == V_SEQOF || v4_last->valuetype == V_SETOF)
-          && !v4_last->u.val_vs->is_indexed() && v4_last->u.val_vs->get_nof_vs() == 0) {
+          && v4_last->u.seof.ivs == NULL && v4_last->u.seof.vs->get_nof_vs() == 0) {
         expr->expr = mputprintf(expr->expr, "(%s)", v4->my_governor->get_genname_value(my_scope).c_str());
       }
       v4->generate_code_expr_mandatory(expr);
@@ -16018,31 +16115,43 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   char *Value::generate_code_init_seof(char *str, const char *name)
   {
-    size_t nof_vs = u.val_vs->get_nof_vs();
-    if (nof_vs > 0) {
-      str = mputprintf(str, "%s.set_size(%lu);\n", name, (unsigned long)nof_vs);
-      const string& embedded_type =
-	my_governor->get_ofType()->get_genname_value(my_scope);
-      const char *embedded_type_str = embedded_type.c_str();
-      for (size_t i = 0; i < nof_vs; i++) {
-	Value *comp_v = u.val_vs->get_v_byIndex(i);
+    size_t nof_comps = get_nof_comps();
+    if (nof_comps > 0) {
+      size_t nof_vs = u.seof.vs->get_nof_vs();
+      if (nof_vs > 0) {
+        str = mputprintf(str, "%s.set_size(%lu);\n", name, (unsigned long) nof_comps);
+        Type *t_last = my_governor->get_type_refd_last();
+        const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope);
+        const char *embedded_type_str = embedded_type.c_str();
 
-	if (comp_v->valuetype == V_NOTUSED) continue;
-	else if (comp_v->needs_temp_ref()) {
-          const string& tmp_id = get_temporary_id();
-	  const char *tmp_id_str = tmp_id.c_str();
-	  str = mputprintf(str, "{\n"
-	    "%s& %s = %s[%lu];\n", embedded_type_str, tmp_id_str, name,
-            (unsigned long) i);
-	  str = comp_v->generate_code_init(str, tmp_id_str);
-	  str = mputstr(str, "}\n");
-	} else {
-	  char *embedded_name = mprintf("%s[%lu]", name, (unsigned long) i);
-	  str = comp_v->generate_code_init(str, embedded_name);
-	  Free(embedded_name);
-	}
+        for (size_t i = 0; i < nof_vs; i++) {
+          Value *comp_v = u.seof.vs->get_v_byIndex(i);
+
+          if (comp_v->valuetype == V_NOTUSED) {
+            continue;
+          }
+          else if (comp_v->needs_temp_ref()) {
+            const string& tmp_id = get_temporary_id();
+            const char *tmp_id_str = tmp_id.c_str();
+            str = mputprintf(str, "{\n"
+              "%s& %s = %s[%lu];\n", embedded_type_str, tmp_id_str, name,
+                    (unsigned long) i);
+            str = comp_v->generate_code_init(str, tmp_id_str);
+            str = mputstr(str, "}\n");
+          }
+          else {
+            char *embedded_name = mprintf("%s[%lu]", name, (unsigned long) i);
+            str = comp_v->generate_code_init(str, embedded_name);
+            Free(embedded_name);
+          }
+        }
       }
-    } else {
+
+      if (u.seof.ivs != NULL) {
+        str = generate_code_init_indexed(str, name);
+      }
+    }
+    else {
       str = mputprintf(str, "%s = NULL_VALUE;\n", name);
     }
     return str;
@@ -16050,7 +16159,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   char *Value::generate_code_init_indexed(char *str, const char *name)
   {
-    size_t nof_ivs = u.val_vs->get_nof_ivs();
+    if (u.seof.ivs == NULL) {
+      FATAL_ERROR("Value::generate_code_init_indexed");
+    }
+    size_t nof_ivs = u.seof.ivs->get_nof_ivs();
     if (nof_ivs > 0) {
       // Previous values can be truncated.  The concept is similar to
       // templates.
@@ -16059,7 +16171,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         t_last->get_ofType()->get_genname_value(my_scope);
       const char *oftype_name_str = oftype_name.c_str();
       for (size_t i = 0; i < nof_ivs; i++)  {
-        IndexedValue *iv = u.val_vs->get_iv_byIndex(i);
+        IndexedValue *iv = u.seof.ivs->get_iv_byIndex(i);
         if (iv->get_value()->valuetype == V_NOTUSED) {
           continue;
         }
@@ -16071,44 +16183,49 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           str = mputprintf(str, "int %s;\n", tmp_id_2.c_str());
           str = index->generate_code_init(str, tmp_id_2.c_str());
           str = mputprintf(str, "%s& %s = %s[%s];\n", oftype_name_str,
-                           tmp_id_1.c_str(), name, tmp_id_2.c_str());
+                          tmp_id_1.c_str(), name, tmp_id_2.c_str());
         } else {
           str = mputprintf(str, "%s& %s = %s[%s];\n", oftype_name_str,
-                           tmp_id_1.c_str(), name,
-                           (index->get_val_Int()->t_str()).c_str());
+                          tmp_id_1.c_str(), name,
+                          (index->get_val_Int()->t_str()).c_str());
         }
         str = iv->get_value()->generate_code_init(str, tmp_id_1.c_str());
         str = mputstr(str, "}\n");
       }
-    } else { str = mputprintf(str, "%s = NULL_VALUE;\n", name); }
+    }
     return str;
   }
 
   char *Value::generate_code_init_array(char *str, const char *name)
   {
-    size_t nof_vs = u.val_vs->get_nof_vs();
+    size_t nof_vs = u.seof.vs->get_nof_vs();
     Type *t_last = my_governor->get_type_refd_last();
     Int index_offset = t_last->get_dimension()->get_offset();
-    const string& embedded_type =
-      t_last->get_ofType()->get_genname_value(my_scope);
+    const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope);
     const char *embedded_type_str = embedded_type.c_str();
     for (size_t i = 0; i < nof_vs; i++) {
-      Value *comp_v = u.val_vs->get_v_byIndex(i);
-      if (comp_v->valuetype == V_NOTUSED) continue;
+      Value *comp_v = u.seof.vs->get_v_byIndex(i);
+      if (comp_v->valuetype == V_NOTUSED) {
+        continue;
+      }
       else if (comp_v->needs_temp_ref()) {
         const string& tmp_id = get_temporary_id();
-	const char *tmp_id_str = tmp_id.c_str();
-	str = mputprintf(str, "{\n"
-	  "%s& %s = %s[%s];\n", embedded_type_str, tmp_id_str, name,
-	  Int2string(index_offset + i).c_str());
-	str = comp_v->generate_code_init(str, tmp_id_str);
-	str = mputstr(str, "}\n");
-      } else {
-	char *embedded_name = mprintf("%s[%s]", name,
-	  Int2string(index_offset + i).c_str());
-	str = comp_v->generate_code_init(str, embedded_name);
-	Free(embedded_name);
+        const char *tmp_id_str = tmp_id.c_str();
+        str = mputprintf(str, "{\n"
+          "%s& %s = %s[%s];\n", embedded_type_str, tmp_id_str, name,
+          Int2string(index_offset + i).c_str());
+        str = comp_v->generate_code_init(str, tmp_id_str);
+        str = mputstr(str, "}\n");
       }
+      else {
+        char *embedded_name = mprintf("%s[%s]", name,
+          Int2string(index_offset + i).c_str());
+        str = comp_v->generate_code_init(str, embedded_name);
+        Free(embedded_name);
+      }
+    }
+    if (u.seof.ivs != NULL) {
+      str = generate_code_init_indexed(str, name);
     }
     return str;
   }
@@ -16123,8 +16240,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	const Identifier& field_id = cf->get_name();
 	const char *field_name = field_id.get_name().c_str();
 	Value *field_v;
-	if (u.val_nvs->has_nv_withName(field_id)) {
-	  field_v = u.val_nvs->get_nv_byName(field_id)->get_value();
+	if (u.se.nvs->has_nv_withName(field_id)) {
+	  field_v = u.se.nvs->get_nv_byName(field_id)->get_value();
           if (field_v->valuetype == V_NOTUSED) continue;
 	  if (field_v->valuetype == V_OMIT) field_v = 0;
 	} else if (is_asn1()) {
@@ -16288,18 +16405,16 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQOF:
     case V_SETOF:
       json.put_next_token(JSON_TOKEN_ARRAY_START);
-      if (!u.val_vs->is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->generate_json_value(json, allow_special_float,
-            union_value_list, omit_combo);
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->generate_json_value(json, allow_special_float,
+          union_value_list, omit_combo);
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
           // look for the entry with index equal to i
-          for (size_t j = 0; j < u.val_vs->get_nof_ivs(); ++j) {
-            if (u.val_vs->get_iv_byIndex(j)->get_index()->get_val_Int()->get_val() == (Int)i) {
-              u.val_vs->get_iv_byIndex(j)->get_value()->generate_json_value(json,
+          for (size_t j = 0; j < u.seof.ivs->get_nof_ivs(); ++j) {
+            if (u.seof.ivs->get_iv_byIndex(j)->get_index()->get_val_Int()->get_val() == (Int)i) {
+              u.seof.ivs->get_iv_byIndex(j)->get_value()->generate_json_value(json,
                 allow_special_float, union_value_list, omit_combo);
               break;
             }
@@ -16447,8 +16562,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SETOF:
       // only an empty record/set of value can be represented as an in-line
       // expression
-      if (!is_indexed()) return u.val_vs->get_nof_vs() == 0;
-      else return u.val_vs->get_nof_ivs() == 0;
+      return get_nof_comps() == 0;
     case V_SEQ:
     case V_SET: {
       // only a value for an empty record/set type can be represented as an
@@ -16555,13 +16669,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return "OBJID(" + Int2string(nof_comps) + ", " + oi_str + ")"; }
     case V_SEQOF:
     case V_SETOF:
-      if (u.val_vs->get_nof_vs() > 0)
-        FATAL_ERROR("Value::get_single_expr()");
-      return string("NULL_VALUE");
     case V_SEQ:
     case V_SET:
-      if (u.val_nvs->get_nof_nvs() > 0)
+      if (get_nof_comps() > 0) {
         FATAL_ERROR("Value::get_single_expr()");
+      }
       return string("NULL_VALUE");
     case V_REFD: {
       Value *v_last = get_value_refd_last();
@@ -16931,37 +17043,40 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     switch (valuetype) {
     case V_SEQOF:
     case V_SETOF:
-      if (!is_indexed()) {
-        // Temporary reference is needed if the value has at least one real
-        // element (i.e. it is not empty or contains only not used symbols).
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++) {
-          if (u.val_vs->get_v_byIndex(i)->valuetype != V_NOTUSED) return true;
+      // Temporary reference is needed if the value has at least one real
+      // element (i.e. it is not empty or contains only not used symbols).
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        if (u.seof.vs->get_v_byIndex(i)->valuetype != V_NOTUSED) {
+          return true;
         }
-      } else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-          if (u.val_vs->get_iv_byIndex(i)->get_value()
-              ->valuetype != V_NOTUSED)
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+          if (u.seof.ivs->get_iv_byIndex(i)->get_value()->valuetype != V_NOTUSED) {
             return true;
+          }
         }
       }
       return false;
     case V_ARRAY: {
       size_t nof_real_vs = 0;
-      if (!is_indexed()) {
-        // Temporary reference is needed if the array value has at least two
-        // real elements (excluding not used symbols).
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); i++) {
-          if (u.val_vs->get_v_byIndex(i)->valuetype != V_NOTUSED) {
-            nof_real_vs++;
-            if (nof_real_vs > 1) return true;
+      // Temporary reference is needed if the array value has at least two
+      // real elements (excluding not used symbols).
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); i++) {
+        if (u.seof.vs->get_v_byIndex(i)->valuetype != V_NOTUSED) {
+          nof_real_vs++;
+          if (nof_real_vs > 1) {
+            return true;
           }
         }
-      } else {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); i++) {
-          if (u.val_vs->get_iv_byIndex(i)->get_value()
-              ->valuetype != V_NOTUSED) {
+      }
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); i++) {
+          if (u.seof.ivs->get_iv_byIndex(i)->get_value()->valuetype != V_NOTUSED) {
             nof_real_vs++;
-            if (nof_real_vs > 1) return true;
+            if (nof_real_vs > 1) {
+              return true;
+            }
           }
         }
       }
@@ -16975,7 +17090,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       } else {
 	// incomplete values are allowed in TTCN-3
 	// we should check the number of value components
-	return u.val_nvs->get_nof_nvs() > 1;
+	return u.se.nvs->get_nof_nvs() > 1;
       }
     case V_ERROR:
     case V_NAMEDINT:
@@ -17134,22 +17249,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break; }
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); ++i) {
-        u.val_nvs->get_nv_byIndex(i)->get_value()->chk_defpar_in_class(default_ctor, in_base_call, in_method);
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->chk_defpar_in_class(default_ctor, in_base_call, in_method);
       }
       break;
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (u.val_vs->is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-          u.val_vs->get_iv_byIndex(i)->get_value()->chk_defpar_in_class(default_ctor, in_base_call, in_method);
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->chk_defpar_in_class(default_ctor, in_base_call, in_method);
         }
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->chk_defpar_in_class(default_ctor, in_base_call, in_method);
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->chk_defpar_in_class(default_ctor, in_base_call, in_method);
       }
       break;
     case V_CHOICE:
@@ -17374,22 +17487,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break; }
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); ++i) {
-        u.val_nvs->get_nv_byIndex(i)->get_value()->chk_class_member(p_class);
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->chk_class_member(p_class);
       }
       break;
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (u.val_vs->is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-          u.val_vs->get_iv_byIndex(i)->get_value()->chk_class_member(p_class);
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->chk_class_member(p_class);
         }
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->chk_class_member(p_class);
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->chk_class_member(p_class);
       }
       break;
     case V_CHOICE:
@@ -17614,22 +17725,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break; }
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); ++i) {
-        u.val_nvs->get_nv_byIndex(i)->get_value()->set_gen_class_defpar_prefix();
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->set_gen_class_defpar_prefix();
       }
       break;
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (u.val_vs->is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-          u.val_vs->get_iv_byIndex(i)->get_value()->set_gen_class_defpar_prefix();
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->set_gen_class_defpar_prefix();
         }
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->set_gen_class_defpar_prefix();
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->set_gen_class_defpar_prefix();
       }
       break;
     case V_CHOICE:
@@ -17848,22 +17957,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break; }
     case V_SEQ:
     case V_SET:
-      for (size_t i = 0; i < u.val_nvs->get_nof_nvs(); ++i) {
-        u.val_nvs->get_nv_byIndex(i)->get_value()->set_gen_class_base_call_postfix();
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->set_gen_class_base_call_postfix();
       }
       break;
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
-      if (u.val_vs->is_indexed()) {
-        for (size_t i = 0; i < u.val_vs->get_nof_ivs(); ++i) {
-          u.val_vs->get_iv_byIndex(i)->get_value()->set_gen_class_base_call_postfix();
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->set_gen_class_base_call_postfix();
         }
       }
-      else {
-        for (size_t i = 0; i < u.val_vs->get_nof_vs(); ++i) {
-          u.val_vs->get_v_byIndex(i)->set_gen_class_base_call_postfix();
-        }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->set_gen_class_base_call_postfix();
       }
       break;
     case V_CHOICE:

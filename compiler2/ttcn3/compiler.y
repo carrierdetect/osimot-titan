@@ -10420,15 +10420,34 @@ Expression: // 579
 ;
 
 CompoundExpression: // 565
-  FieldExpressionList { $$ = $1; }
-| ArrayExpressionList { $$ = $1; }
-| ArrayExpression { $$ = $1; }
-;
-
-FieldExpressionList: // 581
-  '{' seqFieldExpressionSpec optError '}'
+  '{' '}'
   {
-    $$ = new Value(Value::V_SEQ, $2);
+    $$ = new Value(Value::V_SEQOF, new Values, NULL);
+    $$->set_location(infile, @$);
+  }
+| '{' seqFieldExpressionSpec '}'
+  {
+    $$ = new Value(Value::V_SEQ, $2, NULL);
+    $$->set_location(infile, @$);
+  }
+| '{' ArrayElementExpressionList '}'
+  {
+    $$ = new Value(Value::V_SEQOF, $2, NULL);
+    $$->set_location(infile, @$);
+  }
+| '{' seqArrayExpressionSpec '}'
+  {
+    $$ = new Value(Value::V_SEQOF, new Values, $2);
+    $$->set_location(infile, @$);
+  }
+| '{' ArrayElementExpressionList ',' seqFieldExpressionSpec '}'
+  {
+    $$ = new Value(Value::V_SEQ, $4, $2);
+    $$->set_location(infile, @$);
+  }
+| '{' ArrayElementExpressionList ',' seqArrayExpressionSpec '}'
+  {
+    $$ = new Value(Value::V_SEQOF, $2, $4);
     $$->set_location(infile, @$);
   }
 ;
@@ -10439,17 +10458,11 @@ seqFieldExpressionSpec:
     $$ = new NamedValues();
     $$->add_nv($1);
   }
-| error FieldExpressionSpec
-  {
-    $$ = new NamedValues();
-    $$->add_nv($2);
-  }
-| seqFieldExpressionSpec optError ',' optError FieldExpressionSpec
+| seqFieldExpressionSpec ',' FieldExpressionSpec
   {
     $$ = $1;
-    $$->add_nv($5);
+    $$->add_nv($3);
   }
-| seqFieldExpressionSpec optError ',' error { $$ = $1; }
 ;
 
 FieldExpressionSpec: // 582
@@ -10460,27 +10473,18 @@ FieldExpressionSpec: // 582
   }
 ;
 
-ArrayExpressionList:
-  '{' seqArrayExpressionSpec optError '}'
-  {
-    $$ = new Value(Value::V_SEQOF, $2);
-    $$->set_location(infile, @$);
-  }
-;
-
 seqArrayExpressionSpec:
-  optError ArrayExpressionSpec
+  ArrayExpressionSpec
   {
     // The only place for indexed-list notation.
     $$ = new Values(true);
-    $$->add_iv($2);
+    $$->add_iv($1);
   }
-| seqArrayExpressionSpec optError ',' optError ArrayExpressionSpec
+| seqArrayExpressionSpec ',' ArrayExpressionSpec
   {
     $$ = $1;
-    $$->add_iv($5);
+    $$->add_iv($3);
   }
-| seqArrayExpressionSpec optError ',' error { $$ = $1; }
 ;
 
 ArrayExpressionSpec:
@@ -10491,41 +10495,17 @@ ArrayExpressionSpec:
   }
 ;
 
-ArrayExpression: // 583
-  '{' '}'
-  {
-    $$ = new Value(Value::V_SEQOF, new Values);
-    $$->set_location(infile, @$);
-  }
-| '{' ArrayElementExpressionList optError '}'
-  {
-    $$ = new Value(Value::V_SEQOF, $2);
-    $$->set_location(infile, @$);
-  }
-| '{' error '}'
-  {
-    $$ = new Value(Value::V_ERROR);
-    $$->set_location(infile, @$);
-  }
-;
-
 ArrayElementExpressionList: // 584
   NotUsedOrExpression
   {
     $$ = new Values;
     $$->add_v($1);
   }
-| error NotUsedOrExpression
-  {
-    $$ = new Values;
-    $$->add_v($2);
-  }
-| ArrayElementExpressionList optError ',' optError NotUsedOrExpression
+| ArrayElementExpressionList ',' NotUsedOrExpression
   {
     $$ = $1;
-    $$->add_v($5);
+    $$->add_v($3);
   }
-| ArrayElementExpressionList optError ',' error { $$ = $1; }
 ;
 
 NotUsedOrExpression: // 585

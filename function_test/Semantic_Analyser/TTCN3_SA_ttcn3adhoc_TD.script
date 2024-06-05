@@ -3494,8 +3494,11 @@ testcase tc () runs on empty
 <RESULT COUNT 16>
 (?is)\berror:.+?A.+?value.+?or.+?expression.+?type.+?integer.+?was.+?expected
 <END_RESULT>
-<RESULT COUNT 3>
+<RESULT COUNT 1>
 (?is)\berror:.+?A.+?non-negative.+?integer.+?expected.+?indexing.+?instead.+?of
+<END_RESULT>
+<RESULT COUNT 2>
+(?is)\berror:.+?An.+?integer.+?value.+?greater.+?equal.+?expected.+?indexing.+?instead.+?of
 <END_RESULT>
 <RESULT COUNT 1>
 (?is)\berror:.+?Indexed assignment notation cannot be used for record type

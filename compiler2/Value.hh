@@ -335,8 +335,14 @@ namespace Common {
         Identifier *alt_name; /**< The name of the selected alternative */
         Value *alt_value; /**< The value given */
       } choice;
-      Values *val_vs;
-      NamedValues *val_nvs;
+      struct {
+        NamedValues *nvs; /**< assignment notation (always set) */
+        Values *vs; /**< value list notation (may be null) */
+      } se;
+      struct {
+        Values* vs; /**< value list notation (always set) */
+        Values* ivs;  /**< indexed notation (may be null) */
+      } seof;
       struct {
         Reference *ref;
         Value *refd_last; /**< cache */
@@ -421,7 +427,7 @@ namespace Common {
     Value(valuetype_t p_vt, Identifier *p_val_id);
     Value(valuetype_t p_vt, Identifier *p_id, Value *p_val);
     Value(valuetype_t p_vt, const Real& p_val_Real);
-    Value(valuetype_t p_vt, Values *p_vs);
+    Value(valuetype_t p_vt, Values *p_vs, Values *p_ivs);
     Value(valuetype_t p_vt, Value *p_v, Ttcn::ParsedActualParameters *p_t_list);
     /** Constructor used by V_EXPR "-": RND, TESTCASENAME, COMP_NULL, COMP_MTC,
      *  COMP_SYSTEM, COMP_SELF, COMP_RUNNING_ANY, COMP_RUNNING_ALL,
@@ -478,7 +484,7 @@ namespace Common {
     Value(operationtype_t p_optype, LogArguments *p_logargs);
     /** Constructor used by V_MACRO */
     Value(valuetype_t p_vt, macrotype_t p_macrotype);
-    Value(valuetype_t p_vt, NamedValues *p_nvs);
+    Value(valuetype_t p_vt, NamedValues *p_nvs, Values *p_vs);
     /** V_REFD, V_REFER */
     Value(valuetype_t p_vt, Reference *p_ref);
     Value(valuetype_t p_vt, Block *p_block);
@@ -786,6 +792,8 @@ namespace Common {
       * specified type. */
     void chk_dyn_enc_str(Type* type);
 
+    void chk_mixed_notation();
+
     /* if "infinity" or "-infinity" was parsed then this is a real value or
        a unary - expression containing a real value, where the real value is
        infinity.
@@ -802,7 +810,7 @@ namespace Common {
     size_t get_val_strlen();
     verdict_t get_val_verdict();
     size_t get_nof_comps();
-    bool is_indexed() const;
+    size_t get_nof_indexed_comps() const;
     const Identifier& get_alt_name();
     Value *get_alt_value();
     /** Sets the first letter in the name of the alternative to lowercase

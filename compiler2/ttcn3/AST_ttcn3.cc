@@ -6990,36 +6990,42 @@ namespace Ttcn {
     case Value::V_ERROR:
       return;
     case Value::V_SEQOF: {
-      size_t nof_vs = v->get_nof_comps();
-      // Value-list notation.
-      if (!v->is_indexed()) {
+      size_t nof_comps = v->get_nof_comps();
+      size_t nof_ivs = v->get_nof_indexed_comps();
+      size_t nof_vs = nof_comps - nof_ivs;
+      
+      bool last_dimension = start_dim + 1 >= dimensions->get_nof_dims();
+      for (size_t i = 0; i < nof_comps; i++) {
+        Value *array_v = v->get_comp_byIndex(i);
+        if (array_v->get_valuetype() == Value::V_NOTUSED) {
+          continue;
+        }
+        if (last_dimension) {
+          chk_single_duration(array_v);
+        }
+        else {
+          chk_array_duration(array_v, start_dim + 1);
+        }
+      }
+      if (nof_ivs == 0) {
+        // Value-list notation.
         if (array_size_known) {
           if (array_size > nof_vs) {
             dur->error("Too few elements in the default duration of timer "
-                       "array: %lu was expected instead of %lu",
-                       static_cast<unsigned long>(array_size), static_cast<unsigned long>(nof_vs));
-          } else if (array_size < nof_vs) {
+              "array: %lu was expected instead of %lu",
+              static_cast<unsigned long>(array_size), static_cast<unsigned long>(nof_vs));
+          }
+          else if (array_size < nof_vs) {
             dur->error("Too many elements in the default duration of timer "
-                       "array: %lu was expected instead of %lu",
-                       static_cast<unsigned long>(array_size), static_cast<unsigned long>(nof_vs));
+              "array: %lu was expected instead of %lu",
+              static_cast<unsigned long>(array_size), static_cast<unsigned long>(nof_vs));
           }
         }
-        bool last_dimension = start_dim + 1 >= dimensions->get_nof_dims();
-        for (size_t i = 0; i < nof_vs; i++) {
-          Value *array_v = v->get_comp_byIndex(i);
-          if (array_v->get_valuetype() == Value::V_NOTUSED) continue;
-          if (last_dimension) chk_single_duration(array_v);
-          else chk_array_duration(array_v, start_dim + 1);
-        }
-      } else {
+      }
+      else {
         // Indexed-notation.
-        bool last_dimension = start_dim + 1 >= dimensions->get_nof_dims();
         map<Int, Int> index_map;
-        for (size_t i = 0; i < nof_vs; i++) {
-          Value *array_v = v->get_comp_byIndex(i);
-          if (array_v->get_valuetype() == Value::V_NOTUSED) continue;
-          if (last_dimension) chk_single_duration(array_v);
-          else chk_array_duration(array_v, start_dim + 1);
+        for (size_t i = nof_vs; i < nof_comps; i++) {
           Error_Context cntxt(this, "In timer array element %lu",
                               static_cast<unsigned long>(i + 1));
           Value *index = v->get_index_byIndex(i);
@@ -7034,7 +7040,13 @@ namespace Ttcn {
               index->set_valuetype(Value::V_ERROR);
             } else {
               Int index_val = index_int->get_val();
-              if (index_map.has_key(index_val)) {
+              if (index_val < static_cast<Int>(nof_vs)) {
+                index->error("An integer value greater than or equal to `%s` was expected for "
+                             "indexing timer array instead of `%s'",
+                             Int2string(static_cast<Int>(nof_vs)).c_str(),
+                             Int2string(index_val).c_str());
+                index->set_valuetype(Value::V_ERROR);
+              } else if (index_map.has_key(index_val)) {
                 index->error("Duplicate index value `%s' for timer array "
                              "elements `%s' and `%s'",
                              Int2string(index_val).c_str(),
@@ -7050,8 +7062,9 @@ namespace Ttcn {
         // It's not possible to have "index_map.size() > array_size", since we
         // add only correct constant-index values into the map.  It's possible
         // to create partially initialized timer arrays.
-        for (size_t i = 0; i < index_map.size(); i++)
+        for (size_t i = 0; i < index_map.size(); i++) {
           delete index_map.get_nth_elem(i);
+        }
         index_map.clear();
       }
       break; }
@@ -7164,107 +7177,100 @@ namespace Ttcn {
     ArrayDimension *dim = dimensions->get_dim_byIndex(start_dim);
     size_t dim_size = dim->get_size();
     Value *v = dur->get_value_refd_last();
-    if (v->get_valuetype() != Value::V_SEQOF
-        || (v->get_nof_comps() != dim_size && !v->is_indexed()))
+    size_t nof_comps = v->get_nof_comps();
+    size_t nof_ivs = v->get_nof_indexed_comps();
+    size_t nof_vs = nof_comps - nof_ivs;
+    if (v->get_valuetype() != Value::V_SEQOF || (nof_comps != dim_size && nof_ivs == 0)) {
       FATAL_ERROR("Def_Timer::generate_code_array_duration()");
+    }
     // Value-list notation.
-    if (!v->is_indexed()) {
-      if (start_dim + 1 < dimensions->get_nof_dims()) {
-        // There are more dimensions, the elements of "v" are arrays a
-        // temporary reference shall be introduced if the next dimension has
-        // more than 1 elements.
-        bool temp_ref_needed =
-          dimensions->get_dim_byIndex(start_dim + 1)->get_size() > 1;
-        for (size_t i = 0; i < dim_size; i++) {
-          Value *v_elem = v->get_comp_byIndex(i);
-          if (v_elem->get_valuetype() == Value::V_NOTUSED) continue;
-          if (temp_ref_needed) {
-            const string& tmp_id = my_scope->get_scope_mod_gen()
-              ->get_temporary_id();
-            const char *tmp_str = tmp_id.c_str();
-            str = mputprintf(str, "{\n"
-                             "%s& %s = %s.array_element(%lu);\n",
-                             dimensions->get_timer_type(start_dim + 1).c_str(),
-                             tmp_str, object_name, static_cast<unsigned long>(i));
-            str = generate_code_array_duration(str, tmp_str, v_elem,
-                                               start_dim + 1);
-            str = mputstr(str, "}\n");
-          } else {
-            char *tmp_str = mprintf("%s.array_element(%lu)", object_name,
-                                    static_cast<unsigned long>(i));
-            str = generate_code_array_duration(str, tmp_str, v_elem,
-                                               start_dim + 1);
-            Free(tmp_str);
-          }
+    if (start_dim + 1 < dimensions->get_nof_dims()) {
+      // There are more dimensions, the elements of "v" are arrays;
+      // a temporary reference shall be introduced if the next dimension has
+      // more than 1 elements.
+      bool temp_ref_needed = dimensions->get_dim_byIndex(start_dim + 1)->get_size() > 1;
+      for (size_t i = 0; i < nof_vs; i++) {
+        Value *v_elem = v->get_comp_byIndex(i);
+        if (v_elem->get_valuetype() == Value::V_NOTUSED) {
+          continue;
         }
-      } else {
-        // We are in the last dimension, the elements of "v" are floats.
-        for (size_t i = 0; i < dim_size; i++) {
-          Value *v_elem = v->get_comp_byIndex(i);
-          if (v_elem->get_valuetype() == Value::V_NOTUSED) continue;
-          expression_struct expr;
-          Code::init_expr(&expr);
-          expr.expr = mputprintf(expr.expr,
-                                 "%s.array_element(%lu).set_default_duration(",
-                                 object_name, static_cast<unsigned long>(i));
-          v_elem->generate_code_expr(&expr);
-          expr.expr = mputc(expr.expr, ')');
-          str = Code::merge_free_expr(str, &expr);
+        if (temp_ref_needed) {
+          const string& tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+          const char *tmp_str = tmp_id.c_str();
+          str = mputprintf(str, "{\n"
+                            "%s& %s = %s.array_element(%lu);\n",
+                            dimensions->get_timer_type(start_dim + 1).c_str(),
+                            tmp_str, object_name, static_cast<unsigned long>(i));
+          str = generate_code_array_duration(str, tmp_str, v_elem, start_dim + 1);
+          str = mputstr(str, "}\n");
+        } else {
+          char *tmp_str = mprintf("%s.array_element(%lu)", object_name,
+                                  static_cast<unsigned long>(i));
+          str = generate_code_array_duration(str, tmp_str, v_elem, start_dim + 1);
+          Free(tmp_str);
         }
       }
-    // Indexed-list notation.
     } else {
+      // We are in the last dimension, the elements of "v" are floats.
+      for (size_t i = 0; i < nof_vs; i++) {
+        Value *v_elem = v->get_comp_byIndex(i);
+        if (v_elem->get_valuetype() == Value::V_NOTUSED) {
+          continue;
+        }
+        expression_struct expr;
+        Code::init_expr(&expr);
+        expr.expr = mputprintf(expr.expr, "%s.array_element(%lu).set_default_duration(",
+                               object_name, static_cast<unsigned long>(i));
+        v_elem->generate_code_expr(&expr);
+        expr.expr = mputc(expr.expr, ')');
+        str = Code::merge_free_expr(str, &expr);
+      }
+    }
+    // Indexed-list notation.
+    if (nof_ivs != 0) {
       if (start_dim + 1 < dimensions->get_nof_dims()) {
-        bool temp_ref_needed =
-          dimensions->get_dim_byIndex(start_dim + 1)->get_size() > 1;
-        for (size_t i = 0; i < v->get_nof_comps(); i++) {
+        bool temp_ref_needed = dimensions->get_dim_byIndex(start_dim + 1)->get_size() > 1;
+        for (size_t i = nof_vs; i < nof_comps; i++) {
           Value *v_elem = v->get_comp_byIndex(i);
-          if (v_elem->get_valuetype() == Value::V_NOTUSED) continue;
+          if (v_elem->get_valuetype() == Value::V_NOTUSED) {
+            continue;
+          }
           if (temp_ref_needed) {
-            const string& tmp_id = my_scope->get_scope_mod_gen()
-              ->get_temporary_id();
-            const string& idx_id = my_scope->get_scope_mod_gen()
-              ->get_temporary_id();
+            const string& tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+            const string& idx_id = my_scope->get_scope_mod_gen()->get_temporary_id();
             const char *tmp_str = tmp_id.c_str();
             str = mputstr(str, "{\n");
             str = mputprintf(str, "int %s;\n", idx_id.c_str());
-            str = v->get_index_byIndex(i)->generate_code_init(str,
-                                                              idx_id.c_str());
+            str = v->get_index_byIndex(i)->generate_code_init(str, idx_id.c_str());
             str = mputprintf(str, "%s& %s = %s.array_element(%s);\n",
                              dimensions->get_timer_type(start_dim + 1).c_str(),
                              tmp_str, object_name, idx_id.c_str());
-            str = generate_code_array_duration(str, tmp_str, v_elem,
-                                               start_dim + 1);
+            str = generate_code_array_duration(str, tmp_str, v_elem, start_dim + 1);
             str = mputstr(str, "}\n");
           } else {
-            const string& idx_id = my_scope->get_scope_mod_gen()
-              ->get_temporary_id();
+            const string& idx_id = my_scope->get_scope_mod_gen()->get_temporary_id();
             str = mputstr(str, "{\n");
             str = mputprintf(str, "int %s;\n", idx_id.c_str());
-            str = v->get_index_byIndex(i)->generate_code_init(str,
-                                                              idx_id.c_str());
-            char *tmp_str = mprintf("%s.array_element(%s)", object_name,
-                                    idx_id.c_str());
-            str = generate_code_array_duration(str, tmp_str, v_elem,
-                                               start_dim + 1);
+            str = v->get_index_byIndex(i)->generate_code_init(str, idx_id.c_str());
+            char *tmp_str = mprintf("%s.array_element(%s)", object_name, idx_id.c_str());
+            str = generate_code_array_duration(str, tmp_str, v_elem, start_dim + 1);
             str = mputstr(str, "}\n");
             Free(tmp_str);
           }
         }
       } else {
-        for (size_t i = 0; i < v->get_nof_comps(); i++) {
+        for (size_t i = nof_vs; i < nof_comps; i++) {
           Value *v_elem = v->get_comp_byIndex(i);
-          if (v_elem->get_valuetype() == Value::V_NOTUSED) continue;
+          if (v_elem->get_valuetype() == Value::V_NOTUSED) {
+            continue;
+          }
           expression_struct expr;
           Code::init_expr(&expr);
           str = mputstr(str, "{\n");
-          const string& idx_id = my_scope->get_scope_mod_gen()
-            ->get_temporary_id();
+          const string& idx_id = my_scope->get_scope_mod_gen()->get_temporary_id();
           str = mputprintf(str, "int %s;\n", idx_id.c_str());
-          str = v->get_index_byIndex(i)->generate_code_init(str,
-                                                            idx_id.c_str());
-          str = mputprintf(str,
-                           "%s.array_element(%s).set_default_duration(",
+          str = v->get_index_byIndex(i)->generate_code_init(str, idx_id.c_str());
+          str = mputprintf(str, "%s.array_element(%s).set_default_duration(",
                            object_name, idx_id.c_str());
           v_elem->generate_code_expr(&expr);
           expr.expr = mputc(expr.expr, ')');

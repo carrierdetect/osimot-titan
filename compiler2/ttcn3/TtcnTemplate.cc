@@ -2457,7 +2457,7 @@ namespace Ttcn {
         if (!gov) gov = v->get_my_governor();
         vs->add_v(v);
       }
-      ret_val = new Value(Value::V_SEQOF, vs);
+      ret_val = new Value(Value::V_SEQOF, vs, NULL);
       if (gov) gov = gov->get_parent_type();
       if (gov) ret_val->set_my_governor(gov);
       break; }
@@ -2476,7 +2476,7 @@ namespace Ttcn {
         nv->set_location(*nt);
         nvs->add_nv(nv);
       }
-      ret_val = new Value(Value::V_SEQ, nvs);
+      ret_val = new Value(Value::V_SEQ, nvs, NULL);
       if (gov) gov = gov->get_parent_type();
       if (gov) ret_val->set_my_governor(gov);
       break; }
@@ -2492,7 +2492,7 @@ namespace Ttcn {
         iv->set_location(*it);
         ivs->add_iv(iv);
       }
-      ret_val = new Value(Value::V_SEQOF, ivs);
+      ret_val = new Value(Value::V_SEQOF, new Values, ivs);
       if (gov) gov = gov->get_parent_type();
       if (gov) ret_val->set_my_governor(gov);
       break; }

@@ -1143,6 +1143,35 @@ testcase setValueListNotation() runs on setOper_mycomp {
   if (v.x1 == 2 and v.x2 == 2.0) { setverdict(pass); } else { setverdict(fail); };
 }
 
+//###########################################################################//
+
+type set mySet {
+  integer field1,
+  charstring field2,
+  boolean field3,
+  float field4
+}
+
+const mySet c_mixed := { 1, "a", field3 := false, field4 := 2.3 };
+const mySet c_mixed_eq := { field1 := 1, field2 := "a", field3 := false, field4 := 2.3 };
+
+testcase tc_set_mixed_notation() runs on setOper_mycomp {
+  var mySet v_mixed := { 2, "b", field4 := 4.6, field3 := true };
+  var mySet v_mixed_eq := { field1 := 2, field2 := "b", field3 := true, field4 := 4.6 };
+  
+  if (c_mixed != c_mixed_eq) {
+    setverdict(fail, "#1: ", c_mixed);
+  }
+  
+  if (v_mixed != v_mixed_eq) {
+    setverdict(fail, "#2: ", v_mixed);
+  }
+  
+  log(c_mixed);
+  log(v_mixed);
+  setverdict(pass);
+}
+
 control {
  const setOper_trecord cl_temp1:={ x1:=omit, x2:=3.4 }; //constant in control part
  const setOper_trecof cl_temp2:={ 'AF12'O };
@@ -1197,5 +1226,6 @@ control {
  execute(setIsvalue());
  execute(setIsbound());
  execute(setValueListNotation());
+ execute(tc_set_mixed_notation());
 }
 }

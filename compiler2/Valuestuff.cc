@@ -336,10 +336,15 @@ namespace Common {
       nvs_v[i]->set_my_scope(p_scope);
   }
 
-  void NamedValues::add_nv(NamedValue *p_nv)
+  void NamedValues::add_nv(NamedValue *p_nv, bool to_front /* = false */)
   {
     if (!p_nv) FATAL_ERROR("NamedValues::add_nv(): NULL parameter");
-    nvs_v.add(p_nv);
+    if (to_front) {
+      nvs_v.add_front(p_nv);
+    }
+    else {
+      nvs_v.add(p_nv);
+    }
     if (checked) {
       const string& name = p_nv->get_name().get_name();
       if (nvs_m.has_key(name)) FATAL_ERROR("NamedValues::add_nv()");

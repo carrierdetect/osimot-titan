@@ -1344,6 +1344,28 @@ testcase tc_empty_record_element2() runs on recofOper_mycomp {
   else { setverdict(fail); }
 }
 
+//###########################################################################//
+
+const ROI c_mixed := { 1, 2, [3] := 3, [2] := 4 };
+const ROI c_mixed_eq := { 1, 2, 4, 3 };
+
+testcase tc_record_of_mixed_notation() runs on recofOper_mycomp {
+  var ROI v_mixed := { 4, 3, [2] := 2, [3] := 1 };
+  var ROI v_mixed_eq := { 4, 3, 2, 1 };
+  
+  if (c_mixed != c_mixed_eq) {
+    setverdict(fail, "#1: ", c_mixed);
+  }
+  
+  if (v_mixed != v_mixed_eq) {
+    setverdict(fail, "#2: ", v_mixed);
+  }
+  
+  log(c_mixed);
+  log(v_mixed);
+  setverdict(pass);
+}
+
 control {
   const recofOper_trecord cl_temp1:={ x1:=omit, x2:=3.4 }; // constants in the control part
   const recofOper_trecof cl_temp2:={ 'AF12'O };
@@ -1420,6 +1442,7 @@ control {
   
   execute(tc_empty_record_element());
   execute(tc_empty_record_element2());
+  execute(tc_record_of_mixed_notation());
 }
 
 }

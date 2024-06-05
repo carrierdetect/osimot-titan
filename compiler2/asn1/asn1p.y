@@ -1885,12 +1885,12 @@ ComponentType_reg:
 SequenceValue:
   ComponentValueList
   {
-    $$=new Value(Value::V_SEQ, $1);
+    $$=new Value(Value::V_SEQ, $1, NULL);
     $$->set_location(asn1_infile, @1.first_line);
   }
 | /* empty */
   {
-    $$=new Value(Value::V_SEQ, new NamedValues());
+    $$=new Value(Value::V_SEQ, new NamedValues(), NULL);
     $$->set_location(asn1_infile, @0.first_line);
   }
 ;
@@ -1898,12 +1898,12 @@ SequenceValue:
 SetValue:
   ComponentValueList
   {
-    $$=new Value(Value::V_SET, $1);
+    $$=new Value(Value::V_SET, $1, NULL);
     $$->set_location(asn1_infile, @1.first_line);
   }
 | /* empty */
   {
-    $$=new Value(Value::V_SET, new NamedValues());
+    $$=new Value(Value::V_SET, new NamedValues(), NULL);
     $$->set_location(asn1_infile, @0.first_line);
   }
 ;
@@ -1941,7 +1941,7 @@ SetOfType:
 SeqOfValue:
   ValueList0
   {
-    $$=new Value(Value::V_SEQOF, $1);
+    $$=new Value(Value::V_SEQOF, $1, NULL);
     $$->set_location(asn1_infile, @1.first_line);
   }
 ;
@@ -1949,7 +1949,7 @@ SeqOfValue:
 SetOfValue:
   ValueList0
   {
-    $$=new Value(Value::V_SETOF, $1);
+    $$=new Value(Value::V_SETOF, $1, NULL);
     $$->set_location(asn1_infile, @1.first_line);
   }
 ;

@@ -133,7 +133,7 @@ namespace Common {
     virtual NamedValues *clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);
-    void add_nv(NamedValue *p_nv);
+    void add_nv(NamedValue *p_nv, bool to_front = false);
     /** Returns the vector's size! */
     size_t get_nof_nvs() const { return nvs_v.size(); }
     NamedValue *get_nv_byIndex(const size_t p_i) const { return nvs_v[p_i]; }

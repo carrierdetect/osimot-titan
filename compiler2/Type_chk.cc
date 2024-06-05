@@ -1591,7 +1591,7 @@ Value *Type::new_value_for_dfe(Type *last, const char *dfe_str, Common::Referenc
     NamedValues *nvs = new NamedValues;
     //NamedValue  *nv  = new NamedValue(new Identifier, new Value);
     nvs->add_nv(nv);
-    xerattrib->defaultValue_ = new Value(Value::V_SEQ, nvs);
+    xerattrib->defaultValue_ = new Value(Value::V_SEQ, nvs, NULL);
     break; }
    */
 
@@ -5376,6 +5376,7 @@ bool Type::chk_this_value_Se_T(Value *value, Common::Assignment *lhs, expected_v
 {
   switch (value->get_valuetype()) {
   case Value::V_SEQ:
+    value->chk_mixed_notation();
     if (typetype == T_SET_A || typetype == T_SET_T) {
       value->set_valuetype(Value::V_SET);
       return chk_this_value_Set_T(value, lhs, expected_value, incomplete_allowed,
@@ -5403,7 +5404,7 @@ bool Type::chk_this_value_Se_T(Value *value, Common::Assignment *lhs, expected_v
         value->set_valuetype(Value::V_ERROR);
       }
     } else {
-      if (value->is_indexed()) {
+      if (value->get_nof_indexed_comps() != 0) {
         value->error("Indexed assignment notation cannot be used for %s "
                      "type `%s'", get_typetype_ttcn3() == T_SEQ_T ?
                      (typetype == T_SEQ_A ? "SEQUENCE" : "record") :
@@ -5788,34 +5789,36 @@ bool Type::chk_this_value_SeOf(Value *value, Common::Assignment *lhs, expected_v
     if (typetype == T_SETOF) value->set_valuetype(Value::V_SETOF);
     // no break
   case Value::V_SETOF: {
-    if (!value->is_indexed()) {
-      for (size_t i = 0; i < value->get_nof_comps(); i++) {
-        Value *v_comp = value->get_comp_byIndex(i);
-        Error_Context cntxt(v_comp, "In component #%lu",
-                            (unsigned long)(i + 1));
-        v_comp->set_my_governor(u.seof.ofType);
-        if (v_comp->get_valuetype() == Value::V_NOTUSED) {
-          if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed)
-            v_comp->error("Not used symbol `-' is not allowed in this "
-                          "context");
-          else if (incomplete_allowed == WARNING_FOR_INCOMPLETE) {
-            v_comp->warning("Not used symbol `-' in %s value", valuetypename);
-          }
-        } else {
-          u.seof.ofType->chk_this_value_ref(v_comp);
-          self_ref |= u.seof.ofType->chk_this_value(v_comp, lhs, expected_value,
-            incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
-            implicit_omit, NOT_STR_ELEM, class_member_init);
+    size_t nof_comps = value->get_nof_comps();
+    size_t nof_indexed_comps = value->get_nof_indexed_comps();
+    size_t nof_value_list_comps = nof_comps - nof_indexed_comps;
+    for (size_t i = 0; i < nof_value_list_comps; i++) {
+      Value *v_comp = value->get_comp_byIndex(i);
+      Error_Context cntxt(v_comp, "In component #%lu", (unsigned long)(i + 1));
+      v_comp->set_my_governor(u.seof.ofType);
+      if (v_comp->get_valuetype() == Value::V_NOTUSED) {
+        if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed) {
+          v_comp->error("Not used symbol `-' is not allowed in this context");
+        }
+        else if (incomplete_allowed == WARNING_FOR_INCOMPLETE) {
+          v_comp->warning("Not used symbol `-' in %s value", valuetypename);
         }
       }
-    } else {
+      else {
+        u.seof.ofType->chk_this_value_ref(v_comp);
+        self_ref |= u.seof.ofType->chk_this_value(v_comp, lhs, expected_value,
+          incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK, out_inout_par_allowed,
+          implicit_omit, NOT_STR_ELEM, class_member_init);
+      }
+    }
+    if (nof_indexed_comps != 0) {
       // Only constant values with constant indicies can be checked at
       // compile time.  Constant expressions evaluated.
       bool check_holes = expected_value == EXPECTED_CONSTANT
                         || expected_value == EXPECTED_STATIC_VALUE;
       Int max_index = -1;
       map<Int, Int> index_map;
-      for (size_t i = 0; i < value->get_nof_comps(); i++) {
+      for (size_t i = nof_value_list_comps; i < nof_comps; i++) {
         Error_Context cntxt(this, "In component #%lu",
                             (unsigned long)(i + 1));
         Value *val = value->get_comp_byIndex(i);
@@ -5823,8 +5826,7 @@ bool Type::chk_this_value_SeOf(Value *value, Common::Assignment *lhs, expected_v
         index->chk_expr_int(expected_value);
         if (index->get_valuetype() != Value::V_ERROR &&
             index->get_value_refd_last()->get_valuetype() == Value::V_INT) {
-          const int_val_t *index_int = index->get_value_refd_last()
-            ->get_val_Int();
+          const int_val_t *index_int = index->get_value_refd_last()->get_val_Int();
           if (*index_int > INT_MAX) {
             index->error("An integer value less than `%d' was expected for "
                          "indexing type `%s' instead of `%s'", INT_MAX,
@@ -5834,11 +5836,11 @@ bool Type::chk_this_value_SeOf(Value *value, Common::Assignment *lhs, expected_v
             check_holes = false;
           } else {
             Int index_val = index_int->get_val();
-            if (index_val < 0) {
-              index->error("A non-negative integer value was expected for "
+            if (index_val < static_cast<Int>(nof_value_list_comps)) {
+              index->error("An integer value greater than or equal to `%s` was expected for "
                            "indexing type `%s' instead of `%s'",
-                           get_typename().c_str(),
-                           Int2string(index_val).c_str());
+                           Int2string(static_cast<Int>(nof_value_list_comps)).c_str(),
+                           get_typename().c_str(), Int2string(index_val).c_str());
               index->set_valuetype(Value::V_ERROR);
               check_holes = false;
             } else if (index_map.has_key(index_val)) {
@@ -5875,14 +5877,14 @@ bool Type::chk_this_value_SeOf(Value *value, Common::Assignment *lhs, expected_v
         }
       }
       if (check_holes) {
-        if ((size_t)max_index != index_map.size() - 1) {
-          value->error("It's not allowed to create hole(s) in constant "
-                       "values");
+        if ((size_t)max_index - nof_value_list_comps != index_map.size() - 1) {
+          value->error("It's not allowed to create hole(s) in constant values");
           value->set_valuetype(Value::V_ERROR);
         }
       }
-      for (size_t i = 0; i < index_map.size(); i++)
+      for (size_t i = 0; i < index_map.size(); i++) {
         delete index_map.get_nth_elem(i);
+      }
       index_map.clear();
     }
     break; }
@@ -5933,38 +5935,39 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
     // no break
   case Value::V_ARRAY: {
     size_t n_value_comps = value->get_nof_comps();
+    size_t n_indexed_comps = value->get_nof_indexed_comps();
+    size_t n_value_list_comps = n_value_comps - n_indexed_comps;
     Ttcn::ArrayDimension *dim = u.array.dimension;
-    if (!value->is_indexed()) {
-      // Value-list notation.
+    // Value-list notation.
+    if (n_indexed_comps == 0) {
       if (!dim->get_has_error()) {
         size_t array_size = dim->get_size();
         if (array_size != n_value_comps)
           value->error("Too %s elements in the array value: %lu was "
-                       "expected instead of %lu",
-                       array_size > n_value_comps ? "few" : "many",
-                       (unsigned long)array_size,
-                       (unsigned long)n_value_comps);
+                        "expected instead of %lu",
+                        array_size > n_value_comps ? "few" : "many",
+                        (unsigned long)array_size,
+                        (unsigned long)n_value_comps);
       }
-      for (size_t i = 0; i < n_value_comps; i++) {
-        Error_Context cntxt(this, "In array element %lu",
-                            (unsigned long)(i + 1));
-        Value *v_comp = value->get_comp_byIndex(i);
-        v_comp->set_my_governor(u.array.element_type);
-        if (v_comp->get_valuetype() == Value::V_NOTUSED) {
-          if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed)
-            v_comp->error("Not used symbol `-' is not allowed in this "
-                          "context");
-          else if (incomplete_allowed == WARNING_FOR_INCOMPLETE) {
-            v_comp->warning("Not used symbol `-' in array value");
-          }
-        } else {
-          u.array.element_type->chk_this_value_ref(v_comp);
-          self_ref |= u.array.element_type->chk_this_value(v_comp, lhs,
-            expected_value, incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK,
-            out_inout_par_allowed, implicit_omit, NOT_STR_ELEM, class_member_init);
+    }
+    for (size_t i = 0; i < n_value_list_comps; i++) {
+      Error_Context cntxt(this, "In array element %lu", (unsigned long)(i + 1));
+      Value *v_comp = value->get_comp_byIndex(i);
+      v_comp->set_my_governor(u.array.element_type);
+      if (v_comp->get_valuetype() == Value::V_NOTUSED) {
+        if (INCOMPLETE_NOT_ALLOWED == incomplete_allowed)
+          v_comp->error("Not used symbol `-' is not allowed in this context");
+        else if (incomplete_allowed == WARNING_FOR_INCOMPLETE) {
+          v_comp->warning("Not used symbol `-' in array value");
         }
+      } else {
+        u.array.element_type->chk_this_value_ref(v_comp);
+        self_ref |= u.array.element_type->chk_this_value(v_comp, lhs,
+          expected_value, incomplete_allowed, OMIT_NOT_ALLOWED, SUB_CHK,
+          out_inout_par_allowed, implicit_omit, NOT_STR_ELEM, class_member_init);
       }
-    } else {
+    }
+    if (n_indexed_comps != 0) {
       // Indexed-list notation.
       bool array_size_known = !dim->get_has_error();
       bool check_holes = array_size_known
@@ -5973,15 +5976,13 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
       size_t array_size = 0;
       if (array_size_known) array_size = dim->get_size();
       map<Int, Int> index_map;
-      for (size_t i = 0; i < n_value_comps; i++) {
-        Error_Context cntxt(this, "In array element #%lu",
-                            (unsigned long)(i + 1));
+      for (size_t i = n_value_list_comps; i < n_value_comps; i++) {
+        Error_Context cntxt(this, "In array element #%lu", (unsigned long)(i + 1));
         Value *val = value->get_comp_byIndex(i);
         Value *index = value->get_index_byIndex(i);
         dim->chk_index(index, expected_value);
         if (index->get_value_refd_last()->get_valuetype() == Value::V_INT) {
-          const int_val_t *index_int = index->get_value_refd_last()
-                                       ->get_val_Int();
+          const int_val_t *index_int = index->get_value_refd_last()->get_val_Int();
           if (*index_int > INT_MAX) {
             index->error("An integer value less than `%d' was expected for "
                          "indexing type `%s' instead of `%s'", INT_MAX,
@@ -5991,10 +5992,19 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
             check_holes = false;
           } else {
             // Index overflows/underflows are already checked by
-            // ArrayDimensions::chk_index() at this point.  The only thing
-            // we need to check is the uniqueness of constant index values.
+            // ArrayDimensions::chk_index() at this point.  The only things
+            // we need to check are the uniqueness of constant index values
+            // and clashes with the value list notation.
             Int index_val = index_int->get_val();
-            if (index_map.has_key(index_val)) {
+            if (array_size_known && n_value_list_comps != 0 &&
+                index_val < static_cast<Int>(n_value_list_comps) + dim->get_offset()) {
+              index->error("An integer value greater than or equal to `%s` was expected for "
+                           "indexing type `%s' instead of `%s'",
+                           Int2string(static_cast<Int>(n_value_list_comps) + dim->get_offset()).c_str(),
+                           get_typename().c_str(), Int2string(index_val).c_str());
+              index->set_valuetype(Value::V_ERROR);
+              check_holes = false;
+            } else if (index_map.has_key(index_val)) {
               index->error("Duplicate index value `%s' for components `%s' "
                            "and `%s'", Int2string(index_val).c_str(),
                            Int2string((Int)i + 1).c_str(),
@@ -6015,16 +6025,16 @@ bool Type::chk_this_value_Array(Value *value, Common::Assignment *lhs, expected_
           implicit_omit, NOT_STR_ELEM, class_member_init);
       }
       if (check_holes) {
-        if (index_map.size() < array_size) {
+        if (index_map.size() < array_size - n_value_list_comps) {
           // It's a constant array assigned with constant index values.  The
           // # of constant index values doesn't reach the size of the array.
-          value->error("It's not allowed to create hole(s) in constant "
-                       "values");
+          value->error("It's not allowed to create hole(s) in constant values");
           value->set_valuetype(Value::V_ERROR);
         }
       }
-      for (size_t i = 0; i < index_map.size(); i++)
+      for (size_t i = 0; i < index_map.size(); i++) {
         delete index_map.get_nth_elem(i);
+      }
       index_map.clear();
     }
     break; }
