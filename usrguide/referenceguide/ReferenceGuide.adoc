@@ -1,13 +1,13 @@
 ---
 Author: Jenő Balaskó
-Version: 10.1.0
-Date: 2024-04-25
+Version: 10.1.1
+Date: 2024-06-05
 
 ---
 = Programmers' Technical Reference Guide for the TITAN TTCN-3 Toolset
 :author: Jenő Balaskó
-:revnumber: 10.1.0
-:revdate: 2024-04-25
+:revnumber: 10.1.1
+:revdate: 2024-06-05
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book

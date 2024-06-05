@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 10.1.0
-Date: 2024-04-25
+Version: 10.1.1
+Date: 2024-06-05
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 10.1.0
-:revdate: 2024-04-25
+:revnumber: 10.1.1
+:revdate: 2024-06-05
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -27,8 +27,20 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 [[what-s-new-in-this-version]]
 = What’s new in this version?
 
+[[version-10-1-1]]
+== Version 10.1.1
+
+This patch release on top of Titan 10.1.0 contains some new features and bugfixes:
+
+* C++ compiler
+  ** Bugfixes (629, 630, 643, 650, 667, 682, 726, 727)
+
+* Language Server & NextGen Plug-Ins (VS Code, Theia, LS Eclipse)
+  ** Bugfixes (52)
+
 [[version-10-1-0]]
 == Version 10.1.0
+
 This release contains some new features and bugfixes:
 
 * C++ compiler
