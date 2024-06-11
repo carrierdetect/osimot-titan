@@ -1125,10 +1125,10 @@ static const string anyname("anytype");
 %type <types_with_mapping> TypeList AllOrTypeList AllOrTypeListWithFrom
 AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
 %type <value> AddressValue AliveOp AllPortsSpec AltGuardChar ArrayBounds
-  ArrayExpression ArrayExpressionList BitStringValue BooleanExpression
+  BitStringValue BooleanExpression
   BooleanValue CharStringValue ComponentRef ComponentReferenceOrLiteral
   ComponentOrDefaultReference CompoundExpression ConfigurationOps CreateOp
-  DereferOp Expression FieldExpressionList Final GetLocalVerdict HexStringValue
+  DereferOp Expression Final GetLocalVerdict HexStringValue
   IntegerValue LowerBound MTCOp MatchOp NotUsedOrExpression ObjIdComponentList
   ObjectIdentifierValue OctetStringValue OmitValue OpCall PredefinedOps
   PredefinedValue ReadTimerOp ReferOp ReferencedValue RunningOp RunningTimerOp
@@ -1269,7 +1269,6 @@ ArrayBounds
 ArrayElementExpressionList
 ArrayElementSpec
 ArrayElementSpecList
-ArrayExpression
 ArrayIndex
 ArrayOrBitRef
 ArrayOrBitRefOrDash
@@ -1335,7 +1334,6 @@ Enumeration
 EnumerationList
 ExceptionTypeList
 Expression
-FieldExpressionList
 FieldExpressionSpec
 FieldOrArrayReference
 FieldReference
