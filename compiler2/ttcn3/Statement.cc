@@ -6241,11 +6241,14 @@ error:
         port_op.s.toclause->get_expr_returntype(Type::EXPECTED_DYNAMIC_VALUE)
 	  != Type::T_COMPONENT;
       if (is_address) {
-	// the argument is an address value
-	port_op.s.toclause->set_my_governor(address_type);
-	address_type->chk_this_value(port_op.s.toclause, 0,
-	  Type::EXPECTED_DYNAMIC_VALUE, INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED,
-	  SUB_CHK);
+        // the argument is an address value
+        port_op.s.toclause->set_my_governor(address_type);
+        address_type->chk_this_value(port_op.s.toclause, 0,
+          Type::EXPECTED_DYNAMIC_VALUE, INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED,
+          SUB_CHK);
+        if (port_op.s.toclause->is_ref()) {
+          port_op.s.toclause->get_reference()->unset_gen_func_call_operator();
+        }
       } else {
 	// the argument is not an address value, treat as a component reference
 	chk_comp_ref(port_op.s.toclause, true, true);
@@ -6326,28 +6329,39 @@ error:
 	}
       }
       if (from_clause_type) {
-	// the type of from clause is known
-	port_op.r.fromclause->chk(from_clause_type, OBJECT_ALLOWED);
-	if (!address_type
-	    || !address_type->is_compatible(from_clause_type, NULL, this)) {
-	  // from_clause_type must be a component type
-	  switch (from_clause_type->get_type_refd_last()->get_typetype()) {
-	  case Type::T_ERROR:
-	    // to avoid further errors in sender redirect
-	    from_clause_type = 0;
-	  case Type::T_COMPONENT:
-	    if (templ_body->get_templatetype() == Template::SPECIFIC_VALUE)
-	      chk_comp_ref(templ_body->get_specific_value(), true, true);
-	    break;
-	  default:
-	    port_op.r.fromclause->error("The type of the template should be a "
-	      "component type %sinstead of `%s'",
-	      address_type ? "or the `address' type " : "",
-	      from_clause_type->get_typename().c_str());
-	    // to avoid further errors in sender redirect
-	    from_clause_type = 0;
-	  }
-	}
+        // the type of from clause is known
+        port_op.r.fromclause->chk(from_clause_type, OBJECT_ALLOWED);
+        if (address_type != NULL) {
+          if (port_op.r.fromclause->get_Template()->get_templatetype() == Template::TEMPLATE_REFD) {
+            port_op.r.fromclause->get_Template()->get_reference()->unset_gen_func_call_operator();
+          }
+          else if (port_op.r.fromclause->get_Template()->get_templatetype() == Template::SPECIFIC_VALUE) {
+            Common::Value* v = port_op.r.fromclause->get_Template()->get_specific_value();
+            if (v->is_ref()) {
+              v->get_reference()->unset_gen_func_call_operator();
+            }
+          }
+        }
+        if (!address_type
+            || !address_type->is_compatible(from_clause_type, NULL, this)) {
+          // from_clause_type must be a component type
+          switch (from_clause_type->get_type_refd_last()->get_typetype()) {
+          case Type::T_ERROR:
+            // to avoid further errors in sender redirect
+            from_clause_type = 0;
+          case Type::T_COMPONENT:
+            if (templ_body->get_templatetype() == Template::SPECIFIC_VALUE)
+              chk_comp_ref(templ_body->get_specific_value(), true, true);
+            break;
+          default:
+            port_op.r.fromclause->error("The type of the template should be a "
+              "component type %sinstead of `%s'",
+              address_type ? "or the `address' type " : "",
+              from_clause_type->get_typename().c_str());
+            // to avoid further errors in sender redirect
+            from_clause_type = 0;
+          }
+        }
       } else {
 	// the type of from clause is unknown
 	port_op.r.fromclause->error("Cannot determine the type of the "
@@ -6476,6 +6490,9 @@ error:
 	  t_var_type->get_typename().c_str());
 	return 0;
       }
+    }
+    if (address_type != NULL) {
+      port_op.r.redirect.sender->unset_gen_func_call_operator();
     }
     return t_var_type;
   }
@@ -8432,10 +8449,7 @@ error:
     port_op.portref->generate_code(&expr);
     expr.expr = mputstr(expr.expr, ".call(");
     port_op.s.sendpar->generate_code(&expr);
-    if(port_op.s.toclause) {
-      expr.expr = mputstr(expr.expr, ", ");
-      port_op.s.toclause->generate_code_expr(&expr);
-    }
+    generate_code_expr_toclause(&expr);
     expr.expr = mputc(expr.expr, ')');
     str = Code::merge_free_expr(str, &expr);
     if (port_op.s.call.body) {
@@ -8725,10 +8739,7 @@ error:
       expr.expr = mputstr(expr.expr, "send(");
     }
     generate_code_expr_sendpar(&expr);
-    if (port_op.s.toclause) {
-      expr.expr = mputstr(expr.expr, ", ");
-      port_op.s.toclause->generate_code_expr(&expr);
-    }
+    generate_code_expr_toclause(&expr);
     expr.expr = mputstr(expr.expr, ", ");
     generate_code_expr_timestamp_redirect(&expr, true);
     expr.expr = mputc(expr.expr, ')');
@@ -8742,10 +8753,7 @@ error:
     port_op.portref->generate_code(&expr);
     expr.expr = mputstr(expr.expr, ".call(");
     port_op.s.sendpar->generate_code(&expr);
-    if(port_op.s.toclause) {
-      expr.expr = mputstr(expr.expr, ", ");
-      port_op.s.toclause->generate_code_expr(&expr);
-    }
+    generate_code_expr_toclause(&expr);
     expr.expr = mputstr(expr.expr, ", ");
     generate_code_expr_timestamp_redirect(&expr, true);
     expr.expr = mputc(expr.expr, ')');
@@ -8782,10 +8790,7 @@ error:
       port_op.s.replyval->generate_code_expr(&expr);
       expr.expr=mputc(expr.expr, ')');
     }
-    if(port_op.s.toclause) {
-      expr.expr=mputstr(expr.expr, ", ");
-      port_op.s.toclause->generate_code_expr(&expr);
-    }
+    generate_code_expr_toclause(&expr);
     expr.expr = mputstr(expr.expr, ", ");
     generate_code_expr_timestamp_redirect(&expr, true);
     expr.expr=mputc(expr.expr, ')');
@@ -8802,10 +8807,7 @@ error:
     expr.expr=mputstr(expr.expr, "_exception(");
     generate_code_expr_sendpar(&expr);
     expr.expr=mputc(expr.expr, ')');
-    if(port_op.s.toclause) {
-      expr.expr=mputstr(expr.expr, ", ");
-      port_op.s.toclause->generate_code_expr(&expr);
-    }
+    generate_code_expr_toclause(&expr);
     expr.expr = mputstr(expr.expr, ", ");
     generate_code_expr_timestamp_redirect(&expr, true);
     expr.expr=mputc(expr.expr, ')');
@@ -9625,6 +9627,25 @@ error:
     } else {
       // the send parameter is a real template: optimization is not possible
       port_op.s.sendpar->generate_code(expr);
+    }
+  }
+
+  void Statement::generate_code_expr_toclause(expression_struct* expr)
+  {
+    if (port_op.s.toclause == NULL) {
+      return;
+    }
+    expr->expr = mputstr(expr->expr, ", ");
+    bool is_null = port_op.s.toclause->get_value_refd_last()->get_valuetype() ==
+      Common::Value::V_TTCN3_NULL;
+    if (is_null) {
+      // needs a type conversion to the appropriate address type
+      expr->expr = mputprintf(expr->expr, "ADDRESS_TYPE< %s >(",
+        port_op.s.toclause->get_my_governor()->get_genname_value(my_sb).c_str());
+    }
+    port_op.s.toclause->generate_code_expr(expr);
+    if (is_null) {
+      expr->expr = mputstr(expr->expr, ")");
     }
   }
 
@@ -13028,7 +13049,7 @@ error:
       } else val->generate_code_log(expr);
       break;
     case L_REF: {
-      ref->unset_gen_port_ref_postfix();
+      ref->unset_gen_func_call_operator();
       ref->generate_code_const_ref(expr);
       expr->expr = mputstr(expr->expr, ".log()");
       break; }

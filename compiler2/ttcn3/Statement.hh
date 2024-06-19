@@ -965,6 +965,7 @@ namespace Ttcn {
      *  When \a sendpar contains a simple specific value the value -> template
      * conversion is eliminated for better run-time performance. */
     void generate_code_expr_sendpar(expression_struct *expr);
+    void generate_code_expr_toclause(expression_struct* expr);
     void generate_code_expr_fromclause(expression_struct *expr);
     void generate_code_expr_senderredirect(expression_struct *expr);
     void generate_code_expr_timestamp_redirect(expression_struct* expr,

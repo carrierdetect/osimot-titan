@@ -296,6 +296,7 @@ static const string anyname("anytype");
     size_t varnElements;
     Ttcn::Definition **varElements;
     FormalParList *map_params, *unmap_params;
+    Type* address_type;
   } portdefbody;
   
   struct {
@@ -1674,6 +1675,7 @@ StructOfDefBody
   delete $$.varElements;
   delete $$.map_params;
   delete $$.unmap_params;
+  delete $$.address_type;
 }
 PortDefList
 PortDefLists
@@ -3115,7 +3117,7 @@ PortDefAttribs: // 60
     PortTypeBody *body = new PortTypeBody($1,
       $3.in_list, $3.out_list, $3.inout_list,
       $3.in_all, $3.out_all, $3.inout_all, defs, $2,
-      $3.map_params, $3.unmap_params);
+      $3.map_params, $3.unmap_params, $3.address_type);
     body->set_location(infile, @$);
     $$ = new Type(Type::T_PORT, body);
     $$->set_location(infile, @$);
@@ -3134,7 +3136,7 @@ PortDefAttribs: // 60
     PortTypeBody *body = new PortTypeBody($1,
       $6.in_list, $6.out_list, $6.inout_list,
       $6.in_all, $6.out_all, $6.inout_all, defs, $2,
-      $6.map_params, $6.unmap_params);
+      $6.map_params, $6.unmap_params, $6.address_type);
     body->set_location(infile, @$);
     $$ = new Type(Type::T_PORT, body);
     body->add_user_attribute($5.elements, $5.nElements, $6.in_mappings, $6.out_mappings, false);
@@ -3166,6 +3168,7 @@ PortDefLists:
     $$.varElements = 0;
     $$.map_params = NULL;
     $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 ;
 
@@ -3256,6 +3259,16 @@ seqPortDefList:
         $$.unmap_params = $2.unmap_params;
       }
     }
+    if ($2.address_type != NULL) {
+      if ($$.address_type != NULL) {
+        Location loc(infile, @2);
+        loc.error("Multiple address type declarations in port type definition");
+        delete $2.address_type;
+      }
+      else {
+        $$.address_type = $2.address_type;
+      }
+    }
   }
 ;
 
@@ -3285,6 +3298,7 @@ PortDefList:
     $$.varElements = 0;
     $$.map_params = NULL;
     $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 | OutParKeyword AllOrTypeListWithTo
   {
@@ -3311,6 +3325,7 @@ PortDefList:
     $$.varElements = 0;
     $$.map_params = NULL;
     $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 | InOutParKeyword AllOrTypeList
   {
@@ -3333,51 +3348,7 @@ PortDefList:
     $$.varElements = 0;
     $$.map_params = NULL;
     $$.unmap_params = NULL;
-  }
-| InParKeyword error
-  {
-    $$.in_list = 0;
-    $$.out_list = 0;
-    $$.inout_list = 0;
-    $$.in_all = false;
-    $$.out_all = false;
-    $$.inout_all = false;
-    $$.in_mappings = 0;
-    $$.out_mappings = 0;
-    $$.varnElements = 0;
-    $$.varElements = 0;
-    $$.map_params = NULL;
-    $$.unmap_params = NULL;
-  }
-| OutParKeyword error
-  {
-    $$.in_list = 0;
-    $$.out_list = 0;
-    $$.inout_list = 0;
-    $$.in_all = false;
-    $$.out_all = false;
-    $$.inout_all = false;
-    $$.in_mappings = 0;
-    $$.out_mappings = 0;
-    $$.varnElements = 0;
-    $$.varElements = 0;
-    $$.map_params = NULL;
-    $$.unmap_params = NULL;
-  }
-| InOutParKeyword error
-  {
-    $$.in_list = 0;
-    $$.out_list = 0;
-    $$.inout_list = 0;
-    $$.in_all = false;
-    $$.out_all = false;
-    $$.inout_all = false;
-    $$.in_mappings = 0;
-    $$.out_mappings = 0;
-    $$.varnElements = 0;
-    $$.varElements = 0;
-    $$.map_params = NULL;
-    $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 | PortElementVarDef optSemiColon {
     $$.in_list = 0;
@@ -3396,6 +3367,7 @@ PortDefList:
     delete $1.elements;
     $$.map_params = NULL;
     $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 | MapKeyword ParamKeyword '(' FormalValueParList ')'
   {
@@ -3412,6 +3384,7 @@ PortDefList:
     $$.map_params = $4;
     $$.map_params->set_location(infile, @4);
     $$.unmap_params = NULL;
+    $$.address_type = NULL;
   }
 | UnmapKeyword ParamKeyword '(' FormalValueParList ')'
   {
@@ -3428,6 +3401,24 @@ PortDefList:
     $$.map_params = NULL;
     $$.unmap_params = $4;
     $$.unmap_params->set_location(infile, @4);
+    $$.address_type = NULL;
+  }
+| AddressKeyword Type
+  {
+    $$.in_list = 0;
+    $$.out_list = 0;
+    $$.inout_list = 0;
+    $$.in_all = false;
+    $$.out_all = false;
+    $$.inout_all = false;
+    $$.in_mappings = 0;
+    $$.out_mappings = 0;
+    $$.varnElements = 0;
+    $$.varElements = 0;
+    $$.map_params = NULL;
+    $$.unmap_params = NULL;
+    $$.address_type = new Type(Type::T_ADDRESS, $2);
+    $$.address_type->set_location(infile, @2);
   }
 ;
 
@@ -3494,7 +3485,6 @@ TypeList: // 67
     $$ = $1;
     $$.types->add_type($5);
   }
-| TypeList optError ',' error { $$ = $1; }
 ;
 
 AllOrTypeListWithFrom:
@@ -3527,7 +3517,6 @@ TypeListWithFrom:
     $$.types->add_type($5);
     $$.mappings->add_mapping(new TypeMapping($5->clone(), $7));
   }
-| TypeListWithFrom optError ',' error { $$ = $1; }
 ;
 
 AllOrTypeListWithTo:
@@ -3560,7 +3549,6 @@ TypeListWithTo:
     $$.types->add_type($5);
     $$.mappings->add_mapping(new TypeMapping($5->clone(), $7));
   }
-| TypeListWithTo optError ',' error { $$ = $1; }
 ;
 
 PortElementVarDef:

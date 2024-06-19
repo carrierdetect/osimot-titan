@@ -183,7 +183,7 @@ static char *generate_send_mapping(char *src, const port_def *pdef,
       target->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (has_address) {
       src = mputprintf(src,
-        "outgoing_send(mapped_par, &destination_address%s);\n",
+        "outgoing_send(mapped_par, destination_address.get_address()%s);\n",
         pdef->realtime ? ", timestamp_redirect" : "");
     } else {
       if (pdef->testport_type != INTERNAL || !pdef->legacy) {
@@ -479,35 +479,35 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
   boolean is_trigger, boolean is_address)
 {
   char *def = *def_ptr, *src = *src_ptr;
-  const char *function_name, *operation_name, *failed_str, *failed_status;
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  const char *function_name, *failed_str, *failed_status;
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
   const char *logger_operation;
 
   if (is_trigger) {
     function_name = "trigger";
     logger_operation = function_name;
-    operation_name = "Trigger";
     failed_str = "will drop a message";
     failed_status = "ALT_REPEAT";
   } else {
     if (is_check) {
       function_name = "check_receive";
       logger_operation = "check__receive";
-      operation_name = "Check-receive";
     } else {
       function_name = "receive";
       logger_operation = function_name;
-      operation_name = "Receive";
     }
     failed_str = "failed";
     failed_status = "ALT_NO";
   }
 
-  def = mputprintf(def, "alt_status %s(const %s_template& "
+  def = mputprintf(def, "alt_status %s(const %s& "
     "sender_template, %s *sender_ptr, FLOAT* timestamp_redirect, "
     "Index_Redirect*);\n", function_name,
-    sender_type, sender_type);
-  src = mputprintf(src, "alt_status %s::%s(const %s_template& "
+    sender_template_type, sender_type);
+  src = mputprintf(src, "alt_status %s::%s(const %s& "
     "sender_template, %s *sender_ptr, FLOAT* timestamp_redirect, "
     "Index_Redirect*)\n"
     "{\n"
@@ -520,7 +520,9 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
     " port_name);\n"
     "return ALT_NO;\n"
     "}\n"
-    "} else ", class_name, function_name, sender_type, sender_type);
+    "} else ", class_name, function_name, sender_template_type, sender_type);
+  Free(sender_type);
+  Free(sender_template_type);
   if (is_address) {
     src = mputprintf(src, "if (my_head->sender_component != "
       "SYSTEM_COMPREF) {\n"
@@ -529,13 +531,7 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "not the system.\", port_name);\n", failed_str);
     if (is_trigger) src = mputstr(src, "remove_msg_queue_head();\n");
     src = mputprintf(src, "return %s;\n"
-      "} else if (my_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*my_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(my_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_MMUNSUCC)) "
       "{\n"
       "TTCN_Logger::begin_event(TTCN_Logger::MATCHING_MMUNSUCC);\n"
@@ -543,17 +539,17 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "Sender address of the first message in the queue does not "
       "match the from clause: \", port_name);\n"
       "%s"
-      "sender_template.log_match(*my_head->sender_address);\n"
+      "sender_template.log_match_address(my_head->sender_address);\n"
       "%s"
       "TTCN_Logger::end_event();\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::message__,\n"
       "port_name, my_head->sender_component,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::message__does__not__match__template,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_MMUNSUCC, TRUE),"
-      " %ssender_template.log_match(*my_head->sender_address),\n"
+      " %ssender_template.log_match_address(my_head->sender_address),\n"
       " %sTTCN_Logger::end_event_log2str())"
       ");\n"
-      "}\n", failed_status, operation_name, failed_str,
+      "}\n", failed_status, failed_str,
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data();\n" : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data();\n" : "",
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
@@ -583,8 +579,8 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "}\n");
   }
   src = mputprintf(src,
-    "if (sender_ptr != NULL) *sender_ptr = %smy_head->%s;\n",
-    is_address ? "*" : "", is_address ? "sender_address" : "sender_component");
+    "if (sender_ptr != NULL) %s;\n",
+    is_address ? "sender_ptr->set_address(my_head->sender_address)" : "*sender_ptr = my_head->sender_component");
 
   if (is_address) {
     src = mputprintf(src, "TTCN_Logger::log(TTCN_Logger::MATCHING_MMSUCCESS"
@@ -594,7 +590,7 @@ static void generate_generic_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_msgport_recv(port_name, TitanLoggerApiSimple::Msg__port__recv_operation::%s__op,\n"
       "SYSTEM_COMPREF, CHARSTRING(0, NULL),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV, TRUE), "
-      "%smy_head->sender_address->log(), %sTTCN_Logger::end_event_log2str()),\n"
+      "%slog_address_ptr(my_head->sender_address), %sTTCN_Logger::end_event_log2str()),\n"
       "msg_head_count+1);\n"
       "}\n", logger_operation,
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
@@ -647,7 +643,10 @@ static void generate_receive(char **def_ptr, char **src_ptr,
   char *def = *def_ptr, *src = *src_ptr;
   const port_msg_type *message_type = pdef->msg_in.elements + message_index;
   const char *function_name, *operation_name, *failed_str, *failed_status;
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
   const char *logger_operation;
 
   if (is_trigger) {
@@ -671,14 +670,14 @@ static void generate_receive(char **def_ptr, char **src_ptr,
   }
 
   def = mputprintf(def, "alt_status %s(const %s_template& value_template, "
-    "%s *value_redirect, const %s_template& sender_template, %s "
+    "%s *value_redirect, const %s& sender_template, %s "
     "*sender_ptr, FLOAT* timestamp_redirect, Index_Redirect*);\n",
     function_name, message_type->name,
     use_runtime_2 ? "Value_Redirect_Interface" : message_type->name,
-    sender_type, sender_type);
+    sender_template_type, sender_type);
 
   src = mputprintf(src, "alt_status %s::%s(const %s_template& "
-    "value_template, %s *value_redirect, const %s_template& "
+    "value_template, %s *value_redirect, const %s& "
     "sender_template, %s *sender_ptr, FLOAT* timestamp_redirect, "
     "Index_Redirect*)\n"
     "{\n"
@@ -695,7 +694,9 @@ static void generate_receive(char **def_ptr, char **src_ptr,
     "}\n"
     "} else ", class_name, function_name, message_type->name,
     use_runtime_2 ? "Value_Redirect_Interface" : message_type->name,
-    sender_type, sender_type, operation_name);
+    sender_template_type, sender_type, operation_name);
+  Free(sender_type);
+  Free(sender_template_type);
   if (is_address) {
     src = mputprintf(src, "if (my_head->sender_component != "
       "SYSTEM_COMPREF) {\n"
@@ -704,13 +705,7 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "not the system.\", port_name);\n", failed_str);
     if (is_trigger) src = mputstr(src, "remove_msg_queue_head();\n");
     src = mputprintf(src, "return %s;\n"
-      "} else if (my_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*my_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(my_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_MMUNSUCC)) "
       "{\n"
       "TTCN_Logger::begin_event(TTCN_Logger::MATCHING_MMUNSUCC);\n"
@@ -718,10 +713,10 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "Sender address of the first message in the queue does not "
       "match the from clause: \", port_name);\n"
       "%s"
-      "sender_template.log_match(*my_head->sender_address);\n"
+      "sender_template.log_match_address(my_head->sender_address);\n"
       "%s"
       "TTCN_Logger::end_event();\n"
-      "}\n", failed_status, operation_name, failed_str,
+      "}\n", failed_status, failed_str,
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data();\n" : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data();\n" : "");
   } else {
@@ -794,8 +789,8 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "}\n");
   }
   src = mputprintf(src,
-    "if (sender_ptr != NULL) *sender_ptr = %smy_head->%s;\n",
-    is_address ? "*" : "", is_address ? "sender_address" : "sender_component");
+    "if (sender_ptr != NULL) %s;\n",
+    is_address ? "sender_ptr->set_address(my_head->sender_address)" : "*sender_ptr = my_head->sender_component");
 
   if (is_address) {
     src = mputprintf(src,
@@ -812,7 +807,7 @@ static void generate_receive(char **def_ptr, char **src_ptr,
       "TTCN_Logger::log_msgport_recv(port_name, "
       "TitanLoggerApiSimple::Msg__port__recv_operation::%s__op, my_head->sender_component,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV,TRUE),"
-      "%smy_head->sender_address->log(), %sTTCN_Logger::end_event_log2str()),\n"
+      "%slog_address_ptr(my_head->sender_address), %sTTCN_Logger::end_event_log2str()),\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MMRECV,TRUE),"
       " TTCN_Logger::log_event_str(\": %s : \"),\n"
       "%smy_head->message_%lu->log(), %sTTCN_Logger::end_event_log2str()),\n"
@@ -891,35 +886,35 @@ static void generate_generic_getop(getop_t getop,
   const char *class_name, boolean is_check, boolean is_address)
 {
   char *def = *def_ptr, *src = *src_ptr;
-  const char *function_name = NULL, *operation_name = NULL,
+  const char *function_name = NULL,
     *entity_name_prefix = NULL, *entity_name = NULL;
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
   size_t i;
 
   switch (getop) {
   case GETCALL:
     function_name  = is_check ? "check_getcall" : "getcall";
-    operation_name = is_check ? "Check-getcall" : "Getcall";
     entity_name_prefix = "a";
     entity_name = "call";
     break;
   case GETREPLY:
     function_name  = is_check ? "check_getreply" : "getreply";
-    operation_name = is_check ? "Check-getreply" : "Getreply";
     entity_name_prefix = "a";
     entity_name = "reply";
     break;
   case CATCH:
     function_name  = is_check ? "check_catch" : "get_exception";
-    operation_name = is_check ? "Check-catch" : "Catch";
     entity_name_prefix = "an";
     entity_name = "exception";
   }
 
-  def = mputprintf(def, "alt_status %s(const %s_template& "
+  def = mputprintf(def, "alt_status %s(const %s& "
     "sender_template, %s *sender_ptr, FLOAT* timestamp_redirect, "
-    "Index_Redirect*);\n", function_name, sender_type, sender_type);
-  src = mputprintf(src, "alt_status %s::%s(const %s_template& "
+    "Index_Redirect*);\n", function_name, sender_template_type, sender_type);
+  src = mputprintf(src, "alt_status %s::%s(const %s& "
     "sender_template, %s *sender_ptr, FLOAT* timestamp_redirect, "
     "Index_Redirect*)\n"
     "{\n"
@@ -930,7 +925,9 @@ static void generate_generic_getop(getop_t getop,
     "port %%s failed: Port is not started and the queue is empty.\", "
     "port_name);\n"
     "return ALT_NO;\n"
-    "}\n", class_name, function_name, sender_type, sender_type);
+    "}\n", class_name, function_name, sender_template_type, sender_type);
+  Free(sender_type);
+  Free(sender_template_type);
   if (is_address) {
     src = mputprintf(src, "} else if (proc_queue_head->sender_component "
       "!= SYSTEM_COMPREF) {\n"
@@ -938,23 +935,17 @@ static void generate_generic_getop(getop_t getop,
       "on port %%s failed: Sender of the first entity in the queue is"
       " not the system.\", port_name);\n"
       "return ALT_NO;\n"
-      "} else if (proc_queue_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*proc_queue_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(proc_queue_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_PMUNSUCC)) "
       "{\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::procedure__,\n"
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %ssender_template.log_match_address(proc_queue_head->sender_address), "
       " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name,
+      "return ALT_NO;\n",
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
@@ -1000,9 +991,9 @@ static void generate_generic_getop(getop_t getop,
       "*timestamp_redirect = proc_queue_head->timestamp;\n"
       "}\n");
   }
-  src = mputstr(src, "if (sender_ptr != NULL) *sender_ptr = ");
-  if (is_address) src = mputstr(src, "*proc_queue_head->sender_address;\n");
-  else src = mputstr(src, "proc_queue_head->sender_component;\n");
+  src = mputstr(src, "if (sender_ptr != NULL) ");
+  if (is_address) src = mputstr(src, "sender_ptr->set_address(proc_queue_head->sender_address);\n");
+  else src = mputstr(src, "*sender_ptr = proc_queue_head->sender_component;\n");
 
   if (is_address) {
     src = mputprintf(src, "TTCN_Logger::log("
@@ -1132,18 +1123,20 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
   const port_proc_signature *signature =
     pdef->proc_in.elements + signature_index;
   const char *function_name = is_check ? "check_getcall" : "getcall";
-  const char *operation_name = is_check ? "Check-getcall" : "Getcall";
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
 
   def = mputprintf(def, "alt_status %s(const %s_template& "
-    "getcall_template, const %s_template& sender_template, "
+    "getcall_template, const %s& sender_template, "
     "const %s_call_redirect& param_ref, %s *sender_ptr, "
     "FLOAT* timestamp_redirect, Index_Redirect*);\n",
-    function_name, signature->name, sender_type, signature->name,
+    function_name, signature->name, sender_template_type, signature->name,
     sender_type);
 
   src = mputprintf(src, "alt_status %s::%s(const %s_template& "
-    "getcall_template, const %s_template& sender_template, "
+    "getcall_template, const %s& sender_template, "
     "const %s_call_redirect& param_ref, %s *sender_ptr, "
     "FLOAT* timestamp_redirect, Index_Redirect*)\n"
     "{\n"
@@ -1154,8 +1147,10 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
     "port %%s failed: Port is not started and the queue is empty.\", "
     "port_name);\n"
     "return ALT_NO;\n"
-    "}\n", class_name, function_name, signature->name, sender_type,
+    "}\n", class_name, function_name, signature->name, sender_template_type,
     signature->name, sender_type);
+  Free(sender_type);
+  Free(sender_template_type);
   if (is_address) {
     src = mputprintf(src,
       "} else if (proc_queue_head->sender_component != SYSTEM_COMPREF) "
@@ -1165,23 +1160,17 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__is__not__system ,\n"
       "CHARSTRING(0,NULL));\n"
       "return ALT_NO;\n"
-      "} else if (proc_queue_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*proc_queue_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(proc_queue_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_PMUNSUCC)) "
       "{\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::procedure__,\n"
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %ssender_template.log_match_address(proc_queue_head->sender_address), "
       " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name,
+      "return ALT_NO;\n",
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
@@ -1242,9 +1231,9 @@ static void generate_getcall(char **def_ptr, char **src_ptr,
       "*timestamp_redirect = proc_queue_head->timestamp;\n"
       "}\n");
   }
-  src = mputstr(src, "if (sender_ptr != NULL) *sender_ptr = ");
-  if (is_address) src = mputstr(src, "*proc_queue_head->sender_address;\n");
-  else src = mputstr(src, "proc_queue_head->sender_component;\n");
+  src = mputstr(src, "if (sender_ptr != NULL) ");
+  if (is_address) src = mputstr(src, "sender_ptr->set_address(proc_queue_head->sender_address);\n");
+  else src = mputstr(src, "*sender_ptr = proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "call",
     "getcall_template.log_match_call", is_address, is_check, signature_index,
@@ -1269,21 +1258,26 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
     pdef->proc_out.elements + signature_index;
   const char *function_name = is_check ? "check_getreply" : "getreply";
   const char *operation_name = is_check ? "Check-getreply" : "Getreply";
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
 
   def = mputprintf(def, "alt_status %s(const %s_template& "
-    "getreply_template, const %s_template& sender_template, "
+    "getreply_template, const %s& sender_template, "
     "const %s_reply_redirect& param_ref, %s *sender_ptr, "
     "FLOAT* timestamp_redirect, Index_Redirect*);\n",
-    function_name, signature->name, sender_type, signature->name,
+    function_name, signature->name, sender_template_type, signature->name,
     sender_type);
 
   src = mputprintf(src, "alt_status %s::%s(const %s_template& "
-    "getreply_template, const %s_template& sender_template, "
+    "getreply_template, const %s& sender_template, "
     "const %s_reply_redirect& param_ref, %s *sender_ptr, "
     "FLOAT* timestamp_redirect, Index_Redirect*)\n"
-    "{\n", class_name, function_name, signature->name, sender_type,
+    "{\n", class_name, function_name, signature->name, sender_template_type,
     signature->name, sender_type);
+  Free(sender_type);
+  Free(sender_template_type);
   if (signature->has_return_value) {
     src = mputprintf(src, 
       "if (getreply_template.return_value().get_selection() == ANY_OR_OMIT) "
@@ -1307,23 +1301,17 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
       "on port %%s failed: Sender of the first entity in the queue "
       "is not the system.\", port_name);\n"
       "return ALT_NO;\n"
-      "} else if (proc_queue_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*proc_queue_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(proc_queue_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_PMUNSUCC)) "
       "{\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::procedure__,\n"
       "port_name, SYSTEM_COMPREF,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),"
-      " %ssender_template.log_match(*proc_queue_head->sender_address), "
+      " %ssender_template.log_match_address(proc_queue_head->sender_address), "
       " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name,
+      "return ALT_NO;\n",
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
@@ -1384,9 +1372,9 @@ static void generate_getreply(char **def_ptr, char **src_ptr,
       "*timestamp_redirect = proc_queue_head->timestamp;\n"
       "}\n");
   }
-  src = mputstr(src, "if (sender_ptr != NULL) *sender_ptr = ");
-  if (is_address) src = mputstr(src, "*proc_queue_head->sender_address;\n");
-  else src = mputstr(src, "proc_queue_head->sender_component;\n");
+  src = mputstr(src, "if (sender_ptr != NULL) ");
+  if (is_address) src = mputstr(src, "sender_ptr->set_address(proc_queue_head->sender_address);\n");
+  else src = mputstr(src, "*sender_ptr = proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "reply",
     "getreply_template.log_match_reply", is_address, is_check, signature_index,
@@ -1411,15 +1399,18 @@ static void generate_catch(char **def_ptr, char **src_ptr,
     pdef->proc_out.elements + signature_index;
   const char *function_name = is_check ? "check_catch" : "get_exception";
   const char *operation_name = is_check ? "Check-catch" : "Catch";
-  const char *sender_type = is_address ? pdef->address_name : "COMPONENT";
+  char *sender_type = is_address ? mprintf("ADDRESS_TYPE< %s >", pdef->address_name) : mcopystr("COMPONENT");
+  char *sender_template_type = is_address ?
+    mprintf("ADDRESS_TEMPLATE< %s_template, %s >", pdef->address_name, pdef->address_name) :
+    mcopystr("COMPONENT_template");
 
   def = mputprintf(def, "alt_status %s(const %s_exception_template& "
-    "catch_template, const %s_template& sender_template, "
+    "catch_template, const %s& sender_template, "
     "%s *sender_ptr, FLOAT* timestamp_redirect, Index_Redirect*);\n",
-    function_name, signature->name, sender_type, sender_type);
+    function_name, signature->name, sender_template_type, sender_type);
 
   src = mputprintf(src, "alt_status %s::%s(const %s_exception_template& "
-    "catch_template, const %s_template& sender_template, "
+    "catch_template, const %s& sender_template, "
     "%s *sender_ptr, FLOAT* timestamp_redirect, Index_Redirect*)\n"
     "{\n"
     "if (catch_template.is_any_or_omit()) TTCN_error(\"%s operation using '*' "
@@ -1431,8 +1422,10 @@ static void generate_catch(char **def_ptr, char **src_ptr,
     "port %%s failed: Port is not started and the queue is empty.\", "
     "port_name);\n"
     "return ALT_NO;\n"
-    "}\n", class_name, function_name, signature->name, sender_type,
+    "}\n", class_name, function_name, signature->name, sender_template_type,
     sender_type, operation_name);
+  Free(sender_type);
+  Free(sender_template_type);
   if (is_address) {
     src = mputprintf(src,
       "} else if (proc_queue_head->sender_component != SYSTEM_COMPREF) "
@@ -1441,25 +1434,18 @@ static void generate_catch(char **def_ptr, char **src_ptr,
       "port_name, proc_queue_head->sender_component,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__is__not__system,\n"
       "CHARSTRING(0, NULL));\n"
-
       "return ALT_NO;\n"
-      "} else if (proc_queue_head->sender_address == NULL) {\n"
-      "TTCN_error(\"%s operation on port %%s requires the address "
-      "of the sender, which was not given by the test port.\", "
-      "port_name);\n"
-      "return ALT_NO;\n"
-      "} else if (!sender_template.match("
-      "*proc_queue_head->sender_address)) {\n"
+      "} else if (!sender_template.match_address(proc_queue_head->sender_address)) {\n"
       "if (TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_PMUNSUCC)) "
       "{\n"
       "TTCN_Logger::log_matching_failure(TitanLoggerApiSimple::PortType::procedure__,\n"
       "port_name, proc_queue_head->sender_component,\n"
       "TitanLoggerApiSimple::MatchingFailureType_reason::sender__does__not__match__from__clause,\n"
       "(TTCN_Logger::begin_event(TTCN_Logger::MATCHING_PMUNSUCC, TRUE),\n"
-      " %ssender_template.log_match(*proc_queue_head->sender_address),\n"
+      " %ssender_template.log_match_address(proc_queue_head->sender_address),\n"
       " %sTTCN_Logger::end_event_log2str()));\n"
       "}\n"
-      "return ALT_NO;\n", operation_name,
+      "return ALT_NO;\n",
       pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
       pdef->sensitive_address ? "TTCN_Logger::end_sensitive_data(), " : "");
   } else {
@@ -1523,9 +1509,9 @@ static void generate_catch(char **def_ptr, char **src_ptr,
       "*timestamp_redirect = proc_queue_head->timestamp;\n"
       "}\n");
   }
-  src = mputstr(src, "if (sender_ptr != NULL) *sender_ptr = ");
-  if (is_address) src = mputstr(src, "*proc_queue_head->sender_address;\n");
-  else src = mputstr(src, "proc_queue_head->sender_component;\n");
+  src = mputstr(src, "if (sender_ptr != NULL) ");
+  if (is_address) src = mputstr(src, "sender_ptr->set_address(proc_queue_head->sender_address);\n");
+  else src = mputstr(src, "*sender_ptr = proc_queue_head->sender_component;\n");
 
   generate_proc_incoming_data_logging(&src, "exception",
     "catch_template.log_match", is_address, is_check, signature_index,
@@ -1941,11 +1927,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
 
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void send(const %s& send_par, "
-        "const %s& destination_address, FLOAT* timestamp_redirect = NULL);\n",
+        "const ADDRESS_TYPE< %s >& destination_address, FLOAT* timestamp_redirect = NULL);\n",
         msg->name, pdef->address_name);
 
       src = mputprintf(src, "void %s::send(const %s& send_par, "
-        "const %s& destination_address, FLOAT* timestamp_redirect)\n"
+        "const ADDRESS_TYPE< %s >& destination_address, FLOAT* timestamp_redirect)\n"
         "{\n"
         "if (!is_started) TTCN_error(\"Sending a message on port %%s, "
         "which is not started.\", port_name);\n"
@@ -1968,7 +1954,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
       if (pdef->port_type != USER || (msg->nTargets == 1 &&
         msg->targets[0].mapping_type == M_SIMPLE)) {
         src = mputprintf(src, "outgoing_send(send_par, "
-          "&destination_address%s);\n",
+          "destination_address.get_address()%s);\n",
           pdef->realtime ? ", timestamp_redirect" : "");
       } else src = generate_send_mapping(src, pdef, msg, TRUE);
       src = mputstr(src, "}\n\n");
@@ -1994,10 +1980,10 @@ void defPortClass(const port_def* pdef, output_struct* output)
 
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void send(const %s_template& send_par, "
-        "const %s& destination_address, FLOAT* timestamp_redirect = NULL);\n", msg->name,
+        "const ADDRESS_TYPE< %s >& destination_address, FLOAT* timestamp_redirect = NULL);\n", msg->name,
         pdef->address_name);
       src = mputprintf(src, "void %s::send(const %s_template& send_par, "
-        "const %s& destination_address, FLOAT* timestamp_redirect)\n"
+        "const ADDRESS_TYPE< %s >& destination_address, FLOAT* timestamp_redirect)\n"
         "{\n"
         "const %s& send_par_value = %s(send_par.valueof());\n"
         "send(send_par_value, destination_address, timestamp_redirect);\n"
@@ -2064,11 +2050,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
 
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void call(const %s_template& "
-        "call_template, const %s& destination_address, "
+        "call_template, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect = NULL);\n",
         sig->name, pdef->address_name);
       src = mputprintf(src, "void %s::call(const %s_template& "
-        "call_template, const %s& destination_address, "
+        "call_template, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect)\n"
         "{\n"
         "if (!is_started) TTCN_error(\"Calling a signature on port "
@@ -2085,7 +2071,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         " %scall_tmp.log(),"
         " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
-        "outgoing_call(call_tmp, &destination_address%s);\n"
+        "outgoing_call(call_tmp, destination_address.get_address()%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name, sig->name,
         pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
@@ -2155,11 +2141,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
 
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void reply(const %s_template& "
-        "reply_template, const %s& destination_address, "
+        "reply_template, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect = NULL);\n",
         sig->name, pdef->address_name);
       src = mputprintf(src, "void %s::reply(const %s_template& "
-        "reply_template, const %s& destination_address, "
+        "reply_template, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect)\n"
         "{\n"
         "if (!is_started) TTCN_error(\"Replying to a call on port "
@@ -2176,7 +2162,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         " %sreply_tmp.log(),"
         " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
-        "outgoing_reply(reply_tmp, &destination_address%s);\n"
+        "outgoing_reply(reply_tmp, destination_address.get_address()%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name, sig->name,
         pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",
@@ -2245,11 +2231,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
 
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void raise(const %s_exception& "
-        "raise_exception, const %s& destination_address, "
+        "raise_exception, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect = NULL);\n",
         sig->name, pdef->address_name);
       src = mputprintf(src, "void %s::raise(const %s_exception& "
-        "raise_exception, const %s& destination_address, "
+        "raise_exception, const ADDRESS_TYPE< %s >& destination_address, "
         "FLOAT* timestamp_redirect)\n"
         "{\n"
         "if (!is_started) TTCN_error(\"Raising an exception on port "
@@ -2265,7 +2251,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         " %sraise_exception.log(),"
         " %sTTCN_Logger::end_event_log2str()));\n"
         "}\n"
-        "outgoing_raise(raise_exception, &destination_address%s);\n"
+        "outgoing_raise(raise_exception, destination_address.get_address()%s);\n"
         "}\n\n",
         class_name, sig->name, pdef->address_name,
         pdef->sensitive_address ? "TTCN_Logger::begin_sensitive_data(), " : "",

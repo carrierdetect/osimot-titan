@@ -1047,7 +1047,8 @@ namespace Ttcn {
   PortTypeBody::PortTypeBody(PortOperationMode_t p_operation_mode,
     Types *p_in_list, Types *p_out_list, Types *p_inout_list,
     bool p_in_all, bool p_out_all, bool p_inout_all, Definitions *defs,
-    bool p_realtime, FormalParList *p_map_params, FormalParList *p_unmap_params)
+    bool p_realtime, FormalParList *p_map_params, FormalParList *p_unmap_params,
+    Type* p_address_type)
     : Node(), Location(), my_type(0), operation_mode(p_operation_mode),
     in_list(p_in_list), out_list(p_out_list), inout_list(p_inout_list),
     in_all(p_in_all), out_all(p_out_all), inout_all(p_inout_all),
@@ -1056,7 +1057,8 @@ namespace Ttcn {
     testport_type(TP_REGULAR), port_type(PT_REGULAR),
     provider_refs(), provider_types(),
     in_mappings(0), out_mappings(0), vardefs(defs), realtime(p_realtime),
-    map_params(p_map_params), unmap_params(p_unmap_params)
+    map_params(p_map_params), unmap_params(p_unmap_params),
+    address_type(p_address_type)
   {
   }
 
@@ -1079,6 +1081,7 @@ namespace Ttcn {
     delete vardefs;
     delete map_params;
     delete unmap_params;
+    delete address_type;
   }
 
   PortTypeBody *PortTypeBody::clone() const
@@ -1108,6 +1111,9 @@ namespace Ttcn {
     if (unmap_params != NULL) {
       unmap_params->set_fullname(p_fullname + ".<unmap_params>");
     }
+    if (address_type != NULL) {
+      address_type->set_fullname(p_fullname + ".<address_type>");
+    }
   }
 
   void PortTypeBody::set_my_scope(Scope *p_scope)
@@ -1126,6 +1132,9 @@ namespace Ttcn {
     }
     if (unmap_params != NULL) {
       unmap_params->set_my_scope(p_scope);
+    }
+    if (address_type != NULL) {
+      address_type->set_my_scope(p_scope);
     }
   }
 
@@ -1222,13 +1231,16 @@ namespace Ttcn {
   {
     if (!checked) FATAL_ERROR("PortTypeBody::get_address_type()");
     if (testport_type == TP_ADDRESS) {
-      Type *t;
       // in case of 'user' port types the address visible and supported by the
       // 'provider' port type is relevant
       // TODO: currently not supported the address in the new standard like behaviour
-      if (port_type == PT_USER && provider_types.size() > 0) t = provider_types[0];
-      else t = my_type;
-      return t->get_my_scope()->get_scope_mod()->get_address_type();
+      if (port_type == PT_USER && provider_refs.size() > 0) {
+        return provider_refs[0]->get_refd_assignment()->get_Type()->get_PortBody()->get_address_type();
+      }
+      if (address_type != NULL) {
+        return address_type;
+      }
+      return my_type->get_my_scope()->get_scope_mod()->get_address_type();
     } else {
       // the port type does not support SUT addresses
       return 0;
@@ -1819,6 +1831,12 @@ namespace Ttcn {
     if (unmap_params != NULL) {
       Error_Context cntxt(unmap_params, "In `unmap' parameters");
       unmap_params->chk(Definition::A_PORT);
+    }
+    if (address_type != NULL) {
+      Error_Context cntxt(address_type, "In address type declaration");
+      address_type->chk();
+      address_type->chk_address();
+      address_type->set_genname(my_type->get_genname_own(), string("ADDRESS"));
     }
   }
 
@@ -2650,6 +2668,10 @@ namespace Ttcn {
     if (unmap_params != NULL) {
       DEBUG(level, "unmap parameters:");
       unmap_params->dump(level + 1);
+    }
+    if (address_type != NULL) {
+      DEBUG(level, "address type:");
+      address_type->dump(level + 1);
     }
   }
 

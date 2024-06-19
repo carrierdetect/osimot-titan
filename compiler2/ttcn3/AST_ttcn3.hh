@@ -395,7 +395,7 @@ namespace Ttcn {
     char* expr_cache;
     bool gen_class_defpar_prefix;
     bool gen_class_base_call_postfix;
-    bool gen_port_ref_postfix; // also used for timer references
+    bool gen_func_call_operator; // also used for timer references
     
     /** Copy constructor. Private, used by Reference::clone() only */
     Reference(const Reference& p);
@@ -427,7 +427,8 @@ namespace Ttcn {
     void set_parlist(ActualParList* p_ap_list);
     void set_gen_const_prefix() { gen_const_prefix = true; }
     void set_gen_class_base_call_postfix() { gen_class_base_call_postfix = true; }
-    void unset_gen_port_ref_postfix() { gen_port_ref_postfix = false; }
+    void unset_gen_func_call_operator() { gen_func_call_operator = false; }
+    bool get_gen_func_call_operator() { return gen_func_call_operator; }
     /** Checks whether \a this points to a variable or value parameter.
      * Returns the type of the respective variable or variable field or NULL
      * in case of error. */

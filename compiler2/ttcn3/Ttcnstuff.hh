@@ -411,6 +411,7 @@ private:
   Definitions *vardefs; ///< variable definitions inside the port
   bool realtime;
   FormalParList *map_params, *unmap_params;
+  Common::Type* address_type;
   /** Copy constructor not implemented */
   PortTypeBody(const PortTypeBody& p);
   /** Assignment disabled */
@@ -419,7 +420,8 @@ public:
   PortTypeBody(PortOperationMode_t p_operation_mode,
     Types *p_in_list, Types *p_out_list, Types *p_inout_list,
     bool p_in_all, bool p_out_all, bool p_inout_all, Definitions *defs,
-    bool p_realtime, FormalParList *p_map_params, FormalParList *p_unmap_params);
+    bool p_realtime, FormalParList *p_map_params, FormalParList *p_unmap_params,
+    Type* p_address_type);
   ~PortTypeBody();
   virtual PortTypeBody *clone() const;
   virtual void set_fullname(const string& p_fullname);

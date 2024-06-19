@@ -1,0 +1,120 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module address_test {
+
+type record Rec {
+  integer num,
+  charstring str
+}
+
+signature Sig(inout integer p) return integer exception (integer);
+
+type integer address;
+
+type port PT1 message {
+  inout integer;
+} with { extension "address"; }
+
+type port PT2 procedure {
+  address Rec;
+  inout Sig;
+} with { extension "address"; }
+
+type component CT {
+  port PT1 p1;
+  port PT2 p2;
+  const address cc_addr := null;
+  var PT2.address cv_addr := { 3, "b" };
+  var template PT2.address cvt_addr := null;
+}
+
+const address c_addr := 1;
+template PT2.address t_addr := { 1, ? };
+modulepar PT2.address mp_addr := { 2, "x" };
+modulepar template address mpt_addr := (1..10);
+
+testcase tc_address_send_receive() runs on CT system CT {
+  map(self:p1, system:p1);
+  var address v_addr := 4;
+  var integer v_val;
+  p1.send(1) to v_addr;
+  p1.receive(integer: ?) from v_addr -> value v_val sender v_addr {
+    if (v_val != 1) {
+      setverdict(fail, "Received invalid value: ", v_val);
+    }
+    if (v_addr != 4) {
+      setverdict(fail, "Received from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_address_call_getcall() runs on CT system CT {
+  map(self:p2, system:p2);
+  var template PT2.address vt_addr := { 1, "a" };
+  var integer v_par;
+  p2.call(Sig: { 2 }, nowait) to valueof(vt_addr);
+  p2.getcall(Sig: { ? }) from t_addr -> param (v_par) sender cv_addr {
+    if (v_par != 2) {
+      setverdict(fail, "Got call with invalid parameter: ", v_par);
+    }
+    if (cv_addr != valueof(vt_addr)) {
+      setverdict(fail, "Got call from invalid address: ", cv_addr);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_address_reply_getreply() runs on CT system CT {
+  map(self:p2, system:p2);
+  const PT2.address c_addr2 := null;
+  var PT2.address v_addr;
+  var integer v_par, v_val;
+  p2.reply(Sig: { 4 } value 5) to c_addr2;
+  p2.getreply(Sig: { ? } value integer: ?) from cvt_addr -> value v_val param (v_par) sender v_addr {
+    if (v_par != 4) {
+      setverdict(fail, "Got reply with invalid parameter: ", v_par);
+    }
+    if (v_val != 5) {
+      setverdict(fail, "Got reply with invalid return value: ", v_val);
+    }
+    if (v_addr != null) {
+      setverdict(fail, "Got reply from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_address_raise_catch() runs on CT system CT {
+  map(self:p2, system:p2);
+  var PT2.address v_addr;
+  var integer v_val;
+  p2.raise(Sig, 9) to null;
+  p2.catch(Sig, integer: ?) from null -> value v_val sender v_addr {
+    if (v_val != 9) {
+      setverdict(fail, "Caught invalid exception value: ", v_val);
+    }
+    if (v_addr != null) {
+      setverdict(fail, "Caught exception from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_address_send_receive());
+  execute(tc_address_call_getcall());
+  execute(tc_address_reply_getreply());
+  execute(tc_address_raise_catch());
+}
+
+}

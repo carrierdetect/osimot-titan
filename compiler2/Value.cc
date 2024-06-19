@@ -8538,10 +8538,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
       }
       if (v1->is_ref()) {
-        v1->get_reference()->unset_gen_port_ref_postfix();
+        v1->get_reference()->unset_gen_func_call_operator();
       }
       if (v2->is_ref()) {
-        v2->get_reference()->unset_gen_port_ref_postfix();
+        v2->get_reference()->unset_gen_func_call_operator();
       }
       break;
     case OPTYPE_LT:

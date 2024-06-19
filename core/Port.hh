@@ -28,6 +28,7 @@
 #include <sys/select.h>
 #include "Error.hh"
 #include "Logger.hh"
+#include "Param_Types.hh"
 
 class COMPONENT;
 class COMPONENT_template;
@@ -582,5 +583,308 @@ boolean operator!=(const PORT& left_val, const PORT_REF<T>& right_val) { // ineq
   right_val.must_bound("Unbound right operand of port reference comparison.");
   return right_val.ptr != &left_val;
 }
+
+template <typename T>
+void log_address_ptr(T* p_ptr) {
+  if (p_ptr == NULL) {
+    TTCN_Logger::log_event_str("null");
+  }
+  else {
+    p_ptr->log();
+  }
+}
+
+template <typename T>
+class ADDRESS_TYPE
+{
+  template <typename T2>
+  friend boolean operator==(null_type, const ADDRESS_TYPE<T2>& right_val);
+  template <typename T2>
+  friend boolean operator!=(null_type, const ADDRESS_TYPE<T2>& right_val);
+  template <typename T2>
+  friend boolean operator==(const T2& left_val, const ADDRESS_TYPE<T2>& right_val);
+  template <typename T2>
+  friend boolean operator!=(const T2& left_val, const ADDRESS_TYPE<T2>& right_val);
+private:
+  T* ptr; // NULL if it's a null address value
+
+  void clean_up() {
+    if (ptr != NULL) {
+      delete ptr;
+      ptr = NULL;
+    }
+  }
+public:
+  
+  ADDRESS_TYPE(): ptr(new T()) {} // constructor for unbound value
+
+  ADDRESS_TYPE(null_type): ptr(NULL) {} // constructor for null address value
+
+  ADDRESS_TYPE(const T& p_val): ptr(new T(p_val)) {} // constructor for actual value
+
+  ADDRESS_TYPE(const ADDRESS_TYPE<T>& p_other) // copy constructor
+  : ptr(p_other.ptr != NULL ? new T(*p_other.ptr) : NULL) {}
+
+  ~ADDRESS_TYPE() {
+    clean_up();
+  }
+
+  ADDRESS_TYPE& operator=(null_type) { // assignment operator for null address value
+    clean_up();
+    return *this;
+  }
+
+  ADDRESS_TYPE& operator=(const T& p_val) { // assignment operator for actual value
+    clean_up();
+    ptr = new T(p_val);
+    return *this;
+  }
+
+  ADDRESS_TYPE& operator=(const ADDRESS_TYPE<T>& p_other) { // assignment operator for another address value
+    clean_up();
+    ptr = p_other.ptr != NULL ? new T(*p_other.ptr) : NULL;
+    return *this;
+  }
+
+  boolean operator==(null_type) const { // equality operator (with null value)
+    return ptr == NULL;
+  }
+
+  boolean operator!=(null_type) const { // inequality operator (with null value)
+    return ptr != NULL;
+  }
+  
+  boolean operator==(const ADDRESS_TYPE<T>& p_other) const { // equality operator (with another address value)
+    return ptr != NULL && p_other.ptr != NULL && *ptr == *p_other.ptr;
+  }
+
+  boolean operator!=(const ADDRESS_TYPE<T>& p_other) const { // inequality operator (with another address value)
+    return ptr == NULL || p_other.ptr == NULL || *ptr != *p_other.ptr;
+  }
+  
+  boolean operator==(const T& p_val) const { // equality operator (with actual value)
+    return ptr != NULL && *ptr == p_val;
+  }
+
+  boolean operator!=(const T& p_val) const { // inequality operator (with actual value)
+    return ptr == NULL || *ptr != p_val;
+  }
+
+  T& operator()() const { // all access to the actual address value is done through this operator
+    if (ptr == NULL) {
+      TTCN_error("Accessing a null address value.");
+    }
+    return *ptr;
+  }
+
+  void set_address(const T* p_ptr) { // setter used by port opertations
+    clean_up();
+    ptr = p_ptr != NULL ? new T(*p_ptr) : NULL;
+  }
+
+  T* get_address() const { // getter used by address templates and port operations
+    return ptr;
+  }
+  
+  void log() const {
+    log_address_ptr(ptr);
+  }
+
+  boolean is_bound() const {
+    return ptr != NULL && ptr->is_bound();
+  }
+
+  boolean is_value() const {
+    return ptr == NULL || ptr->is_value();
+  }
+
+  boolean is_present() const {
+    return ptr != NULL && ptr->is_present();
+  }
+
+  void set_param(Module_Param& param) {
+    Module_Param_Ptr mp = &param;
+#ifdef TITAN_RUNTIME_2
+    if (param.get_type() == Module_Param::MP_Reference) {
+      mp = param.get_referenced_param();
+    }
+#endif
+    switch (mp->get_type()) {
+    case Module_Param::MP_Ttcn_Null:
+      clean_up();
+      break;
+    default:
+      ptr->set_param(param);
+      break;
+    }
+  }
+
+#ifdef TITAN_RUNTIME_2
+  Module_Param* get_param(Module_Param_Name& param_name) const
+  {
+    if (ptr == NULL) {
+      return new Module_Param_Ttcn_Null();
+    }
+    return ptr->get_param(param_name);
+  }
+#endif
+};
+
+template<typename T>
+boolean operator==(null_type, const ADDRESS_TYPE<T>& right_val) { // equality operator (with null address value, inverted)
+  return right_val.ptr == NULL;
+}
+
+template<typename T>
+boolean operator!=(null_type, const ADDRESS_TYPE<T>& right_val) { // inequality operator (with null address value, inverted)
+  return right_val.ptr != NULL;
+}
+
+template<typename T>
+boolean operator==(const T& left_val, const ADDRESS_TYPE<T>& right_val) { // equality operator (with actual value, inverted)
+  return right_val.ptr != NULL && *right_val.ptr == left_val;
+}
+
+template<typename T>
+boolean operator!=(const T& left_val, const ADDRESS_TYPE<T>& right_val) { // inequality operator (with actual value, inverted)
+  return right_val.ptr == NULL || *right_val.ptr != left_val;
+}
+
+template<typename T_template, typename T_value>
+class ADDRESS_TEMPLATE
+{
+private:
+  T_template* ptr; // NULL if it's a null address value
+
+  void clean_up() {
+    if (ptr != NULL) {
+      delete ptr;
+      ptr = NULL;
+    }
+  }
+  
+public:
+  
+  ADDRESS_TEMPLATE(): ptr(new T_template()) {} // constructor for uninitialized template
+
+  ADDRESS_TEMPLATE(null_type): ptr(NULL) {} // constructor for null address value
+
+  ADDRESS_TEMPLATE(const T_template& p_templ): ptr(new T_template(p_templ)) {} // constructor for actual template
+
+  ADDRESS_TEMPLATE(const ADDRESS_TYPE<T_value> p_addr) { // constructor for address value
+    T_value* addr_ptr = p_addr.get_address();
+    ptr = addr_ptr != NULL ? new T_template(*addr_ptr) : NULL;
+  }
+
+  ADDRESS_TEMPLATE(const ADDRESS_TEMPLATE<T_template, T_value>& p_other) // copy constructor
+  : ptr(p_other.ptr != NULL ? new T_template(*p_other.ptr) : NULL) {}
+
+  ~ADDRESS_TEMPLATE() {
+    clean_up();
+  }
+
+  ADDRESS_TEMPLATE& operator=(null_type) { // assignment operator for null address value
+    clean_up();
+    return *this;
+  }
+
+  ADDRESS_TEMPLATE& operator=(const T_template& p_templ) { // assignment operator for actual template
+    clean_up();
+    ptr = new T_template(p_templ);
+    return *this;
+  }
+
+  ADDRESS_TEMPLATE& operator=(const ADDRESS_TEMPLATE<T_template, T_value>& p_other) { // assignment operator for another address template
+    clean_up();
+    ptr = p_other.ptr != NULL ? new T_template(*p_other.ptr) : NULL;
+    return *this;
+  }
+
+  ADDRESS_TEMPLATE& operator=(const ADDRESS_TYPE<T_value>& p_addr) { // assignment operator for address value
+    clean_up();
+    T_value* addr_ptr = p_addr.get_address();
+    ptr = addr_ptr != NULL ? new T_template(*addr_ptr) : NULL;
+    return *this;
+  }
+
+  T_template& operator()() const { // all access to the actual address template is done through this operator
+    if (ptr == NULL) {
+      TTCN_error("Accessing a null address template.");
+    }
+    return *ptr;
+  }
+  
+  void log() const {
+    log_address_ptr(ptr);
+  }
+
+  boolean is_bound() const {
+    return ptr != NULL && ptr->is_bound();
+  }
+
+  boolean is_value() const {
+    return ptr == NULL || ptr->is_value();
+  }
+
+  boolean is_present() const {
+    return ptr != NULL && ptr->is_present();
+  }
+
+  ADDRESS_TYPE<T_value> valueof() const {
+    if (ptr == NULL) {
+      return ADDRESS_TYPE<T_value>(NULL_VALUE);
+    }
+    return ADDRESS_TYPE<T_value>(ptr->valueof());
+  }
+
+  boolean match_address(const T_value* p_ptr, boolean legacy = FALSE) const {
+    if (p_ptr == NULL && this->ptr == NULL) {
+      return TRUE;
+    }
+    if (p_ptr == NULL || this->ptr == NULL) {
+      return FALSE;
+    }
+    return this->ptr->match(*p_ptr, legacy);
+  }
+
+  void log_match_address(const T_value* p_ptr, boolean legacy = FALSE) const {
+    if (TTCN_Logger::VERBOSITY_COMPACT == TTCN_Logger::get_matching_verbosity() &&
+        TTCN_Logger::get_logmatch_buffer_len() != 0) {
+      TTCN_Logger::print_logmatch_buffer();
+      TTCN_Logger::log_event_str(" := ");
+    }
+    log_address_ptr(p_ptr);
+    TTCN_Logger::log_event_str(" with ");
+    this->log();
+    TTCN_Logger::log_event_str(match_address(p_ptr, legacy) ? " matched" : " unmatched");
+  }
+
+  void set_param(Module_Param& param) {
+    Module_Param_Ptr mp = &param;
+#ifdef TITAN_RUNTIME_2
+    if (param.get_type() == Module_Param::MP_Reference) {
+      mp = param.get_referenced_param();
+    }
+#endif
+    switch (mp->get_type()) {
+    case Module_Param::MP_Ttcn_Null:
+      clean_up();
+      break;
+    default:
+      ptr->set_param(param);
+      break;
+    }
+  }
+
+#ifdef TITAN_RUNTIME_2
+  Module_Param* get_param(Module_Param_Name& param_name) const
+  {
+    if (ptr == NULL) {
+      return new Module_Param_Ttcn_Null();
+    }
+    return ptr->get_param(param_name);
+  }
+#endif
+};
 
 #endif

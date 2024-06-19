@@ -593,7 +593,8 @@ namespace Common {
       u.component = p.u.component->clone();
       break;
     case T_ADDRESS:
-      u.address = 0;
+      u.address.port_specific = p.u.address.port_specific;
+      u.address.type = u.address.port_specific ? u.address.type->clone() : NULL;
       break;
     case T_SIGNATURE:
       u.signature.parameters = p.u.signature.parameters ?
@@ -725,7 +726,6 @@ namespace Common {
     case T_REFDSPEC:
     case T_OCFT:
     case T_VERDICT:
-    case T_ADDRESS:
     case T_DEFAULT:
     case T_ANY_T:
     case T_TIMER:
@@ -796,6 +796,11 @@ namespace Common {
       break;
     case T_COMPONENT:
       delete u.component;
+      break;
+    case T_ADDRESS:
+      if (u.address.port_specific) {
+        delete u.address.type;
+      }
       break;
     case T_SIGNATURE:
       delete u.signature.parameters;
@@ -930,7 +935,8 @@ namespace Common {
       u.namednums.nvs=0;
       break;
     case T_ADDRESS:
-      u.address = 0;
+      u.address.type = NULL;
+      u.address.port_specific = false;
       break;
     case T_CLASS:
       u.class_ = new Ttcn::ClassTypeBody();
@@ -1035,6 +1041,10 @@ namespace Common {
       u.ref.type_refd=p_type;
       u.ref.type_refd->set_ownertype(OT_REF_SPEC, this);
       u.ref.component_internal = false;
+      break;
+    case T_ADDRESS:
+      u.address.type = p_type;
+      u.address.port_specific = true;
       break;
     default:
       FATAL_ERROR("Type::Type()");
@@ -1522,6 +1532,11 @@ namespace Common {
       if (u.signature.exceptions)
         u.signature.exceptions->set_fullname(p_fullname + ".<exception_list>");
       break;
+    case T_ADDRESS:
+      if (u.address.port_specific) {
+        u.address.type->set_fullname(p_fullname + ".<address_type>");
+      }
+      break;
     case T_FUNCTION:
     case T_ALTSTEP:
       u.fatref.fp_list->set_fullname(p_fullname + "<formal_par_list>");
@@ -1597,6 +1612,11 @@ namespace Common {
         u.signature.return_type->set_my_scope(p_scope);
       if (u.signature.exceptions)
         u.signature.exceptions->set_my_scope(p_scope);
+      break;
+    case T_ADDRESS:
+      if (u.address.port_specific) {
+        u.address.type->set_my_scope(p_scope);
+      }
       break;
     case T_COMPONENT:
       u.component->set_my_scope(p_scope);
@@ -1719,14 +1739,14 @@ namespace Common {
       return my_scope->get_scope_asss()->get_local_ass_byId(t_id)->get_Type(); }
     case T_ADDRESS:
       if (refch && !refch->add(get_fullname())) goto error;
-      if (u.address) return u.address;
-      if (!my_scope) FATAL_ERROR("Type::get_type_refd()");
-      u.address = my_scope->get_scope_mod()->get_address_type();
-      if (!u.address) {
+      if (u.address.type) return u.address.type;
+      if (!my_scope || u.address.port_specific) FATAL_ERROR("Type::get_type_refd()");
+      u.address.type = my_scope->get_scope_mod()->get_address_type();
+      if (!u.address.type) {
         error("Type `address' is not defined in this module");
         goto error;
       }
-      return u.address;
+      return u.address.type;
     default:
       FATAL_ERROR("Type::get_type_refd()");
       return 0;
@@ -1780,6 +1800,7 @@ namespace Common {
         case T_SET_T:
         case T_ANYTYPE:
         case T_CLASS:
+        case T_PORT:
           break;
         case T_COMPONENT:
           if (!silent) {
@@ -1794,7 +1815,20 @@ namespace Common {
           }
           return 0;
         }
-        if (t->typetype == T_CLASS) {
+        if (t->typetype == T_PORT) {
+          if (id.get_ttcnname() == "address") {
+            t = t->get_PortBody()->get_address_type();
+          }
+          else {
+            if (!silent) {
+              ref->error("Invalid field reference `%s': type `%s' "
+                "does not have fields", id.get_dispname().c_str(),
+                t->get_typename().c_str());
+            }
+            return 0;
+          }
+        }
+        else if (t->typetype == T_CLASS) {
           Ttcn::ClassTypeBody* class_ = t->get_class_type_body();
           if (!class_->has_local_ass_withId(id)) {
             if (!silent) {
@@ -6790,6 +6824,17 @@ namespace Common {
   Reference* Type::get_Reference()
   {
     return u.ref.ref;
+  }
+
+  bool Type::is_address()
+  {
+    if (typetype == T_ADDRESS) {
+      return true;
+    }
+    if (is_ref()) {
+      return get_type_refd()->is_address();
+    }
+    return false;
   }
 
   void Type::chk_table_constraints()

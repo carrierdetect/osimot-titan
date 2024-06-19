@@ -467,7 +467,10 @@ namespace Common {
       } array;
       Ttcn::PortTypeBody *port;
       ComponentTypeBody *component;
-      Type *address; /**< link to...  */
+      struct {
+        Type* type;
+        bool port_specific;
+      } address;
       struct {
 	SignatureParamList *parameters;
 	Type *return_type;
@@ -1285,6 +1288,7 @@ namespace Common {
     void add_constraints(Constraints *p_constraints);
     Constraints* get_constraints() const {return constraints;}
     Reference * get_Reference();
+    bool is_address();
   private:
     void chk_table_constraints();
   public:
