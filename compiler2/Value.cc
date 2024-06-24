@@ -8883,6 +8883,17 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
       else {
         u.expr.ti1->get_Template()->chk_specific_value(false);
+        if (governor->is_address()) {
+          if (u.expr.ti1->get_Template()->get_templatetype() == Template::TEMPLATE_REFD) {
+            u.expr.ti1->get_Template()->get_reference()->unset_gen_func_call_operator();
+          }
+          else if (u.expr.ti1->get_Template()->get_templatetype() == Template::SPECIFIC_VALUE) {
+            Common::Value* v = u.expr.ti1->get_Template()->get_specific_value();
+            if (v->is_ref()) {
+              v->get_reference()->unset_gen_func_call_operator();
+            }
+          }
+        }
       }
       // the subreferences have already been checked by get_expr_returntype
       break; }

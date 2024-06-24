@@ -110,11 +110,28 @@ testcase tc_address_raise_catch() runs on CT system CT {
   setverdict(pass);
 }
 
+testcase tc_address_trigger() runs on CT system CT {
+  map(self:p1, system:p1);
+  var PT1.address v_addr;
+  var integer v_val;
+  p1.send(2) to valueof(mpt_addr);
+  p1.trigger(integer: ?) from mpt_addr -> value v_val sender v_addr {
+    if (v_val != 2) {
+      setverdict(fail, "Received invalid value: ", v_val);
+    }
+    if (v_addr != null) {
+      setverdict(fail, "Received from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_address_send_receive());
   execute(tc_address_call_getcall());
   execute(tc_address_reply_getreply());
   execute(tc_address_raise_catch());
+  execute(tc_address_trigger());
 }
 
 }

@@ -6828,7 +6828,7 @@ namespace Common {
 
   bool Type::is_address()
   {
-    if (typetype == T_ADDRESS) {
+    if (typetype == T_ADDRESS || genname == "ADDRESS") {
       return true;
     }
     if (is_ref()) {
@@ -8045,8 +8045,11 @@ namespace Common {
     return Identifier(Identifier::ID_ASN, tmp_id.get_asnname());
   }
 
-  string Type::get_genname_value(Scope *p_scope)
+  string Type::get_genname_value(Scope *p_scope, bool address_wraper)
   {
+    if (address_wraper) {
+      return string("ADDRESS_TYPE< ") + get_genname_value(p_scope, false) + string(" >");
+    }
     Type *t = get_type_refd_last();
     switch (t->typetype) {
     case T_UNDEF:
@@ -8121,8 +8124,12 @@ namespace Common {
     } // switch
   }
 
-  string Type::get_genname_template(Scope *p_scope)
+  string Type::get_genname_template(Scope *p_scope, bool address_wraper)
   {
+    if (address_wraper) {
+      return string("ADDRESS_TEMPLATE< ") + get_genname_template(p_scope, false) + string(", ") +
+        get_genname_value(p_scope, false) + string(" >");
+    }
     Type *t = get_type_refd_last();
     string ret_val;
     switch (t->typetype) {

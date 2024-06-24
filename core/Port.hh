@@ -29,6 +29,7 @@
 #include "Error.hh"
 #include "Logger.hh"
 #include "Param_Types.hh"
+#include "Basetype.hh"
 
 class COMPONENT;
 class COMPONENT_template;
@@ -727,6 +728,13 @@ public:
     }
     return ptr->get_param(param_name);
   }
+
+  void set_err_descr(Erroneous_descriptor_t* p_err_descr) {
+    if (ptr == NULL) {
+      TTCN_error("Erroneous attributes cannot be applied to a null address value");
+    }
+    return ptr->set_err_descr(p_err_descr);
+  }
 #endif
 };
 
@@ -883,6 +891,13 @@ public:
       return new Module_Param_Ttcn_Null();
     }
     return ptr->get_param(param_name);
+  }
+
+  void set_err_descr(Erroneous_descriptor_t* p_err_descr) {
+    if (ptr == NULL) {
+      TTCN_error("Erroneous attributes cannot be applied to a null address template");
+    }
+    return ptr->set_err_descr(p_err_descr);
   }
 #endif
 };

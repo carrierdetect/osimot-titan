@@ -11469,7 +11469,11 @@ namespace Ttcn {
       if (use_runtime_2 && TypeConv::needs_conv_refd(val)) {
         str = TypeConv::gen_conv_code_refd(str, val_name.c_str(), val);
       } else {
-        str = val->generate_code_init(str, val_name.c_str());
+        string address_postfix;
+        if (type != NULL && type->is_address() && !val->has_single_expr()) {
+          address_postfix = "()";
+        }
+        str = val->generate_code_init(str, (val_name + address_postfix).c_str());
       }
       if (defpar_wrapper) {
         str = mputprintf(str, "def_val = %s;\n", tmp_id.c_str());
@@ -11496,7 +11500,11 @@ namespace Ttcn {
         }
         string temp_name = defpar_wrapper ? tmp_id :
           (ti->get_Template()->get_lhs_name() + (any_type_par ? string("_data") : string()));
-        str = generate_code_defval_template(str, ti, temp_name,
+        string address_postfix;
+        if (type != NULL && type->is_address() && !ti->has_single_expr()) {
+          address_postfix = "()";
+        }
+        str = generate_code_defval_template(str, ti, temp_name + address_postfix,
           defval.ap->get_gen_restriction_check());
         if (defpar_wrapper) {
           str = mputprintf(str, "def_val = %s;\n", tmp_id.c_str());
@@ -11554,6 +11562,7 @@ namespace Ttcn {
     Definition* def = my_parlist->get_my_def();
     Scope* scope = def != NULL ? def->get_my_scope() : NULL;
     bool defpar_wrapper = has_defpar_wrapper();
+    bool address_wrapper = type != NULL && type->is_address();
     bool any_type_par = type != NULL && type->get_typetype() == Common::Type::T_ANY_T;
     switch (defval.ap->get_selection()) {
     case ActualPar::AP_VALUE: {
@@ -11561,7 +11570,8 @@ namespace Ttcn {
       const_def cdef;
       Code::init_cdef(&cdef);
       type->generate_code_object(&cdef, val, NULL,
-        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : NULL);
+        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : 
+        type->get_genname_value(my_scope, address_wrapper).c_str());
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);
       if (any_type_par) {
@@ -11579,7 +11589,8 @@ namespace Ttcn {
       const_def cdef;
       Code::init_cdef(&cdef);
       type->generate_code_object(&cdef, temp, NULL,
-        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : NULL);
+        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) :
+        type->get_genname_template(my_scope, address_wrapper).c_str());
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);
       if (any_type_par) {
@@ -11603,6 +11614,7 @@ namespace Ttcn {
     Definition* def = my_parlist->get_my_def();
     Scope* scope = def != NULL ? def->get_my_scope() : NULL;
     bool defpar_wrapper = has_defpar_wrapper();
+    bool address_wrapper = type != NULL && type->is_address();
     // the name of the parameter should not be displayed if the parameter is not
     // used (to avoid a compiler warning)
     bool display_name = (usage_found || display_unused || debugger_active ||
@@ -11611,12 +11623,12 @@ namespace Ttcn {
     switch (asstype) {
     case A_PAR_VAL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Var< %s >& %s", type->get_genname_value(my_scope).c_str(), name_str);
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s >& %s", type->get_genname_value(my_scope, address_wrapper).c_str(), name_str);
       } else if (defpar_wrapper) {
         str = mputprintf(str, "%s %s%s", scope->get_scope_class()->get_defpar_type_name(this), name_str,
           display_name ? "_defpar" : "");
       } else {
-        str = mputprintf(str, "const %s& %s", type->get_genname_value(my_scope).c_str(), name_str);
+        str = mputprintf(str, "const %s& %s", type->get_genname_value(my_scope, address_wrapper).c_str(), name_str);
       }
       break;
     case A_PAR_VAL_OUT:
@@ -11627,18 +11639,18 @@ namespace Ttcn {
           display_name ? "_defpar" : "");
       }
       else {
-        str = mputprintf(str, "%s& %s", type->get_genname_value(my_scope).c_str(),
+        str = mputprintf(str, "%s& %s", type->get_genname_value(my_scope, address_wrapper).c_str(),
           name_str);
       }
       break;
     case A_PAR_TEMPL_IN:
       if (eval != NORMAL_EVAL) {
-        str = mputprintf(str, "Lazy_Fuzzy_Var< %s >& %s", type->get_genname_template(my_scope).c_str(), name_str);
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s >& %s", type->get_genname_template(my_scope, address_wrapper).c_str(), name_str);
       } else if (defpar_wrapper) {
         str = mputprintf(str, "%s %s%s", scope->get_scope_class()->get_defpar_type_name(this), name_str,
           display_name ? "_defpar" : "");
       } else {
-        str = mputprintf(str, "const %s& %s", type->get_genname_template(my_scope).c_str(), name_str);
+        str = mputprintf(str, "const %s& %s", type->get_genname_template(my_scope, address_wrapper).c_str(), name_str);
       }
       break;
     case A_PAR_TEMPL_OUT:
@@ -11648,7 +11660,7 @@ namespace Ttcn {
           display_name ? "_defpar" : "");
       } else {
         str = mputprintf(str, "%s& %s",
-          type->get_genname_template(my_scope).c_str(), name_str);
+          type->get_genname_template(my_scope, address_wrapper).c_str(), name_str);
       }
       break;
     case A_PAR_TIMER:
@@ -11677,11 +11689,12 @@ namespace Ttcn {
   char *FormalPar::generate_code_object(char *str, const char *p_prefix, char refch, bool gen_init)
   {
     const char *name_str = id->get_name().c_str();
+    bool address_wrapper = type != NULL && type->is_address();
     switch (asstype) {
     case A_PAR_VAL_IN:
       if (eval != NORMAL_EVAL) {
         string tmp_id;
-        const string& type_str = type->get_genname_value(my_scope);
+        const string& type_str = type->get_genname_value(my_scope, address_wrapper);
         if (gen_init) {
           tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
           str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >* %s = new Lazy_Fuzzy_Expr< %s >(%s);\n",
@@ -11694,7 +11707,7 @@ namespace Ttcn {
         }
         str = mputstr(str, ";\n");
       } else {
-        str = mputprintf(str, "%s %s%s;\n", type->get_genname_value(my_scope).c_str(), p_prefix, name_str);
+        str = mputprintf(str, "%s %s%s;\n", type->get_genname_value(my_scope, address_wrapper).c_str(), p_prefix, name_str);
       }
       break;
     case A_PAR_VAL_OUT:
@@ -11706,7 +11719,7 @@ namespace Ttcn {
     case A_PAR_TEMPL_IN:
       if (eval != NORMAL_EVAL) {
         string tmp_id;
-        const string& type_str = type->get_genname_template(my_scope);
+        const string& type_str = type->get_genname_template(my_scope, address_wrapper);
         if (gen_init) {
           tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
           str = mputprintf(str, "Lazy_Fuzzy_Expr< %s >* %s = new Lazy_Fuzzy_Expr< %s >(%s);\n",
@@ -11719,13 +11732,13 @@ namespace Ttcn {
         }
         str = mputstr(str, ";\n");
       } else {
-        str = mputprintf(str, "%s %s%s;\n", type->get_genname_template(my_scope).c_str(), p_prefix, name_str);
+        str = mputprintf(str, "%s %s%s;\n", type->get_genname_template(my_scope, address_wrapper).c_str(), p_prefix, name_str);
       }
       break;
     case A_PAR_TEMPL_OUT:
     case A_PAR_TEMPL_INOUT:
       str = mputprintf(str, "%s%c %s%s;\n",
-        type->get_genname_template(my_scope).c_str(), refch, p_prefix, name_str);
+        type->get_genname_template(my_scope, address_wrapper).c_str(), refch, p_prefix, name_str);
       break;
     case A_PAR_TIMER:
       str = mputprintf(str, "TIMER& %s%s;\n", p_prefix, name_str);
@@ -11742,14 +11755,15 @@ namespace Ttcn {
       const string& t_genname = get_genname();
       const char *genname_str = t_genname.c_str();
       const char *name_str = id->get_name().c_str();
+      bool address_wrapper = type != NULL && type->is_address();
       switch (asstype) {
       case A_PAR_VAL_IN:
         str = mputprintf(str, "%s %s(%s);\n",
-          type->get_genname_value(my_scope).c_str(), genname_str, name_str);
+          type->get_genname_value(my_scope, address_wrapper).c_str(), genname_str, name_str);
         break;
       case A_PAR_TEMPL_IN:
         str = mputprintf(str, "%s %s(%s);\n",
-          type->get_genname_template(my_scope).c_str(), genname_str, name_str);
+          type->get_genname_template(my_scope, address_wrapper).c_str(), genname_str, name_str);
         break;
       default:
         break;

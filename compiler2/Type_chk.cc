@@ -4254,7 +4254,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
     value->set_valuetype(Value::V_ERROR);
     return self_ref;
   case Value::V_TTCN3_NULL:
-    if (typetype == T_ADDRESS) {
+    if (is_address()) {
       return self_ref; // null is allowed for address types
     }
     break;
