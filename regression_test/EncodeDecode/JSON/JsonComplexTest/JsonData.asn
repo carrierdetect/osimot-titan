@@ -54,7 +54,9 @@ AnyString ::= CHOICE {
   ia5str IA5String,
   teletexstr TeletexString,
   videotexstr VideotexString,
-  visiblestr VisibleString
+  visiblestr VisibleString,
+  utctime UTCTime,
+  gentime GeneralizedTime
 }
 
 -- Sequence of strings
@@ -184,10 +186,12 @@ c-strings ManyStrings ::= {
   ia5str : "one two three",
   teletexstr : "Let's just bug out and call it even, OK?!",
   videotexstr : "abc123;.",
-  visiblestr : "invisible"
+  visiblestr : "invisible",
+  utctime : "today",
+  gentime : "tomorrow"
 }
 
-c-strings-str VisibleString ::= "[{""generalstr"":""General String <o""},{""numericstr"":""1 457 664""},{""utf8str"":""Doesn't actually contain non-ASCII characters""},{""printablestr"":""hello""},{""universalstr"":""not so universal, apparently""},{""bmpstr"":""abc""},{""ia5str"":""one two three""},{""teletexstr"":""Let's just bug out and call it even, OK?!""},{""videotexstr"":""abc123;.""},{""visiblestr"":""invisible""}]"
+c-strings-str VisibleString ::= "[{""generalstr"":""General String <o""},{""numericstr"":""1 457 664""},{""utf8str"":""Doesn't actually contain non-ASCII characters""},{""printablestr"":""hello""},{""universalstr"":""not so universal, apparently""},{""bmpstr"":""abc""},{""ia5str"":""one two three""},{""teletexstr"":""Let's just bug out and call it even, OK?!""},{""videotexstr"":""abc123;.""},{""visiblestr"":""invisible""},{""utctime"":""today""},{""gentime"":""tomorrow""}]"
 
 -- ComplexSet
 c-set-val ComplexSet ::= {

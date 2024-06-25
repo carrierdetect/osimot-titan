@@ -136,6 +136,8 @@ extern const TTCN_JSONdescriptor_t IA5String_json_;
 extern const TTCN_JSONdescriptor_t TeletexString_json_;
 extern const TTCN_JSONdescriptor_t VideotexString_json_;
 extern const TTCN_JSONdescriptor_t VisibleString_json_;
+extern const TTCN_JSONdescriptor_t ASN_UTCTime_json_;
+extern const TTCN_JSONdescriptor_t ASN_GeneralizedTime_json_;
 extern const TTCN_JSONdescriptor_t ASN_NULL_json_;
 extern const TTCN_JSONdescriptor_t OBJID_json_;
 extern const TTCN_JSONdescriptor_t ASN_ROID_json_;

@@ -1602,6 +1602,8 @@ void Type::generate_code_Choice(output_struct *target)
       case T_GENERALSTRING:  
       case T_UNIVERSALSTRING:
       case T_BMPSTRING:
+      case T_GENERALIZEDTIME:
+      case T_UTCTIME:
       case T_VERDICT:
       case T_ENUM_A:
       case T_OID:

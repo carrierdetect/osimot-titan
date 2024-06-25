@@ -4337,6 +4337,8 @@ namespace Common {
         case T_GENERALSTRING:  
         case T_UNIVERSALSTRING:
         case T_BMPSTRING:
+        case T_GENERALIZEDTIME:
+        case T_UTCTIME:
         case T_VERDICT:
         case T_NULL:
         case T_OID:
@@ -7716,6 +7718,8 @@ namespace Common {
           case T_GENERALSTRING:  
           case T_UNIVERSALSTRING:
           case T_BMPSTRING:
+          case T_GENERALIZEDTIME:
+          case T_UTCTIME:
           case T_VERDICT:
           case T_NULL:
           case T_OID:
