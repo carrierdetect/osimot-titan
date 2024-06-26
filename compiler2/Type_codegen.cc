@@ -3858,6 +3858,8 @@ void Type::generate_json_schema(JSON_Tokenizer& json, bool embedded, bool as_val
     case T_PRINTABLESTRING:
     case T_IA5STRING:
     case T_VISIBLESTRING:
+    case T_UTCTIME:
+    case T_GENERALIZEDTIME:
       // use the JSON string type and add a "subType" property to distinguish it from
       // universal charstring types
       json.put_next_token(JSON_TOKEN_NAME, "type");

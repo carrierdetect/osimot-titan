@@ -605,6 +605,32 @@
 						"required" : [
 							"visiblestr"
 						]
+					},
+					{
+						"type" : "object",
+						"properties" : {
+							"utctime" : {
+								"type" : "string",
+								"subType" : "charstring"
+							}
+						},
+						"additionalProperties" : false,
+						"required" : [
+							"utctime"
+						]
+					},
+					{
+						"type" : "object",
+						"properties" : {
+							"gentime" : {
+								"type" : "string",
+								"subType" : "charstring"
+							}
+						},
+						"additionalProperties" : false,
+						"required" : [
+							"gentime"
+						]
 					}
 				]
 			},

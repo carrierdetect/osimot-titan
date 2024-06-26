@@ -49,7 +49,9 @@ AnyString ::= CHOICE {
   ia5str IA5String,
   teletexstr TeletexString,
   videotexstr VideotexString,
-  visiblestr VisibleString
+  visiblestr VisibleString,
+  utctime UTCTime,
+  gentime GeneralizedTime
 }
 
 ManyStrings ::= SEQUENCE OF AnyString
@@ -83,10 +85,6 @@ RelObjIdType ::= RELATIVE-OID
 EmbPdvType ::= EMBEDDED PDV
 
 ExtType ::= EXTERNAL
-
-GenTimeType ::= GeneralizedTime
-
-UtcTimeType ::= UTCTime
 
 ObjDescType ::= ObjectDescriptor
 

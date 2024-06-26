@@ -7682,10 +7682,6 @@ namespace Common {
             return *json_mem.get(t) == ANSWER_YES;
           }
         }
-        if (t->jsonattrib) {
-          t->get_type_refd_last()->set_gen_coder_functions(CT_JSON);
-          return json_mem.remember(t, ANSWER_YES);
-        }
         // an 'encode' attribute is not enough, structured types must still be
         // checked; this keeps track of which type had the 'encode' attribute
         if (type_w_enc_attr == NULL && t->hasEncodeAttr(get_encoding_name(CT_JSON))) {
@@ -7779,7 +7775,7 @@ namespace Common {
                 }
               }
             }
-            break; // check for an encode attribute
+            break; // check attributes
           }
           case T_SEQOF:
           case T_SETOF:
@@ -7822,14 +7818,18 @@ namespace Common {
                 }
               }
             }
-            break; // check for an encode attribute
+            break; // check attributes
           }
           case T_ENUM_T:
           case T_ENUM_A:
-            break; // check for an encode attribute
+            break; // check attributes
           default:
             return json_mem.remember(t, ANSWER_NO);
           } // switch
+          if (t->jsonattrib != NULL) {
+            t->get_type_refd_last()->set_gen_coder_functions(CT_JSON);
+            return json_mem.remember(t, ANSWER_YES);
+          }
           if (type_w_enc_attr != NULL) {
             t->set_gen_coder_functions(CT_JSON);
             return json_mem.remember(type_w_enc_attr, ANSWER_YES);
