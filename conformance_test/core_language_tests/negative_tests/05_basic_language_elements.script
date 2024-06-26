@@ -761,8 +761,8 @@ control{
 }
 <END_MODULE>
 
-<RESULT COUNT 2>
-error: integer value was expected
+<RESULT COUNT 1>
+error: Reference to a value was expected instead of template parameter
 <END_RESULT>
 
 <END_TC>

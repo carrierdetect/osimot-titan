@@ -12970,7 +12970,8 @@ namespace Ttcn {
             }
           }
           if (val_expr.postamble == NULL) {
-            if (formal_par != NULL && formal_par->has_defpar_wrapper()) {
+            if (formal_par != NULL && (formal_par->has_defpar_wrapper() ||
+                (formal_par->get_Type() != NULL && formal_par->get_Type()->is_address()))) {
               expr_expr = mputprintf(expr_expr, "%s(%s)",
                 get_actual_type()->get_genname_value(my_scope).c_str(), val_expr.expr);
             }
