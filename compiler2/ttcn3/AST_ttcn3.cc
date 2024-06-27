@@ -4727,9 +4727,7 @@ namespace Ttcn {
         erroneous_attrs = chk_erroneous_attr(w_attrib_path, type, get_my_scope(),
           get_fullname(), false);
         if (erroneous_attrs) value->add_err_descr(NULL, erroneous_attrs->get_err_descr());
-        if (value->is_ref()) {
-          value->get_reference()->unset_gen_func_call_operator();
-        }
+        value->unset_gen_ref_func_call_op();
         ReferenceChain refch(type, "While checking embedded recursions");
         value->chk_recursions(refch);
       }
@@ -6220,9 +6218,7 @@ namespace Ttcn {
           if (my_scope->is_class_scope()) {
             initial_value->chk_class_member(my_scope->get_scope_class());
           }
-          if (initial_value->is_ref()) {
-            initial_value->get_reference()->unset_gen_func_call_operator();
-          }
+          initial_value->unset_gen_ref_func_call_op();
         }
       }
       break;
@@ -11714,7 +11710,7 @@ namespace Ttcn {
     case A_PAR_VAL_INOUT:
     case A_PAR_PORT:
       str = mputprintf(str, "%s%c %s%s;\n",
-        type->get_genname_value(my_scope).c_str(), refch, p_prefix, name_str);
+        type->get_genname_value(my_scope, address_wrapper).c_str(), refch, p_prefix, name_str);
       break;
     case A_PAR_TEMPL_IN:
       if (eval != NORMAL_EVAL) {
@@ -13160,6 +13156,9 @@ namespace Ttcn {
       }
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
+      if (formal_par != NULL && formal_par->get_Type()->is_address()) {
+        ref->unset_gen_func_call_operator();
+      }
       if (is_restricted_template || needs_conversion) {
         // generate runtime check for restricted templates and/or generate
         // type conversion to the formal parameter's type and back

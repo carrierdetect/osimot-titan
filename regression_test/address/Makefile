@@ -15,7 +15,7 @@ include $(TOPDIR)/Makefile.regression
 .SUFFIXES: .ttcn .asn .hh
 .PHONY: all clean dep run
 
-TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
+TTCN3_LIB = ttcn3$(RT2_SUFFIX)-parallel$(DYNAMIC_SUFFIX)
 
 TTCN3_MODULES = address_test.ttcn
 
@@ -55,4 +55,4 @@ dep: $(GENERATED_SOURCES)
 	makedepend $(CPPFLAGS) $(GENERATED_SOURCES)
 
 run: $(TARGET)
-	./$(TARGET) cfg.cfg
+	ttcn3_start ./$(TARGET) cfg.cfg

@@ -8537,12 +8537,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           set_valuetype(V_ERROR);
         }
       }
-      if (v1->is_ref()) {
-        v1->get_reference()->unset_gen_func_call_operator();
-      }
-      if (v2->is_ref()) {
-        v2->get_reference()->unset_gen_func_call_operator();
-      }
+      v1->unset_gen_ref_func_call_op();
+      v2->unset_gen_ref_func_call_op();
       break;
     case OPTYPE_LT:
     case OPTYPE_GT:
@@ -8884,15 +8880,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       else {
         u.expr.ti1->get_Template()->chk_specific_value(false);
         if (governor->is_address()) {
-          if (u.expr.ti1->get_Template()->get_templatetype() == Template::TEMPLATE_REFD) {
-            u.expr.ti1->get_Template()->get_reference()->unset_gen_func_call_operator();
-          }
-          else if (u.expr.ti1->get_Template()->get_templatetype() == Template::SPECIFIC_VALUE) {
-            Common::Value* v = u.expr.ti1->get_Template()->get_specific_value();
-            if (v->is_ref()) {
-              v->get_reference()->unset_gen_func_call_operator();
-            }
-          }
+          u.expr.ti1->get_Template()->unset_gen_ref_func_call_op();
         }
       }
       // the subreferences have already been checked by get_expr_returntype
@@ -18189,6 +18177,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     default:
       break;
+    }
+  }
+
+  void Value::unset_gen_ref_func_call_op()
+  {
+    if (valuetype == V_REFD) {
+      u.ref.ref->unset_gen_func_call_operator();
     }
   }
 

@@ -469,6 +469,8 @@ namespace Ttcn {
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
 
+    void unset_gen_ref_func_call_op();
+
     /** Sets the flag \a code_generated to false in this template and all of its
      * parts. */
     virtual void reset_code_generated();

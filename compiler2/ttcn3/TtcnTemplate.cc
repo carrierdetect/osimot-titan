@@ -4155,6 +4155,20 @@ end:
     }
   }
 
+  void Template::unset_gen_ref_func_call_op()
+  {
+    switch (templatetype) {
+    case TEMPLATE_REFD:
+      u.ref.ref->unset_gen_func_call_operator();
+      break;
+    case SPECIFIC_VALUE:
+      u.specific_value->unset_gen_ref_func_call_op();
+      break;
+    default:
+      break;
+    }
+  }
+
   void Template::reset_code_generated()
   {
     if (!get_code_generated()) {

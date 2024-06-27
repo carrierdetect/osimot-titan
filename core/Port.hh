@@ -30,6 +30,7 @@
 #include "Logger.hh"
 #include "Param_Types.hh"
 #include "Basetype.hh"
+#include "Textbuf.hh"
 
 class COMPONENT;
 class COMPONENT_template;
@@ -608,13 +609,6 @@ class ADDRESS_TYPE
   friend boolean operator!=(const T2& left_val, const ADDRESS_TYPE<T2>& right_val);
 private:
   T* ptr; // NULL if it's a null address value
-
-  void clean_up() {
-    if (ptr != NULL) {
-      delete ptr;
-      ptr = NULL;
-    }
-  }
 public:
   
   ADDRESS_TYPE(): ptr(new T()) {} // constructor for unbound value
@@ -625,6 +619,13 @@ public:
 
   ADDRESS_TYPE(const ADDRESS_TYPE<T>& p_other) // copy constructor
   : ptr(p_other.ptr != NULL ? new T(*p_other.ptr) : NULL) {}
+
+  void clean_up() {
+    if (ptr != NULL) {
+      delete ptr;
+      ptr = NULL;
+    }
+  }
 
   ~ADDRESS_TYPE() {
     clean_up();
@@ -736,6 +737,27 @@ public:
     return ptr->set_err_descr(p_err_descr);
   }
 #endif
+
+  void encode_text(Text_Buf& text_buf) const {
+    if (ptr != NULL) {
+      if (!ptr->is_bound()) {
+        TTCN_error("Text encoder: Encoding an unbound address value.");
+      }
+      text_buf.push_int(1);
+      ptr->encode_text(text_buf);
+    }
+    else {
+      text_buf.push_int(0);
+    }
+  }
+
+  void decode_text(Text_Buf& text_buf) {
+    clean_up();
+    if (text_buf.pull_int().get_val() != 0) {
+      ptr = new T;
+      ptr->decode_text(text_buf);
+    }
+  }
 };
 
 template<typename T>
@@ -763,13 +785,6 @@ class ADDRESS_TEMPLATE
 {
 private:
   T_template* ptr; // NULL if it's a null address value
-
-  void clean_up() {
-    if (ptr != NULL) {
-      delete ptr;
-      ptr = NULL;
-    }
-  }
   
 public:
   
@@ -786,6 +801,13 @@ public:
 
   ADDRESS_TEMPLATE(const ADDRESS_TEMPLATE<T_template, T_value>& p_other) // copy constructor
   : ptr(p_other.ptr != NULL ? new T_template(*p_other.ptr) : NULL) {}
+
+  void clean_up() {
+    if (ptr != NULL) {
+      delete ptr;
+      ptr = NULL;
+    }
+  }
 
   ~ADDRESS_TEMPLATE() {
     clean_up();
@@ -900,6 +922,24 @@ public:
     return ptr->set_err_descr(p_err_descr);
   }
 #endif
+
+  void encode_text(Text_Buf& text_buf) const {
+    if (ptr != NULL) {
+      text_buf.push_int(1);
+      ptr->encode_text(text_buf);
+    }
+    else {
+      text_buf.push_int(0);
+    }
+  }
+
+  void decode_text(Text_Buf& text_buf) {
+    clean_up();
+    if (text_buf.pull_int().get_val() != 0) {
+      ptr = new T_template;
+      ptr->decode_text(text_buf);
+    }
+  }
 };
 
 #endif

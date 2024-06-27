@@ -1119,6 +1119,8 @@ namespace Common {
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
 
+    void unset_gen_ref_func_call_op();
+
   private:
     inline void set_val_str(string *p_val_str)
       { u.str.val_str = p_val_str; u.str.str_elements = 0; }

@@ -6246,9 +6246,7 @@ error:
         address_type->chk_this_value(port_op.s.toclause, 0,
           Type::EXPECTED_DYNAMIC_VALUE, INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED,
           SUB_CHK);
-        if (port_op.s.toclause->is_ref()) {
-          port_op.s.toclause->get_reference()->unset_gen_func_call_operator();
-        }
+        port_op.s.toclause->unset_gen_ref_func_call_op();
       } else {
 	// the argument is not an address value, treat as a component reference
 	chk_comp_ref(port_op.s.toclause, true, true);
@@ -6332,15 +6330,7 @@ error:
         // the type of from clause is known
         port_op.r.fromclause->chk(from_clause_type, OBJECT_ALLOWED);
         if (address_type != NULL) {
-          if (port_op.r.fromclause->get_Template()->get_templatetype() == Template::TEMPLATE_REFD) {
-            port_op.r.fromclause->get_Template()->get_reference()->unset_gen_func_call_operator();
-          }
-          else if (port_op.r.fromclause->get_Template()->get_templatetype() == Template::SPECIFIC_VALUE) {
-            Common::Value* v = port_op.r.fromclause->get_Template()->get_specific_value();
-            if (v->is_ref()) {
-              v->get_reference()->unset_gen_func_call_operator();
-            }
-          }
+          port_op.r.fromclause->get_Template()->unset_gen_ref_func_call_op();
         }
         if (!address_type
             || !address_type->is_compatible(from_clause_type, NULL, this)) {
@@ -13028,12 +13018,13 @@ error:
     }
     switch(logargtype) {
     case L_TI: {
+      ti->get_Template()->unset_gen_ref_func_call_op();
       if (ti->is_only_specific_value()) {
         // use the embedded specific value for code generation
         ti->get_Template()->get_specific_value()->generate_code_log(expr);
       } else {
-	ti->generate_code(expr);
-	expr->expr = mputstr(expr->expr, ".log()");
+        ti->generate_code(expr);
+        expr->expr = mputstr(expr->expr, ".log()");
       }
       break; }
     case L_VAL:
