@@ -7396,7 +7396,13 @@ namespace Common {
     switch (encoding_type) {
     case CT_PER:
       if (!legacy_per) {
-        return t->get_type_refd_last()->is_asn1();
+        if (t->get_type_refd_last()->is_asn1()) {
+          t->get_type_refd_last()->set_gen_coder_functions(CT_PER);
+          return true;
+        }
+        else {
+          return false;
+        }
       }
       // else fall through
     case CT_BER:

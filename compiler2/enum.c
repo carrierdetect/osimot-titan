@@ -45,7 +45,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
   boolean xer_needed = edef->hasXer && enable_xer();
   boolean json_needed = edef->hasJson && enable_json();
   boolean oer_needed = edef->hasOer && enable_oer();
-  boolean per_needed = edef->hasPer && enable_oer();
+  boolean per_needed = edef->hasPer && enable_per();
 
   char *enum_type, *qualified_enum_type, *unknown_value, *unbound_value;
   enum_type = mcopystr("enum_type");

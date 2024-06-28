@@ -61,7 +61,7 @@ void defRecordOfClass1(const struct_of_def *sdef, output_struct *output)
   boolean xer_needed = force_gen_seof || (sdef->hasXer && !sdef->containsClass && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && !sdef->containsClass && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && !sdef->containsClass && enable_oer());
-  boolean per_needed = force_gen_seof || (sdef->hasPer && !sdef->containsClass && enable_oer());
+  boolean per_needed = force_gen_seof || (sdef->hasPer && !sdef->containsClass && enable_per());
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -1929,7 +1929,7 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
   boolean xer_needed = force_gen_seof || (sdef->hasXer && enable_xer());
   boolean json_needed = force_gen_seof || (sdef->hasJson && enable_json());
   boolean oer_needed = force_gen_seof || (sdef->hasOer && enable_oer());
-  boolean per_needed = force_gen_seof || (sdef->hasPer && enable_oer());
+  boolean per_needed = force_gen_seof || (sdef->hasPer && enable_per());
 
   /* Class definition and private data members */
   def = mputprintf(def,
