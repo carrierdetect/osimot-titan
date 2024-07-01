@@ -2316,7 +2316,7 @@ void INTEGER::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
     // we are actually encoding this number minus the lower bound
     INTEGER enc_val = *this - cons->get_lower_bound();
     if (p_options & PER_ALIGNED) {
-      if (range < PER_64K) {
+      if (range <= PER_64K) {
         enc_val.PER_encode_aligned_constrained(p_buf, range.val.native);
         return;
       }
@@ -2551,7 +2551,7 @@ void INTEGER::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, 
   if (range > 0) { // constrained integer
     boolean completed = TRUE;
     if (p_options & PER_ALIGNED) {
-      if (range < PER_64K) {
+      if (range <= PER_64K) {
         PER_decode_aligned_constrained(p_buf, range.val.native, FALSE);
       }
       else {
