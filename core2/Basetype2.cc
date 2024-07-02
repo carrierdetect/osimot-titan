@@ -1872,31 +1872,51 @@ void Record_Of_Type::PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& 
     return; // nothing to encode
   }
 
-  Per_SetOf_Buffers bufs(val_ptr->n_elements);
-  for (int i = 0; i < val_ptr->n_elements; ++i) {
-    get_at(i)->PER_encode(*p_td.oftype_descr, bufs[i], p_options);
-  }
-
-  if (is_set() && (p_options & PER_CANONICAL)) {
-    bufs.sort();
-  }
-
-  int mul_16k;
-  int pos = 0;
-  do {
-    mul_16k = (range == 1) ? 0 :
-      length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
-    int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;
-    for (int i = 0; i < elements_encoded; ++i) {
-      p_buf.PER_put_buf(bufs[i + pos]);
+  if (is_set()) {
+    Per_SetOf_Buffers bufs(val_ptr->n_elements);
+    for (int i = 0; i < val_ptr->n_elements; ++i) {
+      get_at(i)->PER_encode(*p_td.oftype_descr, bufs[i], p_options);
     }
-    if (mul_16k > 0) {
-      pos += elements_encoded;
-      length = length - elements_encoded;
-      range = 0; // make sure future partial lengths are not encoded as constrained integers
+
+    if ((p_options & PER_CANONICAL)) {
+      bufs.sort();
     }
+
+    int mul_16k;
+    int pos = 0;
+    do {
+      mul_16k = (range == 1) ? 0 :
+        length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+      int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;
+      for (int i = 0; i < elements_encoded; ++i) {
+        p_buf.PER_put_buf(bufs[i + pos]);
+      }
+      if (mul_16k > 0) {
+        pos += elements_encoded;
+        length = length - elements_encoded;
+        range = 0; // make sure future partial lengths are not encoded as constrained integers
+      }
+    }
+    while (mul_16k > 0);
   }
-  while (mul_16k > 0);
+  else {
+    int mul_16k;
+    int pos = 0;
+    do {
+      mul_16k = (range == 1) ? 0 :
+        length.PER_encode_length(p_buf, p_options, range, cons->get_lower_bound(), length_ub);
+      int elements_encoded = (mul_16k == 0) ? (int)length : mul_16k * PER_16K;
+      for (int i = 0; i < elements_encoded; ++i) {
+        get_at(i + pos)->PER_encode(*p_td.oftype_descr, p_buf, p_options);
+      }
+      if (mul_16k > 0) {
+        pos += elements_encoded;
+        length = length - elements_encoded;
+        range = 0; // make sure future partial lengths are not encoded as constrained integers
+      }
+    }
+    while (mul_16k > 0);
+  }
 }
 
 void Record_Of_Type::PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options)
