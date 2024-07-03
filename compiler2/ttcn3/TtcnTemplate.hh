@@ -204,6 +204,17 @@ namespace Ttcn {
 
     string create_stringRepr();
 
+    /** Helper class that tracks the execution of recursive functions in the 
+      * Template class in order to prevent infinite recursions. */
+    class RecursionTracker {
+      static map<Template*, void> temps;
+      Template* key;
+    public:
+      RecursionTracker(Template* t): key(t) { temps.add(t, NULL); }
+      ~RecursionTracker() { temps.erase(key); }
+      static bool is_happening(Template* t) { return temps.has_key(t); }
+    };
+
   public:
     /** Constructor for TEMPLATE_ERROR and TEMPLATE_NOTUSED */
     Template(templatetype_t tt);

@@ -40,6 +40,8 @@ namespace Ttcn {
   // ===== Template
   // =================================
 
+  map<Template*, void> Template::RecursionTracker::temps;
+
   Template::Template(const Template& p) : GovernedSimple(p),
     templatetype(p.templatetype), my_governor(p.my_governor),
     is_ifpresent(p.is_ifpresent), specific_value_checked(false),
@@ -4408,6 +4410,12 @@ end:
 
   char *Template::rearrange_init_code(char *str, Common::Module* usage_mod)
   {
+    // this helps avoid infinite recursions in case of TTCN-3 recursive functions
+    if (RecursionTracker::is_happening(this)) {
+      return str;
+    }
+    RecursionTracker tracker(this);
+
     switch (templatetype) {
     case SPECIFIC_VALUE:
       str = u.specific_value->rearrange_init_code(str, usage_mod);
