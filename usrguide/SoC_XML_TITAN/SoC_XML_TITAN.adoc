@@ -1,13 +1,13 @@
 ---
 Author: Adrien Kirjak
-Version: 10.1.1
-Date: 2024-06-05
+Version: 10.1.2
+Date: 2024-07-08
 
 ---
 = Statement of Compliance for use of XML Schema in Eclipse Titan
 :author: Adrien Kirjak
-:revnumber: 10.1.1
-:revdate: 2024-06-05
+:revnumber: 10.1.2
+:revdate: 2024-07-08
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
