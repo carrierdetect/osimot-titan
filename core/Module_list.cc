@@ -32,13 +32,12 @@
 #include "Basetype.hh"
 #include "Encdec.hh"
 
+#include "Debugger.hh"
 #include "../common/ModuleVersion.hh"
 #ifdef USAGE_STATS
 #include "../common/usage_stats.hh"
 #endif
 
-#include "../common/dbgnew.hh"
-#include "Debugger.hh"
 
 #include <stdio.h>
 #include <string.h>

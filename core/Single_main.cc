@@ -27,7 +27,7 @@
 #include <errno.h>
 #include <unistd.h>
 
-#include "../common/dbgnew.hh"
+#include "TitanLoggerApi.hh"
 #include "../common/version_internal.h"
 #include "Logger.hh"
 #include "Snapshot.hh"
@@ -36,7 +36,6 @@
 #include "Runtime.hh"
 #include "Component.hh"
 #include "Encdec.hh"
-#include "TitanLoggerApi.hh"
 #include "TCov.hh"
 #if defined(LINUX) && !defined(ALPINE_LINUX)
 #include <execinfo.h>

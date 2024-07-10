@@ -13,9 +13,9 @@
 #ifndef OOP_HH
 #define OOP_HH
 
+#include <functional>
 #include "Universal_charstring.hh"
 #include "Logger.hh"
-#include <functional>
 
 
 // OBJECT_REF

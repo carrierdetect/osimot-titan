@@ -38,6 +38,7 @@ public:
 // The last destructor runs check_mem_leak().
 static debug_new_counter_t debug_new_counter;
 
+/*
 // Custom placement new for memory tracking
 void* operator new(size_t size, const char* file, int line);
 void* operator new[](size_t size, const char* file, int line);
@@ -56,6 +57,26 @@ void* operator new[](size_t size, std::align_val_t, const char* file, int line);
 
 // Redirect "normal" new to memory-tracking placement new.
 #define new(...) new(__VA_ARGS__, __FILE__, __LINE__)
+*/
+
+// Update: The previously used macro didn't redirect the 'new' operator,
+// only the '::operator new' function, which is not used in our code.
+
+// Instead of recirecting the 'new' operator, the following macro stores
+// the calling line and file name into global variables and calls the normal
+// 'new' operator.
+// The issue with this macro is, that it doesn't compile, when used on '::new' or
+// '::operator new'. Our code doesn't use these, but some standard library headers do.
+// These headers must be included before including this file.
+// This macro also sometimes causes C++ compilation warnings (e.g. if '-Wsequence-point' is set in GCC).
+extern const char* __file__;
+extern size_t __line__;
+#define new (__file__ = __FILE__, __line__ = __LINE__, 0) ? NULL : new
+
+// The following is a more complicated version of the macro, which also works with '::new'.
+//extern bool dummy_;
+//#define new dummy_ ? 0 : (__file__=__FILE__,__line__=__LINE__,0) ? 0 : new
+
 
 #endif // MEMORY_DEBUG
 

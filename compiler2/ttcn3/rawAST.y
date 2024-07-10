@@ -343,10 +343,6 @@ static void yyprint(FILE *file, int type, const YYSTYPE& value);
 %type <taglist>
     XAssocList
 
-/* note: multiple "XSingleEncodingDefs have to be merged into one 'fullspec' */
-%type <fullspec>
-    XEncodingDefList XSingleEncodingDef
-
 %type <keyid>
     XKeyId
 %type <boolval>

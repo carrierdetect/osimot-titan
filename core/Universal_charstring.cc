@@ -21,6 +21,9 @@
  *   Zalanyi, Balazs Andor
  *
  ******************************************************************************/
+#include <cstring>
+#include <iostream>
+#include <stdint.h>
 #include "Universal_charstring.hh"
 
 #include "../common/dbgnew.hh"
@@ -42,9 +45,6 @@
 #include "Optional.hh"
 #include "OER.hh"
 #include "PER.hh"
-#include <cstring>
-#include <iostream>
-#include <stdint.h>
 
 #define ERRMSG_BUFSIZE 500
 

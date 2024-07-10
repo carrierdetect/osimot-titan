@@ -40,12 +40,12 @@
 #define LIBXML_SCHEMAS_ENABLED
 #include <libxml/xmlschemastypes.h>
 
+#include "ProjectGenHelper.hh"
 #include "../common/memory.h"
 #include "vector.hh"
 // Do _NOT_ #include "string.hh", it drags in ustring.o, common/Quadruple.o,
 // Int.o, ttcn3/PatternString.o, and then the entire AST :(
 #include "map.hh"
-#include "ProjectGenHelper.hh"
 #include "../common/path.h"
 #include "ttcn3/ttcn3_preparser.h"
 #include "asn1/asn1_preparser.h"

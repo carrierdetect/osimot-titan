@@ -18,15 +18,32 @@
 
 static void *dummy = NULL;
 
+#ifdef MEMORY_DEBUG
+
+const char* __file__ = "unknown";
+size_t __line__ = 0;
+//bool dummy_ = false;
+
+#endif
+
 void *operator new(size_t size)
 {
+#ifdef MEMORY_DEBUG
+    return Malloc_dbg(__file__, __line__, size);
+#else
     return Malloc(size);
+#endif
 }
 
 void *operator new[](size_t size)
 {
     if (size == 0) return &dummy;
-    else return Malloc(size);
+    else
+#ifdef MEMORY_DEBUG
+    return Malloc_dbg(__file__, __line__, size);
+#else
+    return Malloc(size);
+#endif
 }
 
 void operator delete(void *ptr)
@@ -53,6 +70,7 @@ void operator delete[](void *ptr, std::size_t)
 
 #ifdef MEMORY_DEBUG
 
+/*
 // overloads for memory debug
 void* operator new(size_t size, const char* file, int line)
 {
@@ -88,6 +106,7 @@ void* operator new[](size_t size, std::align_val_t, const char* file, int line)
     else return Malloc_dbg(file, line, size);
 }
 #endif // C++11
+*/
 
 int debug_new_counter_t::count = 0; // initial value
 

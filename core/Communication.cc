@@ -39,12 +39,12 @@
 #include <arpa/inet.h>
 #include <sys/un.h>
 
-#include "../common/dbgnew.hh"
+#include "Fd_And_Timeout_User.hh"
+#include "Debugger.hh"
 #include "Types.h"
 #include "Message_types.hh"
 #include "Module_list.hh"
 #include "Verdicttype.hh"
-#include "Fd_And_Timeout_User.hh"
 #include "Runtime.hh"
 #include "Logger.hh"
 #include "Port.hh"
@@ -54,7 +54,6 @@
 #include "../common/version.h"
 
 #include "Event_Handler.hh"
-#include "Debugger.hh"
 #include "DebugCommands.hh"
 
 class MC_Connection : public Fd_And_Timeout_Event_Handler {

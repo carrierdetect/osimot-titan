@@ -14,6 +14,7 @@
  *   Zalanyi, Balazs Andor
  *
  ******************************************************************************/
+#include <iostream>
 #include "PredefFunc.hh"
 #include "error.h"
 #include "Int.hh"
@@ -29,7 +30,6 @@
 #include "../common/memory.h"
 #include "../common/pattern.hh"
 #include "../common/UnicharPattern.hh"
-#include <iostream>
 #include <locale.h>
 
 // used by regex
