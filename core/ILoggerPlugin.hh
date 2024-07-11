@@ -18,7 +18,6 @@
 
 #include "Types.h"
 #include "Logger.hh"
-#include "TTCN3.hh"
 #include "Charstring.hh"
 
 /// Forward declarations.

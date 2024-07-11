@@ -13,6 +13,7 @@
  ******************************************************************************/
 #include "LoggerPlugin.hh"
 #include "ILoggerPlugin.hh"
+#include "TTCN3.hh"
 
 #include <assert.h>
 #include <dlfcn.h>

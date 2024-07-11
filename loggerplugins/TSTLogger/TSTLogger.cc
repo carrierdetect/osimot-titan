@@ -14,12 +14,6 @@
 #include "ILoggerPlugin.hh"
 #include "TSTLogger.hh"
 
-#ifndef TITAN_RUNTIME_2
-#include "RT1/TitanLoggerApi.hh"
-#else
-#include "RT2/TitanLoggerApi.hh"
-#endif
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -35,6 +29,12 @@
 
 #include <iostream>
 #include <sstream>
+
+#ifndef TITAN_RUNTIME_2
+#include "RT1/TitanLoggerApi.hh"
+#else
+#include "RT2/TitanLoggerApi.hh"
+#endif
 
 #ifdef __cplusplus
 extern "C"
