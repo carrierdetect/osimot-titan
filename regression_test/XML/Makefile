@@ -22,16 +22,26 @@ unexport SRCDIR
 
 ifdef RT2
 RT2_ONLY := NegativeTest
-SHADOWED := XER  TTCNandXML  EXER-whitepaper  XMLqualif
+SHADOWED := XER  TTCNandXML  XMLqualif
+ifndef LEGACY_CODEC_HANDLING
+SHADOWED += EXER-whitepaper
+endif
 else
-SHADOWED := XER* TTCNandXML* EXER-whitepaper* XMLqualif*
+SHADOWED := XER* TTCNandXML* XMLqualif*
+ifndef LEGACY_CODEC_HANDLING
+SHADOWED += EXER-whitepaper*
+endif
 endif
 
 XDIRS := $(wildcard $(SHADOWED)) xsdConverter \
 HM60295 HN15589 HQ30408 HR49727 HU13380 $(RT2_ONLY) \
-XmlWorkflow tpdValidTest AbstractBlock UseNilLong AttributeFormDefault \
+tpdValidTest AbstractBlock UseNilLong AttributeFormDefault \
 RecordOmit XSDBaseType LegacyUntaggedUnion Printing Bug570707 \
 Issue585
+
+ifndef LEGACY_CODEC_HANDLING
+XDIRS += XmlWorkflow
+endif
 
 # List of fake targets:
 .PHONY: all dep clean run $(XDIRS) $(addsuffix /, $(XDIRS)) profile

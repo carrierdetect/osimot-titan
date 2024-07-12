@@ -18,7 +18,11 @@
 TOPDIR := ../../
 include $(TOPDIR)/Makefile.regression
 
-RDIRS = JsonBasicTest  JsonComplexTest JsonModuleTest issue560
+RDIRS = JsonBasicTest JsonModuleTest issue560
+
+ifndef LEGACY_CODEC_HANDLING
+RDIRS += JsonComplexTest
+endif
 
 all dep clean run distclean:
 	for dir in $(RDIRS); do (cd $$dir && $(MAKE) $@) || exit; done

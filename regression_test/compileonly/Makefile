@@ -31,8 +31,8 @@ CODIRS := dynamicTemplate styleGuide topLevelPdu \
 	asn1_hyphen nameClash portTranslation UntaggedOnTopLevelUnionSwitch \
 	typeDescrGenWIthNoXER languageSpec asn1_opentype openTypeXER \
 	asnStringSubtypes componentParameter realtimeKeywords Bug550526 \
-	Bug550623 Bug552232 Bug568340 Bug568592 optionalExtensionAdditions \
-	ModuleAttributeCheck asn1_reference
+	Bug552232 Bug568340 Bug568592 optionalExtensionAdditions \
+	asn1_reference
 
 ifdef DYN
 CODIRS +=  mfgen-xsd
@@ -40,6 +40,10 @@ endif
 
 ifdef RT2
 CODIRS += typeCompat Bug544978
+endif
+
+ifndef LEGACY_CODEC_HANDLING
+CODIRS += Bug550623 ModuleAttributeCheck
 endif
 
 all dep clean distclean:

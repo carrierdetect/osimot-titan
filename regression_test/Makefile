@@ -37,7 +37,7 @@ include $(TOPDIR)/Makefile.regression
 DIRS := intOper boolOper floatOper bitstrOper octetstrOper charOper charstrOper \
 verdictOper defaultOper recordOper recofOper setOper setofOper setofMatch unionOper \
 enumOper arrayOper anytypeOper templateInt templateBool templateFloat templateBitstr \
-templateHexstr templateOctetstr templateChar templateCharstr templateUnicharstr \
+templateHexstr templateChar templateCharstr templateUnicharstr \
 templateRec templateRec_nolegacy templateRecof templateSet templateSetof templateUnion templateEnum modifiedTemplate \
 basicStatem configOper commMessage commProcedure lostTimer controlTimer \
 EncodeDecode ASN1 predefFunction ERC preCompilerFlags functionReference \
@@ -50,7 +50,7 @@ customEncoding makefilegen uidChars checkstate hostid templateIstemplatekind \
 selectUnion templateExclusiveRange any_from templatePatternRef indexWithRecofArray \
 connectMapOperTest fuzzy portTranslation ischosen functionSubref done \
 nondeterministicDefaultParam predefFunction2 realtime portTranslationCentralStorage \
-locale oop references unicharstrToCharstr defaultAlternative map_param reverseOrderInit \
+locale references unicharstrToCharstr map_param reverseOrderInit \
 controlFunction lazyFuzzyVar any_type_param portReference timerReference
 
 ifdef DYN
@@ -65,6 +65,10 @@ endif
 
 ifeq (LTTNGUSTLOGGER, yes)
 DIRS += LTTngUSTLogger
+endif
+
+ifndef LEGACY_CODEC_HANDLING
+DIRS += templateOctetstr oop defaultAlternative
 endif
 
 # List of fake targets:
