@@ -58,7 +58,10 @@ DIRS += loggerplugin junitlogger
 endif
 
 ifdef RT2
-DIRS += typeCompat negativeTest templateConcat
+DIRS += typeCompat templateConcat
+ifndef LEGACY_CODEC_HANDLING
+DIRS += negativeTest
+endif
 else
 DIRS += asn1enc
 endif
