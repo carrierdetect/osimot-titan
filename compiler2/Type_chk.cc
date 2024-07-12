@@ -334,6 +334,7 @@ void Type::chk_coding_attribs()
 void Type::parse_attributes()
 {
   if (raw_parsed) return;
+  raw_parsed = true;
 
   // The type has no attributes of its own; connect it to the nearest group
   // or the module. This allows global attributes to propagate.
@@ -697,8 +698,6 @@ void Type::parse_attributes()
       jsonattrib = NULL;
     }
   } // endif( hasVariantAttrs && enable_{raw,text,xer} )
-
-  raw_parsed = true;
 }
 
 // Implements "NAME AS ..." transformations.
