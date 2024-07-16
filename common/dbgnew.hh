@@ -62,16 +62,11 @@ void* operator new[](size_t size, std::align_val_t, const char* file, int line);
 // Update: The previously used macro didn't redirect the 'new' operator,
 // only the '::operator new' function, which is not used in our code.
 
-// Instead of recirecting the 'new' operator, the following macro stores
+// Instead of recirecting the 'new' operator, the current macro (see below) stores
 // the calling line and file name into global variables and calls the normal
 // 'new' operator.
-// The issue with this macro is, that it doesn't compile, when used on '::new' or
-// '::operator new'. Our code doesn't use these, but some standard library headers do.
-// These headers must be included before including this file.
-// This macro also sometimes causes C++ compilation warnings (e.g. if '-Wsequence-point' is set in GCC).
 extern const char* __file__;
 extern size_t __line__;
-#define new (__file__ = __FILE__, __line__ = __LINE__, 0) ? NULL : new
 
 // The following is a more complicated version of the macro, which also works with '::new'.
 //extern bool dummy_;
@@ -80,4 +75,18 @@ extern size_t __line__;
 
 #endif // MEMORY_DEBUG
 
+#endif
+
+#ifdef MEMORY_DEBUG
+#ifndef new
+// This macro is outside of the include guard, because it needs to be redefined
+// if it's been #undef-ed since the last time this header was included.
+
+// The issue with this macro is, that it doesn't compile, when used on '::new' or
+// '::operator new'. Our code doesn't use these, but some standard library headers do.
+// These headers must be included before including this file, or the macro needs to be #undef-ed and
+// this header re-included.
+// This macro also sometimes causes C++ compilation warnings (e.g. if '-Wsequence-point' is set in GCC).
+#define new (__file__ = __FILE__, __line__ = __LINE__, 0) ? NULL : new
+#endif
 #endif
