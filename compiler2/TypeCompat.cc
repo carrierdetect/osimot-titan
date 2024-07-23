@@ -756,8 +756,8 @@ void TypeConv::gen_conv_func_enum(char **p_bodies, Module *p_mod)
     EnumItem* ei = m_from->get_ei_byIndex(i);
     const Identifier& ei_name = ei->get_name();
     if (m_to->has_ei_withName(ei_name)) {
-      Value* v1 = ei->get_value();
-      Value* v2 = m_to->get_ei_byName(ei_name)->get_value();
+      Value* v1 = ei->get_single_value(); // todo
+      Value* v2 = m_to->get_ei_byName(ei_name)->get_single_value();
       if (*v1 == *v2) {
         *p_bodies = mputprintf(*p_bodies,
           "case %s::%s: p_to_v = %s::%s; return TRUE;\n",

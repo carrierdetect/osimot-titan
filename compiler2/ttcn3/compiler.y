@@ -2922,10 +2922,11 @@ EnumerationList: // 44
 Enumeration: // 45
   IDentifier
   {
-    $$ = new EnumItem($1, NULL);
+    Value* null_value = NULL;
+    $$ = new EnumItem($1, null_value);
     $$->set_location(infile, @$);
   }
-| IDentifier '(' SingleExpression optError ')'
+| IDentifier '(' seqValueOrRange optError ')'
   {
     $$ = new EnumItem($1, $3);
     $$->set_location(infile, @$);

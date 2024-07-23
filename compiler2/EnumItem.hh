@@ -17,10 +17,30 @@
 
 #include "Setting.hh"
 #include "Identifier.hh"
+#include "Int.hh"
 
 namespace Common {
 
 class int_val_t;
+class SubTypeParse;
+
+class EnumItemIntValues {
+private:
+  size_t nof_values;
+  Int* values;
+  bool* intervals;
+
+  EnumItemIntValues operator=(const EnumItemIntValues&);
+public:
+  EnumItemIntValues(size_t p_nof_values);
+  EnumItemIntValues(const EnumItemIntValues& p_other);
+  ~EnumItemIntValues();
+  void set_value(size_t p_idx, Int p_value, bool starts_interval);
+  bool has_value(Int p_value) const;
+  bool intersects(const EnumItemIntValues& p_other) const;
+  bool contains(const EnumItemIntValues& p_other) const;
+  bool next_unused(Int& p_value) const;
+};
   
 /**
  * Class to represent an Enumeration item. Is like a NamedValue, but
@@ -30,30 +50,37 @@ class int_val_t;
 class EnumItem : public Node, public Location {
 private:
   Identifier *name;
+  vector<SubTypeParse>* values;
   Value *value;
   string text; ///< for TEXT encoding instruction
   string descaped_text; ///< made from text variable but replaces all the escaped values
-  int_val_t *int_value;
+  Int *int_single_value;
+  EnumItemIntValues* int_values;
   bool ext_add; ///< indicates whether this is an extension addition or part of the root
   bool int_value_calculated;
   /** Copy constructor not implemented */
   EnumItem(const EnumItem&);
   /** Assignment disabled */
   EnumItem& operator=(const EnumItem&);
+
+  bool calculate_int_value_internal(Value* p_value, bool p_is_range_limit, Int& p_int_res);
 public:
   EnumItem(Identifier *p_name, Value *p_value);
+  EnumItem(Identifier *p_name, vector<SubTypeParse>* p_values);
   virtual ~EnumItem();
   virtual EnumItem *clone() const;
   virtual void set_fullname(const string& p_fullname);
   const Identifier& get_name() const { return *name; }
-  Value *get_value() const { return value; }
-  void set_value(Value *p_value);
+  Value *get_single_value() const { return value; }
+  void set_single_value(Value *p_value);
+  vector<SubTypeParse>* get_values() const { return values; }
   const string& get_text() const { return text; }
   const string& get_descaped_text() const { return descaped_text; }
   void set_text(const string& p_text);
   virtual void set_my_scope(Scope *p_scope);
   bool calculate_int_value();
-  int_val_t* get_int_val() const;
+  Int* get_int_val() const { return int_single_value; }
+  EnumItemIntValues* get_int_values() const { return int_values; }
   void set_ext_add() { ext_add = true; }
   bool is_ext_add() const { return ext_add; }
   virtual void dump(unsigned level) const;

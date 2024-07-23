@@ -103,6 +103,11 @@ public:
    * @pre selection is STP_SINGLE, or else FATAL_ERROR
    */
   Value *Single() const;
+  /** Return the single value, and remove it from the restriction.
+   *
+   * @pre selection is STP_SINGLE, or else FATAL_ERROR
+   */
+  Value* StealSingle();
   /** Return the lower bound of the range.
    *
    * @pre selection is STP_RANGE, or else FATAL_ERROR

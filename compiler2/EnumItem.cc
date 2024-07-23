@@ -20,27 +20,206 @@
 namespace Common {
 
 // =================================
+// ===== EnumItemIntValues
+// =================================
+
+EnumItemIntValues::EnumItemIntValues(size_t p_nof_values)
+: nof_values(p_nof_values)
+{
+  if (nof_values == 0) {
+    FATAL_ERROR("EnumItemIntValues::EnumItemIntValues()");
+  }
+  values = new Int[nof_values];
+  intervals = new bool[nof_values];
+}
+
+EnumItemIntValues::EnumItemIntValues(const EnumItemIntValues& p_other)
+: nof_values(p_other.nof_values)
+{
+  values = new Int[nof_values];
+  intervals = new bool[nof_values];
+  for (size_t i = 0; i < nof_values; ++i) {
+    values[i] = p_other.values[i];
+    intervals[i] = p_other.intervals[i];
+  }
+}
+
+EnumItemIntValues::~EnumItemIntValues()
+{
+  delete[] values;
+  delete[] intervals;
+}
+
+void EnumItemIntValues::set_value(size_t p_idx, Int p_value, bool starts_interval)
+{
+  if (p_idx >= nof_values) {
+    FATAL_ERROR("EnumItemIntValues::set_value()");
+  }
+  values[p_idx] = p_value;
+  intervals[p_idx] = starts_interval;
+}
+
+bool EnumItemIntValues::has_value(Int p_value) const
+{
+  bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    if (values[i] == p_value) {
+      return true;
+    }
+    if (in_interval && p_value >= values[i - 1] && p_value <= values[i]) {
+      return true;
+    }
+    in_interval = intervals[i];
+  }
+  return false;
+}
+
+bool EnumItemIntValues::intersects(const EnumItemIntValues& p_other) const
+{
+  bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    bool in_interval_o = false;
+    for (size_t j = 0; j < p_other.nof_values; ++j) {
+      if (values[i] == p_other.values[j]) {
+        return true;
+      }
+      if (in_interval && p_other.values[j] >= values[i - 1] && p_other.values[j] <= values[i]) {
+        return true;
+      }
+      if (in_interval_o && values[i] >= p_other.values[j - 1] && values[i] <= p_other.values[j]) {
+        return true;
+      }
+      if (in_interval && in_interval_o && 
+          values[i - 1] <= p_other.values[j] && values[i] >= p_other.values[j - 1]) {
+        return true;
+      }
+      in_interval_o = p_other.intervals[j];
+    }
+    in_interval = intervals[i];
+  }
+  return false;
+}
+
+bool EnumItemIntValues::contains(const EnumItemIntValues& p_other) const
+{
+  bool in_interval_o = false;
+  for (size_t j = 0; j < p_other.nof_values; ++j) {
+    bool in_interval = false;
+    bool found = false;
+    for (size_t i = 0; i < nof_values; ++i) {
+      if (!in_interval_o || in_interval) {
+        if (!in_interval_o && p_other.values[j] == values[i]) {
+          found = true;
+        }
+        else if (in_interval && !in_interval_o &&
+            p_other.values[j] >= values[i - 1] && p_other.values[j] <= values[i]) {
+          found = true;
+        }
+        else if (in_interval && in_interval_o && 
+            p_other.values[j - 1] >= values[i - 1] && p_other.values[j] <= values[i]) {
+          found = true;
+        }
+      }
+      in_interval = intervals[i];
+    }
+    if (!found) {
+      return false;
+    }
+    in_interval_o = p_other.intervals[j];
+  }
+  return true;
+}
+
+bool EnumItemIntValues::next_unused(Int& p_value) const
+{
+  bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    if (values[i] == p_value) {
+      ++p_value;
+      return true;
+    }
+    if (in_interval && p_value >= values[i - 1] && p_value <= values[i]) {
+      p_value = values[i] + 1;
+      return true;
+    }
+    in_interval = intervals[i];
+  }
+  return false;
+}
+
+// =================================
 // ===== EnumItem
 // =================================
 
 EnumItem::EnumItem(Identifier *p_name, Value *p_value)
-: Node(), Location(), name(p_name), value(p_value), int_value(NULL), ext_add(false),
-  int_value_calculated(false)
+: Node(), Location(), name(p_name), values(NULL), value(p_value),
+  int_single_value(NULL), int_values(NULL), ext_add(false), int_value_calculated(false)
 {
   if (!p_name) FATAL_ERROR("NULL parameter: Common::EnumItem::EnumItem()");
+}
+
+EnumItem::EnumItem(Identifier *p_name, vector<SubTypeParse>* p_values)
+: Node(), Location(), name(p_name), values(NULL), value(NULL),
+  int_single_value(NULL), int_values(NULL), ext_add(false), int_value_calculated(false)
+{
+  if (!p_name) FATAL_ERROR("NULL parameter: Common::EnumItem::EnumItem()");
+  if (p_values != NULL) {
+    if (p_values->size() == 1 && (*p_values)[0]->get_selection() == SubTypeParse::STP_SINGLE) {
+      value = (*p_values)[0]->StealSingle();
+      delete (*p_values)[0];
+      p_values->clear();
+      delete p_values;
+    }
+    else {
+      values = p_values;
+    }
+  }
 }
 
 EnumItem::EnumItem(const EnumItem& p)
 : Node(p), Location(p)
 {
   name=p.name->clone();
-  value=p.value?p.value->clone():0;
-  if (p.int_value) {
-    int_value = new int_val_t(*p.int_value);
+  if (p.values != NULL) {
+    values = new vector<SubTypeParse>;
+    for (size_t i = 0; i < p.values->size(); i++) {
+      SubTypeParse *stp = 0;
+      switch((*p.values)[i]->get_selection()) {
+      case SubTypeParse::STP_SINGLE:
+        stp = new SubTypeParse((*p.values)[i]->Single());
+        break;
+      case SubTypeParse::STP_RANGE:
+        stp = new SubTypeParse((*p.values)[i]->Min(),
+          (*p.values)[i]->MinExclusive(),
+          (*p.values)[i]->Max(),
+          (*p.values)[i]->MaxExclusive());
+        break;
+      case SubTypeParse::STP_LENGTH:
+        FATAL_ERROR("EnumItem::EnumItem(EnumItem&): STP_LENGTH");
+        break;
+      default:
+        FATAL_ERROR("EnumItem::EnumItem()");
+        break;
+      }
+      values->add(stp);
+    }
+  }
+  else {
+    values = NULL;
+  }
+  value = (p.value != NULL) ? p.value->clone() : NULL;
+  int_value_calculated = false;
+  if (p.int_single_value != NULL) {
+    int_single_value = new Int(*p.int_single_value);
     int_value_calculated = true;
   } else {
-    int_value = 0;
-    int_value_calculated = false;
+    int_single_value = NULL;
+  }
+  if (p.int_values != NULL) {
+    int_values = new EnumItemIntValues(*p.int_values);
+    int_value_calculated = true;
+  } else {
+    int_values = NULL;
   }
   ext_add = p.ext_add;
 }
@@ -48,8 +227,16 @@ EnumItem::EnumItem(const EnumItem& p)
 EnumItem::~EnumItem()
 {
   delete name;
+  if (values != NULL) {
+    for (size_t i = 0; i < values->size(); i++) {
+      delete (*values)[i];
+    }
+    values->clear();
+    delete values;
+  }
   delete value;
-  delete int_value;
+  delete int_single_value;
+  delete int_values;
 }
 
 EnumItem *EnumItem::clone() const
@@ -68,13 +255,16 @@ void EnumItem::set_my_scope(Scope *p_scope)
   if(value) value->set_my_scope(p_scope);
 }
 
-void EnumItem::set_value(Value *p_value)
+void EnumItem::set_single_value(Value *p_value)
 {
   if(!p_value) FATAL_ERROR("NULL parameter: Common::EnumItem::set_value()");
-  if(value) FATAL_ERROR("Common::EnumItem::set_value()");
+  if (value != NULL || values != NULL) {
+    FATAL_ERROR("Common::EnumItem::set_value()");
+  }
   value=p_value;
-  delete int_value;
-  int_value = NULL;
+  delete int_single_value;
+  int_single_value = NULL;
+  int_value_calculated = false;
   calculate_int_value();
 }
 
@@ -118,56 +308,146 @@ void EnumItem::set_text(const string& p_text)
   }
 }
 
-bool EnumItem::calculate_int_value() {
-  if (int_value_calculated) {
-    return int_value != NULL;
-  }
-  int_value_calculated = true;
+bool EnumItem::calculate_int_value_internal(Value* p_value, bool p_is_range_limit, Int& p_int_res)
+{
   Value *v = NULL;
-  value->set_lowerid_to_ref();
-  if (value->get_valuetype() == Value::V_REFD || value->get_valuetype() == Value::V_EXPR) {
-    v = value->get_value_refd_last();
+  p_value->set_lowerid_to_ref();
+  if (p_value->get_valuetype() == Value::V_REFD || p_value->get_valuetype() == Value::V_EXPR) {
+    v = p_value->get_value_refd_last();
   } else {
-    v = value;
+    v = p_value;
   }
   
   if (v->is_unfoldable()) {
-    value->error("A value known at compile time was expected for enumeration `%s'",
+    p_value->error("A value known at compile time was expected for enumeration `%s'",
       name->get_dispname().c_str());
     return false;
   }
   
   switch (v->get_valuetype()) {
-    case Value::V_INT:
-      int_value = new int_val_t(*(v->get_val_Int()));
-      break;
-    case Value::V_BSTR: {
-      long int res = strtol(v->get_val_str().c_str(), NULL, 2);
-      int_value = new int_val_t(res);
-      break;
-    }
+    case Value::V_INT: {
+      int_val_t* int_val_ptr = v->get_val_Int();
+      if (*int_val_ptr > INT_MAX ||
+          static_cast<Int>(static_cast<int>(int_val_ptr->get_val())) != int_val_ptr->get_val()) {
+        value->error("The numeric value of enumeration `%s' (%s) is "
+          "too large for being represented in memory",
+          name->get_dispname().c_str(), (int_val_ptr->t_str()).c_str());
+        return false;
+      }
+      p_int_res = int_val_ptr->get_val();
+      break; }
+    case Value::V_BSTR:
+      if (!p_is_range_limit) {
+        p_int_res = strtol(v->get_val_str().c_str(), NULL, 2);
+        break;
+      }
+      // else fall through
     case Value::V_OSTR:
-    case Value::V_HSTR: {
-      long int res = strtol(v->get_val_str().c_str(), NULL, 16);
-      int_value = new int_val_t(res);
-      break;
-    }
+    case Value::V_HSTR:
+      if (!p_is_range_limit) {
+        p_int_res = strtol(v->get_val_str().c_str(), NULL, 16);
+        break;
+      }
+      // else fall through
     default:
-      value->error("INTEGER or BITSTRING or OCTETSTRING or HEXSTRING value was expected for enumeration `%s'",
-        name->get_dispname().c_str());
+      value->error("INTEGER%s value was expected for enumeration `%s'",
+        p_is_range_limit ? "" : " or BITSTRING or OCTETSTRING or HEXSTRING", name->get_dispname().c_str());
       return false;
   }
   return true;
 }
 
-int_val_t * EnumItem::get_int_val() const {
-  if (value == NULL) {
-    FATAL_ERROR("NULL value in Common::EnumItem::calculate_int_value()");
+bool EnumItem::calculate_int_value()
+{
+  if (int_value_calculated) {
+    return int_values != NULL;
   }
-  if (int_value == NULL) {
-    FATAL_ERROR("Not calculated value in Common::EnumItem::calculate_int_value()");
+  int_value_calculated = true;
+  if (value != NULL) {
+    Int int_res;
+    if (!calculate_int_value_internal(value, false, int_res)) {
+      return false;
+    }
+    int_single_value = new Int(int_res);
+    int_values = new EnumItemIntValues(1);
+    int_values->set_value(0, int_res, false);
+    return true;
   }
-  return int_value;
+  else if (values != NULL) {
+    size_t nof_values = 0;
+    for (size_t i = 0; i < values->size(); ++i) {
+      switch((*values)[i]->get_selection()) {
+      case SubTypeParse::STP_SINGLE:
+        ++nof_values;
+        break;
+      case SubTypeParse::STP_RANGE:
+        nof_values += 2;
+        break;
+      case SubTypeParse::STP_LENGTH:
+      default:
+        FATAL_ERROR("EnumItem::calculate_int_value()");
+        break;
+      }
+    }
+    int_values = new EnumItemIntValues(nof_values);
+    size_t idx = 0;
+    Int int_res1;
+    Int int_res2;
+    bool ret_val = true;
+    for (size_t i = 0; i < values->size(); ++i) {
+      SubTypeParse* stp = (*values)[i];
+      switch(stp->get_selection()) {
+      case SubTypeParse::STP_SINGLE:
+        if (calculate_int_value_internal(stp->Single(), false, int_res1)) {
+          int_values->set_value(idx++, int_res1, false);
+        }
+        else {
+          ret_val = false;
+        }
+        break;
+      case SubTypeParse::STP_RANGE:
+        if (!calculate_int_value_internal(stp->Min(), true, int_res1)) {
+          ret_val = false;
+        }
+        if (!calculate_int_value_internal(stp->Max(), true, int_res2)) {
+          ret_val = false;
+        }
+        if (ret_val) {
+          if (stp->MinExclusive()) {
+            ++int_res1;
+          }
+          if (stp->MaxExclusive()) {
+            --int_res2;
+          }
+          if (int_res1 > int_res2) {
+            stp->Min()->error("The lower boundary is greater than the upper boundary "
+              "in the numeric value range of enumeration `%s'",
+              name->get_dispname().c_str());
+            ret_val = false;
+          }
+          else if (int_res1 == int_res2) {
+            int_values->set_value(idx++, int_res1, false); // only add a single value for x..x
+          }
+          else {
+            int_values->set_value(idx++, int_res1, true);
+            int_values->set_value(idx++, int_res2, false);
+          }
+        }
+        break;
+      case SubTypeParse::STP_LENGTH:
+      default:
+        FATAL_ERROR("EnumItem::calculate_int_value()");
+        break;
+      }
+    }
+    if (!ret_val) {
+      delete int_values;
+      int_values = NULL;
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 void EnumItem::dump(unsigned level) const
@@ -176,6 +456,9 @@ void EnumItem::dump(unsigned level) const
   if(value) {
     DEBUG(level, "with value:");
     value->dump(level+1);
+  }
+  else if (values != NULL) {
+    // todo 
   }
 }
 

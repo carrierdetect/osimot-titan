@@ -2324,7 +2324,11 @@ namespace Common {
         int min_bits=0;
         int max_val=u.enums.first_unused;
         for(size_t a=0;a<u.enums.eis->get_nof_eis();a++){
-          int val=u.enums.eis->get_ei_byIndex(a)->get_int_val()->get_val();
+          Int* val_ptr = u.enums.eis->get_ei_byIndex(a)->get_int_val();
+          if (val_ptr == NULL) {
+            return -1;
+          }
+          int val=*val_ptr;
           if((max_val<0?-max_val:max_val)<(val<0?-val:val)) max_val=val;
         }
         if(max_val<0){ min_bits=1;max_val=-max_val;}
@@ -5731,13 +5735,15 @@ namespace Common {
     switch (p_type->get_typetype()) {
     case T_ENUM_A:
     case T_ENUM_T:
-      // at least one enumerated item in both types has to have the same name and value
+      // at least one enumerated item in both types has to have the same name and
+      // all of the source enumerated item's values must be present in the destination item's values
       for (size_t i = 0; i < u.enums.eis->get_nof_eis(); ++i) {
         EnumItem* ei = u.enums.eis->get_ei_byIndex(i);
-        if (p_type->has_ei_withName(ei->get_name())) {
-          Value* v1 = ei->get_value();
-          Value* v2 = p_type->get_ei_byName(ei->get_name())->get_value();
-          if (*v1 == *v2) {
+        if (p_type->has_ei_withName(ei->get_name()) && ei->calculate_int_value() &&
+            p_type->get_ei_byName(ei->get_name())->calculate_int_value()) {
+          EnumItemIntValues* v1 = ei->get_int_values();
+          EnumItemIntValues* v2 = p_type->get_ei_byName(ei->get_name())->get_int_values();
+          if (v1->contains(*v2)) {
             if (!p_is_inline_template) {
               p_info->set_needs_conversion(true);
               p_info->add_type_conversion(p_type, this);
@@ -6518,7 +6524,7 @@ namespace Common {
     default:
       FATAL_ERROR("Type::get_enum_val_byId()");
     }
-    return u.enums.eis->get_ei_byName(p_name)->get_int_val()->get_val();
+    return *u.enums.eis->get_ei_byName(p_name)->get_int_val(); // todo
   }
 
   size_t Type::get_nof_root_comps()

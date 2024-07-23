@@ -1570,7 +1570,8 @@ Enumeration:
 EnumerationItem:
   TOK_LowerIdentifier
   {
-    $$=new EnumItem($1, 0);
+    Value* null_value = NULL;
+    $$=new EnumItem($1, null_value);
     $$->set_location(asn1_infile, @1.first_line);
   }
 | NamedNumber

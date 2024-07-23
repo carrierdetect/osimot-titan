@@ -1429,7 +1429,7 @@ void Type::generate_code_Enum(output_struct *target)
       e_def.elements[i].text = ei->get_text().c_str();
       e_def.elements[i].descaped_text = ei->get_descaped_text().c_str();
     }
-    e_def.elements[i].value = ei->get_int_val()->get_val();
+    e_def.elements[i].value = *ei->get_int_val(); // todo
   }
 
   if (perattrib != NULL) {
@@ -1443,7 +1443,7 @@ void Type::generate_code_Enum(output_struct *target)
     }
     for (size_t i = 0; i < e_def.nElements; ++i) {
       for (size_t j = 0; j < e_def.nElements; ++j) {
-        if (u.enums.eis->get_ei_byIndex(i)->get_int_val()->get_val() ==
+        if (*u.enums.eis->get_ei_byIndex(i)->get_int_val() ==
             perattrib->enum_values[j]) {
           e_def.elements[i].PER_code = perattrib->enum_codes[j];
           e_def.elements[i].PER_ext_add = (int)j >= e_def.PER_root_elements;
@@ -3925,7 +3925,7 @@ void Type::generate_json_schema(JSON_Tokenizer& json, bool embedded, bool as_val
       json.put_next_token(JSON_TOKEN_NAME, "numericValues");
       json.put_next_token(JSON_TOKEN_ARRAY_START);
       for (size_t i = 0; i < last->u.enums.eis->get_nof_eis(); ++i) {
-        char* num_val_str = mprintf("%lli", last->get_ei_byIndex(i)->get_int_val()->get_val());
+        char* num_val_str = mprintf("%lli", *last->get_ei_byIndex(i)->get_int_val());
         json.put_next_token(JSON_TOKEN_NUMBER, num_val_str);
         Free(num_val_str);
       }

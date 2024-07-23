@@ -2281,8 +2281,12 @@ void Type::chk_xer_use_nil()
             complaint = BAD_ENUM;
             break;
           }
-          const int_val_t *ival = ei->get_int_val();
-          const Int enumval = ival->get_val();
+          const Int* iptr = ei->get_int_val();
+          if (iptr == NULL) {
+            complaint = BAD_ENUM;
+            break;
+          }
+          const Int enumval = *iptr;
           if ((size_t)enumval != enum_index) {
             complaint = ENUM_GAP; // 35.2.2.3
             break;
@@ -2496,8 +2500,12 @@ void Type::chk_xer_use_order(int num_attributes)
           complaint = BAD_ENUM;
           break;
         }
-        const int_val_t *ival = ei->get_int_val();
-        const Int enumval = ival->get_val();
+        const Int* iptr = ei->get_int_val();
+        if (iptr == NULL) {
+          complaint = BAD_ENUM;
+          break;
+        }
+        const Int enumval = *iptr;
         if ((size_t)enumval != enum_index) {
           complaint = ENUM_GAP; // 35.2.2.3
           break;
@@ -3433,12 +3441,15 @@ void Type::chk_per()
       map<int, EnumItem> ext_ei_map;
       for (size_t i = 0; i < nof_eis; ++i) {
         EnumItem* ei = t->u.enums.eis->get_ei_byIndex(i);
+        if (ei->get_single_value() == NULL) {
+          FATAL_ERROR("Type::chk_per()");
+        }
         if (ei->calculate_int_value()) {
           if (ei->is_ext_add()) {
-            ext_ei_map.add(ei->get_int_val()->get_val(), ei);
+            ext_ei_map.add(*ei->get_int_val(), ei);
           }
           else {
-            root_ei_map.add(ei->get_int_val()->get_val(), ei);
+            root_ei_map.add(*ei->get_int_val(), ei);
           }
         }
       }
@@ -3529,8 +3540,11 @@ void Type::chk_Enum_A()
   for (first_unused = 0; value_map.has_key(first_unused); first_unused++) ;
   for (size_t i = 0; i < u.enums.eis1->get_nof_eis(); i++) {
     EnumItem *ei = u.enums.eis1->get_ei_byIndex(i);
-    if (!ei->get_value()) {
-      ei->set_value(new Value(Value::V_INT, first_unused));
+    if (!ei->get_single_value()) {
+      if (ei->get_values() != NULL) {
+        FATAL_ERROR("Type::chk_Enum_A()");
+      }
+      ei->set_single_value(new Value(Value::V_INT, first_unused));
       value_map.add(first_unused, ei);
       while (value_map.has_key(++first_unused)) ;
     } else {
@@ -3562,6 +3576,9 @@ void Type::chk_Enum_A()
 void Type::chk_Enum_item(EnumItem *ei, bool after_ellipsis,
                          map<Int, EnumItem>& value_map)
 {
+  if (ei->get_values() != NULL) {
+    FATAL_ERROR("Type::chk_Enum_item()");
+  }
   const Identifier& name = ei->get_name();
   const char *dispname_str = name.get_dispname().c_str();
   if (u.enums.eis->has_ei_withName(name)) {
@@ -3577,7 +3594,7 @@ void Type::chk_Enum_item(EnumItem *ei, bool after_ellipsis,
   }
   u.enums.eis->add_ei(ei);
   Int& first_unused=u.enums.first_unused;
-  Value *value = ei->get_value();
+  Value *value = ei->get_single_value();
   if (value) {
     ei->calculate_int_value();
     Value *v;
@@ -3628,7 +3645,7 @@ void Type::chk_Enum_item(EnumItem *ei, bool after_ellipsis,
     }
   } else { // the item has no value
     if (after_ellipsis) {
-      ei->set_value(new Value(Value::V_INT, first_unused));
+      ei->set_single_value(new Value(Value::V_INT, first_unused));
       value_map.add(first_unused, ei);
       while (value_map.has_key(++first_unused)) ;
     }
@@ -3638,7 +3655,8 @@ void Type::chk_Enum_item(EnumItem *ei, bool after_ellipsis,
 void Type::chk_Enum_T()
 {
   if(checked) return;
-  map<Int, EnumItem> value_map;
+  vector<EnumItemIntValues> values_list;
+  vector<EnumItem> values_ei_list;
   map<string, EnumItem> name_map;
   bool error_flag = false;
   /* checking the uniqueness of identifiers and values */
@@ -3656,64 +3674,87 @@ void Type::chk_Enum_T()
     } else {
       name_map.add(name, ei);
     }
-    Value *value = ei->get_value();
-    if (value) {
+    Value *value = ei->get_single_value();
+    if (value != NULL && value->get_valuetype() == Value::V_ERROR) {
       /* Handle the error node created by the parser.  */
-      if (value->get_valuetype() == Value::V_ERROR) {
-        value->error("INTEGER or BITSTRING or OCTETSTRING or HEXSTRING value was expected for enumeration `%s'",
-          id.get_dispname().c_str());
-        error_flag = true;
-      } else {
-        if (ei->calculate_int_value()) {
-          const int_val_t *enum_value_int = ei->get_int_val();
-          // It used to be the same check.
-          if (*enum_value_int > INT_MAX ||
-              static_cast<Int>(static_cast<int>(enum_value_int->get_val()))
-              != enum_value_int->get_val()) {
-            value->error("The numeric value of enumeration `%s' (%s) is "
-              "too large for being represented in memory",
-              id.get_dispname().c_str(), (enum_value_int->t_str()).c_str());
-            error_flag = true;
-          } else {
-            Int enum_value = enum_value_int->get_val();
-            if (value_map.has_key(enum_value)) {
-              const char *dispname_str = id.get_dispname().c_str();
-              value->error("Duplicate numeric value %s for enumeration `%s'",
-                Int2string(enum_value).c_str(), dispname_str);
-              EnumItem *ei2 = value_map[enum_value];
+      value->error("INTEGER or BITSTRING or OCTETSTRING or HEXSTRING value was expected for enumeration `%s'",
+        id.get_dispname().c_str());
+      error_flag = true;
+    }
+    else if (value != NULL || ei->get_values() != NULL) {
+      if (ei->calculate_int_value()) {
+        EnumItemIntValues* enum_values = ei->get_int_values();
+        for (size_t j = 0; j < values_list.size(); ++j) {
+          if (values_list[j]->intersects(*enum_values)) {
+            Int* enum_single_value = ei->get_int_val();
+            const char *dispname_str = id.get_dispname().c_str();
+            EnumItem *ei2 = values_ei_list[j];
+            if (enum_single_value != NULL) {
+              ei->error("Duplicate numeric value %s for enumeration `%s'",
+                Int2string(*enum_single_value).c_str(), dispname_str);
               ei2->note("Value %s is already assigned to `%s'",
-                Int2string(enum_value).c_str(),
+                Int2string(*enum_single_value).c_str(),
                 ei2->get_name().get_dispname().c_str());
-              error_flag = true;
-            } else {
-              value_map.add(enum_value, ei);
             }
+            else {
+              ei->error("Numeric values of enumeration `%s' are not distinct within the enumerated type",
+                dispname_str);
+              ei2->note("Intersecting values are already assigned to `%s'",
+                ei2->get_name().get_dispname().c_str());
+            }
+            error_flag = true;
+            break;
           }
-        } else {
-          error_flag = true;
         }
+        if (enum_values != NULL) {
+          values_list.add(enum_values);
+          values_ei_list.add(ei);
+        }
+      } else {
+        error_flag = true;
       }
     }
   }
   if (!error_flag) {
     /* assigning default values */
-    Int& first_unused=u.enums.first_unused;
-    for(first_unused=0; value_map.has_key(first_unused); first_unused++) ;
+    Int& first_unused = u.enums.first_unused;
+    first_unused = 0;
+    bool changed;
+    do {
+      changed = false;
+      for (size_t i = 0; i < values_list.size(); ++i) {
+        changed = values_list[i]->next_unused(first_unused) || changed;
+      }
+    }
+    while (changed);
     for(size_t i = 0; i < nof_eis; i++) {
       EnumItem *ei = u.enums.eis->get_ei_byIndex(i);
-      if(!ei->get_value()) {
-        ei->set_value(new Value(Value::V_INT, first_unused));
-        value_map.add(first_unused, ei);
-        while (value_map.has_key(++first_unused)) ;
+      if (ei->get_single_value() == NULL && ei->get_values() == NULL) {
+        ei->set_single_value(new Value(Value::V_INT, first_unused));
+        ++first_unused;
+        do {
+          changed = false;
+          for (size_t j = 0; j < values_list.size(); ++j) {
+            changed = values_list[j]->next_unused(first_unused) || changed;
+          }
+        }
+        while (changed);
       } else {
         ei->calculate_int_value();
       }
     }
     Int& second_unused = u.enums.second_unused;
-    for (second_unused = first_unused + 1; value_map.has_key(second_unused);
-      second_unused++) ;
+    second_unused = first_unused + 1;
+    do {
+      changed = false;
+      for (size_t i = 0; i < values_list.size(); ++i) {
+        changed = values_list[i]->next_unused(second_unused) || changed;
+      }
+    }
+    while (changed);
   }
-  value_map.clear();
+  values_list.clear();
+  values_ei_list.clear();
   name_map.clear();
 }
 

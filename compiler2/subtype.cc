@@ -104,6 +104,16 @@ Value *SubTypeParse::Single() const
   return single;
 }
 
+Value* SubTypeParse::StealSingle()
+{
+  if (selection != STP_SINGLE) {
+    FATAL_ERROR("SubTypeParse::Single()");
+  }
+  Value* ret_val = single;
+  single = NULL;
+  return ret_val;
+}
+
 Value *SubTypeParse::Min() const
 {
   if (selection != STP_RANGE) FATAL_ERROR("SubTypeParse::Min()");
