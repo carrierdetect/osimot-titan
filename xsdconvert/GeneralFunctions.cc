@@ -814,12 +814,27 @@ int multi(const TTCN3Module *module, ReferenceData const& outside_reference,
     multiplicity = 1; // locally defined, no qualif needed
     // means that outside_reference.get_uri() == module->getTargetNamespace())
   } else {
+    // The definition's name may be capitalized or uncapitalized in TTCN-3,
+    // so we also need to look for the definition's with the other capitalization
+    Mstring other_ref_name = outside_reference.get_val();
+    if (other_ref_name.size() > 0) {
+      if (islower(other_ref_name[0])) {
+        other_ref_name.setCapitalized();
+      }
+      else {
+        other_ref_name.setUncapitalized();
+      }
+    }
+    RootType * st2;
+    RootType * ct2;
     // Look for definitions in the imported modules
     for (List<const TTCN3Module*>::iterator it = module->getImportedModules().begin(); it; it = it->Next) {
       // Artificial lookup
       st = ::lookup1(it->Data, outside_reference.get_val(), it->Data->getTargetNamespace(), obj, want_ST, c_unknown);
       ct = ::lookup1(it->Data, outside_reference.get_val(), it->Data->getTargetNamespace(), obj, want_CT, c_unknown);
-      if (st || ct) {
+      st2 = ::lookup1(it->Data, other_ref_name, it->Data->getTargetNamespace(), obj, want_ST, c_unknown);
+      ct2 = ::lookup1(it->Data, other_ref_name, it->Data->getTargetNamespace(), obj, want_CT, c_unknown);
+      if (st || ct || st2 || ct2) {
         ++multiplicity;
       }
     }
@@ -829,7 +844,9 @@ int multi(const TTCN3Module *module, ReferenceData const& outside_reference,
     if (multiplicity == 1) {
       st = ::lookup1(module, outside_reference.get_val(), module->getTargetNamespace(), obj, want_ST, c_unknown);
       ct = ::lookup1(module, outside_reference.get_val(), module->getTargetNamespace(), obj, want_CT, c_unknown);
-      if (st || ct) {
+      st2 = ::lookup1(module, other_ref_name, module->getTargetNamespace(), obj, want_ST, c_unknown);
+      ct2 = ::lookup1(module, other_ref_name, module->getTargetNamespace(), obj, want_CT, c_unknown);
+      if (st || ct || st2 || ct2) {
         ++multiplicity;
       }
     }

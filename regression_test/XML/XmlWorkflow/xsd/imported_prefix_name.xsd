@@ -24,4 +24,16 @@
 		</xsd:annotation>
 	</xsd:attribute>
 
+<xsd:complexType name="entryType">
+  <xsd:sequence>
+    <xsd:element name="display-name" minOccurs="0">
+      <xsd:complexType>
+        <xsd:simpleContent>
+          <xsd:extension base="xsd:string"/>
+        </xsd:simpleContent>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:sequence>
+</xsd:complexType>
+
 </xsd:schema> 

@@ -61,8 +61,8 @@ with {
 
 type record Valami_1
 {
-	Ding ding optional,
-	Foobar foobar
+	www_example_org_imported.Ding ding optional,
+	www_example_org_imported.Foobar foobar
 }
 with {
   variant "name as 'valami'";
@@ -75,6 +75,26 @@ with {
 type Valami_1 Valami
 with {
   variant "element";
+};
+
+
+type www_example_org_imported.EntryType EntryTypeElement
+with {
+  variant "name as uncapitalized";
+  variant "element";
+};
+
+
+type record EntryType
+{
+	record of XSD.String attr optional,
+	XSD.AnyURI uri_entry,
+	XSD.String display_name optional
+}
+with {
+  variant (attr) "anyAttributes";
+  variant (uri_entry) "name as 'uri-entry'";
+  variant (display_name) "name as 'display-name'";
 };
 
 

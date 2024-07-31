@@ -56,6 +56,19 @@ with {
 };
 
 
+type record EntryType
+{
+	record {
+		XSD.String base
+	} display_name optional
+}
+with {
+  variant "name as uncapitalized";
+  variant (display_name) "name as 'display-name'";
+  variant (display_name.base) "untagged";
+};
+
+
 }
 with {
   encode "XML";
