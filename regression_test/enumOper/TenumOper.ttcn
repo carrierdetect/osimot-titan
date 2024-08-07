@@ -304,6 +304,47 @@ testcase tc_int2enum() runs on emptyComponent
   setverdict(pass);
 }
 
+type enumerated ColorEnum {
+  Blue(0),
+  Yellow(1),
+  Green(3),
+  Other(2, 4..255)
+}
+
+testcase tc_tc_enumMultiValue() runs on emptyComponent {
+  var ColorEnum v_color := Other(5);
+
+  if (v_color == Other(4)) {
+    setverdict(fail, "#1");
+  }
+  if (v_color < Other(4)) {
+    setverdict(fail, "#2");
+  }
+  
+  var template ColorEnum vt1 := Other(?);
+  var template ColorEnum vt2 := Other((6..10));
+  var template ColorEnum vt3 := Other((6..10), 15, (20..25));
+  if (not match(v_color, vt1)) {
+    setverdict(fail, "#3: ", match(v_color, vt1));
+  }
+  if (match(v_color, vt2)) {
+    setverdict(fail, "#4: ", match(v_color, vt2));
+  }
+  if (match(v_color, vt3)) {
+    setverdict(fail, "#5: ", match(v_color, vt3));
+  }
+  if (not match(v_color, ColorEnum: Other(?))) {
+    setverdict(fail, "#6: ", match(v_color, ColorEnum: Other(?)));
+  }
+  if (match(v_color, ColorEnum: Other((6..10)))) {
+    setverdict(fail, "#7: ", match(v_color, ColorEnum: Other((6..10))));
+  }
+  if (match(v_color, ColorEnum: Other((6..10), 15, (20..25)))) {
+    setverdict(fail, "#8: ", match(v_color, ColorEnum: Other((6..10), 15, (20..25))));
+  }
+  setverdict(pass);
+}
+
 control {
     const myenum1 cl_1 := xx1; // can constants be declared in the control part
     const myenum2 cl_2 := xx3;
@@ -328,5 +369,6 @@ control {
     execute(tc_enumSubtypes());
     execute(tc_enumIsvalue());
     execute(tc_int2enum());
+    execute(tc_tc_enumMultiValue());
 }
 }

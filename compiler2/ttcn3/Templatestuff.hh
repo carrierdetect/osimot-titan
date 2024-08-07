@@ -319,6 +319,7 @@ namespace Ttcn {
     void add_ti(TemplateInstance *p_ti);
     size_t get_nof_tis() const { return tis.size(); }
     TemplateInstance *get_ti_byIndex(size_t p_i) const { return tis[p_i]; }
+    TemplateInstance* steal_ti_byIndex(size_t p_i);
     void set_code_section(GovernedSimple::code_section_t p_code_section);
   };
 

@@ -938,6 +938,13 @@ namespace Ttcn {
      tis.add(p_ti);
   }
 
+  TemplateInstance* TemplateInstances::steal_ti_byIndex(size_t p_i)
+  {
+    TemplateInstance* ti = tis[p_i];
+    tis[p_i] = NULL;
+    return ti;
+  }
+
   void TemplateInstances::set_code_section
   (GovernedSimple::code_section_t p_code_section)
   {

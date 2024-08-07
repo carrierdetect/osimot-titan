@@ -4232,6 +4232,67 @@ void Type::chk_this_value_ref(Value *value)
     /* default behavior: interpret as reference */
     value->set_valuetype(Value::V_REFD);
     break;
+  case Value::V_UNDEF_LOWERID_PARD:
+    switch(typetype) {
+    case T_ENUM_T: {
+      Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(value->get_reference());
+      if (ttcn_ref == NULL || ttcn_ref->get_id() == NULL) {
+        FATAL_ERROR("Type::chk_this_value_ref()");
+      }
+      if (has_ei_withName(*ttcn_ref->get_id()) && get_ei_byName(*ttcn_ref->get_id())->get_values() != NULL) {
+        Ttcn::ParsedActualParameters* ap_list = ttcn_ref->get_parsed_pars();
+        if (ap_list != NULL && ap_list->get_nof_nps() == 0 && ap_list->get_nof_tis() > 0) {
+          if (ttcn_ref->get_my_scope()->has_ass_withId(*ttcn_ref->get_id())) {
+            Assignment* refd_ass = ttcn_ref->get_refd_assignment(false);
+            if (refd_ass == NULL) {
+              FATAL_ERROR("Type::chk_this_value_ref()");
+            }
+            Ttcn::FormalParList* fp_list = refd_ass->get_FormalParList();
+            if (fp_list != NULL && fp_list->get_nof_fps() == ap_list->get_nof_tis()) {
+              bool only_int_pars = true;
+              for (size_t i = 0; i < fp_list->get_nof_fps(); ++i) {
+                if (fp_list->get_fp_byIndex(i)->get_Type() == NULL ||
+                    fp_list->get_fp_byIndex(i)->get_Type()->get_type_refd_last()->get_typetype() != T_INT) {
+                  only_int_pars = false;
+                }
+              }
+              if (only_int_pars) {
+                switch (refd_ass->get_asstype()) {
+                case Assignment::A_FUNCTION_RVAL:
+                case Assignment::A_EXT_FUNCTION_RVAL:
+                  // error
+                  return;
+                case Assignment::A_FUNCTION:
+                case Assignment::A_EXT_FUNCTION:
+                case Assignment::A_FUNCTION_RTEMP:
+                case Assignment::A_EXT_FUNCTION_RTEMP:
+                case Assignment::A_TEMPLATE:
+                  // warning
+                  break;
+                default:
+                  break;
+                }
+              }
+            }
+          }
+          value->set_valuetype(Value::V_ENUM);
+          value->set_my_governor(this);
+          return;
+        }
+      }
+      break; }
+    case T_REFD:
+    case T_SELTYPE:
+    case T_REFDSPEC:
+    case T_OCFT:
+      get_type_refd()->chk_this_value_ref(value);
+      return;
+    default:
+      break;
+    }
+    /* default behavior: interpret as reference */
+    value->set_valuetype(Value::V_REFD);
+    break;
   default:
     break;
   }

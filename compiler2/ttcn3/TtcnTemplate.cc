@@ -2523,6 +2523,7 @@ namespace Ttcn {
     Value *v = u.specific_value;
     switch (v->get_valuetype()) {
     case Value::V_UNDEF_LOWERID:
+    case Value::V_UNDEF_LOWERID_PARD:
       return true;
     case Value::V_REFD:
       if (dynamic_cast<Reference*>(v->get_reference())) return true;

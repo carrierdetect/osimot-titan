@@ -18,6 +18,7 @@
 #include "Setting.hh"
 #include "Identifier.hh"
 #include "Int.hh"
+#include "datatypes.h"
 
 namespace Common {
 
@@ -27,19 +28,22 @@ class SubTypeParse;
 class EnumItemIntValues {
 private:
   size_t nof_values;
-  Int* values;
-  bool* intervals;
+  int* values;
+  boolean* intervals;
 
   EnumItemIntValues operator=(const EnumItemIntValues&);
 public:
   EnumItemIntValues(size_t p_nof_values);
   EnumItemIntValues(const EnumItemIntValues& p_other);
   ~EnumItemIntValues();
-  void set_value(size_t p_idx, Int p_value, bool starts_interval);
-  bool has_value(Int p_value) const;
+  void set_value(size_t p_idx, int p_value, bool starts_interval);
+  bool has_value(int p_value) const;
   bool intersects(const EnumItemIntValues& p_other) const;
   bool contains(const EnumItemIntValues& p_other) const;
   bool next_unused(Int& p_value) const;
+  size_t get_nof_values() const { return nof_values; }
+  int* get_values() const { return values; }
+  boolean* get_intervals() const { return intervals; }
 };
   
 /**
@@ -115,6 +119,7 @@ public:
     { return eis_m.has_key(p_name.get_name()); }
   EnumItem* get_ei_byName(const Identifier& p_name) const
     { return eis_m[p_name.get_name()]; }
+  bool has_ei_with_multiple_values() const;
   virtual void dump(unsigned level) const;
 };
 

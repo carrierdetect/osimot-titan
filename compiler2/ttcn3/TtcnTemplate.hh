@@ -576,12 +576,12 @@ namespace Ttcn {
     char *rearrange_init_code_refd(char *str, Common::Module* usage_mod);
     char *rearrange_init_code_invoke(char *str, Common::Module* usage_mod);
 
+  public:
     /** Returns whether the C++ initialization sequence requires a
      *  temporary variable reference to be introduced for efficiency
      *  reasons. */
     bool needs_temp_ref();
 
-  public:
     /** Returns whether the template can be represented by an in-line
      *  C++ expression. */
     bool has_single_expr();

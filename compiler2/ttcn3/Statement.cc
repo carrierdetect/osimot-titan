@@ -3655,7 +3655,8 @@ namespace Ttcn {
           error("The argument of start operation is missing, although it cannot "
             "be a start timer or start port operation");
           goto error;
-        } else if (t_val->get_valuetype() != Value::V_REFD) {
+        } else if (t_val->get_valuetype() != Value::V_REFD &&
+                   t_val->get_valuetype() != Value::V_UNDEF_LOWERID_PARD) {
           t_val->error("The argument of start operation is not a function, "
             "although it cannot be a start timer or start port operation");
           goto error;

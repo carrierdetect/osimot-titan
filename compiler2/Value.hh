@@ -113,6 +113,7 @@ namespace Common {
       V_OPENTYPE, /**< open type */
       V_REFD, /**< referenced */
       V_UNDEF_LOWERID, /**< undefined loweridentifier */
+      V_UNDEF_LOWERID_PARD, /**< undefined loweridentifier with parameters */
       V_UNDEF_BLOCK, /**< undefined {block} */
       V_OMIT, /**< special value for optional values */
       V_VERDICT, /**< verdict */
@@ -344,6 +345,10 @@ namespace Common {
         Values* ivs;  /**< indexed notation (may be null) */
       } seof;
       struct {
+        Identifier* id;
+        TemplateInstance* ti;
+      } enum_;
+      struct {
         Reference *ref;
         Value *refd_last; /**< cache */
       } ref;
@@ -426,6 +431,7 @@ namespace Common {
     Value(valuetype_t p_vt, CharSyms *p_char_syms);
     Value(valuetype_t p_vt, Identifier *p_val_id);
     Value(valuetype_t p_vt, Identifier *p_id, Value *p_val);
+    Value(valuetype_t p_vt, Identifier *p_id, TemplateInstance *p_ti);
     Value(valuetype_t p_vt, const Real& p_val_Real);
     Value(valuetype_t p_vt, Values *p_vs, Values *p_ivs);
     Value(valuetype_t p_vt, Value *p_v, Ttcn::ParsedActualParameters *p_t_list);
@@ -1055,6 +1061,7 @@ namespace Common {
     /** Helper function for \a generate_code_init(). It handles the
      *  record/set (SEQUENCE/SET) values. */
     char *generate_code_init_se(char *str, const char *name);
+    char *generate_code_init_enum(char *str, const char *name);
     /** Helper function for \a generate_code_init(). It handles the
      *  referenced values. */
     char *generate_code_init_refd(char *str, const char *name);

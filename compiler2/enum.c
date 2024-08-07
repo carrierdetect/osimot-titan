@@ -34,6 +34,26 @@
 #include "main.hh"
 #include "ttcn3/compiler.h"
 
+char* generate_enum_values_if_stmt(char* str, enum_field* ef, const char* var_name)
+{
+  str = mputstr(str, "if (");
+  boolean in_interval = FALSE;
+  for (size_t i = 0; i < ef->values.nValues; ++i) {
+    if (i > 0 && !in_interval) {
+      str = mputstr(str, " || ");
+    }
+    if (in_interval) {
+      str = mputprintf(str, "(%s >= %d && %s <= %d)",
+        var_name, ef->values.values[i - 1], var_name, ef->values.values[i]);
+    }
+    else if (!ef->values.intervals[i]) {
+      str = mputprintf(str, "%s == %d", var_name, ef->values.values[i]);
+    }
+    in_interval = ef->values.intervals[i];
+  }
+  return mputstr(str, ") ");
+}
+
 void defEnumClass(const enum_def *edef, output_struct *output)
 {
   size_t i;
@@ -71,8 +91,10 @@ void defEnumClass(const enum_def *edef, output_struct *output)
   def = mputstr(def, "public:\n"
     "enum enum_type { ");
   for (i = 0; i < edef->nElements; i++) {
-    def = mputprintf(def, "%s = %d, ", edef->elements[i].name,
-    edef->elements[i].value);
+    if (!edef->elements[i].hasMultipleValues) {
+      def = mputprintf(def, "%s = %d, ", edef->elements[i].name,
+      edef->elements[i].single_value);
+    }
   }
   def = mputprintf(def, "UNKNOWN_VALUE = %d, UNBOUND_VALUE = %d };\n"
     "private:\n", edef->firstUnused, edef->secondUnused);
@@ -148,6 +170,19 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "}\n\n", name, name, name, unbound_value, dispname);
 
   /* Comparison operators */
+  def = mputstr(def, "boolean operator==(int other_value) const;\n");
+  src = mputprintf(src,
+    "boolean %s::operator==(int other_value) const\n"
+    "{\n"
+    "if (enum_value == %s) "
+    "TTCN_error(\"The left operand of comparison is an unbound value of "
+    "enumerated type %s.\");\n"
+    "if (!is_valid_enum(other_value)) "
+    "TTCN_error(\"The right operand of enumerated type %s comparison is "
+    "an unknown numeric value %%d\", other_value);\n"
+    "return enum_value == other_value;\n"
+    "}\n\n", name, unbound_value, dispname, dispname);
+
   def = mputprintf(def, "boolean operator==(%s other_value) const;\n",
                    enum_type);
   src = mputprintf(src,
@@ -173,11 +208,27 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "return enum_value == other_value.enum_value;\n"
     "}\n\n", name, name, unbound_value, dispname, unbound_value, dispname);
 
+  def = mputstr(def, "inline boolean operator!=(int other_value) "
+                "const { return !(*this == other_value); }\n");
+
   def = mputprintf(def, "inline boolean operator!=(%s other_value) "
                    "const { return !(*this == other_value); }\n", enum_type);
 
   def = mputprintf(def, "inline boolean operator!=(const %s& other_value) "
                    "const { return !(*this == other_value); }\n", name);
+
+  def = mputstr(def, "boolean operator<(int other_value) const;\n");
+  src = mputprintf(src,
+    "boolean %s::operator<(int other_value) const\n"
+    "{\n"
+    "if (enum_value == %s) "
+    "TTCN_error(\"The left operand of comparison is an unbound value of "
+    "enumerated type %s.\");\n"
+    "if (!is_valid_enum(other_value)) "
+    "TTCN_error(\"The right operand of enumerated type %s comparison is "
+    "an unknown numeric value %%d\", other_value);\n"
+    "return enum_value < other_value;\n"
+    "}\n\n", name, unbound_value, dispname, dispname);
 
   def = mputprintf(def, "boolean operator<(%s other_value) const;\n",
                    enum_type);
@@ -204,6 +255,19 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "return enum_value < other_value.enum_value;\n"
     "}\n\n", name, name, unbound_value, dispname, unbound_value, dispname);
 
+  def = mputstr(def, "boolean operator>(int other_value) const;\n");
+  src = mputprintf(src,
+    "boolean %s::operator>(int other_value) const\n"
+    "{\n"
+    "if (enum_value == %s) "
+    "TTCN_error(\"The left operand of comparison is an unbound value of "
+    "enumerated type %s.\");\n"
+    "if (!is_valid_enum(other_value)) "
+    "TTCN_error(\"The right operand of enumerated type %s comparison is "
+    "an unknown numeric value %%d\", other_value);\n"
+    "return enum_value > other_value;\n"
+    "}\n\n", name, unbound_value, dispname, dispname);
+
   def = mputprintf(def, "boolean operator>(%s other_value) const;\n",
                    enum_type);
   src = mputprintf(src,
@@ -229,11 +293,17 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "return enum_value > other_value.enum_value;\n"
     "}\n\n", name, name, unbound_value, dispname, unbound_value, dispname);
 
+  def = mputstr(def, "inline boolean operator<=(int other_value) "
+                "const { return !(*this > other_value); }\n");
+
   def = mputprintf(def, "inline boolean operator<=(%s other_value) "
                    "const { return !(*this > other_value); }\n", enum_type);
 
   def = mputprintf(def, "inline boolean operator<=(const %s& other_value) "
                    "const { return !(*this > other_value); }\n", name);
+
+  def = mputstr(def, "inline boolean operator>=(int other_value) "
+                "const { return !(*this < other_value); }\n");
 
   def = mputprintf(def, "inline boolean operator>=(%s other_value) "
                    "const { return !(*this < other_value); }\n", enum_type);
@@ -249,20 +319,32 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "{\n"
     "switch (enum_par) {\n", name, enum_type,
     edef->xerText ? ", boolean txt" : "");
+  char* default_ifs = memptystr();
   for (i = 0; i < edef->nElements; i++) {
+    char** dest_str;
+    if (edef->elements[i].hasMultipleValues) { // handled in the default branch
+      dest_str = &default_ifs;
+      default_ifs = generate_enum_values_if_stmt(default_ifs, edef->elements + i, "enum_par");
+    }
+    else { // single value -> each has a switch case of its own
+      dest_str = &src;
+      src = mputprintf(src, "case %s: ", edef->elements[i].name);
+    }
     if (edef->elements[i].text) {
-      src = mputprintf(src,
-        "case %s: if (txt) return \"%s\"; else return \"%s\";\n",
-        edef->elements[i].name, edef->elements[i].text, edef->elements[i].dispname);
+      *dest_str = mputprintf(*dest_str,
+        "if (txt) return \"%s\"; else return \"%s\";\n",
+        edef->elements[i].text, edef->elements[i].dispname);
     }
     else {
-      src = mputprintf(src, "case %s: return \"%s\";\n",
-        edef->elements[i].name, edef->elements[i].dispname);
+      *dest_str = mputprintf(*dest_str, "return \"%s\";\n",
+        edef->elements[i].dispname);
     }
   }
-  src = mputstr(src, "default: return \"<unknown>\";\n"
+  src = mputprintf(src, "default:\n%s"
+    "return \"<unknown>\";\n"
     "}\n"
-    "}\n\n");
+    "}\n\n", default_ifs);
+  Free(default_ifs);
 
   /* Conversion function: str_to_enum */
   def = mputprintf(def, "static %s str_to_enum(const char *str_par);\n",
@@ -270,15 +352,17 @@ void defEnumClass(const enum_def *edef, output_struct *output)
   src = mputprintf(src, "%s %s::str_to_enum(const char *str_par)\n"
     "{\n", qualified_enum_type, name);
   for (i = 0; i < edef->nElements; i++) {
-    if (!edef->elements[i].text) {
-      src = mputprintf(src, "if (!strcmp(str_par, \"%s\")) return %s;\n"
-        "else ", edef->elements[i].dispname, edef->elements[i].name);
-    } else if (!strcmp(edef->elements[i].text, edef->elements[i].descaped_text)) {
-      src = mputprintf(src, "if (!strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\")) return %s;\n"
-        "else ", edef->elements[i].text, edef->elements[i].dispname, edef->elements[i].name);
-    } else {
-      src = mputprintf(src, "if (!strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\")) return %s;\n"
-        "else ", edef->elements[i].text, edef->elements[i].descaped_text, edef->elements[i].dispname, edef->elements[i].name);
+    if (!edef->elements[i].hasMultipleValues) {
+      if (!edef->elements[i].text) {
+        src = mputprintf(src, "if (!strcmp(str_par, \"%s\")) return %s;\n"
+          "else ", edef->elements[i].dispname, edef->elements[i].name);
+      } else if (!strcmp(edef->elements[i].text, edef->elements[i].descaped_text)) {
+        src = mputprintf(src, "if (!strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\")) return %s;\n"
+          "else ", edef->elements[i].text, edef->elements[i].dispname, edef->elements[i].name);
+      } else {
+        src = mputprintf(src, "if (!strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\") || !strcmp(str_par, \"%s\")) return %s;\n"
+          "else ", edef->elements[i].text, edef->elements[i].descaped_text, edef->elements[i].dispname, edef->elements[i].name);
+      }
     }
   }
   src = mputprintf(src, "return %s;\n"
@@ -290,11 +374,19 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     "{\n"
     "switch (int_par) {\n", name);
   for (i = 0; i < edef->nElements; i++) {
-    src = mputprintf(src, "case %d:\n", edef->elements[i].value);
+    if (!edef->elements[i].hasMultipleValues) {
+      src = mputprintf(src, "case %d:\n", edef->elements[i].single_value);
+    }
   }
   src = mputstr(src, "return TRUE;\n"
-    "default:\n"
-    "return FALSE;\n"
+    "default:\n");
+  for (i = 0; i < edef->nElements; i++) {
+    if (edef->elements[i].hasMultipleValues) {
+      src = generate_enum_values_if_stmt(src, edef->elements + i, "int_par");
+      src = mputstr(src, "return TRUE;\n");
+    }
+  }
+  src = mputstr(src, "return FALSE;\n"
     "}\n"
     "}\n\n");
 
@@ -626,7 +718,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     int max_val = edef->firstUnused;
     size_t a;
     for (a = 0; a < edef->nElements; a++) {
-      int val = edef->elements[a].value;
+      int val = edef->elements[a].single_value;
       if (abs(max_val) < abs(val)) max_val = val;
     }
     if (max_val < 0) {
@@ -1138,6 +1230,10 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "%s_template *list_value;\n"
     "} value_list;\n"
     "struct {\n"
+    "int min;\n"
+    "int max;\n"
+    "} value_range;\n"
+    "struct {\n"
     "%s_template* precondition;\n"
     "%s_template* implied_template;\n"
     "} implication_;\n"
@@ -1169,6 +1265,10 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "list_count++)\n"
     "value_list.list_value[list_count].copy_template("
     "other_value.value_list.list_value[list_count]);\n"
+    "break;\n"
+    "case VALUE_RANGE:\n"
+    "value_range.min = other_value.value_range.min;\n"
+    "value_range.max = other_value.value_range.max;\n"
     "break;\n"
     "case IMPLICATION_MATCH:\n"
     "implication_.precondition = new %s_template(*other_value.implication_.precondition);\n"
@@ -1444,6 +1544,8 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "}\n"
     "}\n"
     "return TRUE;\n"
+    "case VALUE_RANGE:\n"
+    "return other_value >= value_range.min && other_value <= value_range.max;\n"
     "case IMPLICATION_MATCH:\n"
     "return !implication_.precondition->match(other_value) || implication_.implied_template->match(other_value);\n"
     "case DYNAMIC_MATCH:\n"
@@ -1480,20 +1582,27 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
   /* value list handling operators */
   def = mputstr
     (def,
-     "void set_type(template_sel template_type, unsigned int list_length);\n");
+     "void set_type(template_sel template_type, unsigned int list_length = 0);\n");
   src = mputprintf(src,
     "void %s_template::set_type(template_sel template_type, "
     "unsigned int list_length)\n"
     "{\n"
-    "if (template_type != VALUE_LIST && template_type != COMPLEMENTED_LIST && "
-    "template_type != CONJUNCTION_MATCH) "
-    "TTCN_error(\"Setting an invalid list type for a template of enumerated "
-    "type %s.\");\n"
     "clean_up();\n"
+    "switch (template_type) {\n"
+    "case VALUE_LIST:\n"
+    "case COMPLEMENTED_LIST:\n"
+    "case CONJUNCTION_MATCH:\n"
     "set_selection(template_type);\n"
     "value_list.n_values = list_length;\n"
     "value_list.list_value = new %s_template[list_length];\n"
-    "}\n\n", name, dispname, name);
+    "break;\n"
+    "case VALUE_RANGE:\n"
+    "set_selection(template_type);\n"
+    "break;\n"
+    "default:\n"
+    "TTCN_error(\"Setting an invalid type for a template of enumerated type %s.\");\n"
+    "}\n"
+    "}\n\n", name, name, dispname);
 
   def = mputprintf(def, "%s_template& list_item(unsigned int list_index);\n",
     name);
@@ -1510,6 +1619,24 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "%s.\");\n"
     "return value_list.list_value[list_index];\n"
     "}\n\n", name, name, dispname, dispname);
+
+  def = mputstr(def, "void set_min(int min_value);\n");
+  src = mputprintf(src,
+    "void %s_template::set_min(int min_value)\n"
+    "{\n"
+    "if (template_selection != VALUE_RANGE) "
+    "TTCN_error(\"Setting the lower limit for a non-value-range template of enumerated type %s.\");\n"
+    "value_range.min = min_value;\n"
+    "}\n\n", name, dispname);
+
+  def = mputstr(def, "void set_max(int max_value);\n");
+  src = mputprintf(src,
+    "void %s_template::set_max(int max_value)\n"
+    "{\n"
+    "if (template_selection != VALUE_RANGE) "
+    "TTCN_error(\"Setting the upper limit for a non-value-range template of enumerated type %s.\");\n"
+    "value_range.max = max_value;\n"
+    "}\n\n", name, dispname);
 
   if (use_runtime_2) {
     /** virtual stuff */
@@ -1572,6 +1699,9 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
      "}\n"
      "TTCN_Logger::log_char(')');\n"
      "break;\n"
+     "case VALUE_RANGE:\n"
+     "TTCN_Logger::log_event(\"%%s (%%d .. %%d)\", %s::enum_to_str((%s) value_range.min), value_range.min, value_range.max);\n"
+     "break;\n"
      "case IMPLICATION_MATCH:\n"
      "implication_.precondition->log();\n"
      "TTCN_Logger::log_event_str(\" implies \");\n"
@@ -1584,7 +1714,7 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
      "log_generic();\n"
      "}\n"
      "log_ifpresent();\n"
-     "}\n\n", name, name);
+     "}\n\n", name, name, name, enum_type);
 
   def = mputprintf(def, "void log_match(const %s& match_value, "
     "boolean legacy = FALSE) const;\n", name);

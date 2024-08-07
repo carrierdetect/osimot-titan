@@ -4235,6 +4235,10 @@ namespace Common {
         return TTRUE;
       }
     }
+
+    if (typetype == T_ENUM_T && u.enums.eis->has_ei_with_multiple_values()) {
+      return TFALSE;
+    }
     
     switch (typetype) {
     case T_SEQ_T:
@@ -7471,6 +7475,9 @@ namespace Common {
             return memory.remember(t, ANSWER_YES);
 
           case T_ENUM_T:
+            if (t->u.enums.eis->has_ei_with_multiple_values()) {
+              return memory.remember(t, ANSWER_NO);
+            }
             break; // the switch; skip to checking if it has encode "XML";
 
           case T_PORT:      // TTCN-3 port (the list of in's, out's, inout's)
@@ -7834,6 +7841,9 @@ namespace Common {
           }
           case T_ENUM_T:
           case T_ENUM_A:
+            if (t->u.enums.eis->has_ei_with_multiple_values()) {
+              return json_mem.remember(t, ANSWER_NO);
+            }
             break; // check attributes
           default:
             return json_mem.remember(t, ANSWER_NO);

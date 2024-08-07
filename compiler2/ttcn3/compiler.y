@@ -486,6 +486,7 @@ static const string anyname("anytype");
 
   struct {
     bool is_ref;
+    bool can_be_enum;
     union {
       Ttcn::Reference *ref;
       Identifier *id;
@@ -4469,7 +4470,8 @@ PatternChunk:
 | ReferencedValue
   {
     switch ($1->get_valuetype()) {
-    case Value::V_REFD: {
+    case Value::V_REFD:
+    case Value::V_UNDEF_LOWERID_PARD: {
       /* Pretend to be a reference.  Let pstring_la.l discover the
          references.  */
       Common::Reference *ref = $1->get_reference();
@@ -9212,7 +9214,8 @@ OmitValue: // 511
 ReferencedValue: // 489
   Reference
   {
-    if ($1.is_ref) $$ = new Value(Value::V_REFD, $1.ref);
+    if ($1.is_ref) $$ = new Value($1.can_be_enum ?
+      Value::V_UNDEF_LOWERID_PARD : Value::V_REFD, $1.ref);
     else $$ = new Value(Value::V_UNDEF_LOWERID, $1.id);
     $$->set_location(infile, @$);
   }
@@ -9221,11 +9224,13 @@ Reference: // 490 ValueReference
   IDentifier
   {
     $$.is_ref = false;
+    $$.can_be_enum = false; // irrelevant in this case
     $$.id = $1;
   }
 | IDentifier '.' PredefOrIdentifier optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference($1);
     FieldOrArrayRef *fieldref = new FieldOrArrayRef($3);
     fieldref->set_location(infile, @3);
@@ -9237,6 +9242,7 @@ Reference: // 490 ValueReference
 | IDentifier ArrayOrBitRef optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference($1);
     $$.ref->add($2);
     for (size_t i = 0; i < $3.nElements; i++) $$.ref->add($3.elements[i]);
@@ -9247,6 +9253,7 @@ Reference: // 490 ValueReference
   optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference($1);
     FieldOrArrayRef* method_ref = new FieldOrArrayRef($3, $5);
     method_ref->set_location(infile, @3, @6);
@@ -9260,6 +9267,7 @@ Reference: // 490 ValueReference
 | IDentifier '[' NotUsedSymbol ']' optExtendedFieldReference
 {
   $$.is_ref = true;
+  $$.can_be_enum = false;
   $$.ref = new Ttcn::Reference($1);
   Value* novalue = new Value(Value::V_NOTUSED);
   novalue->set_location(infile, @3);
@@ -9272,6 +9280,7 @@ Reference: // 490 ValueReference
   optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference($1, $5);
     delete $3;
     for (size_t i = 0; i < $6.nElements; i++) $$.ref->add($6.elements[i]);
@@ -9281,14 +9290,20 @@ Reference: // 490 ValueReference
 | FunctionInstance optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = $1->get_modid() == NULL && $1->get_id() != NULL &&
+      $1->get_parsed_pars()->get_nof_nps() == 0 && $1->get_parsed_pars()->get_nof_tis() > 0;
     $$.ref = $1;
-    for (size_t i = 0; i < $2.nElements; i++) $$.ref->add($2.elements[i]);
+    for (size_t i = 0; i < $2.nElements; i++) {
+      $$.ref->add($2.elements[i]);
+      $$.can_be_enum = false; // enum values can't have subreferences
+    }
     Free($2.elements);
     $$.ref->set_location(infile, @$);
   }
 | ControlFunctionInstance optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = $1;
     for (size_t i = 0; i < $2.nElements; i++) $$.ref->add($2.elements[i]);
     Free($2.elements);
@@ -9297,6 +9312,7 @@ Reference: // 490 ValueReference
 | ThisKeyword '.' IDentifier optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference(NULL, $3, Ref_simple::REF_THIS);
     for (size_t i = 0; i < $4.nElements; i++) {
       $$.ref->add($4.elements[i]);
@@ -9307,6 +9323,7 @@ Reference: // 490 ValueReference
 | ThisKeyword '.' IDentifier '(' optFunctionActualParList ')' optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference(NULL, $3, $5, Ref_simple::REF_THIS);
     for (size_t i = 0; i < $7.nElements; i++) {
       $$.ref->add($7.elements[i]);
@@ -9317,12 +9334,14 @@ Reference: // 490 ValueReference
 | ThisKeyword
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference(Ref_simple::REF_THIS);
     $$.ref->set_location(infile, @$);
   }
 | SuperKeyword '.' IDentifier '(' optFunctionActualParList ')' optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference(NULL, $3, $5, Ref_simple::REF_SUPER);
     for (size_t i = 0; i < $7.nElements; i++) {
       $$.ref->add($7.elements[i]);
@@ -9333,6 +9352,7 @@ Reference: // 490 ValueReference
 | ValueKeyword optExtendedFieldReference
   {
     $$.is_ref = true;
+    $$.can_be_enum = false;
     $$.ref = new Ttcn::Reference(Ref_simple::REF_VALUE);
     for (size_t i = 0; i < $2.nElements; i++) $$.ref->add($2.elements[i]);
     Free($2.elements);

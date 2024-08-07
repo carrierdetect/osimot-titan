@@ -1429,7 +1429,16 @@ void Type::generate_code_Enum(output_struct *target)
       e_def.elements[i].text = ei->get_text().c_str();
       e_def.elements[i].descaped_text = ei->get_descaped_text().c_str();
     }
-    e_def.elements[i].value = *ei->get_int_val(); // todo
+    e_def.elements[i].hasMultipleValues = ei->get_int_val() == NULL;
+    if (e_def.elements[i].hasMultipleValues) {
+      EnumItemIntValues* ei_values = ei->get_int_values();
+      e_def.elements[i].values.nValues = ei_values->get_nof_values();
+      e_def.elements[i].values.values = ei_values->get_values();
+      e_def.elements[i].values.intervals = ei_values->get_intervals();
+    }
+    else {
+      e_def.elements[i].single_value = *ei->get_int_val();
+    }
   }
 
   if (perattrib != NULL) {

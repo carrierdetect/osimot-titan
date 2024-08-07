@@ -99,9 +99,12 @@ namespace Common {
       u.val_Int=new int_val_t(*(p.u.val_Int));
       break;
     case V_NAMEDINT:
-    case V_ENUM:
     case V_UNDEF_LOWERID:
       u.val_id=p.u.val_id->clone();
+      break;
+    case V_ENUM:
+      u.enum_.id = p.u.enum_.id->clone();
+      u.enum_.ti = (p.u.enum_.ti != NULL) ? p.u.enum_.ti->clone() : NULL;
       break;
     case V_REAL:
       u.val_Real=p.u.val_Real;
@@ -142,6 +145,7 @@ namespace Common {
       u.se.vs = p.u.se.vs != NULL ? p.u.se.vs->clone() : NULL;
       break;
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       u.ref.ref=p.u.ref.ref->clone();
       u.ref.refd_last=0;
       break;
@@ -641,6 +645,7 @@ namespace Common {
         break;
       case V_ERROR: /**< erroneous */
       case V_UNDEF_LOWERID: /**< undefined loweridentifier */
+      case V_UNDEF_LOWERID_PARD: /**< undefined loweridentifier with parameters */
       case V_NULL: /**< NULL (for ASN.1 NULL type: also in TTCN-3) */
       case V_BOOL: /**< boolean */
       case V_NAMEDINT: /**< integer / named number */
@@ -708,9 +713,12 @@ namespace Common {
       delete u.val_Int;
       break;
     case V_NAMEDINT:
-    case V_ENUM:
     case V_UNDEF_LOWERID:
       delete u.val_id;
+      break;
+    case V_ENUM:
+      delete u.enum_.id;
+      delete u.enum_.ti;
       break;
     case V_BSTR:
     case V_HSTR:
@@ -754,6 +762,7 @@ namespace Common {
       delete u.se.nvs;
       break;
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       delete u.ref.ref;
       break;
     case V_REFER:
@@ -1140,9 +1149,12 @@ namespace Common {
       FATAL_ERROR("NULL parameter");
     switch(valuetype) {
     case V_NAMEDINT:
-    case V_ENUM:
     case V_UNDEF_LOWERID:
       u.val_id=p_val_id;
+      break;
+    case V_ENUM:
+      u.enum_.id = p_val_id;
+      u.enum_.ti = NULL;
       break;
     default:
       FATAL_ERROR("Value::Value()");
@@ -1158,6 +1170,22 @@ namespace Common {
     case V_CHOICE:
       u.choice.alt_name=p_id;
       u.choice.alt_value=p_val;
+      break;
+    default:
+      FATAL_ERROR("Value::Value()");
+    } // switch
+  }
+
+  Value::Value(valuetype_t p_vt, Identifier *p_id, TemplateInstance *p_ti)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+  {
+    if (p_id == NULL || p_ti == NULL) {
+      FATAL_ERROR("NULL parameter");
+    }
+    switch(valuetype) {
+    case V_ENUM:
+      u.enum_.id = p_id;
+      u.enum_.ti = p_ti;
       break;
     default:
       FATAL_ERROR("Value::Value()");
@@ -1761,6 +1789,7 @@ namespace Common {
     if (!p_ref) FATAL_ERROR("NULL parameter: Value::Value()");
     switch(p_vt) {
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       u.ref.ref = p_ref;
       u.ref.refd_last = 0;
       break;
@@ -2014,6 +2043,7 @@ namespace Common {
       }
       break;
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       u.ref.ref->set_fullname(p_fullname);
       break;
     case V_REFER:
@@ -2063,6 +2093,7 @@ namespace Common {
       }
       break;
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       u.ref.ref->set_my_scope(p_scope);
       break;
     case V_REFER:
@@ -3034,6 +3065,7 @@ namespace Common {
 	  ->set_code_section(p_code_section);
       break;
     case V_REFD:
+    case V_UNDEF_LOWERID_PARD:
       u.ref.ref->set_code_section(p_code_section);
       break;
     case V_REFER:
@@ -3100,6 +3132,9 @@ namespace Common {
     case V_UNDEF_LOWERID:
       switch(p_valuetype) {
       case V_ENUM:
+        u.enum_.id = u.val_id;
+        u.enum_.ti = NULL;
+        break;
       case V_NAMEDINT:
         break;
       case V_REFD:
@@ -3113,6 +3148,48 @@ namespace Common {
       default:
         FATAL_ERROR("Value::set_valuetype()");
       } // switch
+      break;
+    case V_UNDEF_LOWERID_PARD:
+      if (p_valuetype == V_ENUM) {
+        Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
+        if (ttcn_ref == NULL) {
+          FATAL_ERROR("Value::set_valuetype()");
+        }
+        Ttcn::ParsedActualParameters* ap_list = ttcn_ref->get_parsed_pars();
+        if (ap_list == NULL || ap_list->get_nof_tis() == 0) {
+          FATAL_ERROR("Value::set_valuetype()");
+        }
+        Identifier* id = ttcn_ref->get_id()->clone();
+        Ttcn::TemplateInstance* ti_main;
+        if (ap_list->get_nof_tis() == 1 &&
+            ap_list->get_tis()->get_ti_byIndex(0)->get_Template()->get_templatetype() != Ttcn::Template::VALUE_RANGE) {
+          ti_main = ap_list->get_tis()->steal_ti_byIndex(0);
+        }
+        else {
+          Ttcn::Templates* ts = new Ttcn::Templates;
+          for (size_t i = 0; i < ap_list->get_nof_tis(); ++i) {
+            Ttcn::TemplateInstance* ti_i = ap_list->get_tis()->steal_ti_byIndex(i);
+            if (ti_i->get_Type() != NULL || ti_i->get_DerivedRef() != NULL) {
+              // error
+            }
+            else {
+              ts->add_t(ti_i->get_Template());
+              ti_i->release();
+            }
+            delete ti_i;
+          }
+          ti_main = new Ttcn::TemplateInstance(NULL, NULL,
+            new Ttcn::Template(Ttcn::Template::VALUE_LIST, ts));
+          ti_main->set_my_scope(get_my_scope());
+          ti_main->set_fullname(get_fullname());
+        }
+        delete u.ref.ref;
+        u.enum_.id = id;
+        u.enum_.ti = ti_main;
+      }
+      else if (p_valuetype != V_REFD) {
+        FATAL_ERROR("Value::set_valuetype()");
+      }
       break;
     case V_UNDEF_BLOCK: {
       Block *t_block=u.block;
@@ -3588,7 +3665,8 @@ namespace Common {
   {
     if (p_id && valuetype == V_UNDEF_LOWERID && p_valuetype == V_ENUM) {
       delete u.val_id;
-      u.val_id = p_id;
+      u.enum_.id = p_id;
+      u.enum_.ti = NULL;
       valuetype = V_ENUM;
     } else FATAL_ERROR("Value::set_valuetype()");
   }
@@ -3613,6 +3691,7 @@ namespace Common {
   {
     switch (valuetype) {
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
       return true;
     case V_EXPR:
       if (u.expr.v_optype == OPTYPE_VALUEOF && !u.expr.ti1->get_Type() &&
@@ -3630,6 +3709,12 @@ namespace Common {
     switch (valuetype) {
     case V_UNDEF_LOWERID:
       return *u.val_id;
+    case V_UNDEF_LOWERID_PARD: {
+      Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
+      if (ttcn_ref == NULL || ttcn_ref->get_id() == NULL) {
+        FATAL_ERROR("Value::get_undef_lowerid()");
+      }
+      return *ttcn_ref->get_id(); }
     case V_EXPR:
       if (u.expr.v_optype != OPTYPE_VALUEOF)
         FATAL_ERROR("Value::get_undef_lowerid()");
@@ -3646,6 +3731,7 @@ namespace Common {
   {
     switch (valuetype) {
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
       set_valuetype(V_REFD);
       break;
     case V_EXPR:
@@ -3715,6 +3801,7 @@ namespace Common {
     case V_SEQ:
     case V_SET:
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
     case V_UNDEF_BLOCK:
     case V_OMIT:
     case V_TTCN3_NULL:
@@ -7037,7 +7124,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     // Timer and port arrays are handled separately
     if (t_templ->get_templatetype() == Template::SPECIFIC_VALUE) {
       Value* val = t_templ->get_specific_value();
-      if (val->get_valuetype() == V_UNDEF_LOWERID) {
+      if (val->is_undef_lowerid()) {
         val->set_lowerid_to_ref();
       }
       if (val && val->get_valuetype() == V_REFD) {
@@ -10606,6 +10693,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_NAMEDBITS:
     case V_OPENTYPE:
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
     case V_UNDEF_BLOCK:
     case V_REFER:
       // these value types are eliminated during semantic analysis
@@ -11371,6 +11459,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_INT:
       break;
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
       FATAL_ERROR("Cannot use this value (here) as an integer: " \
                   "`%s'", (*u.val_id).get_dispname().c_str());
     default:
@@ -11383,9 +11472,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   {
     switch(valuetype) {
     case V_NAMEDINT:
-    case V_ENUM:
     case V_UNDEF_LOWERID:
       return u.val_id;
+    case V_ENUM:
+      return u.enum_.id;
     default:
       FATAL_ERROR("Value::get_val_id()");
       return 0;
@@ -11787,7 +11877,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   Reference *Value::get_reference() const
   {
-    if (valuetype != V_REFD) FATAL_ERROR("Value::get_reference()");
+    if (valuetype != V_REFD && valuetype != V_UNDEF_LOWERID_PARD) FATAL_ERROR("Value::get_reference()");
     return u.ref.ref;
   }
 
@@ -11812,7 +11902,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   Ttcn::Reference* Value::steal_ttcn_ref()
   {
     Ttcn::Reference *t_ref;
-    if(valuetype==V_REFD) {
+    if(valuetype==V_REFD || valuetype == V_UNDEF_LOWERID_PARD) {
       t_ref=dynamic_cast<Ttcn::Reference*>(u.ref.ref);
       if(!t_ref) FATAL_ERROR("Value::steal_ttcn_ref()");
       u.ref.ref=0;
@@ -12725,10 +12815,17 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return u.val_Int->t_str();
     case V_REAL:
       return Real2string(u.val_Real);
-    case V_ENUM:
     case V_NAMEDINT:
     case V_UNDEF_LOWERID:
       return u.val_id->get_name();
+    case V_ENUM: {
+      string ret_val(u.enum_.id->get_name());
+      if (u.enum_.ti != NULL) {
+        ret_val += '(';
+        u.enum_.ti->append_stringRepr(ret_val);
+        ret_val += ')';
+      }
+      return ret_val; }
     case V_NAMEDBITS: {
       string ret_val("{ ");
       for (size_t i = 0; i < u.ids->size(); i++) {
@@ -12823,6 +12920,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Value *t_val = u.ref.refd_last ? u.ref.refd_last : this;
       if (t_val->valuetype == V_REFD) return t_val->u.ref.ref->get_dispname();
       else return t_val->get_stringRepr(); }
+    case V_UNDEF_LOWERID_PARD:
+      return u.ref.ref->get_dispname();
     case V_OMIT:
       return string("omit");
     case V_VERDICT:
@@ -13532,7 +13631,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
     case V_ENUM:
       return right->valuetype == V_ENUM &&
-        left->get_val_id()->get_name() == right->get_val_id()->get_name();
+        left->get_val_id()->get_name() == right->get_val_id()->get_name() &&
+        ((left->u.enum_.ti == NULL && right->u.enum_.ti == NULL) ||
+         (left->u.enum_.ti != NULL && right->u.enum_.ti != NULL &&
+          *left->u.enum_.ti->get_Template()->get_specific_value() == 
+          *right->u.enum_.ti->get_Template()->get_specific_value()));
     case V_OID:
     case V_ROID:
       if (right->valuetype == V_OID || right->valuetype == V_ROID) {
@@ -13727,13 +13830,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return *left->get_val_Int() < *right->get_val_Int();
     case V_REAL:
       return (left->get_val_Real() < right->get_val_Real());
-    case V_ENUM:
+    case V_ENUM: {
       if(!left_governor || !right_governor)
         FATAL_ERROR("Value::operator<");
       if(left_governor!=right_governor)
         FATAL_ERROR("Value::operator<");
-      return (left_governor->get_enum_val_byId(*left->get_val_id()) <
-              right_governor->get_enum_val_byId(*right->get_val_id()));
+      EnumItem* left_ei = left_governor->get_ei_byName(*left->get_val_id());
+      EnumItem* right_ei = right_governor->get_ei_byName(*right->get_val_id());
+      Int left_val = left_ei->get_values() != NULL ?
+        left->u.enum_.ti->get_Template()->get_specific_value()->get_val_Int()->get_val() :
+        left_governor->get_enum_val_byId(*left->get_val_id());
+      Int right_val = right_ei->get_values() != NULL ?
+        right->u.enum_.ti->get_Template()->get_specific_value()->get_val_Int()->get_val() :
+        right_governor->get_enum_val_byId(*right->get_val_id());
+      return left_val < right_val; }
     default:
       FATAL_ERROR("Value::operator<");
     }
@@ -13962,6 +14072,15 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
         expr->expr = mputstr(expr->expr, tmp_id_str);
         break; }
+      case V_ENUM: {
+        const string& tmp_id = get_temporary_id();
+        const char *tmp_id_str = tmp_id.c_str();
+        expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
+          my_governor->get_genname_template(my_scope).c_str(), tmp_id_str);
+        set_genname_recursive(tmp_id);
+        expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
+        expr->expr = mputstr(expr->expr, tmp_id_str);
+        break; }
       case V_REFD: {
         if (!get_needs_conversion()) {
           u.ref.ref->generate_code_const_ref(expr);
@@ -14047,7 +14166,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_NULL:
     case V_BOOL:
     case V_REAL:
-    case V_ENUM:
     case V_BSTR:
     case V_HSTR:
     case V_OSTR:
@@ -14094,6 +14212,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_SEQ:
     case V_SET:
       str = generate_code_init_se(str, name);
+      break;
+    case V_ENUM:
+      str = generate_code_init_enum(str, name);
       break;
     case V_REFD:
       str = generate_code_init_refd(str, name);
@@ -16293,6 +16414,77 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     return str;
   }
 
+  char *Value::generate_code_init_enum(char *str, const char *name)
+  {
+    if (has_single_expr()) {
+      return mputprintf(str, "%s = %s;\n", name, get_single_expr().c_str());
+    }
+    if (u.enum_.ti == NULL) {
+      FATAL_ERROR("Value::generate_code_init_enum()");
+    }
+    const string& type_name = my_governor->get_genname_template(my_scope);
+    Ttcn::Template* temp = u.enum_.ti->get_Template();
+    switch (temp->get_templatetype()) {
+    case Ttcn::Template::ANY_VALUE: {
+      // generate a value list template from all of the enum item's possible values
+      Type* enum_type = my_governor->get_type_refd_last();
+      EnumItemIntValues* ei = enum_type->get_ei_byName(*u.enum_.id)->get_int_values();
+      int* ei_values = ei->get_values();
+      boolean* ei_intervals = ei->get_intervals();
+      size_t nof_values = ei->get_nof_values();
+      size_t nof_comps = 0;
+      char* init_str = memptystr();
+      boolean in_interval = FALSE;
+      for (size_t i = 0; i < nof_values; ++i) {
+        if (in_interval) {
+          const string& tmp_id = get_temporary_id();
+          init_str = mputprintf(init_str,
+            "%s& %s = %s.list_item(%lu);\n"
+            "%s.set_type(VALUE_RANGE);\n"
+            "%s.set_min(%d);\n"
+            "%s.set_max(%d);\n",
+            type_name.c_str(), tmp_id.c_str(), name, (unsigned long) nof_comps,
+            tmp_id.c_str(), tmp_id.c_str(), ei_values[i - 1], tmp_id.c_str(), ei_values[i]);
+          ++nof_comps;
+        }
+        else if (!ei_intervals[i]) {
+          init_str = mputprintf(init_str, "%s.list_item(%lu) = %d;\n",
+            name, (unsigned long) nof_comps, ei_values[i]);
+          ++nof_comps;
+        }
+        in_interval = ei_intervals[i];
+      }
+      str = mputprintf(str,
+        "%s.set_type(VALUE_LIST, %lu);\n"
+        "%s",
+        name, (unsigned long) nof_comps, init_str);
+      Free(init_str);
+      break; }
+    case Ttcn::Template::VALUE_LIST: {
+      size_t nof_comps = temp->get_nof_comps();
+      str = mputprintf(str, "%s.set_type(VALUE_LIST, %lu);\n", name, (unsigned long) nof_comps);
+      for (size_t i = 0; i < nof_comps; ++i) {
+        Ttcn::Template* t_comp = temp->get_temp_byIndex(i);
+        if (t_comp->needs_temp_ref()) {
+          const string& tmp_id = get_temporary_id();
+          str = mputprintf(str, "{\n"
+            "%s& %s = %s.list_item(%lu);\n",
+            type_name.c_str(), tmp_id.c_str(), name, (unsigned long) i);
+          str = t_comp->generate_code_init(str, tmp_id.c_str());
+          str = mputstr(str, "}\n");
+        } else {
+          char* embedded_name = mprintf("%s.list_item(%lu)", name, (unsigned long) i);
+          str = t_comp->generate_code_init(str, embedded_name);
+          Free(embedded_name);
+        }
+      }
+      break; }
+    default:
+      break;
+    }
+    return str;
+  }
+
   char *Value::generate_code_init_refd(char *str, const char *name)
   {
     Value *v = get_value_refd_last();
@@ -16581,10 +16773,14 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       else return u.ref.ref->has_single_expr(); }
     case V_INVOKE:
       return has_single_expr_invoke(u.invoke.v, u.invoke.ap_list);
+    case V_ENUM:
+      return u.enum_.ti == NULL ||
+        u.enum_.ti->get_Template()->get_templatetype() == Ttcn::Template::SPECIFIC_VALUE;
     case V_ERROR:
     case V_NAMEDINT:
     case V_NAMEDBITS:
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
     case V_UNDEF_BLOCK:
     case V_REFER:
       // these values cannot occur during code generation
@@ -16961,9 +17157,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   
   string Value::get_single_expr_enum()
   {
+    if (u.enum_.ti != NULL) {
+      // only generate an int in this case
+      return u.enum_.ti->get_Template()->get_specific_value()->get_single_expr();
+    }
     string ret_val(my_governor->get_genname_value(my_scope));
     ret_val += "::";
-    ret_val += u.val_id->get_name();
+    ret_val += u.enum_.id->get_name();
     return ret_val;
   }
 
@@ -17095,6 +17295,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_NAMEDINT:
     case V_NAMEDBITS:
     case V_UNDEF_LOWERID:
+    case V_UNDEF_LOWERID_PARD:
     case V_UNDEF_BLOCK:
       // these values cannot occur during code generation
       FATAL_ERROR("Value::needs_temp_ref()");
@@ -17201,6 +17402,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case V_REFD:
     case V_REFER:
+    case V_UNDEF_LOWERID_PARD:
       DEBUG(level, "Value: reference");
       u.ref.ref->dump(level + 1);
       break;

@@ -29,15 +29,15 @@ EnumItemIntValues::EnumItemIntValues(size_t p_nof_values)
   if (nof_values == 0) {
     FATAL_ERROR("EnumItemIntValues::EnumItemIntValues()");
   }
-  values = new Int[nof_values];
-  intervals = new bool[nof_values];
+  values = new int[nof_values];
+  intervals = new boolean[nof_values];
 }
 
 EnumItemIntValues::EnumItemIntValues(const EnumItemIntValues& p_other)
 : nof_values(p_other.nof_values)
 {
-  values = new Int[nof_values];
-  intervals = new bool[nof_values];
+  values = new int[nof_values];
+  intervals = new boolean[nof_values];
   for (size_t i = 0; i < nof_values; ++i) {
     values[i] = p_other.values[i];
     intervals[i] = p_other.intervals[i];
@@ -50,7 +50,7 @@ EnumItemIntValues::~EnumItemIntValues()
   delete[] intervals;
 }
 
-void EnumItemIntValues::set_value(size_t p_idx, Int p_value, bool starts_interval)
+void EnumItemIntValues::set_value(size_t p_idx, int p_value, bool starts_interval)
 {
   if (p_idx >= nof_values) {
     FATAL_ERROR("EnumItemIntValues::set_value()");
@@ -59,7 +59,7 @@ void EnumItemIntValues::set_value(size_t p_idx, Int p_value, bool starts_interva
   intervals[p_idx] = starts_interval;
 }
 
-bool EnumItemIntValues::has_value(Int p_value) const
+bool EnumItemIntValues::has_value(int p_value) const
 {
   bool in_interval = false;
   for (size_t i = 0; i < nof_values; ++i) {
@@ -516,6 +516,17 @@ void EnumItems::add_ei(EnumItem *p_ei)
   if (!eis_m.has_key(name)) eis_m.add(name, p_ei);
   p_ei->set_fullname(get_fullname()+"."+id.get_dispname());
   p_ei->set_my_scope(my_scope);
+}
+
+bool EnumItems::has_ei_with_multiple_values() const
+{
+  for (size_t i = 0; i < eis_v.size(); i++) {
+    if (eis_v[i]->get_single_value() == NULL &&
+        eis_v[i]->get_values() != NULL) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void EnumItems::dump(unsigned level) const

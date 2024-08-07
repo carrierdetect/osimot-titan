@@ -188,7 +188,15 @@ typedef struct {
     const char *dispname; /* identifier TTCN-3 name */
     const char *text; /* modified by TEXT */
     const char *descaped_text; /* text but the escaped characters are descaped */
-    int value;
+    boolean hasMultipleValues;
+    union {
+      int single_value;
+      struct {
+        size_t nValues;
+        int* values;
+        boolean* intervals;
+      } values;
+    };
     int PER_code;
     boolean PER_ext_add;
 } enum_field;
