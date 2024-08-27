@@ -455,6 +455,7 @@ length      RETURN(LengthKeyword);
 ifpresent   RETURN(IfpresentKeyword);
 infinity    RETURN(InfinityKeyword);
 "@nocase"   RETURN(NocaseKeyword);
+conjunct    RETURN(ConjunctKeyword);
 }
 
 <SC_MODULE_PARAMETERS,SC_LOGGING,SC_PROFILER>

@@ -4260,15 +4260,18 @@ void Type::chk_this_value_ref(Value *value)
                 switch (refd_ass->get_asstype()) {
                 case Assignment::A_FUNCTION_RVAL:
                 case Assignment::A_EXT_FUNCTION_RVAL:
-                  // error
-                  return;
-                case Assignment::A_FUNCTION:
-                case Assignment::A_EXT_FUNCTION:
                 case Assignment::A_FUNCTION_RTEMP:
                 case Assignment::A_EXT_FUNCTION_RTEMP:
                 case Assignment::A_TEMPLATE:
-                  // warning
-                  break;
+                  value->error("Identifier `%s' with %lu integer parameter%s is ambiguous",
+                    ttcn_ref->get_id()->get_dispname().c_str(), (unsigned long) ap_list->get_nof_tis(),
+                    ap_list->get_nof_tis() > 1 ? "s" : "");
+                  get_ei_byName(*ttcn_ref->get_id())->note("Enumerated item `%s' is defined here",
+                    ttcn_ref->get_id()->get_dispname().c_str());
+                  refd_ass->note("The %s `%s' is defined here",
+                    refd_ass->get_assname(), ttcn_ref->get_id()->get_dispname().c_str());
+                  value->set_valuetype(Value::V_ERROR);
+                  return;
                 default:
                   break;
                 }
@@ -4383,7 +4386,7 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
     break;
   case T_ENUM_A:
   case T_ENUM_T:
-    chk_this_value_Enum(value);
+    chk_this_value_Enum(value, expected_value);
     break;
   case T_BSTR:
     chk_this_value_BStr(value);
@@ -4943,11 +4946,99 @@ void Type::chk_this_value_Real(Value *value)
   }
 }
 
-void Type::chk_this_value_Enum(Value *value)
+void Type::chk_this_value_Enum(Value *value, expected_value_t expected_value)
 {
   switch(value->get_valuetype()) {
-  case Value::V_ENUM:
-    break;
+  case Value::V_ENUM: {
+    Ttcn::TemplateInstance* enum_ti = value->get_val_ti();
+    const Identifier* enum_name = value->get_val_id();
+    EnumItem* ei = get_ei_byName(*enum_name);
+    bool exp_temp = expected_value == EXPECTED_TEMPLATE;
+    if (enum_ti != NULL) {
+      Error_Context cntxt(enum_ti, "In value or value list associated with enumerated item `%s'",
+        enum_name->get_dispname().c_str());
+      if (ei->get_values() == NULL) {
+        // might not be needed, since these are converted into references instead of enum values...
+        enum_ti->error("Unexpected value or value list associated with enumerated item `%s', "
+          "which only has one possible numeric value", enum_name->get_dispname().c_str());
+        value->set_valuetype(Value::V_ERROR);
+        break;
+      }
+      if (enum_ti->get_Type() != NULL || enum_ti->get_DerivedRef() != NULL) {
+        enum_ti->error("Explicit type specifications and in-line modified templates are not allowed in an "
+          "enumerated item's value list");
+        value->set_valuetype(Value::V_ERROR);
+        break;
+      }
+      EnumItemIntValues* ei_int_values = ei->get_int_values();
+      Ttcn::Template* enum_temp = enum_ti->get_Template()->get_template_refd_last();
+      switch (enum_temp->get_templatetype()) {
+      case Ttcn::Template::SPECIFIC_VALUE:
+        if (!ei_int_values->chk_this_value(enum_temp->get_specific_value(), enum_name->get_dispname())) {
+          value->set_valuetype(Value::V_ERROR);
+        }
+        break;
+      case Ttcn::Template::ANY_VALUE:
+        if (!exp_temp) {
+          enum_temp->error("Specific value was expected instead of %s",
+            enum_temp->get_templatetype_str());
+          value->set_valuetype(Value::V_ERROR);
+        }
+        break;
+      case Ttcn::Template::VALUE_LIST:
+        if (!exp_temp) {
+          enum_temp->error("Specific value was expected instead of %s",
+            enum_temp->get_templatetype_str());
+          value->set_valuetype(Value::V_ERROR);
+        }
+        else {
+          bool error_flag = false;
+          for (size_t i = 0; !error_flag && i < enum_temp->get_nof_comps(); ++i) {
+            Ttcn::Template* t_i = enum_temp->get_temp_byIndex(i);
+            switch (t_i->get_templatetype()) {
+            case Ttcn::Template::SPECIFIC_VALUE:
+              if (!ei_int_values->chk_this_value(t_i->get_specific_value(), enum_name->get_dispname())) {
+                value->set_valuetype(Value::V_ERROR);
+                error_flag = true;
+              }
+              break;
+            case Ttcn::Template::VALUE_RANGE: {
+              Ttcn::ValueRange* v_range = t_i->get_value_range();
+              if (v_range->is_max_exclusive() || v_range->is_min_exclusive()) {
+                t_i->error("Value ranges associated to enumerated items cannot have exclusive lower or upper bounds");
+                value->set_valuetype(Value::V_ERROR);
+                error_flag = true;
+              }
+              else if (!ei_int_values->chk_this_value_range(v_range->get_min_v(), v_range->get_max_v(),
+                       enum_name->get_dispname(), t_i)) {
+                value->set_valuetype(Value::V_ERROR);
+                error_flag = true;
+              }
+              break; }
+            default:
+              t_i->error("Specific value or value range was expected instead of %s",
+                t_i->get_templatetype_str());
+              value->set_valuetype(Value::V_ERROR);
+              error_flag = true;
+              break;
+            }
+          }
+        }
+        break;
+      default:
+        enum_temp->error("Specific value%s was expected instead of %s",
+          exp_temp ? ", any value or value list" : "", enum_temp->get_templatetype_str());
+        value->set_valuetype(Value::V_ERROR);
+        break;
+      }
+    }
+    else if (ei->get_values() != NULL) {
+      value->error("Missing value%s associated with enumerated item `%s', "
+        "which has multiple possible numeric values",
+        exp_temp ? " or value list" : "", enum_name->get_dispname().c_str());
+      value->set_valuetype(Value::V_ERROR);
+    }
+    break; }
   default:
     value->error("%s value was expected",
                  value->is_asn1() ? "ENUMERATED" : "enumerated");

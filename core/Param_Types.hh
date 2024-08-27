@@ -199,6 +199,7 @@ public:
   MP_Permutation_Template,
   MP_ConjunctList_Template,
   MP_Implication_Template,
+  MP_Enumerated_Template,
   MP_Reference,
   MP_Unbound,
   MP_Expression
@@ -291,6 +292,7 @@ public:
   virtual boolean get_nocase() const;
   virtual verdicttype get_verdict() const;
   virtual char* get_enumerated() const;
+  virtual int* get_enumerated_value() const;
 #ifdef TITAN_RUNTIME_2
   virtual Module_Param_Ptr get_referenced_param() const;
 #endif
@@ -490,11 +492,13 @@ public:
 
 class Module_Param_Enumerated : public Module_Param {
   char* enum_value;
+  int* int_value;
 public:
   type_t get_type() const { return MP_Enumerated; }
-  Module_Param_Enumerated(char* p_e): enum_value(p_e) {}
-  ~Module_Param_Enumerated() { Free(enum_value); }
+  Module_Param_Enumerated(char* p_e, int* p_i = NULL): enum_value(p_e), int_value(p_i) {}
+  ~Module_Param_Enumerated() { Free(enum_value); delete int_value; }
   char* get_enumerated() const { return enum_value; }
+  int* get_enumerated_value() const { return int_value; }
   const char* get_type_str() const { return "enumerated"; }
   void log_value() const;
 };
@@ -712,6 +716,17 @@ class Module_Param_Implication_Template : public Module_Param_Compound {
 public:
   type_t get_type() const { return MP_Implication_Template; }
   const char* get_type_str() const { return "implication match template"; }
+  void log_value() const;
+};
+
+class Module_Param_Enumerated_Template : public Module_Param_Compound {
+  char* enum_value;
+public:
+  Module_Param_Enumerated_Template(char* p_e): enum_value(p_e) {}
+  ~Module_Param_Enumerated_Template() { Free(enum_value); }
+  type_t get_type() const { return MP_Enumerated_Template; }
+  char* get_enumerated() const { return enum_value; }
+  const char* get_type_str() const { return "enumerated template"; }
   void log_value() const;
 };
 

@@ -1021,7 +1021,7 @@ namespace Common {
     void chk_this_value_Int(Value *value);
     void chk_this_value_Int_A(Value *value);
     void chk_this_value_Real(Value *value);
-    void chk_this_value_Enum(Value *value);
+    void chk_this_value_Enum(Value *value, expected_value_t expected_value);
     void chk_this_value_BStr(Value *value);
     void chk_this_value_namedbits(Value *value);
     void chk_this_value_BStr_A(Value *value);

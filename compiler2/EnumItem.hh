@@ -24,6 +24,7 @@ namespace Common {
 
 class int_val_t;
 class SubTypeParse;
+class Value;
 
 class EnumItemIntValues {
 private:
@@ -32,6 +33,7 @@ private:
   boolean* intervals;
 
   EnumItemIntValues operator=(const EnumItemIntValues&);
+  bool chk_this_value_internal(Value* p_val, const char* p_val_descr) const;
 public:
   EnumItemIntValues(size_t p_nof_values);
   EnumItemIntValues(const EnumItemIntValues& p_other);
@@ -44,6 +46,10 @@ public:
   size_t get_nof_values() const { return nof_values; }
   int* get_values() const { return values; }
   boolean* get_intervals() const { return intervals; }
+  void finalize();
+  bool chk_this_value(Value* p_val, const string& p_ei_name) const;
+  bool chk_this_value_range(Value* p_min, Value* p_max,
+    const string& p_ei_name, Location* p_loc) const;
 };
   
 /**

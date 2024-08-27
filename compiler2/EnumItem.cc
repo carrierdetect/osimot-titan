@@ -147,6 +147,143 @@ bool EnumItemIntValues::next_unused(Int& p_value) const
   return false;
 }
 
+void EnumItemIntValues::finalize()
+{
+  bool* unused = new bool[nof_values];
+  for (size_t i = 0; i < nof_values; ++i) {
+    unused[i] = false;
+  }
+  bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    bool in_interval2 = false;
+    if (!intervals[i]) {
+      for (size_t j = 0; j < nof_values; ++j) {
+        if (i != j && !unused[j]) {
+          if (!in_interval2 && !intervals[j] && !in_interval &&
+              (values[i] == values[j] - 1 || values[i] == values[j] + 1)) {
+            // merge two single values into a value range
+            // e.g.: (1, 2) -> (1..2)
+            // converting two single values into a value range without reallocating anything is a bit tricky
+            values[i] = (values[j] > values[i]) ? values[i] : values[j]; // determine the lower bound from positions i and j
+            // shift everything between positions i+1 and j to the right by one (i is always less than j);
+            // this will overwrite position j, which is fine, its value is not needed anymore;
+            // the resulting value range will be at positions i and i+1
+            for (size_t k = j; k > i + 1; --k) {
+              values[k] = values[k - 1];
+              intervals[k] = intervals[k - 1];
+            }
+            values[i + 1] = values[i] + 1; // calculate the upper bound
+            intervals[i] = TRUE;
+            intervals[i + 1] = FALSE;
+            break;
+          }
+          else if (in_interval2) {
+            if (in_interval && values[i - 1] <= values[j] + 1 && values[i] >= values[j - 1] - 1) {
+              // merge two value ranges if they intersect, or if they are near each other
+              // e.g.: (2..5, 4..7) -> (2..7); (8..10, 4..7) -> (4..10)
+              values[j - 1] = (values[j - 1] > values[i - 1]) ? values[i - 1] : values[j - 1];
+              values[j] = (values[j] > values[i]) ? values[j] : values[i];
+              unused[i - 1] = true;
+              unused[i] = true;
+              break;
+            }
+            if (!in_interval && values[i] >= values[j - 1] - 1 && values[i] <= values[j] + 1) {
+              // merge single value with value range
+              if (values[i] == values[j - 1] - 1) { // (3, 4..7) -> (3..7)
+                --values[j - 1];
+              }
+              else if (values[i] == values[j] + 1) { // (8, 4..7) -> (4..8)
+                ++values[j];
+              }
+              unused[i] = true;
+              break;
+            }
+          }
+        }
+        in_interval2 = intervals[j];
+      }
+    }
+    in_interval = intervals[i];
+  }
+  size_t pos = 0;
+  for (size_t i = 0; i < nof_values; ++i) {
+    if (!unused[i]) {
+      if (pos != i) {
+        values[pos] = values[i];
+        intervals[pos] = intervals[i];
+      }
+      ++pos;
+    }
+  }
+  delete[] unused;
+  nof_values = pos;
+}
+
+bool EnumItemIntValues::chk_this_value_internal(Value* p_val, const char* p_val_descr) const
+{
+  p_val = p_val->get_value_refd_last();
+  if (p_val->is_unfoldable()) {
+    p_val->error("Numeric value associated with an enumerated item is not known at compile-time");
+    return false;
+  }
+  if (p_val->get_expr_returntype(Type::EXPECTED_CONSTANT) != Type::T_INT) {
+    p_val->error("Integer value was expected");
+    return false;
+  }
+  int_val_t* enum_val_int = p_val->get_val_Int();
+  if (*enum_val_int > INT_MAX ||
+      static_cast<Int>(static_cast<int>(enum_val_int->get_val())) != enum_val_int->get_val()) {
+    p_val->error("%s (%s) associated with an enumerated item is too large to be represented in memory",
+      p_val_descr, enum_val_int->t_str().c_str());
+    return false;
+  }
+  return true;
+}
+
+bool EnumItemIntValues::chk_this_value(Value* p_val, const string& p_ei_name) const
+{
+  if (!chk_this_value_internal(p_val, "The numeric value")) {
+    return false;
+  }
+  int_val_t* enum_val_int = p_val->get_val_Int();
+  if (!has_value(enum_val_int->get_val())) {
+    p_val->error("Numeric value %s is not in the list of values specified for enumerated item `%s'",
+      enum_val_int->t_str().c_str(), p_ei_name.c_str());
+    return false;
+  }
+  return true;
+}
+
+bool EnumItemIntValues::chk_this_value_range(Value* p_min, Value* p_max,
+                                             const string& p_ei_name, Location* p_loc) const
+{
+  if (p_min == NULL) {
+    p_loc->error("The lower bound in a value range associated with an enumerated item cannot be -infinity");
+    return false;
+  }
+  if (p_max == NULL) {
+    p_loc->error("The upper bound in a value range associated with an enumerated item cannot be infinity");
+    return false;
+  }
+  if (!chk_this_value_internal(p_min, "The lower bound in a value range") ||
+      !chk_this_value_internal(p_max, "The upper bound in a value range")) {
+    return false;
+  }
+  int min_int = p_min->get_val_Int()->get_val();
+  int max_int = p_max->get_val_Int()->get_val();
+  bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    if ((in_interval && min_int >= values[i - 1] && max_int <= values[i]) ||
+        (!in_interval && min_int == max_int && min_int == values[i])) {
+      return true;
+    }
+    in_interval = intervals[i];
+  }
+  p_loc->error("Value range (%d .. %d) is not in the list of values specified for enumerated item `%s'",
+    min_int, max_int, p_ei_name.c_str());
+  return false;
+}
+
 // =================================
 // ===== EnumItem
 // =================================
@@ -445,6 +582,7 @@ bool EnumItem::calculate_int_value()
       int_values = NULL;
       return false;
     }
+    int_values->finalize();
     return true;
   }
   return false;

@@ -124,6 +124,7 @@ static void yyprint(FILE *file, int type, const YYSTYPE& value);
 %token IfpresentKeyword "ifpresent"
 %token InfinityKeyword "infinity"
 %token NocaseKeyword "@nocase"
+%token ConjunctKeyword "conjunct"
 
 %token LogFile "LogFile of FileName"
 %token EmergencyLogging
@@ -544,6 +545,8 @@ CompoundValue:
 | ComplementKeyword '(' TemplateItemList ')'
 | SupersetKeyword '(' TemplateItemList ')'
 | SubsetKeyword '(' TemplateItemList ')'
+| ConjunctKeyword '(' TemplateItemList ')'
+| Identifier '(' TemplateItemList ')'
 ;
 
 ParameterValueOrNotUsedSymbol:

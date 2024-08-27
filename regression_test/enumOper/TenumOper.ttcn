@@ -311,7 +311,32 @@ type enumerated ColorEnum {
   Other(2, 4..255)
 }
 
-testcase tc_tc_enumMultiValue() runs on emptyComponent {
+type enumerated Parity {
+  Even (2, 4, 6, 8, 10),
+  Odd (1, 3, 5, 7, 9)
+}
+
+type enumerated MyMultiEnum {
+  v1 (1, 6, 2..4),
+  v2 (10, 7..9, 11..13),
+  v3 (16, 5, 19, 0, 18, 17)
+}
+
+function Odd(in template integer p) { }
+
+function v1(in template charstring p1, in octetstring p2) return integer { return 0; }
+
+modulepar ColorEnum mp_color1;
+modulepar ColorEnum mp_color2;
+modulepar template ColorEnum mpt_color1;
+modulepar template ColorEnum mpt_color2;
+modulepar template ColorEnum mpt_color3;
+modulepar template Parity mpt_parity;
+modulepar template MyMultiEnum mpt_multi1;
+modulepar template MyMultiEnum mpt_multi2;
+modulepar template MyMultiEnum mpt_multi3;
+
+testcase tc_enumMultiValue() runs on emptyComponent {
   var ColorEnum v_color := Other(5);
 
   if (v_color == Other(4)) {
@@ -342,6 +367,42 @@ testcase tc_tc_enumMultiValue() runs on emptyComponent {
   if (match(v_color, ColorEnum: Other((6..10), 15, (20..25)))) {
     setverdict(fail, "#8: ", match(v_color, ColorEnum: Other((6..10), 15, (20..25))));
   }
+  if (Other(8) != mp_color1) {
+    setverdict(fail, "#9: ", mp_color1);
+  }
+  if (Other(22) != mp_color2) {
+    setverdict(fail, "#10: ", mp_color2);
+  }
+  if (log2str(mpt_color1) != log2str(vt3)) {
+    setverdict(fail, "#11: ", mpt_color1);
+  }
+  var template ColorEnum vt4 := Other((30..100));
+  if (log2str(mpt_color2) != log2str(vt4)) {
+    setverdict(fail, "#12: ", mpt_color2);
+  }
+  if (log2str(mpt_color3) != log2str(vt1)) {
+    setverdict(fail, "#13: ", mpt_color3);
+  }
+  var template Parity vt5 := Odd((7..7));
+  if (log2str(mpt_parity) != log2str(vt5)) {
+    setverdict(fail, "#14: ", mpt_parity);
+  }
+  var template MyMultiEnum vt6 := v1 ((1..3), 6);
+  if (log2str(mpt_multi1) != log2str(vt6)) {
+    setverdict(fail, "#15: ", mpt_multi1);
+  }
+  var template MyMultiEnum vt7 := v2 ((9..11));
+  if (log2str(mpt_multi2) != log2str(vt7)) {
+    setverdict(fail, "#16: ", mpt_multi2);
+  }
+  var template MyMultiEnum vt8 := v3 (0, 5, (16..19));
+  if (log2str(mpt_multi3) != log2str(vt8)) {
+    setverdict(fail, "#17: ", mpt_multi3);
+  }
+  
+  Odd((2..4));
+  var integer v_int := v1("abc", '2060'O);
+  
   setverdict(pass);
 }
 
@@ -369,6 +430,6 @@ control {
     execute(tc_enumSubtypes());
     execute(tc_enumIsvalue());
     execute(tc_int2enum());
-    execute(tc_tc_enumMultiValue());
+    execute(tc_enumMultiValue());
 }
 }

@@ -280,6 +280,11 @@ char* Module_Param::get_enumerated() const {
   return NULL;
 }
 
+int* Module_Param::get_enumerated_value() const {
+  TTCN_error("Internal error: Module_Param::get_enumerated_value()");
+  return NULL;
+}
+
 #ifdef TITAN_RUNTIME_2
 Module_Param_Ptr Module_Param::get_referenced_param() const {
   TTCN_error("Internal error: Module_Param::get_referenced_param()");
@@ -505,6 +510,9 @@ void Module_Param_Universal_Charstring::log_value() const {
 
 void Module_Param_Enumerated::log_value() const {
   TTCN_Logger::log_event_str(enum_value);
+  if (int_value != NULL) {
+    TTCN_Logger::log_event(" (%d)", *int_value);
+  }
 }
 
 void Module_Param_Ttcn_Null::log_value() const {
@@ -636,6 +644,11 @@ void Module_Param_Implication_Template::log_value() const {
   values[0]->log();
   TTCN_Logger::log_event_str(" implies ");
   values[1]->log();
+}
+
+void Module_Param_Enumerated_Template::log_value() const {
+  TTCN_Logger::log_event_str(enum_value);
+  log_value_vec(" (", ")");
 }
 
 char* Module_Param::get_param_context() const {

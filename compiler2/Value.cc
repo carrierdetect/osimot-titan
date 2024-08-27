@@ -3170,18 +3170,21 @@ namespace Common {
           for (size_t i = 0; i < ap_list->get_nof_tis(); ++i) {
             Ttcn::TemplateInstance* ti_i = ap_list->get_tis()->steal_ti_byIndex(i);
             if (ti_i->get_Type() != NULL || ti_i->get_DerivedRef() != NULL) {
-              // error
+              error("Explicit type specifications and in-line modified templates are not allowed in an "
+                "enumerated item's value list");
+              delete ti_i;
+              set_valuetype(V_ERROR);
+              return;
             }
-            else {
-              ts->add_t(ti_i->get_Template());
-              ti_i->release();
-            }
+            ts->add_t(ti_i->get_Template());
+            ti_i->release();
             delete ti_i;
           }
           ti_main = new Ttcn::TemplateInstance(NULL, NULL,
             new Ttcn::Template(Ttcn::Template::VALUE_LIST, ts));
           ti_main->set_my_scope(get_my_scope());
           ti_main->set_fullname(get_fullname());
+          ti_main->set_location(*ap_list);
         }
         delete u.ref.ref;
         u.enum_.id = id;
@@ -11479,6 +11482,17 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     default:
       FATAL_ERROR("Value::get_val_id()");
       return 0;
+    } // switch
+  }
+
+  TemplateInstance* Value::get_val_ti()
+  {
+    switch(valuetype) {
+    case V_ENUM:
+      return u.enum_.ti;
+    default:
+      FATAL_ERROR("Value::get_val_ti()");
+      return NULL;
     } // switch
   }
 

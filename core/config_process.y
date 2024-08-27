@@ -1288,6 +1288,24 @@ CompoundValue:
     $$->add_list_with_implicit_ids($3);
     delete $3;
   }
+| Identifier '(' TemplateItemList ')'
+  {
+    if ($3->size() == 1 && (*$3)[0]->get_type() == Module_Param::MP_Integer) {
+      // enumerated value with an integer parameter
+      int_val_t* int_val = (*$3)[0]->get_integer();
+      if (!int_val->is_native()) {
+        config_process_error("Enumerated item parameter too large");
+      }
+      $$ = new Module_Param_Enumerated($1, new int(int_val->get_val()));
+      delete (*$3)[0];
+    }
+    else {
+      // enumerated template with parameters
+      $$ = new Module_Param_Enumerated_Template($1);
+      $$->add_list_with_implicit_ids($3);
+    }
+    delete $3;
+  }
 ;
 
 ParameterValueOrNotUsedSymbol:

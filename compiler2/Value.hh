@@ -809,6 +809,7 @@ namespace Common {
     bool get_val_bool();
     int_val_t* get_val_Int();
     const Identifier* get_val_id();
+    TemplateInstance* get_val_ti();
     const ttcn3float& get_val_Real();
     string get_val_str();
     ustring get_val_ustr();

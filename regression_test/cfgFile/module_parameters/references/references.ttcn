@@ -32,6 +32,8 @@ type union Uni {
 
 type enumerated Size { Small, Medium, Large };
 
+type enumerated Size2 { Small (1..30), Medium (31..70), Large (71..100) };
+
 type component CT {};
 
 type record of integer IntList;
@@ -79,6 +81,8 @@ modulepar default mpdef2;
 
 modulepar Size mpenum1 := Small;
 modulepar Size mpenum2;
+modulepar Size2 mpenum3 := Medium(50);
+modulepar Size2 mpenum4;
 
 modulepar IntList mplist1 := { };
 modulepar IntList mplist2 := { 1, 2 };
@@ -141,6 +145,8 @@ modulepar template verdicttype mptvt3;
 modulepar template Size mptenum1 := *;
 modulepar template Size mptenum2 := (Small, Large);
 modulepar template Size mptenum3;
+modulepar template Size2 mptenum4 := Large (80, 90, (94..97));
+modulepar template Size2 mptenum5;
 
 modulepar template objid mptobjid1 := ?;
 modulepar template objid mptobjid2 := (objid { 1 2 3 }, objid { 0 0 0 1 });
@@ -341,11 +347,15 @@ testcase tc_ref_enumerated() runs on CT
 {
   template Size t_mpenum1 := Large;
   template Size t_mpenum2 := Small;
+  template Size2 t_mpenum4 := Medium (50);
   if (not match(mpenum1, t_mpenum1)) {
     setverdict(fail, "Expected(mpenum1): ", t_mpenum1, ", got: ", mpenum1);
   }
   if (not match(mpenum2, t_mpenum2)) {
     setverdict(fail, "Expected(mpenum2): ", t_mpenum2, ", got: ", mpenum2);
+  }
+  if (not match(mpenum4, t_mpenum4)) {
+    setverdict(fail, "Expected(mpenum4): ", t_mpenum4, ", got: ", mpenum4);
   }
   setverdict(pass);
 }
@@ -601,6 +611,8 @@ testcase tc_ref_enumerated_template() runs on CT
   template Size mptenum1_exp := (Small, Large);
   template Size mptenum2_exp := Small;
   template Size mptenum3_exp := Medium;
+  template Size2 mptenum4_exp := Medium(50);
+  template Size2 mptenum5_exp := Large(80, 90, (94..97));
   if (log2str(mptenum1) != log2str(mptenum1_exp)) {
     setverdict(fail, "Expected(mptenum1): ", mptenum1_exp, ", got: ", mptenum1);
   }
@@ -609,6 +621,12 @@ testcase tc_ref_enumerated_template() runs on CT
   }
   if (log2str(mptenum3) != log2str(mptenum3_exp)) {
     setverdict(fail, "Expected(mptenum3): ", mptenum3_exp, ", got: ", mptenum3);
+  }
+  if (log2str(mptenum4) != log2str(mptenum4_exp)) {
+    setverdict(fail, "Expected(mptenum4): ", mptenum4_exp, ", got: ", mptenum4);
+  }
+  if (log2str(mptenum5) != log2str(mptenum5_exp)) {
+    setverdict(fail, "Expected(mptenum5): ", mptenum5_exp, ", got: ", mptenum5);
   }
   setverdict(pass);
 }

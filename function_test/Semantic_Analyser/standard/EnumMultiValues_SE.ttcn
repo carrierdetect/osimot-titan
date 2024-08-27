@@ -1,0 +1,91 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module EnumMultiValues_SE { //^In TTCN-3 module//2
+
+type enumerated ColorEnum {
+  Blue(0),
+  Yellow(1),
+  Green(3),
+  Other(2, 4..255)
+}
+
+const ColorEnum c_color1 := Blue;
+const ColorEnum c_color2 := Blue(0); //^In constant definition// //There is no local or imported definition with name `Blue'//
+const ColorEnum c_color3 := Other; //^In constant definition// //Missing value associated with enumerated item `Other', which has multiple possible numeric values//
+const ColorEnum c_color4 := Other(62);
+const ColorEnum c_color5 := Other(1400); //^In constant definition// //^In value or value list associated with enumerated item// //Numeric value 1400 is not in the list of values specified for enumerated item `Other'//
+const ColorEnum c_color6 := Other('12'O); //^In constant definition// //^In value or value list associated with enumerated item// //Integer value was expected//
+
+template ColorEnum t_color1 := Blue;
+template ColorEnum t_color2 := Blue(?); //^In template definition// //There is no local or imported definition with name `Blue'//
+template ColorEnum t_color3 := Other; //^In template definition// //Missing value or value list associated with enumerated item `Other', which has multiple possible numeric values//
+template ColorEnum t_color4 := Other(40, (100..200));
+template ColorEnum t_color5 := Other(*); //^In template definition// //^In value or value list associated with enumerated item// //Specific value, any value or value list was expected instead of any or omit//
+template ColorEnum t_color6 := Other(pattern "ab*c"); //^In template definition// //^In value or value list associated with enumerated item// //Specific value, any value or value list was expected instead of character string pattern//
+template ColorEnum t_color7 := Other(('12'H .. '1101'B)); //^In template definition// //^In value or value list associated with enumerated item// //Integer value was expected//
+template ColorEnum t_color8 := Other(integer: ?); //^In template definition// //^In value or value list associated with enumerated item// //Explicit type specifications and in-line modified templates are not allowed in an enumerated item's value list//
+
+type enumerated Parity {
+  Even (2, 4, 6, 8, 10), //Reused enumerated value is here// //Enumerated item `Even' is defined here//
+  Odd (1, 3, 5, 7, 9) //Reused enumerated value is here// //Enumerated item `Odd' is defined here//
+}
+
+function Even(in template integer p1, in template integer p2) return template Parity { //Definition `Even' reuses the identifier of an enumerated value declared in this module. This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility// //The function `Even' is defined here//
+  return Even(2);
+}
+
+template Parity Odd(in integer p) := Even(6); //Definition `Odd' reuses the identifier of an enumerated value declared in this module. This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility// //The template `Odd' is defined here//
+
+function f() { //^In function definition//
+  var ColorEnum v_color := Other(2, 6); //^In variable definition// //^In value or value list associated with enumerated item// //Specific value was expected instead of value list match//
+  var template ColorEnum vt_color1 := Other((2..4), 7); //^In template variable definition// //^In value or value list associated with enumerated item// //Value range \(2 .. 4\) is not in the list of values specified for enumerated item `Other'//
+  var template ColorEnum vt_color2 := Other((!3..5), (7..!10)); //^In template variable definition// //^In value or value list associated with enumerated item// //Value ranges associated to enumerated items cannot have exclusive lower or upper bounds//
+  var template ColorEnum vt_color3 := Other((-infinity..5)); //^In template variable definition// //^In value or value list associated with enumerated item// //The lower bound in a value range associated with an enumerated item cannot be -infinity//
+  var template ColorEnum vt_color4 := Other((6..infinity)); //^In template variable definition// //^In value or value list associated with enumerated item// //The upper bound in a value range associated with an enumerated item cannot be infinity//
+
+  var Parity v_parity1 := Even(4);
+  var Parity v_parity2 := Odd(3); //^In variable definition// //Identifier `Odd' with 1 integer parameter is ambiguous//
+  
+  var template Parity vt_parity1 := Even(2, (4..6)); //^In template variable definition// //Identifier `Even' with 2 integer parameters is ambiguous//
+  var template Parity vt_parity2 := Even(2, 4, 8);
+  var template Parity vt_parity3 := Odd(7, 9);
+  var template Parity vt_parity4 := Even(p1 := 7, p2 := ?);
+  
+  var integer v_int := 6;
+  var Parity v_parity3 := Even(v_int); //^In variable definition// //^In value or value list associated with enumerated item// //Numeric value associated with an enumerated item is not known at compile-time//
+  const integer c_int := 8;
+  var Parity v_parity4 := Even(c_int);
+  
+  if (c_color1 == Other(5)) { //^In if statement// //Control never reaches this code because the conditional expression evaluates to false//
+    log(false);
+  }
+  if (c_color4 != Other(62)) { //^In if statement// //Control never reaches this code because the conditional expression evaluates to false//
+    log(false);
+  }
+  if (Other(7) < c_color1) { //^In if statement// //Control never reaches this code because the conditional expression evaluates to false//
+    log(false);
+  }
+  if (c_color4 > Other(22)) {
+    log(true);
+  }
+}
+
+type enumerated MyMultiEnum { //^In type definition// //Type `@EnumMultiValues_SE.MyMultiEnum' cannot have XER encoding. Encode attribute ignored.//
+  v1 (1, 6, 2..4),
+  v2 (10, 7..9, 11..13),
+  v3 (16, 5, 19, 0, 18, 17)
+}
+with {
+  encode "XML"
+}
+
+}
