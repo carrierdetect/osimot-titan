@@ -25,6 +25,8 @@ extern "C" {
 
 void defEnumClass(const enum_def *edef, output_struct *output);
 void defEnumTemplate(const enum_def *edef, output_struct *output);
+char* generate_enum_values_if_stmt(char* str, size_t nof_values, int* values,
+                                   boolean* intervals, const char* var_name);
 
 #ifdef __cplusplus
 } /* extern "C" */

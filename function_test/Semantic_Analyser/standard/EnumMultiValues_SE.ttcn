@@ -77,6 +77,10 @@ function f() { //^In function definition//
   if (c_color4 > Other(22)) {
     log(true);
   }
+  
+  if (enum2int(c_color4) != 62) { //^In if statement// //Control never reaches this code because the conditional expression evaluates to false//
+    log(false);
+  }
 }
 
 type enumerated MyMultiEnum { //^In type definition// //Type `@EnumMultiValues_SE.MyMultiEnum' cannot have XER encoding. Encode attribute ignored.//
@@ -86,6 +90,25 @@ type enumerated MyMultiEnum { //^In type definition// //Type `@EnumMultiValues_S
 }
 with {
   encode "XML"
+}
+
+type enumerated BadEnum1 { //^In type definition//
+  v1('01'O..'10'O), //INTEGER value was expected for enumeration `v1'//2
+  v2(22, 30..infinity), //infinity is not a valid upper boundary in the numeric value range of enumeration `v2'//
+  v3(-infinity..0) //-infinity is not a valid lower boundary in the numeric value range of enumeration `v3'//
+}
+
+type enumerated BadEnum2 { //^In type definition//
+  v1(infinity), //INTEGER or BITSTRING or OCTETSTRING or HEXSTRING value was expected for enumeration `v1'//
+  v2(-infinity), //INTEGER or BITSTRING or OCTETSTRING or HEXSTRING value was expected for enumeration `v2'//
+  v3(6..2) //The lower boundary is greater than the upper boundary in the numeric value range of enumeration `v3'//
+}
+
+type enumerated BadEnum3 { //^In type definition//
+  v1(7..7), //Intersecting values are already assigned to `v1'//
+  v2(2, 4, 6), //Intersecting values are already assigned to `v2'//
+  v3(1..5), //Numeric values of enumeration `v3' are not distinct within the enumerated type//
+  v4(9, 7) //Numeric values of enumeration `v4' are not distinct within the enumerated type//
 }
 
 }

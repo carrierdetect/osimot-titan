@@ -9660,7 +9660,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if(is_unfoldable()) break;
       v1=u.expr.v1->get_value_refd_last();
       Type* enum_type = v1->get_my_governor();
-      const Int& enum_val = enum_type->get_enum_val_byId(*(v1->u.val_id));
+      EnumItem* ei = enum_type->get_ei_byName(*v1->u.enum_.id);
+      const Int& enum_val = ei->get_values() != NULL ?
+        v1->u.enum_.ti->get_Template()->get_specific_value()->get_val_Int()->get_val() :
+        enum_type->get_enum_val_byId(*v1->u.enum_.id);
       clean_up();
       valuetype = V_INT;
       u.val_Int = new int_val_t(enum_val);

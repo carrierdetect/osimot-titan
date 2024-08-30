@@ -656,6 +656,16 @@ type enumerated ESimpleValues {
   e_hex_conv (172) 
 }
 
+type enumerated Parity1 {
+  Odd(1, 3, 5, 7),
+  Even(2, 4, 6, 8)
+}
+
+type enumerated Parity2 {
+  Odd(1, 3, 5, 7),
+  Even(2, 4, 6, 8, 10, 12)
+}
+
 testcase tc_enums() runs on Empty {
   var EWeekDays v_weekDay := Mon;
   var EWorkDays v_workDay := v_weekDay;
@@ -708,6 +718,29 @@ testcase tc_enums() runs on Empty {
   var template ESimpleValues vt_simpleVal := vt_complexVal;
   if (not isvalue(vt_simpleVal) or valueof(vt_simpleVal) != e_expr) {
     setverdict(fail, "#7: ", vt_simpleVal);
+  }
+  
+  var Parity1 v_parity1 := Even(8);
+  var Parity2 v_parity2 := v_parity1;
+  if (v_parity2 != Even(8)) {
+    setverdict(fail, "#8: ", v_parity2);
+  }
+  
+  v_parity2 := Odd(5);
+  v_parity1 := v_parity2;
+  if (v_parity1 != Odd(5)) {
+    setverdict(fail, "#9: ", v_parity1);
+  }
+  
+  @try {
+    v_parity2 := Even(12);
+    v_parity1 := v_parity2;
+    setverdict(fail, "#10: expected error");
+  }
+  @catch (msg) {
+    if (not match(msg, vt_error)) {
+      setverdict(fail, "#10: received incorrect message: ", msg);
+    }
   }
   setverdict(pass);
 }

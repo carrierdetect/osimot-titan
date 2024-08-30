@@ -319,7 +319,7 @@ type enumerated Parity {
 type enumerated MyMultiEnum {
   v1 (1, 6, 2..4),
   v2 (10, 7..9, 11..13),
-  v3 (16, 5, 19, 0, 18, 17)
+  v3 (16, 5..5, 19, 0, 18, 17)
 }
 
 function Odd(in template integer p) { }
@@ -403,6 +403,15 @@ testcase tc_enumMultiValue() runs on emptyComponent {
   Odd((2..4));
   var integer v_int := v1("abc", '2060'O);
   
+  var integer v_int2 := enum2int(v_color);
+  if (v_int2 != 5) {
+    setverdict(fail, "#18: ", v_int2);
+  }
+  var ColorEnum v_color2;
+  int2enum(26, v_color2);
+  if (v_color2 != Other(26)) {
+    setverdict(fail, "#19: ", v_color2);
+  }
   setverdict(pass);
 }
 

@@ -6528,7 +6528,7 @@ namespace Common {
     default:
       FATAL_ERROR("Type::get_enum_val_byId()");
     }
-    return *u.enums.eis->get_ei_byName(p_name)->get_int_val(); // todo
+    return *u.enums.eis->get_ei_byName(p_name)->get_int_val();
   }
 
   size_t Type::get_nof_root_comps()

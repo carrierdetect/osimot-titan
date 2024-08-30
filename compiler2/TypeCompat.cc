@@ -20,6 +20,7 @@
 #include "ttcn3/TtcnTemplate.hh"
 #include "main.hh"
 #include "EnumItem.hh"
+#include "enum.h"
 
 namespace Common {
 
@@ -746,29 +747,42 @@ void TypeConv::gen_conv_func_enum(char **p_bodies, Module *p_mod)
 {
   string from_name = m_from->get_genname_value(p_mod);
   string to_name = m_to->get_genname_value(p_mod);
-  if (m_is_temp) {
-    *p_bodies = mputstr(*p_bodies, "switch (p_from_v.valueof()) {\n");
-  }
-  else {
-    *p_bodies = mputprintf(*p_bodies, "switch ((%s::enum_type)p_from_v) {\n", from_name.c_str());
-  }
+  *p_bodies = mputprintf(*p_bodies,
+    "%s::enum_type enum_from = %s;\n"
+    "switch (enum_from) {\n",
+    from_name.c_str(), m_is_temp ? "p_from_v.valueof()" : "p_from_v");
+  char* default_str = memptystr();
   for (size_t i = 0; i < m_from->get_nof_eis(); ++i) {
     EnumItem* ei = m_from->get_ei_byIndex(i);
     const Identifier& ei_name = ei->get_name();
     if (m_to->has_ei_withName(ei_name)) {
-      Value* v1 = ei->get_single_value(); // todo
+      Value* v1 = ei->get_single_value();
       Value* v2 = m_to->get_ei_byName(ei_name)->get_single_value();
-      if (*v1 == *v2) {
-        *p_bodies = mputprintf(*p_bodies,
-          "case %s::%s: p_to_v = %s::%s; return TRUE;\n",
-          from_name.c_str(), ei_name.get_name().c_str(),
-          to_name.c_str(), ei_name.get_name().c_str());
+      if (v1 != NULL && v2 != NULL) {
+        if (*v1 == *v2) {
+          *p_bodies = mputprintf(*p_bodies,
+            "case %s::%s: p_to_v = %s::%s; return TRUE;\n",
+            from_name.c_str(), ei_name.get_name().c_str(),
+            to_name.c_str(), ei_name.get_name().c_str());
+        }
+      }
+      else {
+        EnumItemIntValues* v_from = ei->get_int_values();
+        EnumItemIntValues* v_to = m_to->get_ei_byName(ei->get_name())->get_int_values();
+        if (v_to->contains(*v_from)) {
+          default_str = generate_enum_values_if_stmt(default_str,
+            v_from->get_nof_values(), v_from->get_values(), v_from->get_intervals(), "enum_from");
+          default_str = mputprintf(default_str, "{ p_to_v = enum_from; return TRUE; }\n");
+        }
       }
     }
   }
   *p_bodies = mputprintf(*p_bodies,
-    "default: return FALSE;\n"
-    "}\n");
+    "default:\n"
+    "%s"
+    "return FALSE;\n"
+    "}\n", default_str);
+  Free(default_str);
 }
 
 /////////////////////////////////////////////////////////////////

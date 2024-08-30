@@ -150,10 +150,20 @@ bool EnumItemIntValues::next_unused(Int& p_value) const
 void EnumItemIntValues::finalize()
 {
   bool* unused = new bool[nof_values];
-  for (size_t i = 0; i < nof_values; ++i) {
-    unused[i] = false;
-  }
   bool in_interval = false;
+  for (size_t i = 0; i < nof_values; ++i) {
+    if (in_interval && values[i] == values[i - 1]) {
+      // convert a value range with only one element into a single value
+      // e.g.: (1..1) -> 1
+      intervals[i - 1] = false;
+      unused[i] = true;
+    }
+    else {
+      unused[i] = false;
+    }
+    in_interval = intervals[i];
+  }
+  in_interval = false;
   for (size_t i = 0; i < nof_values; ++i) {
     bool in_interval2 = false;
     if (!intervals[i]) {
@@ -466,7 +476,7 @@ bool EnumItem::calculate_int_value_internal(Value* p_value, bool p_is_range_limi
       int_val_t* int_val_ptr = v->get_val_Int();
       if (*int_val_ptr > INT_MAX ||
           static_cast<Int>(static_cast<int>(int_val_ptr->get_val())) != int_val_ptr->get_val()) {
-        value->error("The numeric value of enumeration `%s' (%s) is "
+        p_value->error("The numeric value of enumeration `%s' (%s) is "
           "too large for being represented in memory",
           name->get_dispname().c_str(), (int_val_ptr->t_str()).c_str());
         return false;
@@ -487,7 +497,7 @@ bool EnumItem::calculate_int_value_internal(Value* p_value, bool p_is_range_limi
       }
       // else fall through
     default:
-      value->error("INTEGER%s value was expected for enumeration `%s'",
+      p_value->error("INTEGER%s value was expected for enumeration `%s'",
         p_is_range_limit ? "" : " or BITSTRING or OCTETSTRING or HEXSTRING", name->get_dispname().c_str());
       return false;
   }
@@ -543,10 +553,22 @@ bool EnumItem::calculate_int_value()
         }
         break;
       case SubTypeParse::STP_RANGE:
-        if (!calculate_int_value_internal(stp->Min(), true, int_res1)) {
+        if (stp->Min() == NULL) {
+          error("-infinity is not a valid lower boundary "
+            "in the numeric value range of enumeration `%s'",
+            name->get_dispname().c_str());
           ret_val = false;
         }
-        if (!calculate_int_value_internal(stp->Max(), true, int_res2)) {
+        else if (!calculate_int_value_internal(stp->Min(), true, int_res1)) {
+          ret_val = false;
+        }
+        if (stp->Max() == NULL) {
+          error("infinity is not a valid upper boundary "
+            "in the numeric value range of enumeration `%s'",
+            name->get_dispname().c_str());
+          ret_val = false;
+        }
+        else if (!calculate_int_value_internal(stp->Max(), true, int_res2)) {
           ret_val = false;
         }
         if (ret_val) {
@@ -561,9 +583,6 @@ bool EnumItem::calculate_int_value()
               "in the numeric value range of enumeration `%s'",
               name->get_dispname().c_str());
             ret_val = false;
-          }
-          else if (int_res1 == int_res2) {
-            int_values->set_value(idx++, int_res1, false); // only add a single value for x..x
           }
           else {
             int_values->set_value(idx++, int_res1, true);
@@ -596,7 +615,35 @@ void EnumItem::dump(unsigned level) const
     value->dump(level+1);
   }
   else if (values != NULL) {
-    // todo 
+    DEBUG(level, "with values:");
+    for (size_t i = 0; i < values->size(); ++i) {
+      SubTypeParse* stp = (*values)[i];
+      switch(stp->get_selection()) {
+      case SubTypeParse::STP_SINGLE:
+        DEBUG(level + 1, "single value:");
+        stp->Single()->dump(level + 1);
+        break;
+      case SubTypeParse::STP_RANGE:
+        if (stp->Min() != NULL) {
+          DEBUG(level + 1, "lower bound:");
+          stp->Min()->dump(level + 1);
+        }
+        else {
+          DEBUG(level + 1, "no lower bound");
+        }
+        if (stp->Max() != NULL) {
+          DEBUG(level + 1, "upper bound:");
+          stp->Max()->dump(level + 1);
+        }
+        else {
+          DEBUG(level + 1, "no upper bound");
+        }
+        break;
+      default:
+        FATAL_ERROR("EnumItem::dump()");
+        break;
+      }
+    }
   }
 }
 

@@ -34,24 +34,31 @@
 #include "main.hh"
 #include "ttcn3/compiler.h"
 
-char* generate_enum_values_if_stmt(char* str, enum_field* ef, const char* var_name)
+char* generate_enum_values_if_stmt(char* str, size_t nof_values, int* values,
+                                   boolean* intervals, const char* var_name)
 {
   str = mputstr(str, "if (");
   boolean in_interval = FALSE;
-  for (size_t i = 0; i < ef->values.nValues; ++i) {
+  for (size_t i = 0; i < nof_values; ++i) {
     if (i > 0 && !in_interval) {
       str = mputstr(str, " || ");
     }
     if (in_interval) {
       str = mputprintf(str, "(%s >= %d && %s <= %d)",
-        var_name, ef->values.values[i - 1], var_name, ef->values.values[i]);
+        var_name, values[i - 1], var_name, values[i]);
     }
-    else if (!ef->values.intervals[i]) {
-      str = mputprintf(str, "%s == %d", var_name, ef->values.values[i]);
+    else if (!intervals[i]) {
+      str = mputprintf(str, "%s == %d", var_name, values[i]);
     }
-    in_interval = ef->values.intervals[i];
+    in_interval = intervals[i];
   }
   return mputstr(str, ") ");
+}
+
+char* generate_enum_values_if_stmt_ef(char* str, enum_field* ef, const char* var_name)
+{
+  return generate_enum_values_if_stmt(str, ef->values.nValues, ef->values.values,
+    ef->values.intervals, var_name);
 }
 
 void defEnumClass(const enum_def *edef, output_struct *output)
@@ -336,7 +343,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
     char** dest_str;
     if (edef->elements[i].hasMultipleValues) { // handled in the default branch
       dest_str = &default_ifs;
-      default_ifs = generate_enum_values_if_stmt(default_ifs, edef->elements + i, "enum_par");
+      default_ifs = generate_enum_values_if_stmt_ef(default_ifs, edef->elements + i, "enum_par");
     }
     else { // single value -> each has a switch case of its own
       dest_str = &src;
@@ -390,7 +397,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
           "if (!strcmp(str_par, \"%s\")) {\n"
           "if (int_par2 == NULL || *int_par2 == *int_par) ", edef->elements[i].dispname);
         // enum value with one int parameter, or specific value template, or value range with the same upper and lower bounds
-        src = generate_enum_values_if_stmt(src, edef->elements + i, "*int_par");
+        src = generate_enum_values_if_stmt_ef(src, edef->elements + i, "*int_par");
         src = mputprintf(src, "return (%s)(*int_par);\n", enum_type);
         // value range inside an enum template
         int nof_ranges = 0; 
@@ -435,7 +442,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
   }
   for (i = 0; i < edef->nElements; i++) {
     if (edef->elements[i].hasMultipleValues) {
-      src = generate_enum_values_if_stmt(src, edef->elements + i, "int_par");
+      src = generate_enum_values_if_stmt_ef(src, edef->elements + i, "int_par");
       src = mputstr(src, "return TRUE;\n");
     }
   }
@@ -579,7 +586,7 @@ void defEnumClass(const enum_def *edef, output_struct *output)
         "{\n", name, enum_type);
       for (i = 0; i < edef->nElements; i++) {
         if (edef->elements[i].hasMultipleValues) {
-          src = generate_enum_values_if_stmt(src, edef->elements + i, "enum_par");
+          src = generate_enum_values_if_stmt_ef(src, edef->elements + i, "enum_par");
           src = mputstr(src, "return new int(enum_par);\n");
         }
       }
@@ -1284,6 +1291,14 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
   unbound_value = mprintf("%s::UNBOUND_VALUE", name);
   unknown_value = mprintf("%s::UNKNOWN_VALUE", name);
 
+  boolean has_multi_value_item = FALSE;
+  size_t i;
+  for (i = 0; i < edef->nElements; i++) {
+    if (edef->elements[i].hasMultipleValues) {
+      has_multi_value_item = TRUE;
+    }
+  }
+
   /* Class declaration */
   output->header.class_decls = mputprintf(output->header.class_decls,
     "class %s_template;\n", name);
@@ -1295,17 +1310,21 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "struct {\n"
     "unsigned int n_values;\n"
     "%s_template *list_value;\n"
-    "} value_list;\n"
-    "struct {\n"
-    "int min;\n"
-    "int max;\n"
-    "} value_range;\n"
+    "} value_list;\n", name, enum_type, name);
+  if (has_multi_value_item) {
+    def = mputstr(def,
+      "struct {\n"
+      "int min;\n"
+      "int max;\n"
+      "} value_range;\n");
+  }
+  def = mputprintf(def,
     "struct {\n"
     "%s_template* precondition;\n"
     "%s_template* implied_template;\n"
     "} implication_;\n"
     "dynmatch_struct<%s>* dyn_match;\n"
-    "};\n\n", name, enum_type, name, name, name, name);
+    "};\n\n", name, name, name);
 
   /* private members */
   def = mputprintf(def, "void copy_template(const %s_template& "
@@ -1332,11 +1351,15 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "list_count++)\n"
     "value_list.list_value[list_count].copy_template("
     "other_value.value_list.list_value[list_count]);\n"
-    "break;\n"
-    "case VALUE_RANGE:\n"
-    "value_range.min = other_value.value_range.min;\n"
-    "value_range.max = other_value.value_range.max;\n"
-    "break;\n"
+    "break;\n", name, name, name);
+  if (has_multi_value_item) {
+    src = mputstr(src,
+      "case VALUE_RANGE:\n"
+      "value_range.min = other_value.value_range.min;\n"
+      "value_range.max = other_value.value_range.max;\n"
+      "break;\n");
+  }
+  src = mputprintf(src,
     "case IMPLICATION_MATCH:\n"
     "implication_.precondition = new %s_template(*other_value.implication_.precondition);\n"
     "implication_.implied_template = new %s_template(*other_value.implication_.implied_template);\n"
@@ -1349,7 +1372,7 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "TTCN_error(\"Copying an uninitialized/unsupported template of "
     "enumerated type %s.\");\n"
     "}\n"
-    "}\n\n", name, name, name, name, name, dispname);
+    "}\n\n", name, name, dispname);
 
   def = mputstr(def, "\npublic:\n");
 
@@ -1610,9 +1633,13 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "return FALSE;\n"
     "}\n"
     "}\n"
-    "return TRUE;\n"
-    "case VALUE_RANGE:\n"
-    "return other_value >= value_range.min && other_value <= value_range.max;\n"
+    "return TRUE;\n", name, enum_type);
+  if (has_multi_value_item) {
+    src = mputstr(src,
+      "case VALUE_RANGE:\n"
+      "return other_value >= value_range.min && other_value <= value_range.max;\n");
+  }
+  src = mputprintf(src,
     "case IMPLICATION_MATCH:\n"
     "return !implication_.precondition->match(other_value) || implication_.implied_template->match(other_value);\n"
     "case DYNAMIC_MATCH:\n"
@@ -1622,7 +1649,7 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "enumerated type %s.\");\n"
     "}\n"
     "return FALSE;\n"
-    "}\n\n", name, enum_type, dispname);
+    "}\n\n", dispname);
 
   def = mputprintf(def, "boolean match(const %s& other_value, boolean legacy "
     "= FALSE) const;\n", name);
@@ -1662,14 +1689,18 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "set_selection(template_type);\n"
     "value_list.n_values = list_length;\n"
     "value_list.list_value = new %s_template[list_length];\n"
-    "break;\n"
-    "case VALUE_RANGE:\n"
-    "set_selection(template_type);\n"
-    "break;\n"
+    "break;\n", name, name);
+  if (has_multi_value_item) {
+    src = mputstr(src,
+      "case VALUE_RANGE:\n"
+      "set_selection(template_type);\n"
+      "break;\n");
+  }
+  src = mputprintf(src,
     "default:\n"
     "TTCN_error(\"Setting an invalid type for a template of enumerated type %s.\");\n"
     "}\n"
-    "}\n\n", name, name, dispname);
+    "}\n\n", dispname);
 
   def = mputprintf(def, "%s_template& list_item(unsigned int list_index);\n",
     name);
@@ -1687,23 +1718,25 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "return value_list.list_value[list_index];\n"
     "}\n\n", name, name, dispname, dispname);
 
-  def = mputstr(def, "void set_min(int min_value);\n");
-  src = mputprintf(src,
-    "void %s_template::set_min(int min_value)\n"
-    "{\n"
-    "if (template_selection != VALUE_RANGE) "
-    "TTCN_error(\"Setting the lower limit for a non-value-range template of enumerated type %s.\");\n"
-    "value_range.min = min_value;\n"
-    "}\n\n", name, dispname);
+  if (has_multi_value_item) {
+    def = mputstr(def, "void set_min(int min_value);\n");
+    src = mputprintf(src,
+      "void %s_template::set_min(int min_value)\n"
+      "{\n"
+      "if (template_selection != VALUE_RANGE) "
+      "TTCN_error(\"Setting the lower limit for a non-value-range template of enumerated type %s.\");\n"
+      "value_range.min = min_value;\n"
+      "}\n\n", name, dispname);
 
-  def = mputstr(def, "void set_max(int max_value);\n");
-  src = mputprintf(src,
-    "void %s_template::set_max(int max_value)\n"
-    "{\n"
-    "if (template_selection != VALUE_RANGE) "
-    "TTCN_error(\"Setting the upper limit for a non-value-range template of enumerated type %s.\");\n"
-    "value_range.max = max_value;\n"
-    "}\n\n", name, dispname);
+    def = mputstr(def, "void set_max(int max_value);\n");
+    src = mputprintf(src,
+      "void %s_template::set_max(int max_value)\n"
+      "{\n"
+      "if (template_selection != VALUE_RANGE) "
+      "TTCN_error(\"Setting the upper limit for a non-value-range template of enumerated type %s.\");\n"
+      "value_range.max = max_value;\n"
+      "}\n\n", name, dispname);
+  }
 
   if (use_runtime_2) {
     /** virtual stuff */
@@ -1765,10 +1798,14 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
      "value_list.list_value[elem_count].log();\n"
      "}\n"
      "TTCN_Logger::log_char(')');\n"
-     "break;\n"
-     "case VALUE_RANGE:\n"
-     "TTCN_Logger::log_event(\"%%s (%%d .. %%d)\", %s::enum_to_str((%s) value_range.min), value_range.min, value_range.max);\n"
-     "break;\n"
+     "break;\n", name, name);
+    if (has_multi_value_item) {
+      src = mputprintf(src,
+        "case VALUE_RANGE:\n"
+        "TTCN_Logger::log_event(\"%%s (%%d .. %%d)\", %s::enum_to_str((%s) value_range.min), value_range.min, value_range.max);\n"
+        "break;\n", name, enum_type);
+    }
+    src = mputstr(src,
      "case IMPLICATION_MATCH:\n"
      "implication_.precondition->log();\n"
      "TTCN_Logger::log_event_str(\" implies \");\n"
@@ -1781,7 +1818,7 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
      "log_generic();\n"
      "}\n"
      "log_ifpresent();\n"
-     "}\n\n", name, name, name, enum_type);
+     "}\n\n");
 
   def = mputprintf(def, "void log_match(const %s& match_value, "
     "boolean legacy = FALSE) const;\n", name);
@@ -1815,16 +1852,20 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "for (unsigned int elem_count = 0; elem_count < value_list.n_values; "
     "elem_count++)\n"
     "value_list.list_value[elem_count].encode_text(text_buf);\n"
-    "break;\n"
-    "case VALUE_RANGE:\n"
-    "text_buf.push_int(value_range.min);\n"
-    "text_buf.push_int(value_range.max);\n"
-    "break;\n"
+    "break;\n", name);
+  if (has_multi_value_item) {
+    src = mputstr(src,
+      "case VALUE_RANGE:\n"
+      "text_buf.push_int(value_range.min);\n"
+      "text_buf.push_int(value_range.max);\n"
+      "break;\n");
+  }
+  src = mputprintf(src,
     "default:\n"
     "TTCN_error(\"Text encoder: Encoding an uninitialized/unsupported "
     "template of enumerated type %s.\");\n"
     "}\n"
-    "}\n\n", name, dispname);
+    "}\n\n", dispname);
 
   def = mputstr(def, "void decode_text(Text_Buf& text_buf);\n");
   src = mputprintf(src,
@@ -1849,16 +1890,20 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "for (unsigned int elem_count = 0; elem_count < value_list.n_values; "
     "elem_count++)\n"
     "value_list.list_value[elem_count].decode_text(text_buf);\n"
-    "break;\n"
-    "case VALUE_RANGE:\n"
-    "value_range.min = text_buf.pull_int().get_val();\n"
-    "value_range.max = text_buf.pull_int().get_val();\n"
-    "break;\n"
+    "break;\n", name, enum_type, name, dispname, name);
+  if (has_multi_value_item) {
+    src = mputstr(src,
+      "case VALUE_RANGE:\n"
+      "value_range.min = text_buf.pull_int().get_val();\n"
+      "value_range.max = text_buf.pull_int().get_val();\n"
+      "break;\n");
+  }
+  src = mputprintf(src,
     "default:\n"
     "TTCN_error(\"Text decoder: An unknown/unsupported selection was "
     "received for a template of enumerated type %s.\");\n"
     "}\n"
-    "}\n\n", name, enum_type, name, dispname, name, dispname);
+    "}\n\n", dispname);
 
   /* TTCN-3 ispresent() function */
   def = mputstr(def, "boolean is_present(boolean legacy = FALSE) const;\n");
@@ -1955,92 +2000,94 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "    %s_template* implied_template = new %s_template;\n"
     "    implied_template->set_param(*m_p->get_elem(1));\n"
     "    *this = %s_template(precondition, implied_template);\n"
-    "  } break;\n"
-    "  case Module_Param::MP_Enumerated_Template: {\n"
-    "    %s_template new_temp;\n"
-    "    new_temp.set_type(VALUE_LIST, m_p->get_size());\n"
-    "    for (size_t p_i = 0; p_i < m_p->get_size(); p_i++) {\n"
-    "      switch (m_p->get_elem(p_i)->get_type()) {\n"
-    "      case Module_Param::MP_Integer: {\n"
-    "        int_val_t* int_val = m_p->get_elem(p_i)->get_integer();\n"
-    "        if (!int_val->is_native() || !%s::is_valid_enum(%s::str_to_enum(m_p->get_enumerated(), &int_val->get_val()))) {\n"
-    "          param.error(\"Invalid enumerated value for type %s.\");\n"
-    "        }\n"
-    "        new_temp.list_item(p_i) = int_val->get_val();\n"
-    "      } break;\n"
-    "      case Module_Param::MP_IntRange: {\n"
-    "        int_val_t* int_min = m_p->get_elem(p_i)->get_lower_int();\n"
-    "        int_val_t* int_max = m_p->get_elem(p_i)->get_upper_int();\n"
-    "        if (int_min == NULL || !int_min->is_native() || int_max == NULL || !int_max->is_native() ||\n"
-    "            !%s::is_valid_enum(%s::str_to_enum(m_p->get_enumerated(), &int_min->get_val(), &int_max->get_val()))) {\n"
-    "          param.error(\"Invalid enumerated value range for type %s.\");\n"
-    "        }\n"
-    "        new_temp.list_item(p_i).set_type(VALUE_RANGE);\n"
-    "        new_temp.list_item(p_i).set_min(int_min->get_val());\n"
-    "        new_temp.list_item(p_i).set_max(int_max->get_val());\n"
-    "      } break;\n"
-    "      case Module_Param::MP_Any:\n"
-    "        if (m_p->get_size() != 1) {\n"
-    "          param.error(\"AnyValue is only allowed in an enumerated item's value list, if it is the only element in the list.\");\n"
-    "        }\n"
-    "        ", name, enum_type, name, name, dispname,
-    name, name, name, name, name,
-    name, name, name, dispname, name, name, dispname);
-  /* generate a value list template from all of the enum item's possible values */
-  size_t i;
-  for (i = 0; i < edef->nElements; i++) {
-    if (edef->elements[i].hasMultipleValues) {
-      int nof_comps = 0;
-      int j;
-      for (j = 0; j < edef->elements[i].values.nValues; ++j) {
-        if (!edef->elements[i].values.intervals[j]) {
-          ++nof_comps;
+    "  } break;\n", name, enum_type, name, name, dispname,
+    name, name, name, name, name);
+  if (has_multi_value_item) {
+    src = mputprintf(src,
+      "  case Module_Param::MP_Enumerated_Template: {\n"
+      "    %s_template new_temp;\n"
+      "    new_temp.set_type(VALUE_LIST, m_p->get_size());\n"
+      "    for (size_t p_i = 0; p_i < m_p->get_size(); p_i++) {\n"
+      "      switch (m_p->get_elem(p_i)->get_type()) {\n"
+      "      case Module_Param::MP_Integer: {\n"
+      "        int_val_t* int_val = m_p->get_elem(p_i)->get_integer();\n"
+      "        if (!int_val->is_native() || !%s::is_valid_enum(%s::str_to_enum(m_p->get_enumerated(), &int_val->get_val()))) {\n"
+      "          param.error(\"Invalid enumerated value for type %s.\");\n"
+      "        }\n"
+      "        new_temp.list_item(p_i) = int_val->get_val();\n"
+      "      } break;\n"
+      "      case Module_Param::MP_IntRange: {\n"
+      "        int_val_t* int_min = m_p->get_elem(p_i)->get_lower_int();\n"
+      "        int_val_t* int_max = m_p->get_elem(p_i)->get_upper_int();\n"
+      "        if (int_min == NULL || !int_min->is_native() || int_max == NULL || !int_max->is_native() ||\n"
+      "            !%s::is_valid_enum(%s::str_to_enum(m_p->get_enumerated(), &int_min->get_val(), &int_max->get_val()))) {\n"
+      "          param.error(\"Invalid enumerated value range for type %s.\");\n"
+      "        }\n"
+      "        new_temp.list_item(p_i).set_type(VALUE_RANGE);\n"
+      "        new_temp.list_item(p_i).set_min(int_min->get_val());\n"
+      "        new_temp.list_item(p_i).set_max(int_max->get_val());\n"
+      "      } break;\n"
+      "      case Module_Param::MP_Any:\n"
+      "        if (m_p->get_size() != 1) {\n"
+      "          param.error(\"AnyValue is only allowed in an enumerated item's value list, if it is the only element in the list.\");\n"
+      "        }\n"
+      "        ",
+      name, name, name, dispname, name, name, dispname);
+    /* generate a value list template from all of the enum item's possible values */
+    for (i = 0; i < edef->nElements; i++) {
+      if (edef->elements[i].hasMultipleValues) {
+        int nof_comps = 0;
+        int j;
+        for (j = 0; j < edef->elements[i].values.nValues; ++j) {
+          if (!edef->elements[i].values.intervals[j]) {
+            ++nof_comps;
+          }
         }
+        src = mputprintf(src,
+          "if (!strcmp(m_p->get_enumerated(), \"%s\")) {\n"
+          "          new_temp.set_type(VALUE_LIST, %d);\n",
+          edef->elements[i].dispname, nof_comps);
+        nof_comps = 0;
+        boolean in_interval = FALSE;
+        for (j = 0; j < edef->elements[i].values.nValues; ++j) {
+          if (in_interval) {
+            src = mputprintf(src,
+              "          new_temp.list_item(%d).set_type(VALUE_RANGE);\n"
+              "          new_temp.list_item(%d).set_min(%d);\n"
+              "          new_temp.list_item(%d).set_max(%d);\n",
+              nof_comps, nof_comps, edef->elements[i].values.values[j - 1],
+              nof_comps, edef->elements[i].values.values[j]);
+            ++nof_comps;
+          }
+          else if (!edef->elements[i].values.intervals[j]) {
+            src = mputprintf(src,
+              "          new_temp.list_item(%d) = %d;\n",
+              nof_comps, edef->elements[i].values.values[j]);
+            ++nof_comps;
+          }
+          in_interval = edef->elements[i].values.intervals[j];
+        }
+        src = mputstr(src,
+          "        }\n"
+          "        else ");
       }
-      src = mputprintf(src,
-        "if (!strcmp(m_p->get_enumerated(), \"%s\")) {\n"
-        "          new_temp.set_type(VALUE_LIST, %d);\n",
-        edef->elements[i].dispname, nof_comps);
-      nof_comps = 0;
-      boolean in_interval = FALSE;
-      for (j = 0; j < edef->elements[i].values.nValues; ++j) {
-        if (in_interval) {
-          src = mputprintf(src,
-            "          new_temp.list_item(%d).set_type(VALUE_RANGE);\n"
-            "          new_temp.list_item(%d).set_min(%d);\n"
-            "          new_temp.list_item(%d).set_max(%d);\n",
-            nof_comps, nof_comps, edef->elements[i].values.values[j - 1],
-            nof_comps, edef->elements[i].values.values[j]);
-          ++nof_comps;
-        }
-        else if (!edef->elements[i].values.intervals[j]) {
-          src = mputprintf(src,
-            "          new_temp.list_item(%d) = %d;\n",
-            nof_comps, edef->elements[i].values.values[j]);
-          ++nof_comps;
-        }
-        in_interval = edef->elements[i].values.intervals[j];
-      }
-      src = mputstr(src,
-        "        }\n"
-        "        else ");
     }
+    src = mputprintf(src,
+      "param.error(\"AnyValue used in value list of invalid enumerated item for type %s\");\n"
+      "        break;\n"
+      "      default:\n"
+      "        param.type_error(\"enumerated template\", \"%s\");\n"
+      "      }\n"
+      "    }\n"
+      "    *this = new_temp;\n"
+      "  } break;\n", dispname, dispname);
   }
   src = mputprintf(src,
-    "param.error(\"AnyValue used in value list of invalid enumerated item for type %s\");\n"
-    "        break;\n"
-    "      default:\n"
-    "        param.type_error(\"enumerated template\", \"%s\");\n"
-    "      }\n"
-    "    }\n"
-    "    *this = new_temp;\n"
-    "  } break;\n"
     "  default:\n"
     "    param.type_error(\"enumerated template\", \"%s\");\n"
     "  }\n"
     "  is_ifpresent = param.get_ifpresent()%s;\n"
-    "}\n\n", dispname,
-    dispname, dispname, use_runtime_2 ? " || m_p->get_ifpresent()" : "");
+    "}\n\n", dispname, use_runtime_2 ? " || m_p->get_ifpresent()" : "");
 
   /* get_param(), RT2 only */
   if (use_runtime_2) {
@@ -2069,36 +2116,41 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
       "  case VALUE_LIST:\n"
       "  case COMPLEMENTED_LIST:\n"
       "  case CONJUNCTION_MATCH: {\n"
-      "    if (template_selection == VALUE_LIST) {\n"
+      "    if (template_selection == VALUE_LIST) {\n",
+      name, name, name);
+    if (has_multi_value_item) {
       /* if there is at least one value range in the list, then it must be 
          a template for an enum item with multiple values */
-      "      const char* item_name = NULL;\n"
-      "      for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
-      "        if (value_list.list_value[i_i].get_selection() == VALUE_RANGE) {\n"
-      "          item_name = %s::enum_to_str((%s)value_list.list_value[i_i].value_range.min);\n"
-      "          break;\n"
-      "        }\n"
-      "      }\n"
-      "      if (item_name != NULL) {\n"
-      "        m_p = new Module_Param_Enumerated_Template(mcopystr(item_name));\n"
-      "        for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
-      "          switch (value_list.list_value[i_i].get_selection()) {\n"
-      "          case SPECIFIC_VALUE:\n"
-      "            m_p->add_elem(new Module_Param_Integer(new int_val_t(value_list.list_value[i_i].single_value)));\n"
-      "            break;\n"
-      "          case VALUE_RANGE:\n"
-      "            m_p->add_elem(new Module_Param_IntRange(new int_val_t(value_list.list_value[i_i].value_range.min),\n"
-      "              new int_val_t(value_list.list_value[i_i].value_range.max), FALSE, FALSE));\n"
-      "            break;\n"
-      "          default:\n"
-      "            break;\n"
-      "          }\n"
-      "        }\n"
-      "        break;\n"
-      "      }\n"
-      "      else {\n"
-      "        m_p = new Module_Param_List_Template();\n"
-      "      }\n"
+      src = mputprintf(src,
+        "      const char* item_name = NULL;\n"
+        "      for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
+        "        if (value_list.list_value[i_i].get_selection() == VALUE_RANGE) {\n"
+        "          item_name = %s::enum_to_str((%s)value_list.list_value[i_i].value_range.min);\n"
+        "          break;\n"
+        "        }\n"
+        "      }\n"
+        "      if (item_name != NULL) {\n"
+        "        m_p = new Module_Param_Enumerated_Template(mcopystr(item_name));\n"
+        "        for (size_t i_i = 0; i_i < value_list.n_values; ++i_i) {\n"
+        "          switch (value_list.list_value[i_i].get_selection()) {\n"
+        "          case SPECIFIC_VALUE:\n"
+        "            m_p->add_elem(new Module_Param_Integer(new int_val_t(value_list.list_value[i_i].single_value)));\n"
+        "            break;\n"
+        "          case VALUE_RANGE:\n"
+        "            m_p->add_elem(new Module_Param_IntRange(new int_val_t(value_list.list_value[i_i].value_range.min),\n"
+        "              new int_val_t(value_list.list_value[i_i].value_range.max), FALSE, FALSE));\n"
+        "            break;\n"
+        "          default:\n"
+        "            break;\n"
+        "          }\n"
+        "        }\n"
+        "        break;\n"
+        "      }\n"
+        "      else {\n", name, enum_type);
+    }
+    src = mputprintf(src,
+      "       m_p = new Module_Param_List_Template();\n"
+      "%s"
       "    }\n"
       "    else if (template_selection == CONJUNCTION_MATCH) {\n"
       "      m_p = new Module_Param_ConjunctList_Template();\n"
@@ -2122,7 +2174,7 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
       "    m_p->set_ifpresent();\n"
       "  }\n"
       "  return m_p;\n"
-      "}\n\n", name, name, name, name, enum_type);
+      "}\n\n", has_multi_value_item ? "      }\n" : "");
   }
 
   if (!use_runtime_2) {
