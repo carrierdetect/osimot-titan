@@ -106,6 +106,67 @@ testcase tc_assign_const() runs on CT {
   }
 }
 
+testcase tc_concat_pos() runs on CT {
+  var universal charstring v_ustr := "123";
+  var charstring v_cstr := "456";
+  var charstring v_res := v_ustr & v_cstr;
+  var charstring v_exp := "123456";
+  if (v_res != v_exp) {
+    setverdict(fail, "#1: ", v_res);
+  }
+  v_res := v_cstr & v_ustr;
+  v_exp := "456123";
+  if (v_res != v_exp) {
+    setverdict(fail, "#2: ", v_res);
+  }
+  setverdict(pass);
+}
+
+testcase tc_concat_neg() runs on CT {
+  var universal charstring v_ustr := "123" & char(0, 0, 1, 113);
+  var charstring v_cstr := "456";
+  var charstring v_res;
+  
+  @try {
+    v_res := v_ustr & v_cstr;
+    setverdict(fail, "Error expected (#1).");
+  }
+  @catch (msg) {
+    var template charstring msg_exp := pattern "*Non-ASCII characters cannot be assigned to a charstring*";
+    if (not match(msg, msg_exp)) {
+      setverdict(fail, "Invalid error message (#1): ", msg);
+    }
+  }
+  
+  @try {
+    v_res := v_cstr & v_ustr;
+    setverdict(fail, "Error expected (#2).");
+  }
+  @catch (msg) {
+    var template charstring msg_exp := pattern "*Non-ASCII characters cannot be assigned to a charstring*";
+    if (not match(msg, msg_exp)) {
+      setverdict(fail, "Invalid error message (#2): ", msg);
+    }
+  }
+  
+  setverdict(pass);
+}
+
+testcase tc_concat_const() runs on CT {
+  var charstring v_cstr := "ab";
+  var charstring v_res := c_ustr & v_cstr;
+  var charstring v_exp := "xyab";
+  if (v_res != v_exp) {
+    setverdict(fail, "#1: ", v_res);
+  }
+  v_res := v_cstr & c_ustr;
+  v_exp := "abxy";
+  if (v_res != v_exp) {
+    setverdict(fail, "#2: ", v_res);
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_init_pos());
   execute(tc_init_neg());
@@ -113,6 +174,9 @@ control {
   execute(tc_assign_pos());
   execute(tc_assign_neg());
   execute(tc_assign_const());
+  execute(tc_concat_pos());
+  execute(tc_concat_neg());
+  execute(tc_concat_const());
 }
 
 }

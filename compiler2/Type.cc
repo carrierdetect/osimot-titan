@@ -4513,6 +4513,13 @@ namespace Common {
       case T_UTCTIME:
       case T_GENERALIZEDTIME:
         return true;
+      case T_USTR:
+      case T_TELETEXSTRING:
+      case T_VIDEOTEXSTRING:
+      case T_GRAPHICSTRING:
+      case T_OBJECTDESCRIPTOR:
+      case T_GENERALSTRING:
+        return charstring_compat;
       default:
         return false;
       }
