@@ -4089,22 +4089,30 @@ namespace Common {
         } // switch tmp_tt
       }
       case OPTYPE_CONCAT: { // v1 v2
-        Type::typetype_t tmp_tt;
+        Type::typetype_t tt1;
         {
           Error_Context cntxt(this, "In the first operand of operation `%s'",
                               get_opname());
           u.expr.v1->set_lowerid_to_ref();
-          tmp_tt=u.expr.v1->get_expr_returntype(exp_val, true);
+          tt1=u.expr.v1->get_expr_returntype(exp_val, true);
         }
-        switch(tmp_tt) {
-        case Type::T_CSTR:
+        switch(tt1) {
+        case Type::T_CSTR: {
+          Error_Context cntxt(this, "In the second operand of operation `%s'",
+                              get_opname());
+          u.expr.v2->set_lowerid_to_ref();
+          Type::typetype_t tt2 = u.expr.v2->get_expr_returntype(exp_val, true);
+          if (tt2 == Type::T_USTR) {
+            return tt2;
+          }
+          return tt1; }
         case Type::T_USTR:
         case Type::T_BSTR:
         case Type::T_HSTR:
         case Type::T_OSTR:
         case Type::T_SETOF:
         case Type::T_SEQOF:
-          return tmp_tt;
+          return tt1;
         default:
           get_value_refd_last(); // to report the error
           return Type::T_ERROR;
