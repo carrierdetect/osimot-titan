@@ -15,7 +15,7 @@
  * Modified by: Adrien Kirjak
  *
  ** @version  0.0.1
- ** @purpose  9:7.4.1, Verify mapping of a globally deÃÂ¯ÃÂ¬ÃÂned attribute
+ ** @purpose  9:7.4.1, Verify mapping of a globally defined attribute
  ** @verdict  pass accept, ttcn3verdict:pass
  ***************************************************/
 module Pos_070401_attribute_element_definitions_001 {
