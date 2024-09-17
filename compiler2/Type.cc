@@ -635,6 +635,10 @@ namespace Common {
     case T_CLASS:
       u.class_ = p.u.class_->clone();
       break;
+    case T_MAP:
+      u.map.from_type = p.u.map.from_type->clone();
+      u.map.to_type = p.u.map.to_type->clone();
+      break;
     default:
       FATAL_ERROR("Type::Type()");
     } // switch
@@ -820,6 +824,10 @@ namespace Common {
       break;
     case T_CLASS:
       delete u.class_;
+      break;
+    case T_MAP:
+      delete u.map.from_type;
+      delete u.map.to_type;
       break;
     default:
       FATAL_ERROR("Type::clean_up()");
@@ -1222,6 +1230,23 @@ namespace Common {
     }
   }
   
+  Type::Type(typetype_t p_tt, Type* p_type1, Type* p_type2)
+  : Governor(S_T), typetype(p_tt)
+  {
+    init();
+    switch (typetype) {
+    case T_MAP:
+      if (p_type1 == NULL || p_type2 == NULL) {
+        FATAL_ERROR("Type::Type");
+      }
+      u.map.from_type = p_type1;
+      u.map.to_type = p_type2;
+      break;
+    default:
+      FATAL_ERROR("Type::Type");
+    }
+  }
+  
   Type::~Type()
   {
     clean_up();
@@ -1555,6 +1580,10 @@ namespace Common {
     case T_CLASS:
       u.class_->set_fullname(p_fullname);
       break;
+    case T_MAP:
+      u.map.from_type->set_fullname(p_fullname + ".<from_type>");
+      u.map.to_type->set_fullname(p_fullname + ".<to_type>");
+      break;
     default:
       break;
     } // switch
@@ -1638,6 +1667,10 @@ namespace Common {
       break;
     case T_CLASS:
       u.class_->set_my_scope(p_scope);
+      break;
+    case T_MAP:
+      u.map.from_type->set_my_scope(p_scope);
+      u.map.to_type->set_my_scope(p_scope);
       break;
     default:
       break;
@@ -6342,6 +6375,9 @@ namespace Common {
     case T_SETOF:
     case T_ARRAY:
       return set_contains_class_cache(get_ofType()->contains_class());
+    case T_MAP:
+      return set_contains_class_cache(u.map.from_type->contains_class() ||
+        u.map.to_type->contains_class());
     default:
       return set_contains_class_cache(false);
     }
@@ -8229,7 +8265,8 @@ namespace Common {
     case T_FUNCTION:
     case T_ALTSTEP:
     case T_TESTCASE:
-    case T_CLASS: {
+    case T_CLASS:
+    case T_MAP: {
       // user-defined types
       // always use the qualified name (including module identifier)
       string ret_val(t_scope->get_scope_mod_gen()->get_modid().get_name());
@@ -8271,6 +8308,7 @@ namespace Common {
     case T_FUNCTION:
     case T_ALTSTEP:
     case T_TESTCASE:
+    case T_MAP:
       return t->get_fullname();
     case T_ARRAY: {
       string dimensions(t->u.array.dimension->get_stringRepr());
@@ -8956,6 +8994,13 @@ namespace Common {
     case T_CLASS:
       DEBUG(level, "Type: class");
       u.class_->dump(level + 1);
+      break;
+    case T_MAP:
+      DEBUG(level, "Type: map");
+      DEBUG(level + 1, "from type:");
+      u.map.from_type->dump(level + 1);
+      DEBUG(level + 1, "to type:");
+      u.map.to_type->dump(level + 1);
       break;
     case T_ANY_T:
       DEBUG(level, "Type: any");

@@ -246,4 +246,15 @@ typedef enum {
   TR_PRESENT
 } template_restriction_t;
 
+/** map descriptor for code generation */
+typedef struct {
+  const char* name; /**< C++ name for code generation */
+  const char* dispname; /**< Display name (user-visible) */
+  const char* key_name; /**< C++ name for the key type */
+  const char* value_name; /**< C++ name for the value type */
+  const char* value_name_temp; /**< C++ name for value type's template class */
+  char* compare_keys_function; /** Core of the compare_keys function */
+  boolean containsClass;
+} map_def;
+
 #endif /* DATATYPES_H */

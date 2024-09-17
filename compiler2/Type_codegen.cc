@@ -36,6 +36,7 @@
 #include "ttcn3/ArrayDimensions.hh"
 #include "ttcn3/Attributes.hh"
 #include "ttcn3/signature.h"
+#include "ttcn3/map_gen.h"
 #include "XerAttributes.hh"
 #include "ttcn3/RawAST.hh"
 #include "ttcn3/JsonAST.hh"
@@ -103,6 +104,9 @@ void Type::generate_code(output_struct *target)
       break;
     case T_CLASS:
       u.class_->generate_code(target);
+      break;
+    case T_MAP:
+      generate_code_map(target);
       break;
     default:
       generate_code_alias(target);
@@ -2797,6 +2801,50 @@ void Type::generate_code_Signature(output_struct *target)
   defSignatureClasses(&sdef, target);
   Free(sdef.parameters.elements);
   Free(sdef.exceptions.elements);
+}
+
+void Type::generate_code_map(output_struct* target)
+{
+  stringpool pool;
+  map_def sdef;
+  sdef.name = get_genname_own().c_str();
+  sdef.dispname = get_fullname().c_str();
+  sdef.key_name = pool.add(u.map.from_type->get_genname_value(my_scope));
+  sdef.value_name = pool.add(u.map.to_type->get_genname_value(my_scope));
+  sdef.value_name_temp = pool.add(u.map.to_type->get_genname_template(my_scope));
+  sdef.containsClass = contains_class();
+  sdef.compare_keys_function = u.map.from_type->generate_code_map_compare_function(memptystr());
+
+  defMapClass(&sdef, target);
+  defMapTemplate(&sdef, target);
+
+  Free(sdef.compare_keys_function);
+}
+
+char* Type::generate_code_map_compare_function(char* str)
+{
+  if (is_ref()) {
+    return get_type_refd_last()->generate_code_map_compare_function(str);
+  }
+  switch (typetype) {
+  case T_INT:
+  case T_INT_A:
+  case T_REAL:
+  case T_ENUM_T:
+  case T_ENUM_A:
+    str = mputstr(str, "return key1 < key2;\n");
+    break;
+  case T_OSTR:
+    str = mputstr(str, "return oct2int(key1) < oct2int(key2);\n");
+    break;
+  case T_CSTR:
+    str = mputstr(str, "return oct2int(char2oct(key1)) < oct2int(char2oct(key2));\n");
+    break;
+  // todo: others
+  default:
+    break;
+  }
+  return str;
 }
 
 void Type::generate_code_coding_handlers(output_struct* target)

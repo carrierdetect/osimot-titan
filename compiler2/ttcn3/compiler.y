@@ -1032,6 +1032,7 @@ static const string anyname("anytype");
 %type <deftype> TypeDefBody StructuredTypeDef SubTypeDef RecordDef UnionDef
   SetDef RecordOfDef SetOfDef EnumDef PortDef PortDefBody ComponentDef
   TypeDef SignatureDef FunctionTypeDef AltstepTypeDef TestcaseTypeDef ClassDef
+  MapDef
 %type <deftimer> SingleTimerInstance
 %type <enumitem> Enumeration
 %type <enumitems> EnumerationList
@@ -1122,7 +1123,7 @@ static const string anyname("anytype");
 %type <type> NestedEnumDef NestedRecordDef NestedRecordOfDef NestedSetDef
   NestedSetOfDef NestedTypeDef NestedUnionDef PortDefAttribs ReferencedType
   Type TypeOrNestedTypeDef NestedFunctionTypeDef NestedAltstepTypeDef
-  NestedTestcaseTypeDef TypeOrAny TypeOrTimer
+  NestedTestcaseTypeDef TypeOrAny TypeOrTimer NestedMapDef
 %type <types> optExtendsClassDef BaseClassList
 %type <types_with_mapping> TypeList AllOrTypeList AllOrTypeListWithFrom
 AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
@@ -1390,6 +1391,7 @@ String2TtcnStatement
 LoopConstruct
 LowerBound
 MTCOp
+MapDef
 MapStatement
 MatchOp
 MatchingSymbol
@@ -1401,6 +1403,7 @@ NameAndNumberForm
 NestedAltstepTypeDef
 NestedEnumDef
 NestedFunctionTypeDef
+NestedMapDef
 NestedRecordDef
 NestedRecordOfDef
 NestedSetDef
@@ -2566,6 +2569,7 @@ StructuredTypeDef: // 16
 | AltstepTypeDef { $$ = $1; }
 | TestcaseTypeDef { $$ = $1; }
 | ClassDef { $$ = $1; }
+| MapDef { $$ = $1; }
 ;
 
 RecordDef: // 17
@@ -2676,6 +2680,7 @@ NestedTypeDef: // 22
 | NestedFunctionTypeDef { $$ = $1; }
 | NestedAltstepTypeDef { $$ = $1; }
 | NestedTestcaseTypeDef { $$ = $1; }
+| NestedMapDef { $$ = $1; }
 ;
 
 NestedRecordDef: // 23
@@ -2766,6 +2771,14 @@ NestedTestcaseTypeDef:
     $3->set_location(infile, @2, @4);
     $$ = new Type(Type::T_TESTCASE, $3, $5.runsonref,
                           $5.systemref);
+    $$->set_location(infile, @$);
+  }
+;
+
+NestedMapDef:
+  MapKeyword FromKeyword Type ToKeyword TypeOrNestedTypeDef
+  {
+    $$ = new Type(Type::T_MAP, $3, $5);
     $$->set_location(infile, @$);
   }
 ;
@@ -2937,6 +2950,14 @@ Enumeration: // 45
     Value *value = new Value(Value::V_ERROR);
     value->set_location(infile, @3);
     $$ = new EnumItem($1, value);
+    $$->set_location(infile, @$);
+  }
+;
+
+MapDef:
+  NestedMapDef IDentifier
+  {
+    $$ = new Def_Type($2, $1);
     $$->set_location(infile, @$);
   }
 ;
@@ -4225,6 +4246,12 @@ ArraySpecList:
     $$ = new Template($2);
     $$->set_location(infile, @$);
   }
+| '{' seqArraySpec ',' AnyOrOmit '}'
+  {
+    // adding * before seqArraySpec instead of after it conflicts with ArrayValueOrAttrib
+    $$ = new Template($2);
+    $$->set_location(infile, @$);
+  }
 ;
 
 seqArraySpec:
@@ -4233,18 +4260,11 @@ seqArraySpec:
     $$ = new IndexedTemplates();
     $$->add_it($1);
   }
-  /* It was optError before.  */
-| error ArraySpec
-  {
-    $$ = new IndexedTemplates();
-    $$->add_it($2);
-  }
-| seqArraySpec optError ',' optError ArraySpec
+| seqArraySpec ',' ArraySpec
   {
     $$ = $1;
-    $$->add_it($5);
+    $$->add_it($3);
   }
-| seqArraySpec optError ',' error { $$ = $1; }
 ;
 
 ArraySpec:
@@ -6987,7 +7007,7 @@ UnmapStatement: // 343
   }
 | UnmapKeyword SingleOrMultiConnectionSpec optParamClause
   {
-    if ($2.compref1 && $2.portref1 && $2.compref1 && $2.compref2) {
+    if ($2.compref1 && $2.portref1 && $2.compref2 && $2.portref2) {
       $$ = new Statement(Statement::S_UNMAP,
                          $2.compref1, $2.portref1, $2.compref2, $2.portref2, $3);
     } else {
@@ -7001,6 +7021,11 @@ UnmapStatement: // 343
       delete $3;
       $$ = new Statement(Statement::S_ERROR);
     }
+    $$->set_location(infile, @$);
+  }
+| UnmapKeyword '(' Reference ',' SingleExpression ')'
+  {
+    $$ = new Statement(Statement::S_ERROR);
     $$->set_location(infile, @$);
   }
 ;

@@ -211,6 +211,7 @@ namespace Common {
       T_CLASS, /**< class (TTCN-3) */
       T_ANY_T, /**< any (TTCN-3 open type) */
       T_TIMER, /**< timer (TTCN-3) */
+      T_MAP, /** map (TTCN-3) */
       // WRITE new type before this line
       T_LAST
     };       //DO NOT FORGET to update type_as_string[] in Type.cc 
@@ -497,6 +498,10 @@ namespace Common {
         bool is_startable;
       } fatref;
       Ttcn::ClassTypeBody* class_;
+      struct {
+        Type* from_type;
+        Type* to_type;
+      } map;
     } u;
     static const char* type_as_string[];
     
@@ -621,7 +626,10 @@ namespace Common {
     /// Create a TTCN3 testcase
     Type(typetype_t p_tt,Ttcn::FormalParList *p_params,
         Ttcn::Reference* p_runs_on_ref, Ttcn::Reference *p_system_ref);
+    /// Create a TTCN3 class
     Type(typetype_t p_tt, Ttcn::ClassTypeBody* p_class);
+    /// Create a TTCN3 map
+    Type(typetype_t p_tt, Type* p_type1, Type* p_type2);
     /** @} */
     virtual ~Type();
     /** This function must be called to clean up the pool types,
@@ -918,6 +926,7 @@ namespace Common {
     void chk_Array();
     void chk_Signature();
     void chk_Fat();
+    void chk_map();
   public:
     /** Checks whether the type can be the TTCN-3 address type. Not allowed:
      * the default type, references pointing to port types, component types
@@ -1370,6 +1379,8 @@ namespace Common {
     void generate_code_Array(output_struct *target);
     void generate_code_Fat(output_struct *target);
     void generate_code_Signature(output_struct *target);
+    void generate_code_map(output_struct* target);
+    char* generate_code_map_compare_function(char* str);
     void generate_code_coding_handlers(output_struct *target);
     /** Returns whether the type needs an explicit C++ typedef alias and/or
      * an alias to a type descriptor of another type. It returns true for those

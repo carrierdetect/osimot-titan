@@ -196,6 +196,9 @@ void Type::chk()
   case T_CLASS:
     u.class_->chk();
     break;
+  case T_MAP:
+    chk_map();
+    break;
   default:
     FATAL_ERROR("Type::chk()");
   } // switch
@@ -4007,6 +4010,11 @@ void Type::chk_Fat()
   }
   if (!semantic_check_only)
     u.fatref.fp_list->set_genname(get_genname_own());
+}
+
+void Type::chk_map()
+{
+  
 }
 
 void Type::chk_address()
