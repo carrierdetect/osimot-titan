@@ -17,6 +17,8 @@
  *      Author: ecsardu
  */
 
+#include <cstdlib>
+
 #include <libxml/xmlreader.h>
 #include "XmlReader.hh"
 #include "static_check.h"
