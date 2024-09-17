@@ -4014,7 +4014,18 @@ void Type::chk_Fat()
 
 void Type::chk_map()
 {
-  
+  // todo: checks
+  u.map.set_of_keys_type = new Type(T_SETOF, u.map.from_type->clone());
+  u.map.set_of_keys_type->set_fullname(get_fullname() + ".<set_of_keys>");
+  u.map.set_of_keys_type->set_my_scope(my_scope);
+  u.map.set_of_keys_type->set_genname(get_genname_own() + "_from");
+  u.map.set_of_keys_type->chk();
+  u.map.set_of_values_type = new Type(T_SETOF, u.map.to_type->clone());
+  u.map.set_of_values_type->set_fullname(get_fullname() + ".<set_of_values>");
+  u.map.set_of_values_type->set_my_scope(my_scope);
+  u.map.set_of_values_type->set_genname(get_genname_own() + "_to");
+  u.map.set_of_values_type->chk();
+  // todo: do these need a location?
 }
 
 void Type::chk_address()

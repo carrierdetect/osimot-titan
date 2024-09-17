@@ -828,6 +828,8 @@ namespace Common {
     case T_MAP:
       delete u.map.from_type;
       delete u.map.to_type;
+      delete u.map.set_of_keys_type;
+      delete u.map.set_of_values_type;
       break;
     default:
       FATAL_ERROR("Type::clean_up()");

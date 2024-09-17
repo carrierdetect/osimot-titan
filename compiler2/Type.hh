@@ -501,6 +501,8 @@ namespace Common {
       struct {
         Type* from_type;
         Type* to_type;
+        Type* set_of_keys_type;
+        Type* set_of_values_type;
       } map;
     } u;
     static const char* type_as_string[];
@@ -1380,7 +1382,7 @@ namespace Common {
     void generate_code_Fat(output_struct *target);
     void generate_code_Signature(output_struct *target);
     void generate_code_map(output_struct* target);
-    char* generate_code_map_compare_function(char* str);
+    char* generate_code_map_key_to_int(char* str);
     void generate_code_coding_handlers(output_struct *target);
     /** Returns whether the type needs an explicit C++ typedef alias and/or
      * an alias to a type descriptor of another type. It returns true for those

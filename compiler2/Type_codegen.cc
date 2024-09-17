@@ -2805,6 +2805,8 @@ void Type::generate_code_Signature(output_struct *target)
 
 void Type::generate_code_map(output_struct* target)
 {
+  u.map.set_of_keys_type->generate_code(target);
+  u.map.set_of_values_type->generate_code(target);
   stringpool pool;
   map_def sdef;
   sdef.name = get_genname_own().c_str();
@@ -2813,18 +2815,18 @@ void Type::generate_code_map(output_struct* target)
   sdef.value_name = pool.add(u.map.to_type->get_genname_value(my_scope));
   sdef.value_name_temp = pool.add(u.map.to_type->get_genname_template(my_scope));
   sdef.containsClass = contains_class();
-  sdef.compare_keys_function = u.map.from_type->generate_code_map_compare_function(memptystr());
+  sdef.key_to_int_converter = u.map.from_type->generate_code_map_key_to_int(memptystr());
 
   defMapClass(&sdef, target);
   defMapTemplate(&sdef, target);
 
-  Free(sdef.compare_keys_function);
+  Free(sdef.key_to_int_converter);
 }
 
-char* Type::generate_code_map_compare_function(char* str)
+char* Type::generate_code_map_key_to_int(char* str)
 {
   if (is_ref()) {
-    return get_type_refd_last()->generate_code_map_compare_function(str);
+    return get_type_refd_last()->generate_code_map_key_to_int(str);
   }
   switch (typetype) {
   case T_INT:
@@ -2832,13 +2834,12 @@ char* Type::generate_code_map_compare_function(char* str)
   case T_REAL:
   case T_ENUM_T:
   case T_ENUM_A:
-    str = mputstr(str, "return key1 < key2;\n");
-    break;
+    return NULL; // null pointer indicates, that keys are comparable and conversion is not needed
   case T_OSTR:
-    str = mputstr(str, "return oct2int(key1) < oct2int(key2);\n");
+    str = mputstr(str, "oct2int(key_value)");
     break;
   case T_CSTR:
-    str = mputstr(str, "return oct2int(char2oct(key1)) < oct2int(char2oct(key2));\n");
+    str = mputstr(str, "oct2int(char2oct(key_value))");
     break;
   // todo: others
   default:

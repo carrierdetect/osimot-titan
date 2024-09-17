@@ -253,7 +253,9 @@ typedef struct {
   const char* key_name; /**< C++ name for the key type */
   const char* value_name; /**< C++ name for the value type */
   const char* value_name_temp; /**< C++ name for value type's template class */
-  char* compare_keys_function; /** Core of the compare_keys function */
+  /** Contains the method of converting a key to a TTCN-3 integer,
+    * or null, if the key type is already comparable */
+  char* key_to_int_converter;
   boolean containsClass;
 } map_def;
 

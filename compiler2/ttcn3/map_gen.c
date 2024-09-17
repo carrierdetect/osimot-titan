@@ -43,6 +43,8 @@ void defMapClass(const map_def* sdef, output_struct* output)
   const char* dispname = sdef->dispname;
   const char* key_name = sdef->key_name;
   const char* value_name = sdef->value_name;
+  /* true if the key type is not comparable, so extra integer keys are used and cached */
+  boolean int_keys = sdef->key_to_int_converter != NULL;
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -54,13 +56,13 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "int ref_count;\n"
     "int n_elements;\n"
     "int max_elements;\n"
-    "%s** keys;\n"
+    "%s** keys;%s\n"
     "%s** values;\n"
     "} *val_ptr;\n"
 #ifndef NDEBUG
       , __FUNCTION__, __LINE__
 #endif
-    , name, key_name, value_name);
+    , name, key_name, int_keys ? "INTEGER** int_keys;\n" : "", value_name);
 
   /* private member functions */
   def = mputprintf(def,
@@ -68,19 +70,22 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "friend boolean operator==(null_type null_value, const %s& other_value);\n"
     "friend class %s_template;\n", name, name);
 
+  if (int_keys) {
+    def = mputprintf(def, "static INTEGER* get_int_from_key(const %s& key_value);\n",
+      key_name);
+    src = mputprintf(src,
+      "INTEGER* %s::get_int_from_key(const %s& key_value)\n"
+      "{\n"
+      "return new INTEGER(%s);\n"
+      "}\n\n", name, key_name, sdef->key_to_int_converter);
+  }
+
   /* public member functions */
-  def = mputprintf(def,
-    "\npublic:\n"
-    "static boolean compare_keys(const %s& key1, const %s& key2);\n",
-    key_name, key_name);
-  src = mputprintf(src,
-    "boolean %s::compare_keys(const %s& key1, const %s& key2)\n"
-    "{\n"
-    "%s"
-    "}\n", name, key_name, key_name, sdef->compare_keys_function);
 
   /* constructors */
-  def = mputprintf(def, "%s();\n", name);
+  def = mputprintf(def,
+    "\npublic:\n"
+    "%s();\n", name);
   src = mputprintf(src,
     "%s::%s()\n"
     "{\n"
@@ -95,9 +100,9 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
-    "val_ptr->keys = NULL;\n"
+    "val_ptr->keys = NULL;\n%s"
     "val_ptr->values = NULL;\n"
-    "}\n\n", name, name);
+    "}\n\n", name, name, int_keys ? "val_ptr->int_keys = NULL;\n" : "");
 
   /* copy constructor */
   def = mputprintf(def, "%s(const %s& other_value);\n", name, name);
@@ -130,17 +135,19 @@ void defMapClass(const map_def* sdef, output_struct* output)
      "}\n"
      "else if (val_ptr->ref_count == 1) {\n"
      "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++) {\n"
-     "delete val_ptr->keys[elem_count];\n"
+     "delete val_ptr->keys[elem_count];\n%s"
      "delete val_ptr->values[elem_count];\n"
      "}\n"
-     "free_pointers((void**)val_ptr->keys);\n"
+     "free_pointers((void**)val_ptr->keys);\n%s"
      "free_pointers((void**)val_ptr->values);\n"
      "delete val_ptr;\n"
      "val_ptr = NULL;\n"
      "}\n"
      "else TTCN_error(\"Internal error: Invalid reference counter in a map value.\");\n"
      "}\n"
-     "}\n\n", name);
+     "}\n\n", name,
+     int_keys ? "delete val_ptr->int_keys[elem_count];\n" : "",
+     int_keys ? "free_pointers((void**)val_ptr->int_keys);\n" : "");
 
   /* assignment operators */
   def = mputprintf(def, "%s& operator=(null_type other_value);\n", name);
@@ -152,10 +159,10 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
-    "val_ptr->keys = NULL;\n"
+    "val_ptr->keys = NULL;\n%s"
     "val_ptr->values = NULL;\n"
     "return *this;\n"
-    "}\n\n", name, name);
+    "}\n\n", name, name, int_keys ? "val_ptr->int_keys = NULL;\n" : "");
 
   def = mputprintf(def, "%s& operator=(const %s& other_value);\n\n", name, name);
   src = mputprintf(src,
@@ -221,17 +228,17 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
-    "val_ptr->keys = NULL;\n"
+    "val_ptr->keys = NULL;\n%s" /* 1 */
     "val_ptr->values = NULL;\n"
     "} else if (val_ptr->ref_count > 1) {\n"
     "struct map_struct* new_val_ptr = new map_struct;\n"
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements + (new_key ? 1 : 0);\n"
     "new_val_ptr->max_elements = map_get_max_elements(new_val_ptr->n_elements);\n"
-    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
+    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n%s" /* 2 */
     "new_val_ptr->values = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
     "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++) {\n"
-    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n"
+    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n%s" /* 3 */
     "new_val_ptr->values[elem_count] = new %s(*(val_ptr->values[elem_count]));\n"
     "}\n"
     "clean_up();\n"
@@ -239,26 +246,41 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "}\n"
     "if (key_idx == val_ptr->n_elements) set_size(key_idx + 1);\n"
     "if (new_key) {\n"
-    "key_idx = 0;\n"
+    "key_idx = 0;\n%s" /* 4 */
     "if (val_ptr->n_elements > 1) {\n"
     "int right_idx = val_ptr->n_elements - 2;\n"
     "while (key_idx < right_idx) {\n"
     "int middle_index = key_idx + (right_idx - key_idx) / 2;\n"
-    "if (compare_keys(*val_ptr->keys[middle_index], key_value)) key_idx = middle_index + 1;\n"
+    "if (%s < %s) key_idx = middle_index + 1;\n" /* 5-6 */
     "else right_idx = middle_index;\n"
     "}\n"
-    "if (compare_keys(*val_ptr->keys[key_idx], key_value)) ++key_idx;\n"
+    "if (%s < %s) ++key_idx;\n" /* 7-8 */
     "memmove(val_ptr->keys + key_idx + 1, val_ptr->keys + key_idx, "
-    "(val_ptr->n_elements - key_idx - 1) * sizeof(*val_ptr->keys));\n"
+      "(val_ptr->n_elements - key_idx - 1) * sizeof(*val_ptr->keys));\n%s" /* 9 */
     "memmove(val_ptr->values + key_idx + 1, val_ptr->values + key_idx, "
-    "(val_ptr->n_elements - key_idx - 1) * sizeof(*val_ptr->values));\n"
+      "(val_ptr->n_elements - key_idx - 1) * sizeof(*val_ptr->values));\n"
     "}\n"
-    "val_ptr->keys[key_idx] = new %s(key_value);\n"
+    "val_ptr->keys[key_idx] = new %s(key_value);\n%s" /* 10 */
     "val_ptr->values[key_idx] = new %s;\n"
     "}\n"
     "return *val_ptr->values[key_idx];\n"
-    "}\n\n", value_name, name, key_name, dispname, key_name, value_name,
-    key_name, value_name, key_name, value_name);
+    "}\n\n", value_name, name, key_name, dispname,
+    int_keys ? "val_ptr->int_keys = NULL;\n" : "" /* 1 */, key_name,
+    int_keys ? "new_val_ptr->int_keys = (INTEGER**)"
+      "allocate_pointers(new_val_ptr->max_elements);\n" : "" /* 2 */,
+    value_name, key_name, 
+    int_keys ? "new_val_ptr->int_keys[elem_count] = "
+      "new INTEGER(*(val_ptr->int_keys[elem_count]));\n" : "" /* 3 */,
+    value_name,
+    int_keys ? "INTEGER* key_value_int = get_int_from_key(key_value);\n" : "" /* 4 */,
+    int_keys ? "*val_ptr->int_keys[middle_index]" : "*val_ptr->keys[middle_index]" /* 5 */,
+    int_keys ? "*key_value_int" : "key_value" /* 6 */,
+    int_keys ? "*val_ptr->int_keys[key_idx]" : "*val_ptr->keys[key_idx]" /* 7 */,
+    int_keys ? "*key_value_int" : "key_value" /* 8 */,
+    int_keys ? "memmove(val_ptr->int_keys + key_idx + 1, val_ptr->int_keys + key_idx, "
+      "(val_ptr->n_elements - key_idx - 1) * sizeof(*val_ptr->int_keys));\n" : "" /* 9 */,
+    key_name, int_keys ? "val_ptr->int_keys[key_idx] = key_value_int;\n" : "" /* 10 */,
+    value_name);
 
   /* Const operator[] throws an error if over-indexing */
   def = mputprintf(def, "const %s& operator[](const %s& key_value) const;\n",
@@ -286,15 +308,19 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "{\n"
     "if (val_ptr == NULL || val_ptr->n_elements == 0) return 0;\n"
     "int left_idx = 0;\n"
-    "int right_idx = val_ptr->n_elements - 1;\n"
+    "int right_idx = val_ptr->n_elements - 1;\n%s"
     "while (left_idx < right_idx) {\n"
     "int middle_index = left_idx + (right_idx - left_idx) / 2;\n"
-    "if (compare_keys(*val_ptr->keys[middle_index], key_value)) left_idx = middle_index + 1;\n"
+    "if (%s < %s) left_idx = middle_index + 1;\n"
     "else right_idx = middle_index;\n"
-    "}\n"
+    "}\n%s"
     "if (*val_ptr->keys[left_idx] == key_value) return left_idx;\n"
     "return val_ptr->n_elements;\n"
-    "}\n\n", name, key_name);
+    "}\n\n", name, key_name,
+    int_keys ? "INTEGER* key_value_int = get_int_from_key(key_value);\n" : "",
+    int_keys ? "*val_ptr->int_keys[middle_index]" : "*val_ptr->keys[middle_index]",
+    int_keys ? "*key_value_int" : "key_value",
+    int_keys ? "delete key_value_int;\n" : "");
   
   /* Helper function, that returns whether a key is present in the map
      (used by ispresent(mapvar[key]), isbound(mapvar[key]) and isvalue(mapvar[key])) */
@@ -320,35 +346,74 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements - 1;\n"
     "new_val_ptr->max_elements = map_get_max_elements(new_val_ptr->n_elements);\n"
-    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
+    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n%s"
     "new_val_ptr->values = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
     "for (int elem_count = 0; elem_count < key_idx; elem_count++) {\n"
-    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n"
+    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n%s"
     "new_val_ptr->values[elem_count] = new %s(*(val_ptr->values[elem_count]));\n"
     "}\n"
     "for (int elem_count = key_idx + 1; elem_count < val_ptr->n_elements; elem_count++) {\n"
-    "new_val_ptr->keys[elem_count - 1] = new %s(*(val_ptr->keys[elem_count]));\n"
+    "new_val_ptr->keys[elem_count - 1] = new %s(*(val_ptr->keys[elem_count]));\n%s"
     "new_val_ptr->values[elem_count - 1] = new %s(*(val_ptr->values[elem_count]));\n"
     "}\n"
     "clean_up();\n"
     "val_ptr = new_val_ptr;\n"
     "}\n"
     "else {\n"
-    "delete val_ptr->keys[key_idx];\n"
+    "delete val_ptr->keys[key_idx];\n%s"
     "delete val_ptr->values[key_idx];\n"
     "--val_ptr->n_elements;\n"
     "memmove(val_ptr->keys + key_idx, val_ptr->keys + key_idx + 1, "
-    "(val_ptr->n_elements - key_idx) * sizeof(*val_ptr->keys));\n"
+      "(val_ptr->n_elements - key_idx) * sizeof(*val_ptr->keys));\n%s"
     "memmove(val_ptr->values + key_idx, val_ptr->values + key_idx + 1, "
-    "(val_ptr->n_elements - key_idx) * sizeof(*val_ptr->values));\n"
+      "(val_ptr->n_elements - key_idx) * sizeof(*val_ptr->values));\n"
     "}\n"
     "}\n"
-    "}\n\n", name, key_name, dispname, dispname,
-    key_name, value_name, key_name, value_name, key_name, value_name);
+    "}\n\n", name, key_name, dispname, dispname, key_name,
+    int_keys ? "new_val_ptr->int_keys = (INTEGER**)"
+      "allocate_pointers(new_val_ptr->max_elements);\n" : "",
+    value_name, key_name,
+    int_keys ? "new_val_ptr->int_keys[elem_count] = "
+      "new INTEGER(*(val_ptr->int_keys[elem_count]));\n" : "",
+    value_name, key_name,
+    int_keys ? "new_val_ptr->int_keys[elem_count - 1] = "
+      "new INTEGER(*(val_ptr->int_keys[elem_count]));\n" : "",
+    value_name, int_keys ? "delete val_ptr->int_keys[key_idx];\n" : "",
+    int_keys ? "memmove(val_ptr->int_keys + key_idx, val_ptr->int_keys + key_idx + 1, "
+      "(val_ptr->n_elements - key_idx) * sizeof(*val_ptr->int_keys));\n" : "");
+  
+  /* function that returns the current set of keys */
+  def = mputprintf(def, "%s_from from();\n", name);
+  src = mputprintf(src,
+    "%s_from %s::from()\n"
+    "{\n"
+    "if (val_ptr == NULL) "
+      "TTCN_error(\"Retrieving the set of keys from an unbound value of type %s.\");\n"
+    "%s_from ret_val;\n"
+    "ret_val.set_size(val_ptr->n_elements);\n"
+    "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++)\n"
+    "ret_val[elem_count] = *val_ptr->keys[elem_count];\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, dispname, name);
+  
+  /* function that returns the current set of values */
+  def = mputprintf(def, "%s_to to();\n", name);
+  src = mputprintf(src,
+    "%s_to %s::to()\n"
+    "{\n"
+    "if (val_ptr == NULL) "
+      "TTCN_error(\"Retrieving the set of values from an unbound value of type %s.\");\n"
+    "%s_to ret_val;\n"
+    "ret_val.set_size(val_ptr->n_elements);\n"
+    "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++)\n"
+    "ret_val[elem_count] = *val_ptr->values[elem_count];\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, dispname, name);
 
   /* set_size function */
   def = mputstr(def, "void set_size(int new_size);\n");
-  src = mputprintf(src, "void %s::set_size(int new_size)\n"
+  src = mputprintf(src,
+    "void %s::set_size(int new_size)\n"
     "{\n"
     "if (new_size < 0) "
     "TTCN_error(\"Internal error: Setting a negative size for a value of type %s.\");\n"
@@ -358,17 +423,17 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
-    "val_ptr->keys = NULL;\n"
+    "val_ptr->keys = NULL;\n%s"
     "val_ptr->values = NULL;\n"
     "} else if (val_ptr->ref_count > 1) {\n"
     "struct map_struct *new_val_ptr = new map_struct;\n"
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements;\n"
     "new_val_ptr->max_elements = val_ptr->max_elements;\n"
-    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
+    "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n%s"
     "new_val_ptr->values = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
     "for (int elem_count = 0; elem_count < new_val_ptr->n_elements; elem_count++) {\n"
-    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n"
+    "new_val_ptr->keys[elem_count] = new %s(*(val_ptr->keys[elem_count]));\n%s"
     "new_val_ptr->values[elem_count] = new %s(*(val_ptr->values[elem_count]));\n"
     "}\n"
     "clean_up();\n"
@@ -379,14 +444,23 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "val_ptr->max_elements = map_get_max_elements(new_size);\n"
     "if (val_ptr->max_elements > old_max_elements) {\n"
     "val_ptr->keys = (%s**)reallocate_pointers((void**)val_ptr->keys, "
-    "old_max_elements, val_ptr->max_elements);\n"
+      "old_max_elements, val_ptr->max_elements);\n%s"
     "val_ptr->values = (%s**)reallocate_pointers((void**)val_ptr->values, "
-    "old_max_elements, val_ptr->max_elements);\n"
+      "old_max_elements, val_ptr->max_elements);\n"
     "}\n"
     "val_ptr->n_elements = new_size;\n"
     "}\n"
-    "}\n\n", name, dispname, key_name, value_name, key_name, value_name,
-    key_name, value_name);
+    "}\n\n", name, dispname,
+    int_keys ? "val_ptr->int_keys = NULL;\n" : "", key_name,
+    int_keys ? "new_val_ptr->int_keys = (INTEGER**)"
+      "allocate_pointers(new_val_ptr->max_elements);\n" : "",
+    value_name, key_name,
+    int_keys ? "new_val_ptr->int_keys[elem_count] = "
+      "new INTEGER(*(val_ptr->int_keys[elem_count]));\n" : "",
+    value_name, key_name,
+    int_keys ? "val_ptr->int_keys = (INTEGER**)reallocate_pointers("
+      "(void**)val_ptr->int_keys, old_max_elements, val_ptr->max_elements);\n" : "",
+    value_name);
 
   /* is_bound function */
   def = mputstr(def,
@@ -562,6 +636,8 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
   const char* dispname = sdef->dispname;
   const char* key_name = sdef->key_name;
   const char* value_name_temp = sdef->value_name_temp;
+  /* true if the key type is not comparable, so extra integer keys are used and cached */
+  boolean int_keys = sdef->key_to_int_converter != NULL; 
 
   /* Class definition and private data members */
   def = mputprintf(def,
@@ -570,7 +646,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "struct {\n"
     "int n_elements;\n"
     "int max_elements;\n"
-    "%s** keys;\n"
+    "%s** keys;\n%s"
     "%s** values;\n"
     "BOOLEAN allow_others;\n" /* indicates that there's a * at the start of the template list */
     "} single_value;\n"
@@ -583,7 +659,8 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "%s_template* implied_template;\n"
     "} implication_;\n"
     "dynmatch_struct<%s>* dyn_match;\n"
-    "};\n", name, key_name, value_name_temp, name, name, name, name);
+    "};\n", name, key_name, int_keys ? "INTEGER** int_keys;\n" : "",
+    value_name_temp, name, name, name, name);
 
   /* private member functions */
 
@@ -597,15 +674,21 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
       "TTCN_error(\"Initialization of a template of type %s with an unbound value.\");\n"
       "single_value.n_elements = other_value.size_of();\n"
       "single_value.max_elements = map_get_max_elements(single_value.n_elements);\n"
-      "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n"
+      "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n%s"
       "single_value.values = (%s**)allocate_pointers(single_value.max_elements);\n"
       "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {\n"
-      "single_value.keys[elem_count] = new %s(*other_value.val_ptr->keys[elem_count]);\n"
+      "single_value.keys[elem_count] = new %s(*other_value.val_ptr->keys[elem_count]);\n%s"
       "single_value.values[elem_count] = new %s(*other_value.val_ptr->values[elem_count]);\n"
       "}\n"
       "single_value.allow_others = FALSE;\n"
       "set_selection(SPECIFIC_VALUE);\n"
-      "}\n\n", name, name, dispname, key_name, value_name_temp, key_name, value_name_temp);
+      "}\n\n", name, name, dispname, key_name,
+      int_keys ? "single_value.int_keys = (INTEGER**)"
+        "allocate_pointers(single_value.max_elements);\n" : "",
+      value_name_temp, key_name,
+      int_keys ? "single_value.int_keys[elem_count] = "
+        "new INTEGER(*other_value.val_ptr->int_keys[elem_count]);\n" : "",
+      value_name_temp);
   }
 
   /* copy_template function */
@@ -617,10 +700,10 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "case SPECIFIC_VALUE:\n"
     "single_value.n_elements = other_value.single_value.n_elements;\n"
     "single_value.max_elements = other_value.single_value.max_elements;\n"
-    "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n"
+    "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n%s"
     "single_value.values = (%s**)allocate_pointers(single_value.max_elements);\n"
     "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {\n"
-    "single_value.keys[elem_count] = new %s(*other_value.single_value.keys[elem_count]);\n"
+    "single_value.keys[elem_count] = new %s(*other_value.single_value.keys[elem_count]);\n%s"
     "single_value.values[elem_count] = new %s(*other_value.single_value.values[elem_count]);\n"
     "}\n"
     "single_value.allow_others = other_value.single_value.allow_others;\n"
@@ -650,8 +733,13 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "break;\n"
     "}\n"
     "set_selection(other_value);\n"
-    "}\n\n", name, name, key_name, value_name_temp, key_name, value_name_temp,
-    name, name, name, dispname);
+    "}\n\n", name, name, key_name,
+    int_keys ? "single_value.int_keys = (INTEGER**)"
+      "allocate_pointers(single_value.max_elements);\n" : "",
+    value_name_temp, key_name,
+    int_keys ? "single_value.int_keys[elem_count] = "
+        "new INTEGER(*other_value.single_value.int_keys[elem_count]);\n" : "",
+    value_name_temp, name, name, name, dispname);
   
   /* public member functions */
   def = mputstr(def, "\npublic:\n");
@@ -675,10 +763,10 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "{\n"
     "single_value.n_elements = 0;\n"
     "single_value.max_elements = 0;\n"
-    "single_value.keys = NULL;\n"
+    "single_value.keys = NULL;\n%s"
     "single_value.values = NULL;\n"
     "single_value.allow_others = FALSE;\n"
-    "}\n\n", name, name);
+    "}\n\n", name, name, int_keys ? "single_value.int_keys = NULL;\n" : "");
 
   if (!sdef->containsClass) {
     def = mputprintf(def, "%s_template(const %s& other_value);\n", name, name);
@@ -749,10 +837,10 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "switch (template_selection) {\n"
     "case SPECIFIC_VALUE:\n"
     "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {\n"
-    "delete single_value.keys[elem_count];\n"
+    "delete single_value.keys[elem_count];\n%s"
     "delete single_value.values[elem_count];\n"
     "}\n"
-    "free_pointers((void**)single_value.keys);\n"
+    "free_pointers((void**)single_value.keys);\n%s"
     "free_pointers((void**)single_value.values);\n"
     "break;\n"
     "case VALUE_LIST:\n"
@@ -775,7 +863,8 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "break;\n"
     "}\n"
     "template_selection = UNINITIALIZED_TEMPLATE;\n"
-    "}\n\n", name);
+    "}\n\n", name, int_keys ? "delete single_value.int_keys[elem_count];\n" : "",
+    int_keys ? "free_pointers((void**)single_value.int_keys);\n" : "");
 
   /* assignment operators */
   def = mputprintf(def, "%s_template& operator=(template_sel other_value);\n",
@@ -798,11 +887,11 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "set_selection(SPECIFIC_VALUE);\n"
     "single_value.n_elements = 0;\n"
     "single_value.max_elements = 0;\n"
-    "single_value.keys = NULL;\n"
+    "single_value.keys = NULL;\n%s"
     "single_value.values = NULL;\n"
     "single_value.allow_others = FALSE;\n"
     "return *this;\n"
-    "}\n\n", name, name);
+    "}\n\n", name, name, int_keys ? "single_value.int_keys = NULL;\n" : "");
 
   if (!sdef->containsClass) {
     def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
@@ -862,21 +951,21 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "key_idx = find_key(key_value);\n"
     "if (key_idx == single_value.n_elements) {\n"
     "set_size(single_value.n_elements + 1);\n"
-    "key_idx = 0;\n" /* left index */
+    "key_idx = 0;\n%s%s%s" /* 1-3 */
     "if (single_value.n_elements > 1) {\n"
     "int right_idx = single_value.n_elements - 2;\n"
     "while (key_idx < right_idx) {\n"
     "int middle_index = key_idx + (right_idx - key_idx) / 2;\n"
-    "if (%s::compare_keys(*single_value.keys[middle_index], key_value)) key_idx = middle_index + 1;\n"
+    "if (%s < %s) key_idx = middle_index + 1;\n" /* 4-5 */
     "else right_idx = middle_index;\n"
     "}\n"
-    "if (%s::compare_keys(*single_value.keys[key_idx], key_value)) ++key_idx;\n"
+    "if (%s < %s) ++key_idx;\n" /* 6-7 */
     "memmove(single_value.keys + key_idx + 1, single_value.keys + key_idx, "
-      "(single_value.n_elements - key_idx - 1) * sizeof(*single_value.keys));\n"
+      "(single_value.n_elements - key_idx - 1) * sizeof(*single_value.keys));\n%s" /* 8 */
     "memmove(single_value.values + key_idx + 1, single_value.values + key_idx, "
       "(single_value.n_elements - key_idx - 1) * sizeof(*single_value.values));\n"
     "}\n"
-    "single_value.keys[key_idx] = new %s(key_value);\n"
+    "single_value.keys[key_idx] = new %s(key_value);\n%s" /* 9 */
     "single_value.values[key_idx] = new %s;\n"
     "}\n"
     "break;\n"
@@ -886,7 +975,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "case UNINITIALIZED_TEMPLATE:\n"
     "key_idx = 0;\n"
     "set_size(1);\n"
-    "single_value.keys[0] = new %s(key_value);\n"
+    "single_value.keys[0] = new %s(key_value);\n%s%s%s" /* 10-12 */
     "single_value.values[0] = new %s;\n"
     /* current plan:
     ["a"] := { 1, "a" } will result in:
@@ -899,8 +988,22 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "break;\n"
     "}\n"
     "return *single_value.values[key_idx];\n"
-    "}\n\n", value_name_temp, name, key_name, dispname, name, name,
-    key_name, value_name_temp, key_name, value_name_temp, dispname);
+    "}\n\n", value_name_temp, name, key_name, dispname,
+    int_keys ? "INTEGER* key_value_int = " : "" /* 1 */,
+    int_keys ? name : "" /* 2 */,
+    int_keys ? "::get_int_from_key(key_value);\n" : "" /* 3 */,
+    int_keys ? "*single_value.int_keys[middle_index]" : "*single_value.keys[middle_index]" /* 4 */,
+    int_keys ? "*key_value_int" : "key_value" /* 5 */,
+    int_keys ? "*single_value.int_keys[key_idx]" : "single_value.keys[key_idx]" /* 6 */,
+    int_keys ? "*key_value_int" : "key_value" /* 7 */,
+    int_keys ? "memmove(single_value.int_keys + key_idx + 1, single_value.int_keys + key_idx, "
+      "(single_value.n_elements - key_idx - 1) * sizeof(*single_value.int_keys));\n" : "" /* 8 */,
+    key_name, int_keys ? "single_value.int_keys[key_idx] = key_value_int;\n" : "" /* 9 */,
+    value_name_temp, key_name,
+    int_keys ? "single_value.int_keys[0] = " : "" /* 10 */,
+    int_keys ? name : "" /* 11 */,
+    int_keys ? "::get_int_from_key(key_value);\n" : "" /* 12 */,
+    value_name_temp, dispname);
 
   /* Const operator[] throws an error if over-indexing or if the template is not a specific value */
   def = mputprintf(def, "const %s& operator[](const %s& key_value) const;\n",
@@ -962,15 +1065,21 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "if (template_selection != SPECIFIC_VALUE) "
       "TTCN_error(\"Internal error: searching for a key in a non-specific template of type %s.\");\n"
     "int left_idx = 0;\n"
-    "int right_idx = single_value.n_elements - 1;\n"
+    "int right_idx = single_value.n_elements - 1;\n%s%s%s"
     "while (left_idx < right_idx) {\n"
     "int middle_index = left_idx + (right_idx - left_idx) / 2;\n"
-    "if (%s::compare_keys(*single_value.keys[middle_index], key_value)) left_idx = middle_index + 1;\n"
+    "if (%s < %s) left_idx = middle_index + 1;\n"
     "else right_idx = middle_index;\n"
-    "}\n"
+    "}\n%s"
     "if (*single_value.keys[left_idx] == key_value) return left_idx;\n"
     "return single_value.n_elements;\n"
-    "}\n\n", name, key_name, dispname, name);
+    "}\n\n", name, key_name, dispname,
+    int_keys ? "INTEGER* key_value_int = " : "",
+    int_keys ? name : "",
+    int_keys ? "::get_int_from_key(key_value);\n" : "",
+    int_keys ? "*single_value.int_keys[middle_index]" : "*single_value.keys[middle_index]",
+    int_keys ? "*key_value_int" : "key_value",
+    int_keys ? "delete key_value_int;\n" : "");
   
   /* Helper function, that returns whether a key is present in the map
      (used by ispresent(mapvar[key]), isbound(mapvar[key]) and isvalue(mapvar[key])) */
@@ -992,15 +1101,46 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "key_value.must_bound(\"Unmapping an unbound key in a value of type %s.\");\n"
     "int key_idx = find_key(key_value);\n"
     "if (key_idx != single_value.n_elements) {\n"
-    "delete single_value.keys[key_idx];\n"
+    "delete single_value.keys[key_idx];\n%s"
     "delete single_value.values[key_idx];\n"
     "--single_value.n_elements;\n"
     "memmove(single_value.keys + key_idx, single_value.keys + key_idx + 1, "
-      "(single_value.n_elements - key_idx) * sizeof(*single_value.keys));\n"
+      "(single_value.n_elements - key_idx) * sizeof(*single_value.keys));\n%s"
     "memmove(single_value.values + key_idx, single_value.values + key_idx + 1, "
       "(single_value.n_elements - key_idx) * sizeof(*single_value.values));\n"
     "}\n"
-    "}\n\n", name, key_name, dispname, dispname);
+    "}\n\n", name, key_name, dispname, dispname,
+    int_keys ? "delete single_value.int_keys[key_idx];\n" : "",
+    int_keys ? "memmove(single_value.int_keys + key_idx, single_value.int_keys + key_idx + 1, "
+      "(single_value.n_elements - key_idx) * sizeof(*single_value.int_keys));\n" : "");
+  
+  /* function that returns the current set of keys */
+  def = mputprintf(def, "%s_from from();\n", name);
+  src = mputprintf(src,
+    "%s_from %s_template::from()\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE) "
+      "TTCN_error(\"Retrieving the set of keys from a non-specific template of type %s.\");\n"
+    "%s_from ret_val;\n"
+    "ret_val.set_size(single_value.n_elements);\n"
+    "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++)\n"
+    "ret_val[elem_count] = *single_value.keys[elem_count];\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, dispname, name);
+  
+  /* function that returns the current set of values */
+  def = mputprintf(def, "%s_to_template to();\n", name);
+  src = mputprintf(src,
+    "%s_to_template %s_template::to()\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE) "
+      "TTCN_error(\"Retrieving the set of values from a non-specific template of type %s.\");\n"
+    "%s_to_template ret_val;\n"
+    "ret_val.set_size(single_value.n_elements);\n"
+    "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++)\n"
+    "ret_val[elem_count] = *single_value.values[elem_count];\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, dispname, name);
 
   /* set_size function */
   def = mputstr(def, "void set_size(int new_size);\n");
@@ -1015,7 +1155,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "set_selection(SPECIFIC_VALUE);\n"
     "single_value.n_elements = 0;\n"
     "single_value.max_elements = 0;\n"
-    "single_value.keys = NULL;\n"
+    "single_value.keys = NULL;\n%s"
     "single_value.values = NULL;\n"
     "}\n"
     "if (new_size > single_value.n_elements) {\n"
@@ -1023,13 +1163,17 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "single_value.max_elements = map_get_max_elements(new_size);\n"
     "if (single_value.max_elements > old_max_elements) {\n"
     "single_value.keys = (%s**)reallocate_pointers((void**)single_value.keys, "
-      "old_max_elements, single_value.max_elements);\n"
+      "old_max_elements, single_value.max_elements);\n%s"
     "single_value.values = (%s**)reallocate_pointers((void**)single_value.values, "
       "old_max_elements, single_value.max_elements);\n"
     "}\n"
     "single_value.n_elements = new_size;\n"
     "}\n"
-    "}\n\n", name, dispname, key_name, value_name_temp);
+    "}\n\n", name, dispname,
+    int_keys ? "single_value.int_keys = NULL;\n" : "", key_name,
+    int_keys ? "single_value.int_keys = (INTEGER**)reallocate_pointers("
+      "(void**)single_value.int_keys, old_max_elements, single_value.max_elements);\n" : "",
+    value_name_temp);
 
   /* raw length */
   def = mputstr(def, "int n_elem() const;\n");
@@ -1132,7 +1276,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "++i_v;\n"
     "++i_t;\n"
     "}\n"
-    "else if (%s::compare_keys(*single_value.keys[i_t], *other_value.val_ptr->keys[i_v])) {\n"
+    "else if (%s < %s) {\n"
     /* template key is less than value key -> omit must match the template */
     "if (!single_value.values[i_t]->match_omit(legacy)) return FALSE;\n"
     "++i_t;\n"
@@ -1177,12 +1321,15 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "TTCN_error(\"Matching with an uninitialized/unsupported template of type %s.\");\n"
     "}\n"
     "return FALSE;\n"
-    "}\n\n", name, name, name, dispname);
+    "}\n\n", name, name,
+    int_keys ? "*single_value.int_keys[i_t]" : "*single_value.keys[i_t]",
+    int_keys ? "*other_value.val_ptr->int_keys[i_v]" : "*other_value.val_ptr->keys[i_v]",
+    dispname);
 
     /* is_bound function */
   def = mputstr(def,
     "inline boolean is_bound() const \n"
-    "  {return template_selection != UNINITIALIZED_TEMPLATE; }\n");
+    "  { return template_selection != UNINITIALIZED_TEMPLATE; }\n");
 
   /* is_value operation */
   def = mputstr(def, "boolean is_value() const;\n");
@@ -1362,7 +1509,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
       "single_value.max_elements = map_get_max_elements(single_value.n_elements);\n"
       "if (single_value.n_elements < 0) "
         "TTCN_error(\"Text decoder: Negative size was received for a template of type %s.\");\n"
-      "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n"
+      "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n%s"
       "single_value.values = (%s**)allocate_pointers(single_value.max_elements);\n"
       "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {\n"
       "single_value.keys[elem_count] = new %s;\n"
@@ -1387,8 +1534,10 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
       "TTCN_error(\"Text decoder: An unknown/unsupported selection was "
       "received for a template of type %s.\");\n"
       "}\n"
-      "}\n\n", name, dispname, key_name, value_name_temp,
-      key_name, value_name_temp, name, dispname);
+      "}\n\n", name, dispname, key_name,
+      int_keys ? "single_value.int_keys = "
+        "(INTEGER**)allocate_pointers(single_value.max_elements);\n" : "",
+      value_name_temp, key_name, value_name_temp, name, dispname);
   }
 
   /* TTCN-3 ispresent() function */
