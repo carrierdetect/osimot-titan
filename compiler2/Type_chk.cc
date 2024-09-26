@@ -197,7 +197,7 @@ void Type::chk()
     u.class_->chk();
     break;
   case T_MAP:
-    chk_map();
+    chk_ttcn3_map();
     break;
   default:
     FATAL_ERROR("Type::chk()");
@@ -4012,19 +4012,19 @@ void Type::chk_Fat()
     u.fatref.fp_list->set_genname(get_genname_own());
 }
 
-void Type::chk_map()
+void Type::chk_ttcn3_map()
 {
   // todo: checks
-  u.map.set_of_keys_type = new Type(T_SETOF, u.map.from_type->clone());
-  u.map.set_of_keys_type->set_fullname(get_fullname() + ".<set_of_keys>");
-  u.map.set_of_keys_type->set_my_scope(my_scope);
-  u.map.set_of_keys_type->set_genname(get_genname_own() + "_from");
-  u.map.set_of_keys_type->chk();
-  u.map.set_of_values_type = new Type(T_SETOF, u.map.to_type->clone());
-  u.map.set_of_values_type->set_fullname(get_fullname() + ".<set_of_values>");
-  u.map.set_of_values_type->set_my_scope(my_scope);
-  u.map.set_of_values_type->set_genname(get_genname_own() + "_to");
-  u.map.set_of_values_type->chk();
+  u.ttcn3_map.set_of_keys_type = new Type(T_SETOF, u.ttcn3_map.from_type->clone());
+  u.ttcn3_map.set_of_keys_type->set_fullname(get_fullname() + ".<set_of_keys>");
+  u.ttcn3_map.set_of_keys_type->set_my_scope(my_scope);
+  u.ttcn3_map.set_of_keys_type->set_genname(get_genname_own() + "_from");
+  u.ttcn3_map.set_of_keys_type->chk();
+  u.ttcn3_map.set_of_values_type = new Type(T_SETOF, u.ttcn3_map.to_type->clone());
+  u.ttcn3_map.set_of_values_type->set_fullname(get_fullname() + ".<set_of_values>");
+  u.ttcn3_map.set_of_values_type->set_my_scope(my_scope);
+  u.ttcn3_map.set_of_values_type->set_genname(get_genname_own() + "_to");
+  u.ttcn3_map.set_of_values_type->chk();
   // todo: do these need a location?
 }
 

@@ -9,11 +9,16 @@
  *   Baranyi, Botond – initial implementation
  *
  ******************************************************************************/
-#ifndef MAP_HH
-#define MAP_HH
+#include "TTCN3_Map.hh"
 
-#include "Types.h"
-
-extern int map_get_max_elements(int n_elements);
-
-#endif
+int map_get_max_elements(int n_elements)
+{
+  if (n_elements <= 0) {
+    return 0;
+  }
+  int max_elements = 2;
+  while (max_elements < n_elements) {
+    max_elements *= 2;
+  }
+  return max_elements;
+}

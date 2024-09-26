@@ -9,8 +9,8 @@
  *   Baranyi, Botond – initial implementation
  *
  ******************************************************************************/
-#ifndef MAP_GEN_H
-#define MAP_GEN_H
+#ifndef TTCN3_MAP_GEN_H
+#define TTCN3_MAP_GEN_H
 
 #include "../datatypes.h"
 #include "compiler.h"
@@ -19,8 +19,8 @@
 extern "C" {
 #endif
 
-void defMapClass(const map_def *sdef, output_struct *output);
-void defMapTemplate(const map_def *sdef, output_struct *output);
+void defTtcn3MapClass(const ttcn3_map_def *sdef, output_struct *output);
+void defTtcn3MapTemplate(const ttcn3_map_def *sdef, output_struct *output);
 
 #ifdef __cplusplus
 } /* extern "C" */

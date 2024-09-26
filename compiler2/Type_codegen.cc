@@ -36,7 +36,7 @@
 #include "ttcn3/ArrayDimensions.hh"
 #include "ttcn3/Attributes.hh"
 #include "ttcn3/signature.h"
-#include "ttcn3/map_gen.h"
+#include "ttcn3/ttcn3_map_gen.h"
 #include "XerAttributes.hh"
 #include "ttcn3/RawAST.hh"
 #include "ttcn3/JsonAST.hh"
@@ -106,7 +106,7 @@ void Type::generate_code(output_struct *target)
       u.class_->generate_code(target);
       break;
     case T_MAP:
-      generate_code_map(target);
+      generate_code_ttcn3_map(target);
       break;
     default:
       generate_code_alias(target);
@@ -2803,30 +2803,30 @@ void Type::generate_code_Signature(output_struct *target)
   Free(sdef.exceptions.elements);
 }
 
-void Type::generate_code_map(output_struct* target)
+void Type::generate_code_ttcn3_map(output_struct* target)
 {
-  u.map.set_of_keys_type->generate_code(target);
-  u.map.set_of_values_type->generate_code(target);
+  u.ttcn3_map.set_of_keys_type->generate_code(target);
+  u.ttcn3_map.set_of_values_type->generate_code(target);
   stringpool pool;
-  map_def sdef;
+  ttcn3_map_def sdef;
   sdef.name = get_genname_own().c_str();
   sdef.dispname = get_fullname().c_str();
-  sdef.key_name = pool.add(u.map.from_type->get_genname_value(my_scope));
-  sdef.value_name = pool.add(u.map.to_type->get_genname_value(my_scope));
-  sdef.value_name_temp = pool.add(u.map.to_type->get_genname_template(my_scope));
+  sdef.key_name = pool.add(u.ttcn3_map.from_type->get_genname_value(my_scope));
+  sdef.value_name = pool.add(u.ttcn3_map.to_type->get_genname_value(my_scope));
+  sdef.value_name_temp = pool.add(u.ttcn3_map.to_type->get_genname_template(my_scope));
   sdef.containsClass = contains_class();
-  sdef.key_to_int_converter = u.map.from_type->generate_code_map_key_to_int(memptystr());
+  sdef.key_to_int_converter = u.ttcn3_map.from_type->generate_code_ttcn3_map_key_to_int(memptystr());
 
-  defMapClass(&sdef, target);
-  defMapTemplate(&sdef, target);
+  defTtcn3MapClass(&sdef, target);
+  defTtcn3MapTemplate(&sdef, target);
 
   Free(sdef.key_to_int_converter);
 }
 
-char* Type::generate_code_map_key_to_int(char* str)
+char* Type::generate_code_ttcn3_map_key_to_int(char* str)
 {
   if (is_ref()) {
-    return get_type_refd_last()->generate_code_map_key_to_int(str);
+    return get_type_refd_last()->generate_code_ttcn3_map_key_to_int(str);
   }
   switch (typetype) {
   case T_INT:

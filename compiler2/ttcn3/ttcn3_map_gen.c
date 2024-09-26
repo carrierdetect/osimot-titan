@@ -10,32 +10,32 @@
  *
  ******************************************************************************/
 #include "../../common/memory.h"
-#include "map_gen.h"
+#include "ttcn3_map_gen.h"
 
 #include "../main.hh"
 
 /** code generation for original runtime */
-//static void defMapClass1(const struct_of_def *sdef, output_struct *output);
-//static void defMapTemplate1(const struct_of_def *sdef, output_struct *output);
+//static void defTtcn3MapClass1(const struct_of_def *sdef, output_struct *output);
+//static void defTtcn3MapTemplate1(const struct_of_def *sdef, output_struct *output);
 /** code generation for alternative runtime (TITAN_RUNTIME_2) */
-//static void defMapClass2(const struct_of_def *sdef, output_struct *output);
-//static void defMapTemplate2(const struct_of_def *sdef, output_struct *output);
+//static void defTtcn3MapClass2(const struct_of_def *sdef, output_struct *output);
+//static void defTtcn3MapTemplate2(const struct_of_def *sdef, output_struct *output);
 
-/*void defMapClass(const struct_of_def *sdef, output_struct *output)
+/*void defTtcn3MapClass(const struct_of_def *sdef, output_struct *output)
 {
-  if (use_runtime_2 && !sdef->containsClass) defMapClass2(sdef, output);
-  else defMapClass1(sdef, output);
+  if (use_runtime_2 && !sdef->containsClass) defTtcn3MapClass2(sdef, output);
+  else defTtcn3MapClass1(sdef, output);
 }
 
-void defMapTemplate(const struct_of_def *sdef, output_struct *output)
+void defTtcn3MapTemplate(const struct_of_def *sdef, output_struct *output)
 {
-  if (use_runtime_2 && !sdef->containsClass) defMapTemplate2(sdef, output);
-  else defMapTemplate1(sdef, output);
+  if (use_runtime_2 && !sdef->containsClass) defTtcn3MapTemplate2(sdef, output);
+  else defTtcn3MapTemplate1(sdef, output);
 }*/
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 
-void defMapClass(const map_def* sdef, output_struct* output)
+void defTtcn3MapClass(const ttcn3_map_def* sdef, output_struct* output)
 {
   char* def = NULL;
   char* src = NULL;
@@ -52,7 +52,7 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "// written by %s in " __FILE__ " at %d\n"
 #endif
     "class %s : public Base_Type {\n"
-    "struct map_struct {\n"
+    "struct ttcn3_map_struct {\n"
     "int ref_count;\n"
     "int n_elements;\n"
     "int max_elements;\n"
@@ -96,7 +96,7 @@ void defMapClass(const map_def* sdef, output_struct* output)
   src = mputprintf(src,
     "%s::%s(null_type)\n"
     "{\n"
-    "val_ptr = new map_struct;\n"
+    "val_ptr = new ttcn3_map_struct;\n"
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
@@ -155,7 +155,7 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "%s& %s::operator=(null_type)\n"
     "{\n"
     "clean_up();\n"
-    "val_ptr = new map_struct;\n"
+    "val_ptr = new ttcn3_map_struct;\n"
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
@@ -224,17 +224,17 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "int key_idx = find_key(key_value);\n"
     "boolean new_key = val_ptr == NULL || key_idx == val_ptr->n_elements;\n"
     "if (val_ptr == NULL) {\n"
-    "val_ptr = new map_struct;\n"
+    "val_ptr = new ttcn3_map_struct;\n"
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
     "val_ptr->keys = NULL;\n%s" /* 1 */
     "val_ptr->values = NULL;\n"
     "} else if (val_ptr->ref_count > 1) {\n"
-    "struct map_struct* new_val_ptr = new map_struct;\n"
+    "struct ttcn3_map_struct* new_val_ptr = new ttcn3_map_struct;\n"
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements + (new_key ? 1 : 0);\n"
-    "new_val_ptr->max_elements = map_get_max_elements(new_val_ptr->n_elements);\n"
+    "new_val_ptr->max_elements = ttcn3_map_get_max_elements(new_val_ptr->n_elements);\n"
     "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n%s" /* 2 */
     "new_val_ptr->values = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
     "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++) {\n"
@@ -342,10 +342,10 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "int key_idx = find_key(key_value);\n"
     "if (key_idx != val_ptr->n_elements) {\n"
     "if (val_ptr->ref_count > 1) {\n"
-    "struct map_struct *new_val_ptr = new map_struct;\n"
+    "struct ttcn3_map_struct *new_val_ptr = new ttcn3_map_struct;\n"
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements - 1;\n"
-    "new_val_ptr->max_elements = map_get_max_elements(new_val_ptr->n_elements);\n"
+    "new_val_ptr->max_elements = ttcn3_map_get_max_elements(new_val_ptr->n_elements);\n"
     "new_val_ptr->keys = (%s**)allocate_pointers(new_val_ptr->max_elements);\n%s"
     "new_val_ptr->values = (%s**)allocate_pointers(new_val_ptr->max_elements);\n"
     "for (int elem_count = 0; elem_count < key_idx; elem_count++) {\n"
@@ -419,14 +419,14 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "TTCN_error(\"Internal error: Setting a negative size for a value of type %s.\");\n"
     "if (val_ptr != NULL && new_size < val_ptr->n_elements) clean_up();\n"
     "if (val_ptr == NULL) {\n"
-    "val_ptr = new map_struct;\n"
+    "val_ptr = new ttcn3_map_struct;\n"
     "val_ptr->ref_count = 1;\n"
     "val_ptr->n_elements = 0;\n"
     "val_ptr->max_elements = 0;\n"
     "val_ptr->keys = NULL;\n%s"
     "val_ptr->values = NULL;\n"
     "} else if (val_ptr->ref_count > 1) {\n"
-    "struct map_struct *new_val_ptr = new map_struct;\n"
+    "struct ttcn3_map_struct *new_val_ptr = new ttcn3_map_struct;\n"
     "new_val_ptr->ref_count = 1;\n"
     "new_val_ptr->n_elements = val_ptr->n_elements;\n"
     "new_val_ptr->max_elements = val_ptr->max_elements;\n"
@@ -441,7 +441,7 @@ void defMapClass(const map_def* sdef, output_struct* output)
     "}\n"
     "if (new_size > val_ptr->n_elements) {\n"
     "int old_max_elements = val_ptr->max_elements;\n"
-    "val_ptr->max_elements = map_get_max_elements(new_size);\n"
+    "val_ptr->max_elements = ttcn3_map_get_max_elements(new_size);\n"
     "if (val_ptr->max_elements > old_max_elements) {\n"
     "val_ptr->keys = (%s**)reallocate_pointers((void**)val_ptr->keys, "
       "old_max_elements, val_ptr->max_elements);\n%s"
@@ -569,12 +569,12 @@ void defMapClass(const map_def* sdef, output_struct* output)
       "void %s::decode_text(Text_Buf& text_buf)\n"
       "{\n"
       "clean_up();\n"
-      "val_ptr = new map_struct;\n"
+      "val_ptr = new ttcn3_map_struct;\n"
       "val_ptr->ref_count = 1;\n"
       "val_ptr->n_elements = text_buf.pull_int().get_val();\n"
       "if (val_ptr->n_elements < 0) TTCN_error(\"Text decoder: Negative size "
       "was received for a value of type %s.\");\n"
-      "val_ptr->max_elements = map_get_max_elements(val_ptr->n_elements);\n"
+      "val_ptr->max_elements = ttcn3_map_get_max_elements(val_ptr->n_elements);\n"
       "val_ptr->keys = (%s**)allocate_pointers(val_ptr->max_elements);\n"
       "val_ptr->values = (%s**)allocate_pointers(val_ptr->max_elements);\n"
       "for (int elem_count = 0; elem_count < val_ptr->n_elements; elem_count++) {\n"
@@ -628,7 +628,7 @@ void defMapClass(const map_def* sdef, output_struct* output)
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 
-void defMapTemplate(const map_def *sdef, output_struct *output)
+void defTtcn3MapTemplate(const ttcn3_map_def *sdef, output_struct *output)
 {
   char* def = NULL;
   char* src = NULL;
@@ -673,7 +673,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
       "if (!other_value.is_bound()) "
       "TTCN_error(\"Initialization of a template of type %s with an unbound value.\");\n"
       "single_value.n_elements = other_value.size_of();\n"
-      "single_value.max_elements = map_get_max_elements(single_value.n_elements);\n"
+      "single_value.max_elements = ttcn3_map_get_max_elements(single_value.n_elements);\n"
       "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n%s"
       "single_value.values = (%s**)allocate_pointers(single_value.max_elements);\n"
       "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {\n"
@@ -1160,7 +1160,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
     "}\n"
     "if (new_size > single_value.n_elements) {\n"
     "int old_max_elements = single_value.max_elements;\n"
-    "single_value.max_elements = map_get_max_elements(new_size);\n"
+    "single_value.max_elements = ttcn3_map_get_max_elements(new_size);\n"
     "if (single_value.max_elements > old_max_elements) {\n"
     "single_value.keys = (%s**)reallocate_pointers((void**)single_value.keys, "
       "old_max_elements, single_value.max_elements);\n%s"
@@ -1506,7 +1506,7 @@ void defMapTemplate(const map_def *sdef, output_struct *output)
       "case SPECIFIC_VALUE: {\n"
       "single_value.allow_others = text_buf.pull_int().get_val();\n"
       "single_value.n_elements = text_buf.pull_int().get_val();\n"
-      "single_value.max_elements = map_get_max_elements(single_value.n_elements);\n"
+      "single_value.max_elements = ttcn3_map_get_max_elements(single_value.n_elements);\n"
       "if (single_value.n_elements < 0) "
         "TTCN_error(\"Text decoder: Negative size was received for a template of type %s.\");\n"
       "single_value.keys = (%s**)allocate_pointers(single_value.max_elements);\n%s"

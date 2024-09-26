@@ -636,8 +636,8 @@ namespace Common {
       u.class_ = p.u.class_->clone();
       break;
     case T_MAP:
-      u.map.from_type = p.u.map.from_type->clone();
-      u.map.to_type = p.u.map.to_type->clone();
+      u.ttcn3_map.from_type = p.u.ttcn3_map.from_type->clone();
+      u.ttcn3_map.to_type = p.u.ttcn3_map.to_type->clone();
       break;
     default:
       FATAL_ERROR("Type::Type()");
@@ -826,10 +826,10 @@ namespace Common {
       delete u.class_;
       break;
     case T_MAP:
-      delete u.map.from_type;
-      delete u.map.to_type;
-      delete u.map.set_of_keys_type;
-      delete u.map.set_of_values_type;
+      delete u.ttcn3_map.from_type;
+      delete u.ttcn3_map.to_type;
+      delete u.ttcn3_map.set_of_keys_type;
+      delete u.ttcn3_map.set_of_values_type;
       break;
     default:
       FATAL_ERROR("Type::clean_up()");
@@ -1241,8 +1241,8 @@ namespace Common {
       if (p_type1 == NULL || p_type2 == NULL) {
         FATAL_ERROR("Type::Type");
       }
-      u.map.from_type = p_type1;
-      u.map.to_type = p_type2;
+      u.ttcn3_map.from_type = p_type1;
+      u.ttcn3_map.to_type = p_type2;
       break;
     default:
       FATAL_ERROR("Type::Type");
@@ -1583,8 +1583,8 @@ namespace Common {
       u.class_->set_fullname(p_fullname);
       break;
     case T_MAP:
-      u.map.from_type->set_fullname(p_fullname + ".<from_type>");
-      u.map.to_type->set_fullname(p_fullname + ".<to_type>");
+      u.ttcn3_map.from_type->set_fullname(p_fullname + ".<from_type>");
+      u.ttcn3_map.to_type->set_fullname(p_fullname + ".<to_type>");
       break;
     default:
       break;
@@ -1671,8 +1671,8 @@ namespace Common {
       u.class_->set_my_scope(p_scope);
       break;
     case T_MAP:
-      u.map.from_type->set_my_scope(p_scope);
-      u.map.to_type->set_my_scope(p_scope);
+      u.ttcn3_map.from_type->set_my_scope(p_scope);
+      u.ttcn3_map.to_type->set_my_scope(p_scope);
       break;
     default:
       break;
@@ -6378,8 +6378,8 @@ namespace Common {
     case T_ARRAY:
       return set_contains_class_cache(get_ofType()->contains_class());
     case T_MAP:
-      return set_contains_class_cache(u.map.from_type->contains_class() ||
-        u.map.to_type->contains_class());
+      return set_contains_class_cache(u.ttcn3_map.from_type->contains_class() ||
+        u.ttcn3_map.to_type->contains_class());
     default:
       return set_contains_class_cache(false);
     }
@@ -9000,9 +9000,9 @@ namespace Common {
     case T_MAP:
       DEBUG(level, "Type: map");
       DEBUG(level + 1, "from type:");
-      u.map.from_type->dump(level + 1);
+      u.ttcn3_map.from_type->dump(level + 1);
       DEBUG(level + 1, "to type:");
-      u.map.to_type->dump(level + 1);
+      u.ttcn3_map.to_type->dump(level + 1);
       break;
     case T_ANY_T:
       DEBUG(level, "Type: any");

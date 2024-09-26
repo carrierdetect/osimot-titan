@@ -61,7 +61,7 @@
 #include "Charstring.hh"
 #include "Universal_charstring.hh"
 #include "Struct_of.hh"
-#include "Map.hh"
+#include "TTCN3_Map.hh"
 #include "Optional.hh"
 #include "ASN_CharacterString.hh"
 #include "ASN_External.hh"

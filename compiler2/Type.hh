@@ -503,7 +503,7 @@ namespace Common {
         Type* to_type;
         Type* set_of_keys_type;
         Type* set_of_values_type;
-      } map;
+      } ttcn3_map;
     } u;
     static const char* type_as_string[];
     
@@ -928,7 +928,7 @@ namespace Common {
     void chk_Array();
     void chk_Signature();
     void chk_Fat();
-    void chk_map();
+    void chk_ttcn3_map();
   public:
     /** Checks whether the type can be the TTCN-3 address type. Not allowed:
      * the default type, references pointing to port types, component types
@@ -1381,8 +1381,8 @@ namespace Common {
     void generate_code_Array(output_struct *target);
     void generate_code_Fat(output_struct *target);
     void generate_code_Signature(output_struct *target);
-    void generate_code_map(output_struct* target);
-    char* generate_code_map_key_to_int(char* str);
+    void generate_code_ttcn3_map(output_struct* target);
+    char* generate_code_ttcn3_map_key_to_int(char* str);
     void generate_code_coding_handlers(output_struct *target);
     /** Returns whether the type needs an explicit C++ typedef alias and/or
      * an alias to a type descriptor of another type. It returns true for those

@@ -257,6 +257,6 @@ typedef struct {
     * or null, if the key type is already comparable */
   char* key_to_int_converter;
   boolean containsClass;
-} map_def;
+} ttcn3_map_def;
 
 #endif /* DATATYPES_H */
