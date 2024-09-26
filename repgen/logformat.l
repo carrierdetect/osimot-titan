@@ -188,12 +188,6 @@ static void write_line_buf(void)
     }
     replaced_tab_newline = 0;
   }
-  if (buf_size > MIN_BUFSIZE && buf_size > 2 * buf_len) {
-    /* reset the buffer size if a shorter one is enough */
-    Free(line_buf);
-    line_buf = (char *)Malloc(MIN_BUFSIZE);
-    buf_size = MIN_BUFSIZE;
-  }
   buf_len = 0;
   indent_level = 0;
   last_token = OTHER;
