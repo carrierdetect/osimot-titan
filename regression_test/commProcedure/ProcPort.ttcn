@@ -802,6 +802,34 @@ testcase tc_doneWithValueRedirect() runs on ProcComponent {
   setverdict(pass);
 }
 
+signature MySig(integer a, integer b);
+
+type port MyPort procedure {
+  inout MySig;
+}
+with { extension "internal" };
+
+type component MyComp {
+  port MyPort pt;
+}
+
+testcase tc_paramRedirectWithNotUsedSymbol() runs on MyComp {
+  connect(self:pt, self:pt);
+  var integer v_par;
+
+  pt.call(MySig: { 1, 0 }, nowait);
+  
+  timer t := 0.5;
+  t.start;
+  alt {
+    [] pt.getcall(MySig: { ?, 0 }) -> param(v_par, -) {
+      if (v_par == 1) { setverdict(pass); }
+      else { setverdict(fail, "invalid parameter: ", v_par); }
+    }
+    [] t.timeout { setverdict(fail, "timeout"); }
+  }
+}
+
 control {
   execute(tc1_Call());
   execute(tc2_Call());
@@ -818,5 +846,6 @@ control {
   execute(tc_GetReplyParameters());
   execute(tc_MatchingWithAnyOrOmit());
   execute(tc_doneWithValueRedirect());
+  execute(tc_paramRedirectWithNotUsedSymbol());
 }
 }

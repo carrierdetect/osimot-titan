@@ -11053,18 +11053,20 @@ error:
     }
     for (size_t i = 0; i < nof_ves; i++) {
       VariableEntry *t_ve = ves->get_ve_byIndex(i);
-      if (i < nof_pars) {
-	SignatureParam *t_par = is_out ? p_parlist->get_out_param_byIndex(i)
-	  : p_parlist->get_in_param_byIndex(i);
-	Error_Context cntxt(t_ve, "In variable entry #%lu (for parameter `%s')",
-	  static_cast<unsigned long>(i + 1), t_par->get_id().get_dispname().c_str());
-        chk_variable_ref(t_ve->get_ref(), t_par->get_type());
-      } else {
-	Error_Context cntxt(t_ve, "In variable entry #%lu",
-          static_cast<unsigned long>(i + 1));
-        chk_variable_ref(t_ve->get_ref(), 0);
+      if (t_ve->get_ref() != NULL) {
+        if (i < nof_pars) {
+          SignatureParam *t_par = is_out ? p_parlist->get_out_param_byIndex(i)
+            : p_parlist->get_in_param_byIndex(i);
+          Error_Context cntxt(t_ve, "In variable entry #%lu (for parameter `%s')",
+            static_cast<unsigned long>(i + 1), t_par->get_id().get_dispname().c_str());
+          chk_variable_ref(t_ve->get_ref(), t_par->get_type());
+        } else {
+          Error_Context cntxt(t_ve, "In variable entry #%lu",
+            static_cast<unsigned long>(i + 1));
+          chk_variable_ref(t_ve->get_ref(), 0);
+        }
+        t_ve->get_ref()->set_ref_side(Common::Ref_simple::LHS_REF);
       }
-      t_ve->get_ref()->set_ref_side(Common::Ref_simple::LHS_REF);
     }
   }
 
