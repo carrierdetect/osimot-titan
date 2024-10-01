@@ -12416,24 +12416,10 @@ namespace Ttcn {
           "@fuzzy parameters is not supported");
       }
       if(t_ap->get_selection() != ActualPar::AP_REF) continue;
-      switch(t_fp->get_asstype()) {
-      case Common::Assignment::A_PAR_VAL_OUT:
-      case Common::Assignment::A_PAR_VAL_INOUT:
-      case Common::Assignment::A_PAR_TEMPL_OUT:
-      case Common::Assignment::A_PAR_TEMPL_INOUT:
-      case Common::Assignment::A_PAR_TIMER:
-        //the checking shall be performed for these parameter types
-        break;
-      case Common::Assignment::A_PAR_PORT:
-        // port parameters are always correct because ports can be defined
-        // only in component types
-        continue;
-      default:
-        FATAL_ERROR("FormalParList::chk_activate_argument()");
-      }
       Reference *t_ref = t_ap->get_Ref();
       Common::Assignment *t_par_ass = t_ref->get_refd_assignment();
       if(!t_par_ass) FATAL_ERROR("FormalParList::chk_activate_argument()");
+      bool display_warning = true;
       switch (t_par_ass->get_asstype()) {
       case Common::Assignment::A_VAR:
       case Common::Assignment::A_EXCEPTION: // TODO: can exceptions be of 'default' type?
@@ -12447,6 +12433,7 @@ namespace Ttcn {
             "variables and timers defined in the component type can be passed "
             "to activated defaults", static_cast<unsigned long> (i + 1), p_description,
             t_par_ass->get_description().c_str());
+          display_warning = false;
           ret_val = false;
         }
         break;
@@ -12471,10 +12458,17 @@ namespace Ttcn {
             "variables and timers defined in the component type can be passed "
             "to activated defaults", static_cast<unsigned long> (i + 1), p_description,
             t_par_ass->get_description().c_str());
+          display_warning = false;
           ret_val = false;
         } }
       default:
         break;
+      }
+      if (display_warning) {
+        // display a warning, if no errors have been displayed for this parameter
+        t_ref->warning("An altstep activated as default cannot have %s "
+          "according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility",
+          t_fp->get_assname());
       }
     }
     return ret_val;

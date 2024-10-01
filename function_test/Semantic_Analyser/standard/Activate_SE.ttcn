@@ -15,7 +15,14 @@ const default c_def := null;
 
 type integer IntAlias;
 
-type component CT {}
+type port PT message { inout integer }
+
+type component CT {
+  port PT pt;
+  timer tmr;
+  var integer cv;
+  var template integer cvt;
+}
 
 testcase tc_activate() runs on CT { //^In testcase definition//
   var default v_def := null;
@@ -33,6 +40,49 @@ testcase tc_activate() runs on CT { //^In testcase definition//
   activate(IntAlias); //^In activate statement// //Reference to a default value was expected in the argument instead of type//
   
   deactivate(v_def, v_cs); //^In deactivate statement// //A value or expression of type boolean was expected//
+}
+
+altstep as1(inout integer p) runs on CT {
+  [] tmr.timeout { }
+}
+
+altstep as2(out integer p) runs on CT {
+  [] tmr.timeout { }
+}
+
+altstep as3(inout template integer p) runs on CT {
+  [] tmr.timeout { }
+}
+
+altstep as4(out template integer p) runs on CT {
+  [] tmr.timeout { }
+}
+
+altstep as5(timer p) runs on CT {
+  [] tmr.timeout { }
+}
+
+altstep as6(PT p) runs on CT {
+  [] tmr.timeout { }
+}
+
+type altstep AS_Type(timer p) runs on CT;
+type altstep AS_Type2(PT p) runs on CT;
+
+testcase tc_activate_warn() runs on CT { //^In testcase definition//
+  var default v_def := activate(as1(cv)); //^In variable definition// //^In `activate\(\)' operation// //warning: An altstep activated as default cannot have `inout' value parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
+  
+  v_def := activate(as2(cv)); //^In variable assignment// //^In `activate\(\)' operation// //warning: An altstep activated as default cannot have `out' value parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
+  
+  activate(as3(cvt)); //^In activate statement// //warning: An altstep activated as default cannot have `inout' template parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
+  
+  v_def := activate(as4(cvt)); //^In variable assignment// //^In `activate\(\)' operation// //warning: An altstep activated as default cannot have `out' template parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
+  
+  var AS_Type v_as1 := refers(as5);
+  v_def := activate(derefers(v_as1)(tmr)); //^In variable assignment// //^In `activate\(\)' operation// //warning: An altstep activated as default cannot have timer parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
+  
+  var AS_Type2 v_as2 := refers(as6);
+  v_def := activate(derefers(v_as2)(pt)); //^In variable assignment// //^In `activate\(\)' operation// //warning: An altstep activated as default cannot have port parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//
 }
 
 }
