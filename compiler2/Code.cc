@@ -50,6 +50,8 @@ namespace Common {
     output->source.static_conversion_function_bodies = NULL;
     output->functions.pre_init = NULL;
     output->functions.post_init = NULL;
+    output->functions.post_init_comps = NULL;
+    output->functions.post_init_defpars = NULL;
     output->functions.set_param = NULL;
     output->functions.get_param = NULL;
     output->functions.log_param = NULL;
@@ -134,6 +136,10 @@ namespace Common {
       mputstr(dest->functions.pre_init, src->functions.pre_init);
     dest->functions.post_init =
       mputstr(dest->functions.post_init, src->functions.post_init);
+    dest->functions.post_init_comps =
+      mputstr(dest->functions.post_init_comps, src->functions.post_init_comps);
+    dest->functions.post_init_defpars =
+      mputstr(dest->functions.post_init_defpars, src->functions.post_init_defpars);
     dest->functions.set_param =
       mputstr(dest->functions.set_param, src->functions.set_param);
     dest->functions.get_param =
@@ -173,6 +179,8 @@ namespace Common {
     Free(output->source.static_conversion_function_bodies);
     Free(output->functions.pre_init);
     Free(output->functions.post_init);
+    Free(output->functions.post_init_comps);
+    Free(output->functions.post_init_defpars);
     Free(output->functions.set_param);
     Free(output->functions.get_param);
     Free(output->functions.log_param);

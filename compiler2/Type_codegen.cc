@@ -3701,7 +3701,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
 
 void Type::generate_code_object(const_def *cdef, Scope *p_scope,
   const string& name, const char *prefix, bool is_template, bool has_err_descr,
-  bool in_class, const char* custom_type_name)
+  bool in_class, const char* custom_type_name, const char* init_str)
 {
   string type_name;
   if (custom_type_name != NULL) {
@@ -3723,9 +3723,9 @@ void Type::generate_code_object(const_def *cdef, Scope *p_scope,
         in_class ? "" : "extern ", type_name_str, prefix, name_str);
     }
     if (!in_class) {
-      cdef->def = mputprintf(cdef->def, "%s%s %s%s;\n"
+      cdef->def = mputprintf(cdef->def, "%s%s %s%s%s;\n"
         "const %s& %s = %s%s;\n", split_to_slices || has_err_descr ? "" : "static ",
-        type_name_str, prefix, name_str, type_name_str, name_str, prefix, name_str);
+        type_name_str, prefix, name_str, init_str, type_name_str, name_str, prefix, name_str);
     }
     else {
       cdef->def = mputprintf(cdef->def, ", %s(%s%s)", name_str, prefix, name_str);
@@ -3734,14 +3734,15 @@ void Type::generate_code_object(const_def *cdef, Scope *p_scope,
     cdef->decl = mputprintf(cdef->decl, "%s%s %s;\n",
       in_class ? "" : "extern ", type_name_str, name_str);
     if (!in_class) {
-      cdef->def = mputprintf(cdef->def, "%s %s;\n",
-        type_name_str, name_str);
+      cdef->def = mputprintf(cdef->def, "%s %s%s;\n",
+        type_name_str, name_str, init_str);
     }
   }
 }
 
 void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
-                                Identifier* class_id, const char* custom_type_name)
+                                Identifier* class_id, const char* custom_type_name,
+                                const char* init_str)
 {
   bool is_template = FALSE;
   switch (p_setting->get_st()) {
@@ -3766,7 +3767,7 @@ void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
   // regenerated
   generate_code_object(cdef, p_setting->get_my_scope(),
     p_setting->get_genname_own(), p_setting->get_genname_prefix(),
-    is_template, use_runtime_2, class_id != NULL, custom_type_name);
+    is_template, use_runtime_2, class_id != NULL, custom_type_name, init_str);
 }
 
 void Type::generate_json_schema(JSON_Tokenizer& json, bool embedded, bool as_value)

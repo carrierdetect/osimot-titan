@@ -378,6 +378,8 @@ void CodeGenHelper::finalize_generation(Type* type) {
 
   transfer_value(dst.functions.pre_init,  src.functions.pre_init);
   transfer_value(dst.functions.post_init, src.functions.post_init);
+  transfer_value(dst.functions.post_init_comps, src.functions.post_init_comps);
+  transfer_value(dst.functions.post_init_defpars, src.functions.post_init_defpars);
 
   transfer_value(dst.functions.set_param, src.functions.set_param);
   transfer_value(dst.functions.get_param, src.functions.get_param);

@@ -56,7 +56,7 @@ public:
     const char *function_name, Text_Buf& function_arguments);
 
   static void initialize_component(const char *module_name,
-    const char *component_type, boolean init_base_comps);
+    const char *component_type, boolean init_base_comps, boolean ignore_ports);
   static void initialize_system_port(const char* module_name,
     const char* component_type, const char* port_name);
 
@@ -127,7 +127,7 @@ public:
   typedef Module_Param* (*get_param_func_t)(Module_Param_Name& param_name);
   typedef void (*log_param_func_t)();
   typedef boolean (*initialize_component_func_t)(const char *component_type,
-    boolean init_base_comps);
+    boolean init_base_comps, boolean ignore_ports);
   typedef boolean (*initialize_system_port_func_t)(const char* component_type,
     const char* port_name);
   typedef boolean (*start_func_t)(const char *function_name,

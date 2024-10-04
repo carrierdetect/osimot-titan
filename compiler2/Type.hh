@@ -1438,12 +1438,14 @@ namespace Common {
      * Value or Template object in the AST (e.g. in case of variables). */
     void generate_code_object(const_def *cdef, Scope* p_scope,
       const string& name, const char *prefix, bool is_template,
-      bool has_err_descr, bool in_class, const char* custom_type_name = NULL);
+      bool has_err_descr, bool in_class, const char* custom_type_name = NULL,
+      const char* init_str = "");
     /** Generates the declaration and definition of a C++ value or template
      * object governed by \a this into \a cdef based on the attributes of
      * \a p_setting. */
     void generate_code_object(const_def *cdef, GovernedSimple *p_setting,
-      Identifier* class_id, const char* custom_type_name = NULL);
+      Identifier* class_id, const char* custom_type_name = NULL,
+      const char* init_str = "");
   private:
     virtual string create_stringRepr();
   public:

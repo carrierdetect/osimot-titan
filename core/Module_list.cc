@@ -141,7 +141,7 @@ void Module_List::start_function(const char *module_name,
 }
 
 void Module_List::initialize_component(const char *module_name,
-  const char *component_type, boolean init_base_comps)
+  const char *component_type, boolean init_base_comps, boolean ignore_ports)
 {
   TTCN_Module *module_ptr = lookup_module(module_name);
   if (module_ptr == NULL)
@@ -150,7 +150,7 @@ void Module_List::initialize_component(const char *module_name,
     TTCN_error("Internal error: Module %s does not have component types.",
       module_name);
   else if (!module_ptr->initialize_component_func(component_type,
-    init_base_comps))
+    init_base_comps, ignore_ports))
     TTCN_error("Internal error: Component type %s does not exist in "
       "module %s.", component_type, module_name);
 }

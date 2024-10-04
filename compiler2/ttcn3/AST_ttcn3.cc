@@ -10685,7 +10685,7 @@ namespace Ttcn {
       if (scope != NULL && def->get_asstype() == A_CONSTRUCTOR) {
 	scope->get_scope_class()->add_defpar(this);
       }
-      defval.ap = chk_actual_par(default_value, Type::EXPECTED_STATIC_VALUE);
+      defval.ap = chk_actual_par(default_value, Type::EXPECTED_DYNAMIC_VALUE);
       delete default_value;
       if (!semantic_check_only)
         defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
@@ -10779,7 +10779,7 @@ namespace Ttcn {
       FATAL_ERROR("FormalPar::replace_defval");
     }
     delete defval.ap;
-    defval.ap = chk_actual_par(p_new_defval, Common::Type::EXPECTED_STATIC_VALUE);
+    defval.ap = chk_actual_par(p_new_defval, Common::Type::EXPECTED_DYNAMIC_VALUE);
     delete p_new_defval;
     if (!semantic_check_only) {
       defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
@@ -11462,14 +11462,27 @@ namespace Ttcn {
       }
       string val_name = defpar_wrapper ? tmp_id :
         (val->get_lhs_name() + (any_type_par ? string("_data") : string()));
-      if (use_runtime_2 && TypeConv::needs_conv_refd(val)) {
-        str = TypeConv::gen_conv_code_refd(str, val_name.c_str(), val);
-      } else {
-        string address_postfix;
-        if (type != NULL && type->is_address() && !val->has_single_expr()) {
-          address_postfix = "()";
+      if (eval != NORMAL_EVAL) {
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        LazyFuzzyParamData::init(used_as_lvalue);
+        LazyFuzzyParamData::generate_code(&expr, val, my_scope, eval == LAZY_EVAL);
+        LazyFuzzyParamData::clean();
+        if (expr.preamble != NULL) {
+          str = mputstr(str, expr.preamble);
         }
-        str = val->generate_code_init(str, (val_name + address_postfix).c_str());
+        str = mputprintf(str, "%s = %s;\n", val_name.c_str(), expr.expr);
+        Code::free_expr(&expr);
+      } else {
+        if (use_runtime_2 && TypeConv::needs_conv_refd(val)) {
+          str = TypeConv::gen_conv_code_refd(str, val_name.c_str(), val);
+        } else {
+          string address_postfix;
+          if (type != NULL && type->is_address() && !val->has_single_expr()) {
+            address_postfix = "()";
+          }
+          str = val->generate_code_init(str, (val_name + address_postfix).c_str());
+        }
       }
       if (defpar_wrapper) {
         str = mputprintf(str, "def_val = %s;\n", tmp_id.c_str());
@@ -11496,12 +11509,26 @@ namespace Ttcn {
         }
         string temp_name = defpar_wrapper ? tmp_id :
           (ti->get_Template()->get_lhs_name() + (any_type_par ? string("_data") : string()));
-        string address_postfix;
-        if (type != NULL && type->is_address() && !ti->has_single_expr()) {
-          address_postfix = "()";
+        if (eval != NORMAL_EVAL) {
+          expression_struct_t expr;
+          Code::init_expr(&expr);
+          LazyFuzzyParamData::init(used_as_lvalue);
+          LazyFuzzyParamData::generate_code(&expr, ti, defval.ap->get_gen_restriction_check(),
+            my_scope, eval == LAZY_EVAL);
+          LazyFuzzyParamData::clean();
+          if (expr.preamble != NULL) {
+            str = mputstr(str, expr.preamble);
+          }
+          str = mputprintf(str, "%s = %s;\n", temp_name.c_str(), expr.expr);
+          Code::free_expr(&expr);
+        } else {
+          string address_postfix;
+          if (type != NULL && type->is_address() && !ti->has_single_expr()) {
+            address_postfix = "()";
+          }
+          str = generate_code_defval_template(str, ti, temp_name + address_postfix,
+            defval.ap->get_gen_restriction_check());
         }
-        str = generate_code_defval_template(str, ti, temp_name + address_postfix,
-          defval.ap->get_gen_restriction_check());
         if (defpar_wrapper) {
           str = mputprintf(str, "def_val = %s;\n", tmp_id.c_str());
         }
@@ -11565,9 +11592,18 @@ namespace Ttcn {
       Value *val = defval.ap->get_Value();
       const_def cdef;
       Code::init_cdef(&cdef);
+      string type_name = type->get_genname_value(my_scope, address_wrapper);
+      if (eval != NORMAL_EVAL) {
+        type_name = string("Lazy_Fuzzy_Var< ") + type_name + string(" >");
+      }
+      const char* init_str;
+      switch (eval) {
+        case FUZZY_EVAL: init_str = "(TRUE)"; break;
+        case LAZY_EVAL: init_str = "(FALSE)"; break;
+        default: init_str = ""; break;
+      }
       type->generate_code_object(&cdef, val, NULL,
-        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : 
-        type->get_genname_value(my_scope, address_wrapper).c_str());
+        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : type_name.c_str(), init_str);
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);
       if (any_type_par) {
@@ -11584,9 +11620,18 @@ namespace Ttcn {
       Template *temp = ti->get_Template();
       const_def cdef;
       Code::init_cdef(&cdef);
+      string type_name = type->get_genname_template(my_scope, address_wrapper);
+      if (eval != NORMAL_EVAL) {
+        type_name = string("Lazy_Fuzzy_Var< ") + type_name + string(" >");
+      }
+      const char* init_str;
+      switch (eval) {
+        case FUZZY_EVAL: init_str = "(TRUE)"; break;
+        case LAZY_EVAL: init_str = "(FALSE)"; break;
+        default: init_str = ""; break;
+      }
       type->generate_code_object(&cdef, temp, NULL,
-        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) :
-        type->get_genname_template(my_scope, address_wrapper).c_str());
+        defpar_wrapper ? scope->get_scope_class()->get_defpar_type_name(this) : type_name.c_str(), init_str);
       Code::merge_cdef(target, &cdef);
       Code::free_cdef(&cdef);
       if (any_type_par) {
@@ -11601,7 +11646,7 @@ namespace Ttcn {
       FATAL_ERROR("FormalPar::generate_code()");
     }
     if (!defpar_wrapper) {
-      target->functions.post_init = generate_code_defval(target->functions.post_init);
+      target->functions.post_init_defpars = generate_code_defval(target->functions.post_init_defpars);
     } // otherwise the default value generation is handled by the calling function
   }
 
@@ -11724,7 +11769,7 @@ namespace Ttcn {
         str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s%s",
           type_str.c_str(), p_prefix, name_str);
         if (gen_init) {
-          str = mputprintf(str, "(&%s)", tmp_id.c_str());
+          str = mputprintf(str, "(%s)", tmp_id.c_str());
         }
         str = mputstr(str, ";\n");
       } else {
@@ -11950,14 +11995,14 @@ namespace Ttcn {
           break;
         case ActualPar::AP_VALUE: {
           Value *v = defval->get_Value();
-          if (!par->has_defpar_wrapper()) {
+          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL) {
             v->set_genname_prefix("const_");
           }
           v->set_genname_recursive(embedded_genname);
           break; }
         case ActualPar::AP_TEMPLATE: {
           Template *t = defval->get_TemplateInstance()->get_Template();
-          if (!par->has_defpar_wrapper()) {
+          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL) {
             t->set_genname_prefix("template_");
           }
           t->set_genname_recursive(embedded_genname);
@@ -13239,19 +13284,10 @@ namespace Ttcn {
         }
         break;
       case AP_VALUE:
-        if (param_eval != NORMAL_EVAL) {
-          LazyFuzzyParamData::generate_code_ap_default_value(expr, act->val, my_scope,
-            param_eval == LAZY_EVAL);
-        } else {
-          expr->expr = mputstr(expr->expr, act->val->get_genname_own(my_scope).c_str());
-        }
+        expr->expr = mputstr(expr->expr, act->val->get_genname_own(my_scope).c_str());
         break;
       case AP_TEMPLATE:
-        if (param_eval != NORMAL_EVAL) {
-          LazyFuzzyParamData::generate_code_ap_default_ti(expr, act->temp, my_scope,
-            param_eval == LAZY_EVAL);
-        }
-        else if (use_runtime_2 && (formal_par == NULL || !formal_par->has_defpar_wrapper())) {
+        if (use_runtime_2 && (formal_par == NULL || !formal_par->has_defpar_wrapper())) {
           // use the actual parameter's scope, not the formal parameter's
           act->temp->set_my_scope(my_scope);
           Template* temp_ = act->temp->get_Template();

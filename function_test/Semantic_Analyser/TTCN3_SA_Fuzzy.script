@@ -118,7 +118,7 @@ Action: 1
 :xmp tab=0.
 
 <TC - Fuzzy variable - as function formal parameter - from default parameter 1>
-<COMPILE>
+<EXECUTE>
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -147,8 +147,27 @@ control
 }
 }
 <END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := LOG_ALL | WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
 <RESULT IF_PASS COUNT 1>
-Reference to a static value was expected instead of the return value of function
+Action: 1
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+Action: 2
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+Action: 3
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -273,7 +292,7 @@ Action: 3
 :xmp tab=0.
 
 <TC - Fuzzy variable - as function formal parameter - override default parameter 2>
-<COMPILE>
+<EXECUTE>
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -302,8 +321,21 @@ control
 }
 }
 <END_MODULE>
-<RESULT IF_PASS COUNT 1>
-Reference to a static value was expected instead of the return value of function
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := LOG_ALL | WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT IF_PASS COUNT 3>
+Action: 1
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -399,7 +431,7 @@ Action: 1
 :xmp tab=0.
 
 <TC - Fuzzy variable - as testcase formal parameter - from default parameter 1>
-<COMPILE>
+<EXECUTE>
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -423,8 +455,27 @@ control
 }
 }
 <END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := LOG_ALL | WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
 <RESULT IF_PASS COUNT 1>
-Reference to a static value was expected instead of the return value of function
+Action: 1
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+Action: 2
+<END_RESULT>
+<RESULT IF_PASS COUNT 1>
+Action: 3
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -520,7 +571,7 @@ A definition without `runs on' clause cannot call function .*, which runs on com
 :xmp tab=0.
 
 <TC - Fuzzy variable - as testcase formal parameter - override default parameter 2>
-<COMPILE>
+<EXECUTE>
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -544,8 +595,21 @@ control
 }
 }
 <END_MODULE>
-<RESULT IF_PASS COUNT 1>
-Reference to a static value was expected instead of the return value of function
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := LOG_ALL | WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT IF_PASS COUNT 3>
+Action: 1
 <END_RESULT>
 <END_TC>
 :exmp.
@@ -685,7 +749,7 @@ Action: 1
 :xmp tab=0.
 
 <TC - Fuzzy variable - as altstep formal parameter - override default parameter 1>
-<COMPILE>
+<EXECUTE>
 <VERDICT_LEAF PASS>
 <MODULE TTCN Temp Temp.ttcn>
 module Temp {
@@ -721,8 +785,21 @@ control
 }
 }
 <END_MODULE>
-<RESULT IF_PASS COUNT 1>
-Reference to a static value was expected instead of the return value of function
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := LOG_ALL | WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT IF_PASS COUNT 3>
+Action: 1
 <END_RESULT>
 <END_TC>
 :exmp.

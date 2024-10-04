@@ -59,6 +59,8 @@ extern "C" {
     struct {
       char *pre_init;  /**< Code for pre_init_module() */
       char *post_init; /**< Code for post_init_module() */
+      char *post_init_comps; /**< Component variable initialization code for post_init_module() */
+      char *post_init_defpars; /**< Default parameter initialization code for post_init_module() */
       char *set_param; /**< Code for set_module_param() */
       char *get_param; /**< Code for get_module_param() */
       char *log_param; /**< Code for log_module_param() */
