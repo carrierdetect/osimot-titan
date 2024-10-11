@@ -227,7 +227,7 @@ void TTCN_Runtime::initialize_component_type()
     TTCN_Runtime::get_testcase_name());
 
   Module_List::initialize_component(component_type.module_name,
-    component_type.definition_name, TRUE, FALSE);
+    component_type.definition_name, TRUE);
   PORT::set_parameters((component)self, component_name);
   PORT::all_start();
 

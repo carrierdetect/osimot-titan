@@ -3982,6 +3982,87 @@ end:
     }
   }
 
+  bool Template::contains_compvar()
+  {
+    if (length_restriction != NULL) {
+      if (length_restriction->get_is_range()) {
+        if (length_restriction->get_lower_value()->contains_compvar() ||
+            (length_restriction->get_upper_value() != NULL &&
+             length_restriction->get_upper_value()->contains_compvar())) {
+          return true;
+        }
+      }
+      else if (length_restriction->get_single_value()->contains_compvar()) {
+        return true;
+      }
+    }
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      return u.specific_value->contains_compvar();
+    case TEMPLATE_REFD:
+      return u.ref.ref->contains_compvar();
+    case TEMPLATE_INVOKE:
+      if (u.invoke.ap_list != NULL) {
+        for (size_t i = 0; i < u.invoke.ap_list->get_nof_pars(); i++) {
+          if (u.invoke.ap_list->get_par(i)->contains_compvar()) {
+            return true;
+          }
+        }
+      }
+      return u.invoke.v->contains_compvar();
+    case TEMPLATE_LIST:
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case SUPERSET_MATCH:
+    case SUBSET_MATCH:
+    case PERMUTATION_MATCH:
+    case CONJUNCTION_MATCH:
+      for (size_t i = 0; i < u.templates->get_nof_ts(); i++) {
+        if (u.templates->get_t_byIndex(i)->contains_compvar()) {
+          return true;
+        }
+      }
+      return false;
+    case NAMED_TEMPLATE_LIST:
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        if (u.named_templates->get_nt_byIndex(i)->get_template()->contains_compvar()) {
+          return true;
+        }
+      }
+      return false;
+    case INDEXED_TEMPLATE_LIST:
+      for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++) {
+        if (u.indexed_templates->get_it_byIndex(i)->get_template()->contains_compvar()) {
+          return true;
+        }
+      }
+      return false;
+    case VALUE_RANGE:
+      return (u.value_range->get_min_v() != NULL && u.value_range->get_min_v()->contains_compvar()) ||
+        (u.value_range->get_max_v() != NULL && u.value_range->get_max_v()->contains_compvar());
+    case CSTR_PATTERN:
+    case USTR_PATTERN:
+      //u.pstring->contains_compvar(); todo
+      return true;
+    case DECODE_MATCH:
+      return (u.dec_match.str_enc != NULL && u.dec_match.str_enc->contains_compvar()) ||
+        u.dec_match.target->contains_compvar();
+    case TEMPLATE_CONCAT:
+      if (!use_runtime_2) {
+        FATAL_ERROR("Template::contains_compvar()");
+      }
+      return u.concat.op1->contains_compvar() || u.concat.op2->contains_compvar();
+      break;
+    case IMPLICATION_MATCH:
+      return u.implication.precondition->contains_compvar() ||
+        u.implication.implied_template->contains_compvar();
+    case DYNAMIC_MATCH:
+      return true; // todo
+    default:
+      return false;
+    }
+  }
+
   void Template::set_gen_class_defpar_prefix()
   {
     switch (templatetype) {
@@ -6842,6 +6923,12 @@ compile_time:
       derived_reference->chk_class_member(p_class);
     }
     template_body->chk_class_member(p_class);
+  }
+
+  bool TemplateInstance::contains_compvar()
+  {
+    return template_body->contains_compvar() ||
+      (derived_reference != NULL && derived_reference->contains_compvar());
   }
 
   void TemplateInstance::set_gen_class_defpar_prefix()

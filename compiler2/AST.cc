@@ -956,16 +956,6 @@ namespace Common {
         output->functions.pre_init = NULL;
         has_pre_init = true;
       }
-      if (output->functions.post_init_comps != NULL) {
-        output->functions.post_init = mputstr(output->functions.post_init, output->functions.post_init_comps);
-        Free(output->functions.post_init_comps);
-        output->functions.post_init_comps = NULL;
-      }
-      if (output->functions.post_init_defpars != NULL) {
-        output->functions.post_init = mputstr(output->functions.post_init, output->functions.post_init_defpars);
-        Free(output->functions.post_init_defpars);
-        output->functions.post_init_defpars = NULL;
-      }
       bool has_post_init_before_tcov = output->functions.post_init != NULL;
       // post_init function
       if (output->functions.post_init) {
@@ -1087,13 +1077,12 @@ namespace Common {
       output->source.static_function_prototypes =
 	mputprintf(output->source.static_function_prototypes,
 	  "%sboolean init_comp_type("
-	  "const char *component_type, boolean init_base_comps, boolean ignore_ports);\n", split_to_slices ? "extern " : "static ");
+	  "const char *component_type, boolean init_base_comps);\n", split_to_slices ? "extern " : "static ");
       output->source.static_function_bodies =
 	mputprintf(output->source.static_function_bodies,
 	  "%sboolean init_comp_type(const char *component_type, "
-	    "boolean init_base_comps, boolean ignore_ports)\n"
-	  "{\n(void)init_base_comps;\n"
-    "(void)ignore_ports;\n", split_to_slices ? "" : "static ");
+	    "boolean init_base_comps)\n"
+	  "{\n(void)init_base_comps;\n", split_to_slices ? "" : "static ");
       output->source.static_function_bodies =
         mputstr(output->source.static_function_bodies,
 	  output->functions.init_comp);

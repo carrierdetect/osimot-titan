@@ -481,9 +481,6 @@ void ComponentTypeBody::generate_code(output_struct* target)
     "if (!strcmp(component_type, \"%s\")) {\n",
     comp_id->get_dispname().c_str());
 
-  target->functions.post_init_comps = mputprintf(target->functions.post_init_comps,
-    "init_comp_type(\"%s\", TRUE, TRUE);\n", comp_id->get_dispname().c_str());
-
   // call init_comp for all components which are compatible
   // with this component along standard extends paths
   if (extends_refs) {
@@ -505,14 +502,14 @@ void ComponentTypeBody::generate_code(output_struct* target)
           // the other component type is in the same module
           // call the initializer function recursively
           target->functions.init_comp = mputprintf(
-            target->functions.init_comp, "init_comp_type(\"%s\", FALSE, ignore_ports);\n",
+            target->functions.init_comp, "init_comp_type(\"%s\", FALSE);\n",
             ct_dispname_str);
         } else {
           // the other component type is imported from another module
           // use the module list for initialization
           target->functions.init_comp = mputprintf(
             target->functions.init_comp,
-            "Module_List::initialize_component(\"%s\", \"%s\", FALSE, ignore_ports);\n",
+            "Module_List::initialize_component(\"%s\", \"%s\", FALSE);\n",
             ct_mod->get_modid().get_dispname().c_str(), ct_dispname_str);
         }
       }
@@ -528,44 +525,16 @@ void ComponentTypeBody::generate_code(output_struct* target)
   size_t nof_defs = def_v.size();
   for (size_t i = 0; i < nof_defs; i++) {
     Ttcn::Definition *def = def_v[i];
-    if (def->get_asstype() != Common::Assignment::A_PORT) {
-      const string& name = def->get_id().get_name();
-      if (orig_defs_m.has_key(name)) {
-        // def is hidden by an inherited definiton
-        // only an initializer shall be generated
-        target->functions.init_comp = def->generate_code_init_comp(
-          target->functions.init_comp, all_defs_m[name]);
-      } else {
-        // def is a normal (non-inherited) definition
-        def->generate_code(target, true);
-      }
+    const string& name = def->get_id().get_name();
+    if (orig_defs_m.has_key(name)) {
+      // def is hidden by an inherited definiton
+      // only an initializer shall be generated
+      target->functions.init_comp = def->generate_code_init_comp(
+        target->functions.init_comp, all_defs_m[name]);
+    } else {
+      // def is a normal (non-inherited) definition
+      def->generate_code(target, true);
     }
-  }
-
-  // code generation for embedded port definitions (if 'ignore_ports' is not set)
-  boolean first_port_found = false;
-  for (size_t i = 0; i < nof_defs; i++) {
-    Ttcn::Definition *def = def_v[i];
-    if (def->get_asstype() == Common::Assignment::A_PORT) {
-      if (!first_port_found) {
-        first_port_found = true;
-        target->functions.init_comp = mputstr(target->functions.init_comp,
-          "if (!ignore_ports) {\n");
-      }
-      const string& name = def->get_id().get_name();
-      if (orig_defs_m.has_key(name)) {
-        // def is hidden by an inherited definiton
-        // only an initializer shall be generated
-        target->functions.init_comp = def->generate_code_init_comp(
-          target->functions.init_comp, all_defs_m[name]);
-      } else {
-        // def is a normal (non-inherited) definition
-        def->generate_code(target, true);
-      }
-    }
-  }
-  if (first_port_found) {
-    target->functions.init_comp = mputstr(target->functions.init_comp, "}\n");
   }
   
   for (size_t i = 0; i < default_coding_vars.size(); ++i) {
@@ -579,7 +548,7 @@ void ComponentTypeBody::generate_code(output_struct* target)
     "} else ");
   
   // system port initializer function
-  first_port_found = false;
+  bool first_port_found = false;
   nof_defs = all_defs_m.size();
   for (size_t i = 0; i < nof_defs; i++) {
     // go through all port definitions, including inherited ones

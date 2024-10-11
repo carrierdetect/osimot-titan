@@ -1311,6 +1311,30 @@ namespace Ttcn {
     }
   }
 
+  bool Reference::contains_compvar()
+  {
+    if (parlist != NULL) {
+      for (size_t i = 0; i < parlist->get_nof_pars(); i++) {
+        if (parlist->get_par(i)->contains_compvar()) {
+          return true;
+        }
+      }
+    }
+    Common::Assignment* ass = get_refd_assignment_last();
+    switch (ass->get_asstype()) {
+    case Common::Assignment::A_FUNCTION_RVAL:
+    case Common::Assignment::A_FUNCTION_RTEMP: {
+      Def_Function* def_func = dynamic_cast<Def_Function*>(ass);
+      if (def_func == NULL) {
+        FATAL_ERROR("Reference::contains_compvar()");
+      }
+      return def_func->get_RunsOnType() != NULL; }
+    default: {
+      Scope* ass_scope = ass->get_my_scope();
+      return dynamic_cast<ComponentTypeBody*>(ass_scope) != NULL; }
+    }
+  }
+
   bool Reference::has_single_expr()
   {
     if (!Ref_base::has_single_expr()) {
@@ -10163,19 +10187,25 @@ namespace Ttcn {
           param_eval_t param_eval = fp != NULL ? fp->get_eval_type() : NORMAL_EVAL;
           switch (ap->get_selection()) {
           case ActualPar::AP_VALUE:
-            if (param_eval != NORMAL_EVAL) {
+            if (ap->contains_compvar()) {
+              ap->generate_code(&expr, FALSE, fp);
+            }
+            else if (param_eval != NORMAL_EVAL) {
               LazyFuzzyParamData::init(false);
               LazyFuzzyParamData::generate_code(&expr, ap->get_Value(), my_scope,
                 param_eval == LAZY_EVAL);
               LazyFuzzyParamData::clean();
             }
-            else {
+            else  {
               expr.expr = mputstr(expr.expr,
                 ap->get_Value()->get_genname_own(my_scope).c_str());
             }
             break;
           case ActualPar::AP_TEMPLATE:
-            if (param_eval != NORMAL_EVAL) {
+            if (ap->contains_compvar()) {
+              ap->generate_code(&expr, FALSE, fp);
+            }
+            else if (param_eval != NORMAL_EVAL) {
               LazyFuzzyParamData::init(false);
               LazyFuzzyParamData::generate_code(&expr, ap->get_TemplateInstance(),
                  ap->get_gen_restriction_check(), my_scope, param_eval == LAZY_EVAL);
@@ -10686,6 +10716,8 @@ namespace Ttcn {
 	scope->get_scope_class()->add_defpar(this);
       }
       defval.ap = chk_actual_par(default_value, Type::EXPECTED_DYNAMIC_VALUE);
+      defval.ap->set_my_scope(my_scope);
+      defval.ap->set_fullname(get_fullname() + ".<default_value>");
       delete default_value;
       if (!semantic_check_only)
         defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
@@ -10780,6 +10812,8 @@ namespace Ttcn {
     }
     delete defval.ap;
     defval.ap = chk_actual_par(p_new_defval, Common::Type::EXPECTED_DYNAMIC_VALUE);
+    defval.ap->set_my_scope(my_scope);
+    defval.ap->set_fullname(get_fullname() + ".<default_value>");
     delete p_new_defval;
     if (!semantic_check_only) {
       defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
@@ -11444,7 +11478,7 @@ namespace Ttcn {
 
   char* FormalPar::generate_code_defval(char* str)
   {
-    if (!defval.ap || defval_generated) return str;
+    if (defval.ap == NULL || defval_generated || defval.ap->contains_compvar()) return str;
     defval_generated = true;
     bool defpar_wrapper = has_defpar_wrapper();
     bool any_type_par = type != NULL && type->get_typetype() == Common::Type::T_ANY_T;
@@ -11581,7 +11615,7 @@ namespace Ttcn {
 
   void FormalPar::generate_code_defval(output_struct *target, bool)
   {
-    if (!defval.ap) return;
+    if (defval.ap == NULL || defval.ap->contains_compvar()) return;
     Definition* def = my_parlist->get_my_def();
     Scope* scope = def != NULL ? def->get_my_scope() : NULL;
     bool defpar_wrapper = has_defpar_wrapper();
@@ -11646,7 +11680,7 @@ namespace Ttcn {
       FATAL_ERROR("FormalPar::generate_code()");
     }
     if (!defpar_wrapper) {
-      target->functions.post_init_defpars = generate_code_defval(target->functions.post_init_defpars);
+      target->functions.post_init = generate_code_defval(target->functions.post_init);
     } // otherwise the default value generation is handled by the calling function
   }
 
@@ -11987,22 +12021,27 @@ namespace Ttcn {
         string embedded_genname(p_prefix);
         embedded_genname += '_';
         embedded_genname += par_name;
-        embedded_genname += "_defval";
         ActualPar *defval = par->get_defval();
+        bool defval_contains_compvar = defval->contains_compvar();
+        if (!defval_contains_compvar) {
+          embedded_genname += "_defval";
+        }
         switch (defval->get_selection()) {
         case ActualPar::AP_ERROR:
         case ActualPar::AP_REF:
           break;
         case ActualPar::AP_VALUE: {
           Value *v = defval->get_Value();
-          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL) {
+          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL &&
+              !defval_contains_compvar) {
             v->set_genname_prefix("const_");
           }
           v->set_genname_recursive(embedded_genname);
           break; }
         case ActualPar::AP_TEMPLATE: {
           Template *t = defval->get_TemplateInstance()->get_Template();
-          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL) {
+          if (!par->has_defpar_wrapper() && par->get_eval_type() == NORMAL_EVAL &&
+              !defval_contains_compvar) {
             t->set_genname_prefix("template_");
           }
           t->set_genname_recursive(embedded_genname);
@@ -12834,6 +12873,22 @@ namespace Ttcn {
     }
   }
 
+  bool ActualPar::contains_compvar() const
+  {
+    switch (selection) {
+    case AP_VALUE:
+      return val->contains_compvar();
+    case AP_TEMPLATE:
+      return temp->contains_compvar();
+    case AP_REF:
+      return ref->contains_compvar();
+    case AP_DEFAULT:
+      return act->contains_compvar();
+    default:
+      return false;
+    }
+  }
+
   bool ActualPar::has_single_expr(FormalPar* formal_par)
   {
     if (is_any_type_par(formal_par)) {
@@ -13284,58 +13339,68 @@ namespace Ttcn {
         }
         break;
       case AP_VALUE:
-        expr->expr = mputstr(expr->expr, act->val->get_genname_own(my_scope).c_str());
-        break;
-      case AP_TEMPLATE:
-        if (use_runtime_2 && (formal_par == NULL || !formal_par->has_defpar_wrapper())) {
-          // use the actual parameter's scope, not the formal parameter's
-          act->temp->set_my_scope(my_scope);
-          Template* temp_ = act->temp->get_Template();
-          if (temp_->get_templatetype() == Template::TEMPLATE_REFD ||
-              (temp_->get_templatetype() == Template::SPECIFIC_VALUE &&
-               temp_->get_specific_value()->get_valuetype() == Common::Value::V_REFD)) {
-            Common::Assignment* ass = temp_->get_templatetype() == Template::TEMPLATE_REFD ?
-              temp_->get_reference()->get_refd_assignment() :
-              temp_->get_specific_value()->get_reference()->get_refd_assignment();
-            if (ass->get_asstype() != Common::Assignment::A_FUNCTION_RVAL &&
-                ass->get_asstype() != Common::Assignment::A_FUNCTION_RTEMP &&
-                ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RVAL &&
-                ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RTEMP &&
-                ass->get_asstype() != Common::Assignment::A_CONTROL_RVAL &&
-                ass->get_asstype() != Common::Assignment::A_CONTROL_RTEMP &&
-                (ass->get_asstype() != Common::Assignment::A_TEMPLATE ||
-                 ass->get_FormalParList() == NULL)) {
-              // reference to a deterministic value or template, generate normally
-              act->temp->generate_code(expr, act->get_gen_restriction_check());
-              break;
-            }
-          }
-          // the template might contain non-deterministic function calls,
-          // re-generate the template's initializer code every time the
-          // parameter's default value is used
-          // (for now single expressions are not handled separately, since this
-          // may change the order of function calls in the default templates)
-          string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
-          expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-            temp_->get_my_governor()->get_genname_template(my_scope).c_str(),
-            tmp_id.c_str());
-          expr->preamble = FormalPar::generate_code_defval_template(expr->preamble,
-            act->temp, tmp_id, act->get_gen_restriction_check());
-          bool any_type_par = is_any_type_par(formal_par);
-          string tmp_id_any;
-          if (any_type_par) {
-            tmp_id_any = my_scope->get_scope_mod_gen()->get_temporary_id();
-            expr->preamble = mputprintf(expr->preamble,
-              "ANY_TEMPLATE_TYPE %s;\n"
-              "%s.name = \"%s\";\n"
-              "%s.data = &%s;\n",
-              tmp_id_any.c_str(), tmp_id_any.c_str(), temp_->get_my_governor()->get_typename().c_str(),
-              tmp_id_any.c_str(), tmp_id.c_str());
-          }
-          expr->expr = mputstr(expr->expr, (any_type_par ? tmp_id_any : tmp_id).c_str());
+        if (contains_compvar()) {
+          act->generate_code(expr, copy_needed, formal_par);
         }
         else {
-          expr->expr = mputstr(expr->expr, act->temp->get_Template()->get_genname_own(my_scope).c_str());
+          expr->expr = mputstr(expr->expr, act->val->get_genname_own(my_scope).c_str());
+        }
+        break;
+      case AP_TEMPLATE:
+        if (contains_compvar()) {
+          act->generate_code(expr, copy_needed, formal_par);
+        }
+        else {
+          if (use_runtime_2 && (formal_par == NULL || !formal_par->has_defpar_wrapper())) {
+            // use the actual parameter's scope, not the formal parameter's
+            act->temp->set_my_scope(my_scope);
+            Template* temp_ = act->temp->get_Template();
+            if (temp_->get_templatetype() == Template::TEMPLATE_REFD ||
+                (temp_->get_templatetype() == Template::SPECIFIC_VALUE &&
+                temp_->get_specific_value()->get_valuetype() == Common::Value::V_REFD)) {
+              Common::Assignment* ass = temp_->get_templatetype() == Template::TEMPLATE_REFD ?
+                temp_->get_reference()->get_refd_assignment() :
+                temp_->get_specific_value()->get_reference()->get_refd_assignment();
+              if (ass->get_asstype() != Common::Assignment::A_FUNCTION_RVAL &&
+                  ass->get_asstype() != Common::Assignment::A_FUNCTION_RTEMP &&
+                  ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RVAL &&
+                  ass->get_asstype() != Common::Assignment::A_EXT_FUNCTION_RTEMP &&
+                  ass->get_asstype() != Common::Assignment::A_CONTROL_RVAL &&
+                  ass->get_asstype() != Common::Assignment::A_CONTROL_RTEMP &&
+                  (ass->get_asstype() != Common::Assignment::A_TEMPLATE ||
+                  ass->get_FormalParList() == NULL)) {
+                // reference to a deterministic value or template, generate normally
+                act->temp->generate_code(expr, act->get_gen_restriction_check());
+                break;
+              }
+            }
+            // the template might contain non-deterministic function calls,
+            // re-generate the template's initializer code every time the
+            // parameter's default value is used
+            // (for now single expressions are not handled separately, since this
+            // may change the order of function calls in the default templates)
+            string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+            expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
+              temp_->get_my_governor()->get_genname_template(my_scope).c_str(),
+              tmp_id.c_str());
+            expr->preamble = FormalPar::generate_code_defval_template(expr->preamble,
+              act->temp, tmp_id, act->get_gen_restriction_check());
+            bool any_type_par = is_any_type_par(formal_par);
+            string tmp_id_any;
+            if (any_type_par) {
+              tmp_id_any = my_scope->get_scope_mod_gen()->get_temporary_id();
+              expr->preamble = mputprintf(expr->preamble,
+                "ANY_TEMPLATE_TYPE %s;\n"
+                "%s.name = \"%s\";\n"
+                "%s.data = &%s;\n",
+                tmp_id_any.c_str(), tmp_id_any.c_str(), temp_->get_my_governor()->get_typename().c_str(),
+                tmp_id_any.c_str(), tmp_id.c_str());
+            }
+            expr->expr = mputstr(expr->expr, (any_type_par ? tmp_id_any : tmp_id).c_str());
+          }
+          else {
+            expr->expr = mputstr(expr->expr, act->temp->get_Template()->get_genname_own(my_scope).c_str());
+          }
         }
         break;
       default:

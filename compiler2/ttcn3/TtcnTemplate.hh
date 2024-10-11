@@ -477,6 +477,8 @@ namespace Ttcn {
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
 
+    bool contains_compvar();
+
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
 
@@ -670,6 +672,8 @@ namespace Ttcn {
 
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
+
+    bool contains_compvar();
 
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();

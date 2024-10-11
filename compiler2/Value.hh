@@ -892,6 +892,8 @@ namespace Common {
   public:
     /** Returns true if this value is of a string type */
     bool is_string_type(Type::expected_value_t exp_val);
+
+    bool contains_compvar();
     
     /** Sets the flag \a code_generated to false in this value and all of its
      * parts. */
