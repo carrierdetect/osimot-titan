@@ -1,0 +1,131 @@
+/******************************************************************************
+* Copyright (c) 2000-2024 Ericsson Telecom AB
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*
+* Contributors:
+*   Baranyi, Botond
+*
+******************************************************************************/
+
+module paramDefval {
+
+type record Rec {
+  integer num,
+  charstring str
+}
+
+type component CT {
+  var integer cv := 3;
+  var template charstring cvt := "xy";
+  timer ctmr := 0.5;
+}
+
+function f1(integer p := 2) {
+  if (p != 2) {
+    setverdict(fail, "f1: ", p);
+  }
+}
+
+function f2(integer p := cv) runs on CT return integer {
+  if (p != 3) {
+    setverdict(fail, "f2: ", p);
+  }
+  return p;
+}
+
+function f3(charstring p := "a" & valueof(cvt)) runs on CT {
+  if (p != "axy") {
+    setverdict(fail, "f3: ", p);
+  }
+}
+
+function f4(octetstring p := int2oct(f2(), 1)) runs on CT {
+  if (p != '03'O) {
+    setverdict(fail, "f4: ", p);
+  }
+}
+
+function f5(Rec p := { 1 - f2(), "ab" }) runs on CT {
+  if (p != { -2, "ab" }) {
+    setverdict(fail, "f5: ", p);
+  }
+}
+
+testcase tc_function_param_defval() runs on CT {
+  f1();
+  f2();
+  f3();
+  f4();
+  f5();
+  setverdict(pass);
+}
+
+testcase tc_function_ptc_param_defval() runs on CT {
+  var CT v_ct := CT.create;
+  v_ct.start(f4());
+  v_ct.done;
+  setverdict(pass);
+}
+
+
+altstep as1(integer p := -cv) runs on CT {
+  [] ctmr.timeout {
+    if (p != -3) {
+      setverdict(fail, "as1: ", p);
+    }
+  }
+}
+
+template charstring as2_p_new := ? length (1..2);
+
+altstep as2(template charstring pt := cvt) runs on CT {
+  [] ctmr.timeout {
+    if (log2str(pt) != log2str(as2_p_new)) {
+      setverdict(fail, "as2: ", pt);
+    }
+  }
+}
+
+testcase tc_altstep_param_defval() runs on CT {
+  ctmr.start;
+  alt {
+    [] as1();
+  }
+  ctmr.stop;
+  
+  cvt := as2_p_new;
+  
+  ctmr.start;
+  as2();
+  ctmr.stop;
+  setverdict(pass);
+}
+
+
+template integer t1(integer p := 2) := p + 1;
+
+template integer t2 := t1;
+
+testcase tc_template_param_defval() runs on CT {
+  var template integer t1_exp := 3;
+  if (log2str(t1) != log2str(t1_exp)) {
+    setverdict(fail, "t1: ", t1);
+  }
+  var template integer t2_exp := 3;
+  if (log2str(t2) != log2str(t2_exp)) {
+    setverdict(fail, "t2: ", t2);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_function_param_defval());
+  execute(tc_function_ptc_param_defval());
+  execute(tc_altstep_param_defval());
+  execute(tc_template_param_defval());
+}
+
+}
