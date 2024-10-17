@@ -767,11 +767,11 @@ namespace Common {
     }
     Type *t_comptype = get_mtc_system_comptype(false);
     if (t_comptype) {
-      if (!refd_comptype->is_compatible_component_by_port(t_comptype)) {
+      if (!refd_comptype->is_compatible(t_comptype, NULL, NULL)) {
         // the 'mtc' clause of the referred definition is not compatible
         // with that of the current scope (i.e. the referring definition)
         p_loc.error("Mtc clause mismatch: A definition that runs on "
-          "component type `%s' cannot %s %s, which mtc clause is `%s'",
+          "component type `%s' cannot %s %s, whose mtc clause is `%s'",
           t_comptype->get_typename().c_str(), p_what,
           p_ass->get_description().c_str(),
           refd_comptype->get_typename().c_str());
@@ -796,7 +796,7 @@ namespace Common {
     }
     Type* t_comptype = get_mtc_system_comptype(false);
     if (t_comptype != NULL) {
-      if (!refd_comptype->is_compatible_component_by_port(t_comptype)) {
+      if (!refd_comptype->is_compatible(t_comptype, NULL, NULL)) {
         // the 'mtc' clause of the referred definition is not compatible
         // with that of the current scope (i.e. the referring definition)
         p_loc.error("Mtc clause mismatch: A definition that runs on component "
@@ -821,11 +821,11 @@ namespace Common {
     }
     Type *t_comptype = get_mtc_system_comptype(true);
     if (t_comptype) {
-      if (!refd_comptype->is_compatible_component_by_port(t_comptype)) {
+      if (!refd_comptype->is_compatible(t_comptype, NULL, NULL)) {
         // the 'system' clause of the referred definition is not compatible
         // with that of the current scope (i.e. the referring definition)
         p_loc.error("System clause mismatch: A definition with system "
-          "component type `%s' cannot %s %s, which system clause is `%s'",
+          "component type `%s' cannot %s %s, whose system clause is `%s'",
           t_comptype->get_typename().c_str(), p_what,
           p_ass->get_description().c_str(),
           refd_comptype->get_typename().c_str());
@@ -850,7 +850,7 @@ namespace Common {
     }
     Type* t_comptype = get_mtc_system_comptype(true);
     if (t_comptype != NULL) {
-      if (!refd_comptype->is_compatible_component_by_port(t_comptype)) {
+      if (!refd_comptype->is_compatible(t_comptype, NULL, NULL)) {
         // the 'system' clause of the referred definition is not compatible
         // with that of the current scope (i.e. the referring definition)
         p_loc.error("System clause mismatch: A definition that runs on component "

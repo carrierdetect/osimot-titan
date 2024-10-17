@@ -4731,8 +4731,17 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     value->set_valuetype(Value::V_ERROR);
     return self_ref;
   } // switch ass->get_asstype()
-  if (chk_runs_on)
+  if (chk_runs_on) {
     ref->get_my_scope()->chk_runs_on_clause(ass, *ref, "call");
+    Ttcn::StatementBlock* my_sb = ref->get_my_scope()->get_statementblock_scope();
+    Ttcn::Definition* my_def = my_sb != NULL ? my_sb->get_my_def() : NULL;
+    bool in_control_part = my_sb != NULL && my_def != NULL &&
+      (my_def->get_asstype() == Ttcn::Definition::A_CONTROL ||
+       my_def->get_asstype() == Ttcn::Definition::A_CONTROL_RTEMP ||
+       my_def->get_asstype() == Ttcn::Definition::A_CONTROL_RVAL);
+    ref->get_my_scope()->chk_mtc_clause(ass, *ref, "call", in_control_part);
+    ref->get_my_scope()->chk_system_clause(ass, *ref, "call", in_control_part);
+  }
   if (!governor)
     governor = ass->get_Type()->get_field_type(ref->get_subrefs(),
                                                expected_value);

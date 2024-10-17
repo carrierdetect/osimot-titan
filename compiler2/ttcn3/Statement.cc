@@ -5474,6 +5474,24 @@ error:
         "is of type `%s', but %s runs on `%s'",
 	comp_type->get_typename().c_str(), t_func->get_description().c_str(),
 	runs_on_type->get_typename().c_str());
+    Type* func_mtc_type = t_func->get_MtcType();
+    Type* caller_mtc_type = my_sb->get_mtc_system_comptype(false);
+    if (func_mtc_type != NULL && caller_mtc_type != NULL &&
+        !func_mtc_type->is_compatible(caller_mtc_type, NULL, NULL)) {
+      comp_op.funcinstref->error("Mtc clause mismatch: The mtc component type "
+        "in the caller scope is `%s', but the mtc clause of %s is `%s'",
+        caller_mtc_type->get_typename().c_str(), t_func->get_description().c_str(),
+        func_mtc_type->get_typename().c_str());
+    }
+    Type* func_system_type = t_func->get_SystemType();
+    Type* caller_system_type = my_sb->get_mtc_system_comptype(true);
+    if (func_system_type != NULL && caller_system_type != NULL &&
+        !func_system_type->is_compatible(caller_system_type, NULL, NULL)) {
+      comp_op.funcinstref->error("System clause mismatch: The system component type "
+        "in the caller scope is `%s', but the system clause of %s is `%s'",
+        caller_system_type->get_typename().c_str(), t_func->get_description().c_str(),
+        func_system_type->get_typename().c_str());
+    }
     // checking the return type
     switch (asstype) {
     case Common::Assignment::A_FUNCTION_RTEMP:
@@ -12734,6 +12752,15 @@ error:
     case Common::Assignment::A_EXT_FUNCTION_RTEMP:
       if (asstype != Common::Assignment::A_TYPE) {
         ref->get_my_scope()->chk_runs_on_clause(t_ass, *this, "call");
+
+        StatementBlock* my_sb = ref->get_my_scope()->get_statementblock_scope();
+        Definition* my_def = my_sb != NULL ? my_sb->get_my_def() : NULL;
+        bool in_control_part = my_sb != NULL && my_def != NULL &&
+          (my_def->get_asstype() == Definition::A_CONTROL ||
+          my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+          my_def->get_asstype() == Definition::A_CONTROL_RVAL);
+        ref->get_my_scope()->chk_mtc_clause(t_ass, *this, "call", in_control_part);
+        ref->get_my_scope()->chk_system_clause(t_ass, *this, "call", in_control_part);
       }
     case Common::Assignment::A_CONTROL_RVAL:
     case Common::Assignment::A_CONTROL_RTEMP:
@@ -14746,6 +14773,15 @@ error:
 	if (t_ass) {
 	  if (t_ass->get_asstype() == Common::Assignment::A_ALTSTEP) {
 	    ref->get_my_scope()->chk_runs_on_clause(t_ass, *ref, "call");
+
+      StatementBlock* my_sb = ref->get_my_scope()->get_statementblock_scope();
+      Definition* my_def = my_sb != NULL ? my_sb->get_my_def() : NULL;
+      bool in_control_part = my_sb != NULL && my_def != NULL &&
+        (my_def->get_asstype() == Definition::A_CONTROL ||
+        my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+        my_def->get_asstype() == Definition::A_CONTROL_RVAL);
+      ref->get_my_scope()->chk_mtc_clause(t_ass, *ref, "call", in_control_part);
+      ref->get_my_scope()->chk_system_clause(t_ass, *ref, "call", in_control_part);
 	  } else {
 	    ref->error("Reference to an altstep was expected instead of %s",
 	      t_ass->get_description().c_str());

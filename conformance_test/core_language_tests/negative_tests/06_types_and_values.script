@@ -8849,7 +8849,7 @@ module NegSem_060303_component_types_004 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Mtc clause mismatch: A definition that runs on component type `@NegSem_060303_component_types_004.GeneralComp' cannot call function `@NegSem_060303_component_types_004.f_test', which mtc clause is `@NegSem_060303_component_types_004.GeneralCompEx'
+error: Mtc clause mismatch: A definition that runs on component type `@NegSem_060303_component_types_004.GeneralComp' cannot call function `@NegSem_060303_component_types_004.f_test', whose mtc clause is `@NegSem_060303_component_types_004.GeneralCompEx'
 <END_RESULT>
 
 <END_TC>
@@ -8908,7 +8908,7 @@ module NegSem_060303_component_types_005 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: System clause mismatch: A definition with system component type `@NegSem_060303_component_types_005.GeneralComp' cannot call function `@NegSem_060303_component_types_005.f_test', which system clause is `@NegSem_060303_component_types_005.GeneralCompEx'
+error: System clause mismatch: A definition with system component type `@NegSem_060303_component_types_005.GeneralComp' cannot call function `@NegSem_060303_component_types_005.f_test', whose system clause is `@NegSem_060303_component_types_005.GeneralCompEx'
 <END_RESULT>
 
 <END_TC>
@@ -8967,7 +8967,7 @@ module NegSem_060303_component_types_006 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: System clause mismatch: A definition with system component type `@NegSem_060303_component_types_006.GeneralComp' cannot call function `@NegSem_060303_component_types_006.f_test', which system clause is `@NegSem_060303_component_types_006.GeneralCompEx'
+error: System clause mismatch: A definition with system component type `@NegSem_060303_component_types_006.GeneralComp' cannot call function `@NegSem_060303_component_types_006.f_test', whose system clause is `@NegSem_060303_component_types_006.GeneralCompEx'
 <END_RESULT>
 
 <END_TC>

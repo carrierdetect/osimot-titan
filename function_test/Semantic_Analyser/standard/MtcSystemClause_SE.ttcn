@@ -1,0 +1,109 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module MtcSystemClause_SE { //^In TTCN-3 module//
+
+type component CT1 {
+  var integer cv1 := 2;
+  timer ctmr;
+}
+
+type component CT2 {
+  var charstring cv2 := "abc";
+}
+
+type component CT3 {
+  var octetstring cv3 := 'DEADBEEF'O;
+}
+
+function f1() runs on CT1 mtc CT2 system CT3 {
+  action(cv1);
+  action(cv2);
+  action(cv3);
+}
+
+function f2() runs on CT1 mtc CT2 system CT3 return integer {
+  f1();
+  return cv1;
+}
+
+function f3() runs on CT1 {
+  f1();
+}
+
+altstep as1() runs on CT1 mtc CT2 system CT3 {
+  [] ctmr.timeout {}
+}
+
+altstep as2() runs on CT1 {
+  [] as1();
+}
+
+testcase tc() runs on CT1 system CT2 { //^In testcase definition//
+  var CT1 comp := CT1.create alive;
+  comp.start(f1()); //^In start test component statement// //Mtc clause mismatch: The mtc component type in the caller scope is `@MtcSystemClause_SE.CT1', but the mtc clause of function `@MtcSystemClause_SE.f1' is `@MtcSystemClause_SE.CT2'// //System clause mismatch: The system component type in the caller scope is `@MtcSystemClause_SE.CT2', but the system clause of function `@MtcSystemClause_SE.f1' is `@MtcSystemClause_SE.CT3'//
+  comp.done;
+  
+  comp.start(f3());
+  comp.done;
+  
+  f1(); //^In function instance// //Mtc clause mismatch: A definition that runs on component type `@MtcSystemClause_SE.CT1' cannot call function `@MtcSystemClause_SE.f1', whose mtc clause is `@MtcSystemClause_SE.CT2'// //System clause mismatch: A definition with system component type `@MtcSystemClause_SE.CT2' cannot call function `@MtcSystemClause_SE.f1', whose system clause is `@MtcSystemClause_SE.CT3'//
+  
+  f3();
+  
+  var integer ret_val := f2(); //^In variable definition// //Mtc clause mismatch: A definition that runs on component type `@MtcSystemClause_SE.CT1' cannot call function `@MtcSystemClause_SE.f2', whose mtc clause is `@MtcSystemClause_SE.CT2'// //System clause mismatch: A definition with system component type `@MtcSystemClause_SE.CT2' cannot call function `@MtcSystemClause_SE.f2', whose system clause is `@MtcSystemClause_SE.CT3'//
+  
+  log(f2()); //^In log statement// //Mtc clause mismatch: A definition that runs on component type `@MtcSystemClause_SE.CT1' cannot call function `@MtcSystemClause_SE.f2', whose mtc clause is `@MtcSystemClause_SE.CT2'// //System clause mismatch: A definition with system component type `@MtcSystemClause_SE.CT2' cannot call function `@MtcSystemClause_SE.f2', whose system clause is `@MtcSystemClause_SE.CT3'//
+    
+  var default def1 := activate(as1()); //^In variable definition// //^In `activate\(\)' operation// //Mtc clause mismatch: A definition that runs on component type `@MtcSystemClause_SE.CT1' cannot activate altstep `@MtcSystemClause_SE.as1', whose mtc clause is `@MtcSystemClause_SE.CT2'// //System clause mismatch: A definition with system component type `@MtcSystemClause_SE.CT2' cannot activate altstep `@MtcSystemClause_SE.as1', whose system clause is `@MtcSystemClause_SE.CT3'//
+  
+  var default def2 := activate(as2());
+  
+  alt { //^In alt construct//
+    [] as1(); //^In guard statement// //Mtc clause mismatch: A definition that runs on component type `@MtcSystemClause_SE.CT1' cannot call altstep `@MtcSystemClause_SE.as1', whose mtc clause is `@MtcSystemClause_SE.CT2'// //System clause mismatch: A definition with system component type `@MtcSystemClause_SE.CT2' cannot call altstep `@MtcSystemClause_SE.as1', whose system clause is `@MtcSystemClause_SE.CT3'//
+  }
+  
+  alt {
+    [] as2();
+  }
+}
+
+type component CT4 extends CT1 {
+  var integer cv4 := 5;
+}
+
+function f4() runs on CT1 mtc CT1 system CT1 {}
+
+function f5() runs on CT1 mtc CT1 system CT1 return integer { return 2; }
+
+altstep as3() runs on CT1 mtc CT1 system CT1 {
+  [] ctmr.timeout {}
+}
+
+testcase tc2() runs on CT4 system CT4 {
+  var CT1 comp := CT1.create alive;
+  comp.start(f4());
+  comp.done;
+  
+  f4();
+  
+  var integer ret_val := f5();
+  
+  log(f5());
+  
+  var default def := activate(as3());
+  
+  alt {
+    [] as3();
+  }
+}
+
+}

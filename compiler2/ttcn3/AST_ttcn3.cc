@@ -1204,6 +1204,16 @@ namespace Ttcn {
       return false;
     }
     my_scope->chk_runs_on_clause(t_ass, *this, "activate");
+    
+    StatementBlock* my_sb = my_scope->get_statementblock_scope();
+    Definition* my_def = my_sb != NULL ? my_sb->get_my_def() : NULL;
+    bool in_control_part = my_sb != NULL && my_def != NULL &&
+      (my_def->get_asstype() == Definition::A_CONTROL ||
+       my_def->get_asstype() == Definition::A_CONTROL_RTEMP ||
+       my_def->get_asstype() == Definition::A_CONTROL_RVAL);
+    my_scope->chk_mtc_clause(t_ass, *this, "activate", in_control_part);
+    my_scope->chk_system_clause(t_ass, *this, "activate", in_control_part);
+
     // the altstep reference cannot have sub-references
     if (get_subrefs()) FATAL_ERROR("Reference::chk_activate_argument()");
     FormalParList *fp_list = t_ass->get_FormalParList();
