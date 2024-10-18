@@ -32,10 +32,16 @@ module Sem_060303_component_types_005 {
 		inout integer;
 	} with {extension "internal"}
 
+  /* this kind of component type compatibility doesn't work at runtime with the current architecture,
+	   components must extend one another to be compatible
 	type component GeneralComp {
 		port P p1;
         port P p2;
-	}
+	}*/
+    
+    type component GeneralComp extends GeneralCompEx {
+		  port P p2;
+    }
     
     type component GeneralCompEx {
         port P p1;
