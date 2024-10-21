@@ -79,6 +79,12 @@ struct Logging_Bits
   */
   void merge   ( const Logging_Bits & other );
 
+  /** @brief Substitute given Logging_Bits from this one
+
+  @param other Logging_Bits
+  */
+  void remove_bits   ( const Logging_Bits & other );
+
   /** @brief Return a string corresponding to the bits set in this object.
 
   @return an \c expstring_t containing a textual description.

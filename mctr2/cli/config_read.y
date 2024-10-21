@@ -684,6 +684,7 @@ ListOp:
 
 LoggingBitorCollection:
 	LoggingBit
+	| '!' LoggingBit
 	| LoggingBitCollection
 ;
 

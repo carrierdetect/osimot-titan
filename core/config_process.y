@@ -1841,6 +1841,11 @@ LoggingBitmask:
 	$$ = $1;
 	$$.merge($3);
 }
+	| LoggingBitmask '|' '!' LoggingBitOrCollection
+{
+	$$ = $1;
+	$$.remove_bits($4);
+}
 ;
 
 SourceInfoSetting:

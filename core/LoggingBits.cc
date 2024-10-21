@@ -32,6 +32,16 @@ void Logging_Bits::merge( const Logging_Bits & other )
   }
 }
 
+void Logging_Bits::remove_bits( const Logging_Bits & other )
+{
+  for( size_t i = 0; i < TTCN_Logger::NUMBER_OF_LOGSEVERITIES; ++i )
+  {
+    if (other.bits[i]) {
+      bits[i] = FALSE;
+    }
+  }
+}
+
 void Logging_Bits::add_sev( TTCN_Logger::Severity sev )
 {
   assert(sev >= 0);
