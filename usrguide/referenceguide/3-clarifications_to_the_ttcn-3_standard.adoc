@@ -246,4 +246,12 @@ In the above example `altstep` `as` is executed twice. Once, after the first sna
 == ASN.1 extension additions
 
 Extension addition fields in ASN.1 `SEQUENCE` and `SET` types are treated as `optional` fields, after they are imported into TTCN-3.
-The ASN.1-based codecs, `BER` and `OER`, still treat these fields as they are declared in ASN.1.
+The ASN.1-based codecs, `BER`, `OER` and `PER`, still treat these fields as they are declared in ASN.1.
+
+== Runs-on, mtc, and system compatibility
+
+The TTCN-3 standard allows component types to be runs-on-compatible if the caller and the called component are different, but the caller component contains all definitions in the called component. In TITAN the two components are only considered runs-on-compatible, if both run on the same component, or if the caller component extends the called component.
+
+Mtc and system compatiblity works the same way as runs-on compatibility, if both the caller and the called entity have their mtc/system component specified.
+
+Mtc and system compatibility is not checked if the caller or the called entity do not have their mtc/system components specified. It's possible in these cases to call a function or altstep with the wrong mtc or system component. The variables and ports of these components will be uninitialized at runtime.
