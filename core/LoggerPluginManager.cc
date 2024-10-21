@@ -1235,10 +1235,10 @@ void LoggerPluginManager::log_matching_failure(int port_type, const char *port_n
 
 void LoggerPluginManager::log_matching_timeout(const char *timer_name)
 {
-  if (!TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_PROBLEM) && (TTCN_Logger::get_emergency_logging()<=0))
+  if (!TTCN_Logger::log_this_event(TTCN_Logger::MATCHING_TIMEOUT) && (TTCN_Logger::get_emergency_logging()<=0))
     return;
   API::TitanLogEvent event;
-  fill_common_fields(event, TTCN_Logger::MATCHING_PROBLEM);
+  fill_common_fields(event, TTCN_Logger::MATCHING_TIMEOUT);
 
   API::MatchingTimeout& mt = event.logEvent().choice().matchingEvent().choice().matchingTimeout();
   if (timer_name) mt.timer__name() = timer_name;
