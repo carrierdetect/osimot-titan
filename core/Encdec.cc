@@ -219,6 +219,19 @@ void TTCN_EncDec::get_coding_from_str(const UNIVERSAL_CHARSTRING& coding_str,
     *coding = CT_OER;
   }
   else if (coding_str == "PER") {
+    if (extra != NULL) *extra =  PER_UNALIGNED;
+    *coding = CT_PER;
+  }
+  else if (coding_str == "PER:ALIGNED") {
+    if (extra != NULL) *extra =  PER_ALIGNED;
+    *coding = CT_PER;
+  }
+  else if (coding_str == "PER:CANONICAL") {
+    if (extra != NULL) *extra =  PER_CANONICAL;
+    *coding = CT_PER;
+  }
+  else if (coding_str == "PER:CANONICAL ALIGNED") {
+    if (extra != NULL) *extra =  PER_ALIGNED_CANONICAL;
     *coding = CT_PER;
   }
   else if (coding_str.lengthof() == 0) {

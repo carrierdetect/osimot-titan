@@ -6341,7 +6341,7 @@ namespace Common {
     else if (enc == ex_emm_ell || enc == ex_ee_arr) {
       return CT_XER;
     }
-    else if (enc == "PER")
+    else if (enc == "PER" || enc == "PER:ALIGNED" ||  enc == "PER:CANONICAL" ||  enc == "PER:CANONICAL ALIGNED" )
       return CT_PER;
     else if (enc == "OER")
       return CT_OER;
