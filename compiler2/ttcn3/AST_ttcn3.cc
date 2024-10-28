@@ -492,9 +492,7 @@ namespace Ttcn {
         Common::Assignment* ass = class_->has_local_ass_withId(id) ?
           class_->get_local_ass_byId(id) : NULL;
         expr->expr = mputprintf(expr->expr, "->%s(", id.get_name().c_str());
-        FormalParList* fp_list = ass != NULL ? ass->get_FormalParList() :
-          ClassTypeBody::get_object_method_fplist(id.get_name());
-        ref->get_actual_par_list()->generate_code_noalias(expr, fp_list);
+        ref->get_actual_par_list()->generate_code_noalias(expr);
         expr->expr = mputc(expr->expr, ')');
         type = ass != NULL ? ass->get_Type() :
           Common::Type::get_pooltype(Common::Type::T_USTR);
@@ -1369,8 +1367,7 @@ namespace Ttcn {
     if (parlist != NULL) {
       const FormalParList* fplist = (ass != NULL) ? ass->get_FormalParList() : NULL;
       for (size_t i = 0; i < parlist->get_nof_pars(); i++) {
-        if (!parlist->get_par(i)->has_single_expr(
-            fplist != NULL ? fplist->get_fp_byIndex(i) : NULL)) {
+        if (!parlist->get_par(i)->has_single_expr()) {
           return false;
         }
       }
@@ -1388,10 +1385,8 @@ namespace Ttcn {
       FieldOrArrayRef* subref = subrefs.get_ref(i);
       if (subref->get_type() == FieldOrArrayRef::FUNCTION_REF) {
         ActualParList* ap_list = subref->get_actual_par_list();
-        FormalParList* fp_list = subref->get_formal_par_list();
         for (size_t j = 0; j < ap_list->get_nof_pars(); ++j) {
-          if (!ap_list->get_par(j)->has_single_expr(
-              fp_list != NULL ? fp_list->get_fp_byIndex(j) : NULL)) {
+          if (!ap_list->get_par(j)->has_single_expr()) {
             return false;
           }
         }
@@ -8386,8 +8381,6 @@ namespace Ttcn {
     // assemble the function body first (this also determines which parameters
     // are never used)
     char* body = create_location_object(memptystr(), "FUNCTION", dispname_str);
-    if (!enable_set_bound_out_param)
-      body = fp_list->generate_code_set_unbound(body); // conform the standard out parameter is unbound
     if (debugger_active) {
       body = generate_code_debugger_function_init(body, this);
     }
@@ -8462,8 +8455,12 @@ namespace Ttcn {
           my_scope->get_scope_mod()->get_modid().get_dispname().c_str(),
           dispname_str);
         for (size_t i = 0; i < nof_fps; i++) {
-          body = mputprintf(body, "%s.encode_text(text_buf);\n",
-            fp_list->get_fp_byIndex(i)->get_reference_name(my_scope).c_str());
+          FormalPar* fp = fp_list->get_fp_byIndex(i);
+          if (fp->get_asstype() != A_PAR_VAL_OUT &&
+              fp->get_asstype() != A_PAR_TEMPL_OUT) {
+            body = mputprintf(body, "%s.encode_text(text_buf);\n",
+              fp->get_reference_name(my_scope).c_str());
+          }
         }
         body = mputstr(body, "TTCN_Runtime::send_start_component(text_buf);\n"
           "}\n\n");
@@ -8476,9 +8473,12 @@ namespace Ttcn {
         dispname_str);
       if (nof_fps > 0) {
         body = fp_list->generate_code_object(body, "", ' ', true);
-        for (size_t i = 0; i < nof_fps; i++) {
-          body = mputprintf(body, "%s.decode_text(function_arguments);\n",
-            fp_list->get_fp_byIndex(i)->get_reference_name(my_scope).c_str());
+        for (size_t i = 0; i < nof_fps; i++) {FormalPar* fp = fp_list->get_fp_byIndex(i);
+          if (fp->get_asstype() != A_PAR_VAL_OUT &&
+              fp->get_asstype() != A_PAR_TEMPL_OUT) {
+            body = mputprintf(body, "%s.decode_text(function_arguments);\n",
+              fp->get_reference_name(my_scope).c_str());
+          }
         }
         body = mputprintf(body,
           "TTCN_Logger::begin_event(TTCN_Logger::PARALLEL_PTC);\n"
@@ -9412,16 +9412,12 @@ namespace Ttcn {
       Free(body);
     }
     else if (in_class && my_scope->get_scope_class()->is_external()) {
-      char* out_par_str = enable_set_bound_out_param ? memptystr() :
-        fp_list->generate_code_set_unbound(memptystr());
       target->source.methods = mputprintf(target->source.methods,
         "%s %s::%s(%s)\n"
         "{\n"
-        "%s\n"
         "}\n\n", return_type_str,
         my_scope->get_scope_class()->get_id()->get_name().c_str(),
-        genname_str, formal_par_list, out_par_str);
-      Free(out_par_str);
+        genname_str, formal_par_list);
     }
 
     Free(formal_par_list);
@@ -10198,7 +10194,7 @@ namespace Ttcn {
           switch (ap->get_selection()) {
           case ActualPar::AP_VALUE:
             if (ap->contains_compvar()) {
-              ap->generate_code(&expr, FALSE, fp);
+              ap->generate_code(&expr, FALSE);
             }
             else if (param_eval != NORMAL_EVAL) {
               LazyFuzzyParamData::init(false);
@@ -10213,7 +10209,7 @@ namespace Ttcn {
             break;
           case ActualPar::AP_TEMPLATE:
             if (ap->contains_compvar()) {
-              ap->generate_code(&expr, FALSE, fp);
+              ap->generate_code(&expr, FALSE);
             }
             else if (param_eval != NORMAL_EVAL) {
               LazyFuzzyParamData::init(false);
@@ -10240,7 +10236,7 @@ namespace Ttcn {
             }
             break;
           case ActualPar::AP_REF:
-            expr.expr = mputstr(expr.expr,
+            fp->generate_code_actualpar_ref(&expr, ap->get_Ref() == NULL ? NULL :
               ap->get_Ref()->get_refd_assignment()->get_genname_from_scope(my_scope).c_str());
             break;
           case ActualPar::AP_DEFAULT:
@@ -10486,11 +10482,6 @@ namespace Ttcn {
   
   void Def_Constructor::generate_code(output_struct *target, bool clean_up)
   {
-    if (!enable_set_bound_out_param) {
-      target->temp.constructor_block = fp_list->generate_code_set_unbound(
-        target->temp.constructor_block);
-    }
-    
     fp_list->generate_code_defval(target);
     ext_fp_list->generate_code_defval(target);
     target->temp.constructor_block =
@@ -10538,12 +10529,20 @@ namespace Ttcn {
     switch (p_asstype) {
     case A_PAR_VAL:
     case A_PAR_VAL_IN:
-    case A_PAR_VAL_OUT:
     case A_PAR_VAL_INOUT:
     case A_PAR_TEMPL_IN:
-    case A_PAR_TEMPL_OUT:
     case A_PAR_TEMPL_INOUT:
     case A_PAR_PORT:
+      break;
+    case A_PAR_VAL_OUT:
+      if (enable_set_bound_out_param) {
+        asstype = A_PAR_VAL_INOUT;
+      }
+      break;
+    case A_PAR_TEMPL_OUT:
+      if (enable_set_bound_out_param) {
+        asstype = A_PAR_TEMPL_INOUT;
+      }
       break;
     default:
       FATAL_ERROR("Ttcn::FormalPar::FormalPar(): invalid parameter type");
@@ -10726,11 +10725,21 @@ namespace Ttcn {
 	scope->get_scope_class()->add_defpar(this);
       }
       defval.ap = chk_actual_par(default_value, Type::EXPECTED_DYNAMIC_VALUE);
-      defval.ap->set_my_scope(my_scope);
-      defval.ap->set_fullname(get_fullname() + ".<default_value>");
+      if (defval.ap->get_selection() == ActualPar::AP_REF && defval.ap->get_Ref() == NULL) {
+        // the default value for an 'out' parameter is the not used symbol '-', which is pointless,
+        // since the caller would need to use '-' as the actual parameter, or omit the parameter,
+        // to use the default value, and those would do the same thing if the parameter had no default value
+        delete defval.ap;
+        defval.ap = NULL;
+      }
+      else {
+        defval.ap->set_my_scope(my_scope);
+        defval.ap->set_fullname(get_fullname() + ".<default_value>");
+        if (!semantic_check_only) {
+          defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
+        }
+      }
       delete default_value;
-      if (!semantic_check_only)
-        defval.ap->set_code_section(GovernedSimple::CS_POST_INIT);
     }
     
     switch (asstype) {
@@ -10834,26 +10843,37 @@ namespace Ttcn {
     Type::expected_value_t exp_val)
   {
     if (!checked) chk();
+    ActualPar* ret_val = NULL;
     switch (asstype) {
     case A_PAR_VAL:
     case A_PAR_VAL_IN:
-      return chk_actual_par_value(actual_par, exp_val);
+      ret_val = chk_actual_par_value(actual_par, exp_val);
+      break;
     case A_PAR_VAL_OUT:
     case A_PAR_VAL_INOUT:
-      return chk_actual_par_by_ref(actual_par, false, exp_val);
+      ret_val = chk_actual_par_by_ref(actual_par, false, exp_val);
+      break;
     case A_PAR_TEMPL_IN:
-      return chk_actual_par_template(actual_par, exp_val);
+      ret_val = chk_actual_par_template(actual_par, exp_val);
+      break;
     case A_PAR_TEMPL_OUT:
     case A_PAR_TEMPL_INOUT:
-      return chk_actual_par_by_ref(actual_par, true, exp_val);
+      ret_val = chk_actual_par_by_ref(actual_par, true, exp_val);
+      break;
     case A_PAR_TIMER:
-      return chk_actual_par_timer(actual_par, exp_val);
+      ret_val = chk_actual_par_timer(actual_par, exp_val);
+      break;
     case A_PAR_PORT:
-      return chk_actual_par_port(actual_par, exp_val);
+      ret_val = chk_actual_par_port(actual_par, exp_val);
+      break;
     default:
       FATAL_ERROR("FormalPar::chk_actual_par()");
     }
-    return 0; // to avoid warnings
+    if (ret_val != NULL) {
+      ret_val->set_my_formalpar(this);
+      ret_val->set_location(*actual_par);
+    }
+    return ret_val;
   }
 
   ActualPar *FormalPar::chk_actual_par_value(TemplateInstance *actual_par,
@@ -11285,9 +11305,12 @@ namespace Ttcn {
       }
       }
       return ret_val_ap;
+    } else if (!inout_par && ap_template->get_templatetype() == Template::TEMPLATE_NOTUSED) {
+      Reference* null_ref = NULL;
+      return new ActualPar(null_ref);
     } else {
-      actual_par->error("Reference to a %s was expected for an %s",
-        expected_string, get_assname());
+      actual_par->error("Reference to a %s%s was expected for an %s",
+        expected_string, inout_par ? "" : ", or not used symbol '-'", get_assname());
       return new ActualPar();
     }
   }
@@ -11702,8 +11725,7 @@ namespace Ttcn {
     bool address_wrapper = type != NULL && type->is_address();
     // the name of the parameter should not be displayed if the parameter is not
     // used (to avoid a compiler warning)
-    bool display_name = (usage_found || display_unused || debugger_active ||
-      (!enable_set_bound_out_param && (asstype == A_PAR_VAL_OUT || asstype == A_PAR_TEMPL_OUT)));
+    bool display_name = usage_found || display_unused || debugger_active;
     const char *name_str = display_name ? id->get_name().c_str() : "";
     switch (asstype) {
     case A_PAR_VAL_IN:
@@ -11857,17 +11879,42 @@ namespace Ttcn {
     return str;
   }
 
-  char *FormalPar::generate_code_set_unbound(char *str) const
+  void FormalPar::generate_code_actualpar_ref(expression_struct* expr, const char* ap_str) const
   {
+    bool is_template_par = true;
     switch (asstype) {
-    case A_PAR_TEMPL_OUT:
     case A_PAR_VAL_OUT:
-      str = mputprintf(str, "%s.clean_up();\n", id->get_name().c_str());
+      is_template_par = false;
+      // fall through
+    case A_PAR_TEMPL_OUT: {
+      const string& tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+      string type_name = is_template_par ? type->get_genname_template(my_scope) :
+        type->get_genname_value(my_scope);
+      if (type->is_address()) {
+        type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
+      }
+      else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+        type_name = string("PORT_REF< ") + type_name + string(" >");
+      }
+      expr->preamble = mputprintf(expr->preamble, "%s %s;\n", type_name.c_str(), tmp_id.c_str());
+      expr->expr = mputstr(expr->expr, tmp_id.c_str());
+      if (ap_str != NULL) {
+        expr->postamble = mputprintf(expr->postamble,
+          "if (%s.is_bound()) %s = %s;\n", tmp_id.c_str(), ap_str, tmp_id.c_str());
+      }
+      break; }
+    case A_PAR_VAL_INOUT:
+    case A_PAR_TEMPL_INOUT:
+    case A_PAR_PORT:
+    case A_PAR_TIMER:
+      if (ap_str == NULL) {
+        FATAL_ERROR("FormalPar::generate_code_actualpar_ref");
+      }
+      expr->expr = mputstr(expr->expr, ap_str);
       break;
     default:
-      break;
+      FATAL_ERROR("FormalPar::generate_code_actualpar_ref");
     }
-    return str;
   }
 
   void FormalPar::dump_internal(unsigned level) const
@@ -12168,7 +12215,8 @@ namespace Ttcn {
         is_startable = false;
         break;
       }
-      if (!par->has_defval()) min_nof_pars = i + 1;
+      if (!par->has_defval() && par->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
+          par->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) min_nof_pars = i + 1;
       // the last parameter without a default value determines the minimum
     }
   }
@@ -12460,17 +12508,22 @@ namespace Ttcn {
       Error_Context cntxt(ti, "In parameter #%lu for `%s'",
         static_cast<unsigned long> (i + 1), fp->get_id().get_dispname().c_str());
       if (!ti->get_Type() && !ti->get_DerivedRef() && ti->get_Template()
-          ->get_templatetype() == Template::TEMPLATE_NOTUSED) {
+          ->get_templatetype() == Template::TEMPLATE_NOTUSED &&
+          fp->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
+          fp->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) {
+        ActualPar* def_actualpar;
         if (fp->has_defval_checked()) {
           ActualPar *defval = fp->get_defval();
-          p_aplist->add(new ActualPar(defval));
+          def_actualpar = new ActualPar(defval);
           if (defval->is_erroneous()) error_flag = true;
         } else {
           ti->error("Not used symbol (`-') cannot be used for parameter "
             "that does not have default value");
-          p_aplist->add(new ActualPar());
+          def_actualpar = new ActualPar();
           error_flag = true;
         }
+        def_actualpar->set_my_formalpar(fp);
+        p_aplist->add(def_actualpar);
       } else if (!ti->get_Type() && !ti->get_DerivedRef() && ti->get_Template()
           ->get_templatetype() == Template::TEMPLATE_ERROR) {
         ti->error("Parameter not specified");
@@ -12486,14 +12539,21 @@ namespace Ttcn {
     // (which must exist).
     for (size_t i = upper_limit; i < formal_pars; i++) {
       FormalPar *fp = pars_v[i];
+      ActualPar* def_actualpar;
       if (fp->has_defval_checked()) {
         ActualPar *defval = fp->get_defval();
-        p_aplist->add(new ActualPar(defval));
+        def_actualpar = new ActualPar(defval);
         if (defval->is_erroneous()) error_flag = true;
+      } else if (fp->get_asstype() == FormalPar::A_PAR_VAL_OUT ||
+                 fp->get_asstype() == FormalPar::A_PAR_TEMPL_OUT) {
+        Reference* null_ref = NULL;
+        def_actualpar = new ActualPar(null_ref);
       } else {
-        p_aplist->add(new ActualPar()); // erroneous
+        def_actualpar = new ActualPar(); // erroneous
         error_flag = true;
       }
+      def_actualpar->set_my_formalpar(fp);
+      p_aplist->add(def_actualpar);
     }
     return error_flag;
   }
@@ -12506,11 +12566,12 @@ namespace Ttcn {
       ActualPar *t_ap = p_aplist->get_par(i);
       FormalPar *t_fp = pars_v[i];
       if (t_fp->get_eval_type() != NORMAL_EVAL) {
-        t_ap->get_location()->error("Activating a default altstep with @lazy or "
+        t_ap->error("Activating a default altstep with @lazy or "
           "@fuzzy parameters is not supported");
       }
       if(t_ap->get_selection() != ActualPar::AP_REF) continue;
       Reference *t_ref = t_ap->get_Ref();
+      if (t_ref == NULL) continue;
       Common::Assignment *t_par_ass = t_ref->get_refd_assignment();
       if(!t_par_ass) FATAL_ERROR("FormalParList::chk_activate_argument()");
       bool display_warning = true;
@@ -12625,14 +12686,6 @@ namespace Ttcn {
     return str;
   }
 
-  char *FormalParList::generate_code_set_unbound(char *str) const
-  {
-    if (enable_set_bound_out_param) return str;
-    for (size_t i = 0; i < pars_v.size(); i++)
-      str = pars_v[i]->generate_code_set_unbound(str);
-    return str;
-  }
-
 
   void FormalParList::dump(unsigned level) const
   {
@@ -12647,7 +12700,8 @@ namespace Ttcn {
 
   ActualPar::ActualPar(Value *v, Type* t /* = NULL */)
     : Node(), selection(AP_VALUE), my_scope(0), gen_restriction_check(TR_NONE),
-      gen_post_restriction_check(TR_NONE), is_base_ctor_param(false), actual_type(t)
+      gen_post_restriction_check(TR_NONE), is_base_ctor_param(false), actual_type(t),
+      my_formalpar(NULL)
   {
     if (!v) FATAL_ERROR("ActualPar::ActualPar()");
     val = v;
@@ -12656,7 +12710,7 @@ namespace Ttcn {
   ActualPar::ActualPar(TemplateInstance *t)
     : Node(), selection(AP_TEMPLATE), my_scope(0),
       gen_restriction_check(TR_NONE), gen_post_restriction_check(TR_NONE),
-      is_base_ctor_param(false), actual_type(NULL)
+      is_base_ctor_param(false), actual_type(NULL), my_formalpar(NULL)
   {
     if (!t) FATAL_ERROR("ActualPar::ActualPar()");
     temp = t;
@@ -12664,16 +12718,16 @@ namespace Ttcn {
 
   ActualPar::ActualPar(Reference *r)
     : Node(), selection(AP_REF), my_scope(0), gen_restriction_check(TR_NONE),
-      gen_post_restriction_check(TR_NONE), is_base_ctor_param(false), actual_type(NULL)
+      gen_post_restriction_check(TR_NONE), is_base_ctor_param(false), actual_type(NULL),
+      my_formalpar(NULL)
   {
-    if (!r) FATAL_ERROR("ActualPar::ActualPar()");
     ref = r;
   }
 
   ActualPar::ActualPar(ActualPar *a)
     : Node(), selection(AP_DEFAULT), my_scope(0),
       gen_restriction_check(TR_NONE), gen_post_restriction_check(TR_NONE),
-      is_base_ctor_param(false), actual_type(NULL)
+      is_base_ctor_param(false), actual_type(NULL), my_formalpar(NULL)
   {
     if (!a) FATAL_ERROR("ActualPar::ActualPar()");
     act = a;
@@ -12683,7 +12737,7 @@ namespace Ttcn {
   : Node(), selection(p.selection), my_scope(p.my_scope),
     gen_restriction_check(p.gen_restriction_check),
     gen_post_restriction_check(p.gen_post_restriction_check),
-    is_base_ctor_param(false)
+    is_base_ctor_param(false), my_formalpar(p.my_formalpar)
   {
     switch(selection) {
     case AP_ERROR:
@@ -12696,7 +12750,7 @@ namespace Ttcn {
       temp = p.temp->clone();
       break;
     case AP_REF:
-      ref = p.ref->clone();
+      ref = p.ref != NULL ? p.ref->clone() : NULL;
       break;
     case AP_DEFAULT:
       act = p.act;
@@ -12746,7 +12800,9 @@ namespace Ttcn {
       temp->set_fullname(p_fullname);
       break;
     case AP_REF:
-      ref->set_fullname(p_fullname);
+      if (ref != NULL) {
+        ref->set_fullname(p_fullname);
+      }
       break;
     case AP_DEFAULT:
       break;
@@ -12768,12 +12824,16 @@ namespace Ttcn {
       temp->set_my_scope(p_scope);
       break;
     case AP_REF:
-      ref->set_my_scope(p_scope);
+      if (ref != NULL) {
+        ref->set_my_scope(p_scope);
+      }
       break;
     case AP_DEFAULT:
       switch (act->selection) {
       case AP_REF:
-        ref->set_my_scope(p_scope);
+        if (ref != NULL) {
+          ref->set_my_scope(p_scope);
+        }
         break;
       case AP_VALUE:
         break;
@@ -12859,7 +12919,9 @@ namespace Ttcn {
       temp->chk_defpar_in_class(default_ctor, in_base_call, in_method);
       break;
     case AP_REF:
-      ref->chk_defpar_in_class(default_ctor, in_base_call, in_method);
+      if (ref != NULL) {
+        ref->chk_defpar_in_class(default_ctor, in_base_call, in_method);
+      }
       break;
     default:
       break;
@@ -12876,7 +12938,9 @@ namespace Ttcn {
       temp->chk_class_member(p_class);
       break;
     case AP_REF:
-      ref->chk_class_member(p_class);
+      if (ref != NULL) {
+        ref->chk_class_member(p_class);
+      }
       break;
     default:
       break;
@@ -12891,7 +12955,7 @@ namespace Ttcn {
     case AP_TEMPLATE:
       return temp->contains_compvar();
     case AP_REF:
-      return ref->contains_compvar();
+      return ref != NULL ? ref->contains_compvar() : false;
     case AP_DEFAULT:
       return act->contains_compvar();
     default:
@@ -12899,9 +12963,11 @@ namespace Ttcn {
     }
   }
 
-  bool ActualPar::has_single_expr(FormalPar* formal_par)
+  bool ActualPar::has_single_expr()
   {
-    if (is_any_type_par(formal_par)) {
+    if (is_any_type_par(my_formalpar) ||
+        my_formalpar->get_asstype() == FormalPar::A_PAR_VAL_OUT ||
+        my_formalpar->get_asstype() == FormalPar::A_PAR_TEMPL_OUT) {
       return false;
     }
     switch (selection) {
@@ -12923,19 +12989,17 @@ namespace Ttcn {
         }
       }
       // check whether type conversion is needed
-      if (use_runtime_2 && formal_par != NULL &&
-          formal_par->get_asstype() != Common::Assignment::A_PAR_TIMER &&
-          formal_par->get_asstype() != Common::Assignment::A_PAR_PORT) {
+      if (use_runtime_2 && my_formalpar->get_asstype() != Common::Assignment::A_PAR_TIMER &&
+          my_formalpar->get_asstype() != Common::Assignment::A_PAR_PORT) {
         bool is_template_par = false;
-        if (formal_par->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT ||
-            formal_par->get_asstype() == Common::Assignment::A_PAR_TEMPL_OUT) {
+        if (my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT) {
           is_template_par = true;
         }
         Common::Assignment* ass = ref->get_refd_assignment();
         Type* actual_par_type = ass->get_Type()->get_field_type(ref->get_subrefs(),
           is_template_par ? Type::EXPECTED_TEMPLATE : Type::EXPECTED_DYNAMIC_VALUE)->
           get_type_refd_last();
-        Type* formal_par_type = formal_par->get_Type()->get_type_refd_last();
+        Type* formal_par_type = my_formalpar->get_Type()->get_type_refd_last();
         if (my_scope->get_scope_mod()->needs_type_conv(
             actual_par_type, formal_par_type)) {
           return false;
@@ -12961,7 +13025,9 @@ namespace Ttcn {
       temp->set_code_section(p_code_section);
       break;
     case AP_REF:
-      ref->set_code_section(p_code_section);
+      if (ref != NULL) {
+        ref->set_code_section(p_code_section);
+      }
     default:
       break;
     }
@@ -12977,14 +13043,16 @@ namespace Ttcn {
       temp->set_gen_class_defpar_prefix();
       break;
     case AP_REF:
-      ref->set_gen_class_defpar_prefix();
+      if (ref != NULL) {
+        ref->set_gen_class_defpar_prefix();
+      }
       break;
     default:
       break;
     }
   }
 
-  void ActualPar::set_gen_class_base_call_postfix(FormalPar* formal_par)
+  void ActualPar::set_gen_class_base_call_postfix()
   {
     switch (selection) {
     case AP_VALUE:
@@ -12994,26 +13062,26 @@ namespace Ttcn {
       temp->set_gen_class_base_call_postfix();
       break;
     case AP_REF:
-      ref->set_gen_class_base_call_postfix();
+      if (ref != NULL) {
+        ref->set_gen_class_base_call_postfix();
+      }
       break;
     default:
       break;
     }
-    is_base_ctor_param = formal_par != NULL &&
-      formal_par->get_my_parlist()->get_my_def() != NULL &&
-      formal_par->get_my_parlist()->get_my_def()->get_asstype() == Definition::A_CONSTRUCTOR;
+    is_base_ctor_param = my_formalpar->get_my_parlist()->get_my_def() != NULL &&
+      my_formalpar->get_my_parlist()->get_my_def()->get_asstype() == Definition::A_CONSTRUCTOR;
   }
 
-  void ActualPar::generate_code(expression_struct *expr, bool copy_needed,
-                                FormalPar* formal_par) const
+  void ActualPar::generate_code(expression_struct *expr, bool copy_needed) const
   {
-    param_eval_t param_eval = formal_par != NULL ? formal_par->get_eval_type() : NORMAL_EVAL;
-    bool used_as_lvalue = formal_par != NULL ? formal_par->get_used_as_lvalue() : false;
+    param_eval_t param_eval = my_formalpar->get_eval_type();
+    bool used_as_lvalue = my_formalpar->get_used_as_lvalue();
     switch (selection) {
     case AP_VALUE: {
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
-      bool any_type_par = is_any_type_par(formal_par);
+      bool any_type_par = is_any_type_par(my_formalpar);
       if (param_eval != NORMAL_EVAL) { // copy_needed doesn't matter in this case
         LazyFuzzyParamData::init(used_as_lvalue);
         LazyFuzzyParamData::generate_code(&ap_expr, val, my_scope, param_eval == LAZY_EVAL);
@@ -13070,8 +13138,8 @@ namespace Ttcn {
             }
           }
           if (val_expr.postamble == NULL) {
-            if (formal_par != NULL && (formal_par->has_defpar_wrapper() ||
-                (formal_par->get_Type() != NULL && formal_par->get_Type()->is_address()))) {
+            if (my_formalpar->has_defpar_wrapper() ||
+                (my_formalpar->get_Type() != NULL && my_formalpar->get_Type()->is_address())) {
               expr_expr = mputprintf(expr_expr, "%s(%s)",
                 get_actual_type()->get_genname_value(my_scope).c_str(), val_expr.expr);
             }
@@ -13126,7 +13194,7 @@ namespace Ttcn {
     case AP_TEMPLATE: {
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
-      bool any_type_par = is_any_type_par(formal_par);
+      bool any_type_par = is_any_type_par(my_formalpar);
       if (param_eval != NORMAL_EVAL) { // copy_needed doesn't matter in this case
         LazyFuzzyParamData::init(used_as_lvalue);
         LazyFuzzyParamData::generate_code(&ap_expr, temp, gen_restriction_check, my_scope,
@@ -13193,7 +13261,7 @@ namespace Ttcn {
             // make sure the postambles of the parameters are executed before the
             // function call itself (needed if the template contains function calls
             // with lazy or fuzzy parameters)
-            const string& tmp_id = val->get_temporary_id();
+            const string& tmp_id = temp->get_Template()->get_temporary_id();
             ap_expr.preamble = mputprintf(ap_expr.preamble, "%s %s(%s);\n",
               temp->get_Template()->get_my_governor()->get_genname_template(my_scope).c_str(),
               tmp_id.c_str(), temp_expr.expr);
@@ -13236,31 +13304,34 @@ namespace Ttcn {
       break; }
     case AP_REF: {
       if (param_eval != NORMAL_EVAL) FATAL_ERROR("ActualPar::generate_code()"); // syntax error should have already happened
-      if (copy_needed) FATAL_ERROR("ActualPar::generate_code()");
+      if (copy_needed || my_formalpar == NULL) FATAL_ERROR("ActualPar::generate_code()");
+      if (ref == NULL) {
+        my_formalpar->generate_code_actualpar_ref(expr, NULL);
+        break;
+      }
       bool is_restricted_template = gen_restriction_check != TR_NONE ||
         gen_post_restriction_check != TR_NONE;
       bool is_template_par = false;
       Type* actual_par_type = NULL;
       Type* formal_par_type = NULL;
       bool needs_conversion = false;
-      if (formal_par != NULL &&
-          formal_par->get_asstype() != Common::Assignment::A_PAR_TIMER &&
-          formal_par->get_asstype() != Common::Assignment::A_PAR_PORT) {
-        if (formal_par->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT ||
-            formal_par->get_asstype() == Common::Assignment::A_PAR_TEMPL_OUT) {
+      if (my_formalpar->get_asstype() != Common::Assignment::A_PAR_TIMER &&
+          my_formalpar->get_asstype() != Common::Assignment::A_PAR_PORT) {
+        if (my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT ||
+            my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_OUT) {
           is_template_par = true;
         }
         Common::Assignment *ass = ref->get_refd_assignment();
         actual_par_type = ass->get_Type()->get_field_type(ref->get_subrefs(),
           is_template_par ? Type::EXPECTED_TEMPLATE : Type::EXPECTED_DYNAMIC_VALUE)->
           get_type_refd_last();
-        formal_par_type = formal_par->get_Type()->get_type_refd_last();
+        formal_par_type = my_formalpar->get_Type()->get_type_refd_last();
         needs_conversion = use_runtime_2 && my_scope->get_scope_mod()->
           needs_type_conv(actual_par_type, formal_par_type);
       }
       expression_struct ap_expr;
       Code::init_expr(&ap_expr);
-      if (formal_par != NULL && formal_par->get_Type()->is_address()) {
+      if (my_formalpar->get_Type()->is_address()) {
         ref->unset_gen_func_call_operator();
       }
       if (is_restricted_template || needs_conversion) {
@@ -13330,7 +13401,7 @@ namespace Ttcn {
         expr->expr = mputstr(expr->expr, tmp_id.c_str());
       }
       else {
-        expr->expr = mputstr(expr->expr, ap_expr.expr);
+        my_formalpar->generate_code_actualpar_ref(expr, ap_expr.expr);
       }
       if (ap_expr.postamble != NULL) {
         expr->postamble = mputstr(expr->postamble, ap_expr.postamble);
@@ -13345,12 +13416,16 @@ namespace Ttcn {
           LazyFuzzyParamData::generate_code_ap_default_ref(expr, act->ref, my_scope,
             param_eval == LAZY_EVAL);
         } else {
-          act->ref->generate_code(expr);
+          expression_struct ref_expr;
+          Code::init_expr(&ref_expr);
+          act->ref->generate_code(&ref_expr);
+          my_formalpar->generate_code_actualpar_ref(expr, ref_expr.expr);
+          Code::free_expr(&ref_expr);
         }
         break;
       case AP_VALUE:
         if (contains_compvar()) {
-          act->generate_code(expr, copy_needed, formal_par);
+          act->generate_code(expr, copy_needed);
         }
         else {
           expr->expr = mputstr(expr->expr, act->val->get_genname_own(my_scope).c_str());
@@ -13358,10 +13433,10 @@ namespace Ttcn {
         break;
       case AP_TEMPLATE:
         if (contains_compvar()) {
-          act->generate_code(expr, copy_needed, formal_par);
+          act->generate_code(expr, copy_needed);
         }
         else {
-          if (use_runtime_2 && (formal_par == NULL || !formal_par->has_defpar_wrapper())) {
+          if (use_runtime_2 && !my_formalpar->has_defpar_wrapper()) {
             // use the actual parameter's scope, not the formal parameter's
             act->temp->set_my_scope(my_scope);
             Template* temp_ = act->temp->get_Template();
@@ -13395,7 +13470,7 @@ namespace Ttcn {
               tmp_id.c_str());
             expr->preamble = FormalPar::generate_code_defval_template(expr->preamble,
               act->temp, tmp_id, act->get_gen_restriction_check());
-            bool any_type_par = is_any_type_par(formal_par);
+            bool any_type_par = is_any_type_par(my_formalpar);
             string tmp_id_any;
             if (any_type_par) {
               tmp_id_any = my_scope->get_scope_mod_gen()->get_temporary_id();
@@ -13483,7 +13558,7 @@ namespace Ttcn {
       temp->append_stringRepr(str);
       break;
     case AP_REF:
-      str += ref->get_dispname();
+      str += (ref != NULL ? ref->get_dispname() : string("-"));
       break;
     case AP_DEFAULT:
       str += '-';
@@ -13506,29 +13581,18 @@ namespace Ttcn {
       break;
     case AP_REF:
       DEBUG(level, "actual parameter: reference");
-      ref->dump(level + 1);
+      if (ref != NULL) {
+        ref->dump(level + 1);
+      }
+      else {
+        DEBUG(level + 1, "not used");
+      }
       break;
     case AP_DEFAULT:
       DEBUG(level, "actual parameter: default");
       break;
     default:
       DEBUG(level, "actual parameter: erroneous");
-    }
-  }
-  
-  Location* ActualPar::get_location() const
-  {
-    switch (selection) {
-    case AP_VALUE:
-      return val;
-    case AP_TEMPLATE:
-      return temp;
-    case AP_REF:
-      return ref;
-    case AP_DEFAULT:
-      return act->get_location();
-    default:
-      FATAL_ERROR("ActualPar::get_location()");
     }
   }
 
@@ -13616,7 +13680,9 @@ namespace Ttcn {
               ap->get_TemplateInstance()->chk_immutability();
               break;
             case ActualPar::AP_REF: ///< out/inout value or template parameter
-              ap->get_Ref()->chk_immutability();
+              if (ap->get_Ref() != NULL) {
+                ap->get_Ref()->chk_immutability();
+              }
               break;
             case ActualPar::AP_DEFAULT: { ///< created from the default value of a formal parameter
               // TODO: test!
@@ -13653,20 +13719,20 @@ namespace Ttcn {
     }
   }
 
-  void ActualParList::set_gen_class_base_call_postfix(FormalParList* fp_list)
+  void ActualParList::set_gen_class_base_call_postfix()
   {
     size_t nof_pars = params.size();
     for (size_t i = 0; i < nof_pars; i++) {
-      params[i]->set_gen_class_base_call_postfix(fp_list != NULL ? fp_list->get_fp_byIndex(i) : NULL);
+      params[i]->set_gen_class_base_call_postfix();
     }
   }
 
-  void ActualParList::generate_code_noalias(expression_struct *expr, FormalParList *p_fpl)
+  void ActualParList::generate_code_noalias(expression_struct *expr)
   {
     size_t nof_pars = params.size();
     for (size_t i = 0; i < nof_pars; i++) {
       if (i > 0) expr->expr = mputstr(expr->expr, ", ");
-      params[i]->generate_code(expr, false, p_fpl != NULL ? p_fpl->get_fp_byIndex(i) : NULL);
+      params[i]->generate_code(expr, false);
     }
   }
 
@@ -13681,6 +13747,9 @@ namespace Ttcn {
       if (par->get_selection() == ActualPar::AP_DEFAULT)
         par = par->get_ActualPar();
       if (par->get_selection() == ActualPar::AP_REF) {
+        if (par->get_Ref() == NULL) {
+          continue;
+        }
         Common::Assignment *ass = par->get_Ref()->get_refd_assignment();
         switch (ass->get_asstype()) {
         case Common::Assignment::A_VAR:
@@ -13796,7 +13865,7 @@ namespace Ttcn {
         }
       }
       
-      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection()) {
+      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection() && par->get_Ref() != NULL) {
         // if the parameter references an element of a record of/set of, then
         // the record of object needs to know, so it doesn't delete the referenced
         // element
@@ -13855,7 +13924,7 @@ namespace Ttcn {
         } // if (subrefs != NULL)
       } // if (ActualPar::AP_REF == par->get_selection())
       
-      par->generate_code(expr, copy_needed, p_fpl != NULL ? p_fpl->get_fp_byIndex(i) : NULL);
+      par->generate_code(expr, copy_needed);
     }
     value_refs.clear();
     template_refs.clear();

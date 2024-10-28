@@ -1186,7 +1186,7 @@ module NegSem_05040101_parameters_of_kind_value_005 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Reference to a variable or value parameter was expected for an `out' value parameter
+error: Reference to a variable or value parameter, or not used symbol '-' was expected for an `out' value parameter
 <END_RESULT>
 
 <END_TC>
@@ -2372,7 +2372,7 @@ module NegSem_05040102_parameters_of_kind_template_005 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Reference to a template variable or template parameter was expected for an `out' template parameter
+error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -6201,7 +6201,7 @@ module NegSem_050402_actual_parameters_057 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -6406,7 +6406,7 @@ module NegSem_050402_actual_parameters_061 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -6508,7 +6508,7 @@ module NegSem_050402_actual_parameters_063 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -6729,7 +6729,7 @@ module NegSem_050402_actual_parameters_067 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter 
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter 
 <END_RESULT>
 
 <END_TC>
@@ -6827,7 +6827,7 @@ module NegSem_050402_actual_parameters_069 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -7016,7 +7016,7 @@ module NegSem_050402_actual_parameters_073 {
 <END_MODULE>
 
 <RESULT COUNT 1>
- error: Reference to a template variable or template parameter was expected for an `out' template parameter
+ error: Reference to a template variable or template parameter, or not used symbol '-' was expected for an `out' template parameter
 <END_RESULT>
 
 <END_TC>
@@ -9337,7 +9337,7 @@ module NegSem_050402_actual_parameters_146 {
 
 
 <RESULT COUNT 1>
-error: Reference to a variable or value parameter was expected for an `out' value parameter
+error: Reference to a variable or value parameter, or not used symbol '-' was expected for an `out' value parameter
 <END_RESULT>
 
 <END_TC>
@@ -9393,7 +9393,7 @@ module NegSem_050402_actual_parameters_147 {
 
 
 <RESULT COUNT 1>
-error: Reference to a variable or value parameter was expected for an `out' value parameter
+error: Reference to a variable or value parameter, or not used symbol '-' was expected for an `out' value parameter
 <END_RESULT>
 
 <END_TC>
@@ -9660,7 +9660,7 @@ module NegSem_050402_actual_parameters_152 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Reference to a variable or value parameter was expected for an `out' value parameter
+error: Reference to a variable or value parameter, or not used symbol '-' was expected for an `out' value parameter
 <END_RESULT>
 
 <END_TC>
@@ -9719,7 +9719,7 @@ module NegSem_050402_actual_parameters_153 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-error: Reference to a variable or value parameter was expected for an `out' value parameter
+error: Reference to a variable or value parameter, or not used symbol '-' was expected for an `out' value parameter
 <END_RESULT>
 
 <END_TC>

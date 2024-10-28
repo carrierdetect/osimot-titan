@@ -8689,7 +8689,7 @@ error:
     if (ref_pard->has_parameters()) { // altstep case
       expr.expr = mputprintf(expr.expr, "%s(", ref_pard->get_refd_assignment()
         ->get_genname_from_scope(my_sb, "activate_").c_str());
-      ref_pard->get_parlist()->generate_code_noalias(&expr, ref_pard->get_refd_assignment()->get_FormalParList());
+      ref_pard->get_parlist()->generate_code_noalias(&expr);
       expr.expr = mputc(expr.expr, ')');
     }
     else { // default case
@@ -8712,7 +8712,7 @@ error:
       fau_refd.value->generate_code_expr_mandatory(&expr);
       expr.expr = mputstr(expr.expr, ".activate(");
     }
-    fau_refd.ap_list2->generate_code_noalias(&expr, NULL);
+    fau_refd.ap_list2->generate_code_noalias(&expr);
     expr.expr = mputc(expr.expr, ')');
     return Code::merge_free_expr(str, &expr);
   }
@@ -8848,7 +8848,7 @@ error:
     FormalParList *fplist = func->get_FormalParList();
     if (fplist->get_nof_fps() > 0) {
       expr.expr = mputstr(expr.expr, ", ");
-      comp_op.funcinstref->get_parlist()->generate_code_noalias(&expr, fplist);
+      comp_op.funcinstref->get_parlist()->generate_code_noalias(&expr);
     }
     expr.expr = mputc(expr.expr, ')');
     return Code::merge_free_expr(str, &expr);
@@ -8869,7 +8869,7 @@ error:
     comp_op.compref->generate_code_expr(&expr);
     if (comp_op.derefered.ap_list2->get_nof_pars() > 0) {
       expr.expr = mputstr(expr.expr, ", ");
-      comp_op.derefered.ap_list2->generate_code_noalias(&expr, NULL);
+      comp_op.derefered.ap_list2->generate_code_noalias(&expr);
     }
     expr.expr = mputc(expr.expr, ')');
     return Code::merge_free_expr(str, &expr);
@@ -8962,9 +8962,10 @@ error:
         bool copy_needed = ap->get_selection() == ActualPar::AP_VALUE;
         expression_struct par_expr;
         Code::init_expr(&par_expr);
-        ap->generate_code(&par_expr, copy_needed, fp);
+        bool par_used = true;
         if (fp->get_asstype() != Definition::A_PAR_VAL_OUT) {
           // set the values of 'in' and 'inout' parameters before the call
+          ap->generate_code(&par_expr, copy_needed);
           if (par_expr.preamble != NULL) {
             expr.preamble = mputstr(expr.preamble, par_expr.preamble);
           }
@@ -8977,9 +8978,13 @@ error:
           expr.preamble = mputprintf(expr.preamble,
             "%s.set_param(%u, CHARSTRING(\"\"));\n",
             tmp_id.c_str(), (unsigned int) i);
+          par_used = ap->get_Ref() != NULL;
+          if (par_used) {
+            ap->get_Ref()->generate_code(&par_expr);
+          }
         }
-        if (fp->get_asstype() == Definition::A_PAR_VAL_OUT ||
-            fp->get_asstype() == Definition::A_PAR_VAL_INOUT) {
+        if (par_used && (fp->get_asstype() == Definition::A_PAR_VAL_OUT ||
+            fp->get_asstype() == Definition::A_PAR_VAL_INOUT)) {
           // store the new values of 'out' and 'inout' parameters after the call
           // note: this only works in single mode, in parallel mode execution
           // will continue after the mapping request, without waiting for a

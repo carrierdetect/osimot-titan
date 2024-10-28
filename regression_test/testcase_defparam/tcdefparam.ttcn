@@ -38,8 +38,8 @@ modulepar integer x;
 
 testcase tc_outpar(out integer o := dx) runs on D
 {
-  if (o == 13) { setverdict(pass); }
-  else { setverdict(fail, match(o,13)); }
+  if (not isbound(o)) { setverdict(pass); }
+  else { setverdict(fail, o); }
   
   o := 17;
 }

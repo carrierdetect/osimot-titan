@@ -15651,17 +15651,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     expr->expr = mputstr(expr->expr, "new ");
     type->generate_code(expr);
     expr->expr = mputc(expr->expr, '(');
-    Assignment* t_ass = type->get_refd_assignment();
-    if (t_ass == NULL || t_ass->get_asstype() != Assignment::A_TYPE) {
-      FATAL_ERROR("Value::generate_code_expr_class_create()");
-    }
-    ap_list->generate_code_noalias(expr,
-      t_ass->get_Type()->get_class_type_body()->get_constructor()->get_FormalParList());
+    ap_list->generate_code_noalias(expr);
     if (ext_ap_list->get_nof_pars() > 0) {
       if (ap_list->get_nof_pars() > 0) {
         expr->expr = mputstr(expr->expr, ", ");
-        ext_ap_list->generate_code_noalias(expr,
-          t_ass->get_Type()->get_class_type_body()->get_constructor()->get_external_FormalParList());
+        ext_ap_list->generate_code_noalias(expr);
       }
     }
     expr->expr = mputc(expr->expr, ')');
@@ -15722,7 +15716,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (u.expr.r1->has_parameters()) { // altstep case
       expr->expr = mputprintf(expr->expr, "%s(",
         t_ass->get_genname_from_scope(my_scope, "activate_").c_str());
-      u.expr.r1->get_parlist()->generate_code_noalias(expr, t_ass->get_FormalParList());
+      u.expr.r1->get_parlist()->generate_code_noalias(expr);
       expr->expr = mputc(expr->expr, ')');
     }
     else { // default case
@@ -15744,7 +15738,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       u.expr.v1->generate_code_expr_mandatory(expr);
       expr->expr = mputstr(expr->expr,".activate(");
     }
-    u.expr.ap_list2->generate_code_noalias(expr, NULL);
+    u.expr.ap_list2->generate_code_noalias(expr);
     expr->expr = mputc(expr->expr, ')');
   }
 
@@ -17292,19 +17286,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return u.expr.v1->has_single_expr() &&
              u.expr.t2->has_single_expr();
     case OPTYPE_CLASS_CREATE: { // r1 ap_list2 ap_list3
-      Type* t = u.expr.r1->get_refd_assignment()->get_Type()->get_field_type(
-        u.expr.r1->get_subrefs(), Type::EXPECTED_CONSTANT)->get_type_refd_last();
-      Ttcn::FormalParList* fp_list = t->get_class_type_body()->get_constructor()
-        ->get_FormalParList();
       for (size_t i = 0; i < u.expr.ap_list2->get_nof_pars(); ++i) {
-        if (!u.expr.ap_list2->get_par(i)->has_single_expr(fp_list->get_fp_byIndex(i))) {
+        if (!u.expr.ap_list2->get_par(i)->has_single_expr()) {
           return false;
         }
       }
-      Ttcn::FormalParList* ext_fp_list = t->get_class_type_body()->get_constructor()
-        ->get_external_FormalParList();
       for (size_t i = 0; i < u.expr.ap_list3->get_nof_pars(); ++i) {
-        if (!u.expr.ap_list3->get_par(i)->has_single_expr(ext_fp_list->get_fp_byIndex(i))) {
+        if (!u.expr.ap_list3->get_par(i)->has_single_expr()) {
           return false;
         }
       }
@@ -17339,12 +17327,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   bool Value::has_single_expr_invoke(Value *v, Ttcn::ActualParList *ap_list)
   {
     if (!v->has_single_expr()) return false;
-    Value* last_v = v->get_value_refd_last();
-    const Ttcn::FormalParList* fplist = (last_v->get_valuetype() == V_FUNCTION) ?
-      last_v->get_refd_fat()->get_FormalParList() : NULL;
     for (size_t i = 0; i < ap_list->get_nof_pars(); i++)
-      if (!ap_list->get_par(i)->has_single_expr(
-          fplist != NULL ? fplist->get_fp_byIndex(i) : NULL)) return false;
+      if (!ap_list->get_par(i)->has_single_expr()) return false;
     return true;
   }
   

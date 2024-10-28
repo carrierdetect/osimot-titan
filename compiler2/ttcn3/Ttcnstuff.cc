@@ -4659,9 +4659,7 @@ namespace Ttcn {
         if (base_call != NULL) {
           ActualParList* ap_list = base_call->get_parlist();
           if (ap_list != NULL) {
-            Def_Constructor* base_ctor = base_class->get_constructor();
-            ap_list->set_gen_class_base_call_postfix(
-              base_ctor != NULL ? base_ctor->get_FormalParList() : NULL);
+            ap_list->set_gen_class_base_call_postfix();
           }
           base_call->generate_code(&base_call_expr);
 	  if (base_call_expr.preamble != NULL) {

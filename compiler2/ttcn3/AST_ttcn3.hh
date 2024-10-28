@@ -68,7 +68,7 @@ namespace Ttcn {
   using namespace Common;
 
   /** Class to represent an actual parameter */
-  class ActualPar : public Node {
+  class ActualPar : public Node, public Location {
   public:
     enum ap_selection_t {
       AP_ERROR,    ///< erroneous
@@ -101,6 +101,7 @@ namespace Ttcn {
       * In this case the mentioned type indicator is moved here before the template instance is deleted.
       * Otherwise it stays NULL. */
     Type* actual_type;
+    FormalPar* my_formalpar; // not owned
   private:
     /** Copy constructor */
     ActualPar(const ActualPar& p);
@@ -124,6 +125,7 @@ namespace Ttcn {
     virtual ActualPar *clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);
+    void set_my_formalpar(FormalPar* p_fp) { my_formalpar = p_fp; }
     bool is_erroneous() const { return selection == AP_ERROR; }
     ap_selection_t get_selection() const { return selection; }
     Value *get_Value() const;
@@ -140,17 +142,17 @@ namespace Ttcn {
 
     /** Returns whether the actual parameter can be represented by an in-line
      * C++ expression. */
-    bool has_single_expr(FormalPar* formal_par);
+    bool has_single_expr();
     void set_code_section(GovernedSimple::code_section_t p_code_section);
 
     void set_gen_class_defpar_prefix();
-    void set_gen_class_base_call_postfix(FormalPar* formal_par = NULL);
+    void set_gen_class_base_call_postfix();
 
     /** Generates the C++ equivalent of \a this into \a expr.
      * Flag \a copy_needed indicates whether to add an extra copy constructor
      * call if \a this contains a referenced value or template to avoid
      * aliasing problems with other out/inout parameters. */
-    void generate_code(expression_struct *expr, bool copy_needed, FormalPar* formal_par) const;
+    void generate_code(expression_struct *expr, bool copy_needed) const;
     /** Appends the initialization sequence of all (directly or indirectly)
      * referred non-parameterized templates and the default values of all
      *  parameterized templates to \a str and returns the resulting string. 
@@ -167,7 +169,6 @@ namespace Ttcn {
     void set_gen_post_restriction_check(
       template_restriction_t p_gen_post_restriction_check)
       { gen_post_restriction_check = p_gen_post_restriction_check; }
-    Location* get_location() const;
     Type* get_actual_type() const;
     static bool is_any_type_par(FormalPar* formal_par);
   };
@@ -195,10 +196,10 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     void set_gen_class_defpar_prefix();
-    void set_gen_class_base_call_postfix(FormalParList* fp_list = NULL);
+    void set_gen_class_base_call_postfix();
     /** Generates the C++ equivalent of the actual parameter list without
      * considering any aliasing between variables and 'in' parameters. */
-    void generate_code_noalias(expression_struct *expr, FormalParList *p_fpl);
+    void generate_code_noalias(expression_struct *expr);
     /** Generates the C++ equivalent of the actual parameter list considering
      * aliasing problems between the 'in' parameters and 'out'/'inout'
      * parameters as well as component variables seen by the called definition.
@@ -2096,9 +2097,8 @@ namespace Ttcn {
      * parameter when necessary. It is used when the value of an 'in' value or
      * template parameter is overwritten within the function body. */
     char *generate_shadow_object(char *str) const;
-   /** Generates a C++ statement that calls a function that sets the parameter unbound
-     *  It is used when the value of an 'out' value  */
-    char *generate_code_set_unbound(char *str) const;
+    /** Generates C++ code for an 'out' or 'inout' actual parameter */
+    void generate_code_actualpar_ref(expression_struct* expr, const char* ap_str) const;
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
       { return template_restriction; }
@@ -2220,7 +2220,6 @@ namespace Ttcn {
       char refch = '&', bool gen_init = false);
     /** Generates the C++ shadow objects for all parameters. */
     char *generate_shadow_objects(char *str) const;
-    char *generate_code_set_unbound(char *str) const;
     void dump(unsigned level) const;
   };
 

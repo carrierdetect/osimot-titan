@@ -1,0 +1,108 @@
+/******************************************************************************
+* Copyright (c) 2000-2024 Ericsson Telecom AB
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*
+* Contributors:
+*   Baranyi, Botond
+*
+******************************************************************************/
+
+module paramOut {
+
+type record Rec {
+  integer num,
+  charstring str
+}
+
+type component CT {
+  var integer cv := 2;
+  var template charstring cvt := "xy";
+  timer ctmr := 0.5;
+}
+
+function f1(in integer p1, out integer p2) runs on CT {
+  if (p1 > 0) {
+    p2 := p1;
+  }
+}
+
+function f2(in integer p1, out integer p2 := cv) runs on CT {
+  if (p1 > 0) {
+    p2 := p1;
+  }
+}
+
+function f3(in integer p1, out integer p2 := -) runs on CT {
+  if (p1 > 0) {
+    p2 := p1;
+  }
+}
+
+testcase tc_param_out() runs on CT {
+  var integer x := 0;
+  f1(-2, x);
+  if (x != 0) {
+    setverdict(fail, "#1: ", x);
+  }
+  
+  f1(3, x);
+  if (x != 3) {
+    setverdict(fail, "#2: ", x);
+  }
+  
+  f1(-2, -);
+  f1(3);
+  setverdict(pass);
+}
+
+testcase tc_param_out_defval() runs on CT {
+  var integer x := 0;
+  f2(-2, x);
+  if (x != 0) {
+    setverdict(fail, "#1: ", x);
+  }
+  
+  f2(3, x);
+  if (x != 3) {
+    setverdict(fail, "#2: ", x);
+  }
+  
+  f2(-2, -);
+  if (cv != 2) {
+    setverdict(fail, "#3: ", cv);
+  }
+  
+  f2(3);
+  if (cv != 3) {
+    setverdict(fail, "#4: ", cv);
+  }
+  setverdict(pass);
+}
+
+testcase tc_param_out_empty_defval() runs on CT {
+  var Rec x := { 0, "a" };
+  f3(-2, x.num);
+  if (x != { 0, "a" }) {
+    setverdict(fail, "#1: ", x);
+  }
+  
+  f3(3, x.num);
+  if (x != { 3, "a" }) {
+    setverdict(fail, "#2: ", x);
+  }
+  
+  f3(-2, -);
+  f3(3);
+  setverdict(pass);
+}
+
+control {
+  execute(tc_param_out());
+  execute(tc_param_out_defval());
+  execute(tc_param_out_empty_defval());
+}
+
+}

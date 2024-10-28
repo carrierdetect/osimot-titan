@@ -3514,7 +3514,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       expr->expr = mputprintf(expr->expr, "%s%s %s = %s->%s(",
         next_is_class ? "" : "const ", next_t_str.c_str(), tmp_id_str,
         tmp_generalid_str, id.get_name().c_str());
-      ref->get_actual_par_list()->generate_code_noalias(expr, ass->get_FormalParList());
+      ref->get_actual_par_list()->generate_code_noalias(expr);
       expr->expr = mputstr(expr->expr, ");\n");
 
       if (i != nof_refs - 1 || optype == ISCHOSEN) {
