@@ -109,6 +109,11 @@ template integer t1(integer p := 2) := p + 1;
 
 template integer t2 := t1;
 
+
+template charstring t3(template charstring p := pattern "ab?") := p;
+
+template charstring t4 := t3;
+
 testcase tc_template_param_defval() runs on CT {
   var template integer t1_exp := 3;
   if (log2str(t1) != log2str(t1_exp)) {

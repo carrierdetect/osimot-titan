@@ -13007,7 +13007,8 @@ namespace Ttcn {
       }
       return ref->has_single_expr();
     case AP_DEFAULT:
-      return !use_runtime_2 || act->selection != AP_TEMPLATE;
+      return (!act->contains_compvar() || act->has_single_expr()) &&
+        (!use_runtime_2 || act->selection != AP_TEMPLATE);
     default:
       FATAL_ERROR("ActualPar::has_single_expr()");
       return false;
