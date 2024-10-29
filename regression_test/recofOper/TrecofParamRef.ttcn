@@ -489,21 +489,23 @@ testcase tc_param_ref_emb_func() runs on CT_Empty
   else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 10, <unbound>, <unbound>, 20, <unbound>, 30 }"); }
 }
 
-// 12. The element as out parameter instead of inout (it will be set to unbound at the begining of the function)
+// 12. The element as out parameter instead of inout (with the new implementation of 'out' parameters,
+// only a temporary is passed to the function, and the actual reference is only modified after the function call,
+// so the two parameters inside the function no longer affect each other)
 function f_param_ref_out_par(inout RoI p_roi, out integer p_elem) runs on CT_Empty
 {
-  if (log2str(p_roi) == "{ 0, 1, 2, 3, <unbound>, 5 }") { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 0, 1, 2, 3, <unbound>, 5 }"); }
+  if (log2str(p_roi) == "{ 0, 1, 2, 3, 4, 5 }") { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 0, 1, 2, 3, 4, 5 }"); }
 
   p_roi := { 9, 8, 7, 6, 5 };
 
-  if (p_elem == 5) { setverdict(pass); }
-  else { setverdict(fail, "@2 got: ", p_elem, ", expected: 5"); }
+  if (not isbound(p_elem)) { setverdict(pass); }
+  else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 9, 8, 7, 6, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 9, 8, 7, 6, 20 }"); }
+  if (log2str(p_roi) == "{ 9, 8, 7, 6, 5 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 9, 8, 7, 6, 5 }"); }
 }
 
 testcase tc_param_ref_out_par() runs on CT_Empty

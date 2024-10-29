@@ -13865,7 +13865,9 @@ namespace Ttcn {
         }
       }
       
-      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection() && par->get_Ref() != NULL) {
+      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection() &&
+          par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
+          par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) {
         // if the parameter references an element of a record of/set of, then
         // the record of object needs to know, so it doesn't delete the referenced
         // element

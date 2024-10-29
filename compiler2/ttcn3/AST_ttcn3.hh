@@ -140,6 +140,8 @@ namespace Ttcn {
 
     bool contains_compvar() const;
 
+    FormalPar* get_my_formalpar() const { return my_formalpar; }
+
     /** Returns whether the actual parameter can be represented by an in-line
      * C++ expression. */
     bool has_single_expr();
