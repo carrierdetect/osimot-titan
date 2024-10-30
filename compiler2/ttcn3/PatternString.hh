@@ -100,6 +100,8 @@ namespace Ttcn {
     void set_nocase(bool p_nocase) { nocase = p_nocase; }
     
     bool get_nocase() const { return nocase; }
+
+    bool contains_compvar();
   };
 
 } // namespace Ttcn

@@ -4042,8 +4042,7 @@ end:
         (u.value_range->get_max_v() != NULL && u.value_range->get_max_v()->contains_compvar());
     case CSTR_PATTERN:
     case USTR_PATTERN:
-      //u.pstring->contains_compvar(); todo
-      return true;
+      return u.pstring->contains_compvar();
     case DECODE_MATCH:
       return (u.dec_match.str_enc != NULL && u.dec_match.str_enc->contains_compvar()) ||
         u.dec_match.target->contains_compvar();

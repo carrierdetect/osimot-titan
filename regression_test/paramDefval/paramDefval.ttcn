@@ -20,6 +20,7 @@ type record Rec {
 type component CT {
   var integer cv := 3;
   var template charstring cvt := "xy";
+  var charstring cv2 := "x*y";
   timer ctmr := 0.5;
 }
 
@@ -51,6 +52,13 @@ function f4(octetstring p := int2oct(f2(), 1)) runs on CT {
 function f5(Rec p := { 1 - f2(), "ab" }) runs on CT {
   if (p != { -2, "ab" }) {
     setverdict(fail, "f5: ", p);
+  }
+}
+
+function f6(template charstring pt := pattern "ab?{cv2}") runs on CT {
+  var template charstring pt_exp := pattern "ab?x*y";
+  if (log2str(pt) != log2str(pt_exp)) {
+    setverdict(fail, "f6: ", pt);
   }
 }
 

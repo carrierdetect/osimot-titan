@@ -768,6 +768,17 @@ namespace Ttcn {
     return json_str;
   }
 
+  bool PatternString::contains_compvar()
+  {
+    for (size_t i = 0, e = elems.size(); i < e; ++i) {
+      ps_elem_t* pse = elems[i];
+      if (pse->kind == ps_elem_t::PSE_REF && pse->ref->contains_compvar()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
 } // namespace Ttcn
 
   // =================================
