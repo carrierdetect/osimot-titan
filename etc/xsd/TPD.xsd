@@ -244,6 +244,8 @@
                         </xs:sequence>
                       </xs:complexType>
                     </xs:element>
+                    <!-- *******xsd2ttcn Flags:****** -->
+                    <xs:element name="xsd2ttcnFlags" minOccurs="0" maxOccurs="1" type="xs:normalizedString" /> 
                   </xs:sequence>
                 </xs:complexType>
               </xs:element>

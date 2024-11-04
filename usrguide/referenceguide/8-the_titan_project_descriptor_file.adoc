@@ -238,6 +238,7 @@ Useful information can be found in TITAN Designer documentation <<13-references.
 |`warningsForBadVariants` |-E |-E |false |O
 |`activateDebugger` |-n |-n |false |O
 |`ignoreUntaggedOnTopLevelUnion` |-N |-N |false |O
+|`xsd2ttcnFlags` |-x |- |false |O
 |===
 
 The supported values of `optimizationLevel` are:
