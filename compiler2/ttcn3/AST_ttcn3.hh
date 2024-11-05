@@ -197,6 +197,8 @@ namespace Ttcn {
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
 
+    bool chk_references();
+
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
     /** Generates the C++ equivalent of the actual parameter list without
@@ -401,6 +403,7 @@ namespace Ttcn {
     bool gen_class_defpar_prefix;
     bool gen_class_base_call_postfix;
     bool gen_func_call_operator; // also used for timer references
+    bool check_aplist_references;
     
     /** Copy constructor. Private, used by Reference::clone() only */
     Reference(const Reference& p);
@@ -434,6 +437,7 @@ namespace Ttcn {
     void set_gen_class_base_call_postfix() { gen_class_base_call_postfix = true; }
     void unset_gen_func_call_operator() { gen_func_call_operator = false; }
     bool get_gen_func_call_operator() { return gen_func_call_operator; }
+    void unset_check_aplist_references() { check_aplist_references = false; }
     /** Checks whether \a this points to a variable or value parameter.
      * Returns the type of the respective variable or variable field or NULL
      * in case of error. */

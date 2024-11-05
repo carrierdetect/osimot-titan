@@ -1,0 +1,113 @@
+/******************************************************************************
+ * Copyright (c) 2000-2024 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module InoutParam_SE { //^In TTCN-3 module//
+
+type component CT {
+  var RecList ct_reclist;
+  timer ct_tmr;
+}
+
+type union Uni {
+  integer num,
+  charstring str
+}
+
+type record of integer IntList;
+
+type record Rec {
+  Uni uni,
+  IntList list
+}
+
+type record of Rec RecList;
+
+function f1(inout integer p1, inout charstring p2) runs on CT {}
+
+function f2(inout integer p1, inout IntList p2) runs on CT {}
+
+function f3(inout Rec p1, inout charstring p2) return boolean { return true; }
+
+type function f1_type(inout integer p1, inout charstring p2) runs on CT;
+
+type function f3_type(inout Rec p1, inout charstring p2) return boolean;
+
+altstep as(inout integer p1, inout IntList p2) runs on CT {
+  [] ct_tmr.timeout {}
+}
+
+type altstep as_type(inout integer p1, inout IntList p2) runs on CT
+
+function f_test() runs on CT { //^In function definition//
+  var Uni v_uni := { num := 2 };
+  f1(v_uni.num, v_uni.str); //^In function instance// //^In actual parameter list of function// //Cannot pass two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list// //The other alternative of the same choice/anytype is here//
+  
+  var anytype v_any;
+  v_any.charstring := "a";
+  f1(v_any.integer, v_any.charstring); //^In function instance// //^In actual parameter list of function// //Cannot pass two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list// //The other alternative of the same choice/anytype is here//
+  
+  var IntList v_list := { 1, 2, 3 };
+  f2(v_list[1], v_list); //^In function instance// //^In actual parameter list of function// //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here//
+  
+  var Rec v_rec := { v_uni, v_list };
+  f1(v_rec.uni.num, v_rec.uni.str); //^In function instance// //^In actual parameter list of function// //Cannot pass two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list// //The other alternative of the same choice/anytype is here//
+  
+  f2(v_rec.list[5], v_rec.list); //^In function instance// //^In actual parameter list of function// //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here//
+  
+  f2(v_rec.uni.num, v_rec.list);
+  
+  var RecList v_reclist := { v_rec };
+  var boolean v_ret := f3(v_reclist[0], v_reclist[0].uni.str); //^In variable definition// //^In actual parameter list of function// //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here//
+  
+  var integer v_index := 0;
+  v_ret := f3(v_reclist[v_index], v_reclist[0].uni.str); //^In variable assignment// //^In actual parameter list of function// //Passing a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list, may cause issues at runtime// //Base structure is here//
+  
+  var f1_type v_f1 := refers(f1);
+  v_f1.apply(v_reclist[0].uni.num, v_reclist[v_index].uni.str); //^In apply operation// //Passing two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list may cause issues at runtime// //The other alternative of the same choice/anytype is here//
+  
+  var f3_type v_f3 := refers(f3);
+  v_ret := v_f3.apply(v_rec, v_rec.uni.str); //^In variable assignment// //^In `apply\(\)' operation// //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here//
+  
+  var CT v_comp := CT.create alive;
+  v_comp.start(f2(v_reclist[0].list[2], v_reclist[0].list)); //^In start test component statement// //The `out' and `inout' parameters of functions started on parallel test components will remain unchanged at the end of the operation.//
+  v_comp.done;
+  
+  v_comp.start(derefers(v_f1)(v_reclist[0].uni.num, v_reclist[v_index].uni.str)); //^In start test component statement// //The `out' and `inout' parameters of functions started on parallel test components will remain unchanged at the end of the operation.//
+  v_comp.done;
+  
+  as(v_reclist[0].list[2], v_reclist[v_index].list); //^In altstep instance// //^In actual parameter list of altstep// //Passing a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list, may cause issues at runtime// //Base structure is here//
+  
+  ct_reclist := v_reclist;
+  var default v_def := activate(as(ct_reclist[0].list[2], ct_reclist[0].list)); //^In variable definition// //^In `activate\(\)' operation// //^In actual parameter list of altstep// //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here// //An altstep activated as default cannot have `inout' value parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//2
+  
+  var as_type v_as := refers(as);
+  v_def := activate(derefers(v_as)(ct_reclist[0].list[2], ct_reclist[0].list)); //^In variable assignment// //^In `activate\(\)' operation// //An altstep activated as default cannot have `inout' value parameter according to the TTCN-3 standard. It is allowed in TITAN for backward compatibility//2 //Cannot pass a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list// //Base structure is here//
+  
+  alt { //^In alt construct//
+    [] v_as.apply(v_reclist[0].list[2], v_reclist[v_index].list); //^In guard statement// //Passing a field or element of a structure as an `inout' actual parameter, if that structure is also passed as an `inout' actual parameter in the same parameter list, may cause issues at runtime// //Base structure is here//
+  }
+}
+
+testcase tc(inout integer p1, inout Rec p2) runs on CT {}
+
+type testcase tc_type(inout integer p1, inout Rec p2) runs on CT;
+
+control { //^In control part//
+  var anytype v_any;
+  v_any.integer := 3;
+  var tc_type v_tc := refers(tc);
+  execute(derefers(v_tc)(v_any.integer, v_any.Rec)); //^In execute statement// //Cannot pass two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list// //The other alternative of the same choice/anytype is here//
+}
+
+}
+with {
+  extension "anytype integer, charstring, Rec"
+}

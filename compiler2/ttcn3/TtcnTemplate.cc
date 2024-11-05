@@ -2719,6 +2719,10 @@ end:
       parlist->set_fullname(get_fullname());
       parlist->set_my_scope(get_my_scope());
       u.invoke.ap_list = parlist;
+      if (!parlist->chk_references()) {
+        delete parlist;
+        u.invoke.ap_list = 0;
+      }
     }
   }
   

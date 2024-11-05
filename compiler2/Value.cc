@@ -5581,27 +5581,27 @@ namespace Common {
     if (t) {
       switch (t->get_typetype()) {
       case Type::T_ERROR:
-	set_valuetype(V_ERROR);
-	break;
+        set_valuetype(V_ERROR);
+        break;
       case Type::T_ALTSTEP: {
-	Ttcn::FormalParList *fp_list = t->get_fat_parameters();
-	bool is_erroneous = fp_list->chk_actual_parlist(t_list2, parlist);
-	if(is_erroneous) {
+        Ttcn::FormalParList *fp_list = t->get_fat_parameters();
+        bool is_erroneous = fp_list->chk_actual_parlist(t_list2, parlist);
+        if(is_erroneous) {
           delete parlist;
           parlist = 0;
           set_valuetype(V_ERROR);
-	} else {
+        } else {
           parlist->set_fullname(get_fullname());
-	  parlist->set_my_scope(get_my_scope());
-          if (!fp_list->chk_activate_argument(parlist,
-	      get_stringRepr().c_str())) set_valuetype(V_ERROR);
-	}
-	break; }
+          parlist->set_my_scope(get_my_scope());
+          if (!fp_list->chk_activate_argument(parlist, get_stringRepr().c_str()) ||
+              !parlist->chk_references()) set_valuetype(V_ERROR);
+        }
+        break; }
       default:
-	error("Reference to an altstep was expected in the argument of "
-	  "`derefers()' instead of `%s'", t->get_typename().c_str());
-	set_valuetype(V_ERROR);
-	break;
+        error("Reference to an altstep was expected in the argument of "
+          "`derefers()' instead of `%s'", t->get_typename().c_str());
+        set_valuetype(V_ERROR);
+        break;
       }
     } else set_valuetype(V_ERROR);
   }
@@ -5660,17 +5660,20 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	set_valuetype(V_ERROR);
 	break;
       case Type::T_TESTCASE: {
-	Ttcn::FormalParList *fp_list = t->get_fat_parameters();
-	bool is_erroneous = fp_list->chk_actual_parlist(t_list2, parlist);
-	if(is_erroneous) {
+        Ttcn::FormalParList *fp_list = t->get_fat_parameters();
+        bool is_erroneous = fp_list->chk_actual_parlist(t_list2, parlist);
+        if(is_erroneous) {
           delete parlist;
           parlist = 0;
           set_valuetype(V_ERROR);
-	} else {
+        } else {
           parlist->set_fullname(get_fullname());
-	  parlist->set_my_scope(get_my_scope());
-	}
-	break; }
+          parlist->set_my_scope(get_my_scope());
+          if (!parlist->chk_references()) {
+            set_valuetype(V_ERROR);
+          }
+        }
+        break; }
       default:
 	v1->error("Reference to a value of type testcase was expected in the "
 	  "argument of `derefers()' instead of `%s'",
@@ -5736,6 +5739,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       parlist->set_fullname(get_fullname());
       parlist->set_my_scope(get_my_scope());
       u.invoke.ap_list = parlist;
+      if (!parlist->chk_references()) {
+        set_valuetype(V_ERROR);
+      }
     }
     switch (exp_val) {
     case Type::EXPECTED_CONSTANT:

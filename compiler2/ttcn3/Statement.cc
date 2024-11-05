@@ -3841,6 +3841,9 @@ namespace Ttcn {
 	parlist->set_fullname(get_fullname());
 	parlist->set_my_scope(my_sb);
         fau_refd.ap_list2 = parlist;
+        if (!parlist->chk_references()) {
+          goto error;
+        }
       }
     }
     return;
@@ -4376,7 +4379,8 @@ error:
         parlist->set_fullname(get_fullname());
 	parlist->set_my_scope(my_sb);
         fau_refd.ap_list2 = parlist;
-        if (!fp_list->chk_activate_argument(parlist,get_fullname().c_str()))
+        if (!fp_list->chk_activate_argument(parlist,get_fullname().c_str()) ||
+            !parlist->chk_references())
           goto error;
       }
     }
@@ -5448,6 +5452,7 @@ error:
   {
     Error_Context cntxt(this, "In start test component statement");
     Type *comp_type = chk_comp_ref(comp_op.compref, false, false);
+    comp_op.funcinstref->unset_check_aplist_references();
     Common::Assignment *t_ass = comp_op.funcinstref->get_refd_assignment_last();
     if (!t_ass) return;
     // checking whether the referred definition is a function
@@ -5900,6 +5905,10 @@ error:
         parlist->set_fullname(get_fullname());
         parlist->set_my_scope(my_sb);
         config_op.ap_list = parlist;
+        if (!parlist->chk_references()) {
+          delete parlist;
+          config_op.ap_list = NULL;
+        }
       }
     }
   }
@@ -6051,9 +6060,12 @@ error:
 	execute_refd.ap_list2 = 0;
 	goto error;
       }else {
-	parlist->set_fullname(get_fullname());
-	parlist->set_my_scope(my_sb);
-	execute_refd.ap_list2 = parlist;
+        parlist->set_fullname(get_fullname());
+        parlist->set_my_scope(my_sb);
+        execute_refd.ap_list2 = parlist;
+        if (!parlist->chk_references()) {
+          goto error;
+        }
       }
       if(execute_refd.timerval) {
 	execute_refd.timerval->chk_expr_float(Type::EXPECTED_DYNAMIC_VALUE);
@@ -14844,7 +14856,11 @@ error:
           invoke.ap_list = 0;
         } else {
           invoke.ap_list->set_fullname(get_fullname());
-	  invoke.ap_list->set_my_scope(invoke.v->get_my_scope());
+          invoke.ap_list->set_my_scope(invoke.v->get_my_scope());
+          if (!invoke.ap_list->chk_references()) {
+            delete invoke.ap_list;
+            invoke.ap_list = 0;
+          }
         }
       }
       if (block) block->chk();

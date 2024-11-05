@@ -716,7 +716,7 @@ namespace Ttcn {
     : Ref_base(p), reftype(p.reftype), ref_side(RHS_REF),
     gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     params = p.params != NULL ? p.params->clone() : NULL;
     parlist = p.parlist != NULL ? p.parlist->clone() : NULL;
@@ -727,7 +727,7 @@ namespace Ttcn {
     : Ref_base(), reftype(REF_BASIC), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     subrefs.add(new FieldOrArrayRef(p_id));
     subrefs.set_my_ref(this);
@@ -737,7 +737,7 @@ namespace Ttcn {
   : Ref_base(), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     if (reftype != REF_THIS && reftype != REF_VALUE) {
       FATAL_ERROR("Ttcn::Reference(): basic or 'super' reference with no ID");
@@ -749,7 +749,7 @@ namespace Ttcn {
   : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     subrefs.set_my_ref(this);
   }
@@ -759,7 +759,7 @@ namespace Ttcn {
     : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     if (p_params == NULL) {
       FATAL_ERROR("Ttcn::Reference::Reference(): NULL parameter");
@@ -771,7 +771,7 @@ namespace Ttcn {
   : Ref_base(p_modid, NULL), reftype(REF_CONTROL), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true)
+    gen_func_call_operator(true), check_aplist_references(true)
   {
     subrefs.set_my_ref(this);
   }
@@ -955,6 +955,9 @@ namespace Ttcn {
             is_erroneous = fplist->fold_named_and_chk(&dummy_params, parlist);
             parlist->set_fullname(get_fullname());
             parlist->set_my_scope(my_scope);
+            if (check_aplist_references) {
+              parlist->chk_references();
+            }
           } else {
             error("Reference to parameterized definition `%s' without "
               "actual parameter list", ass->get_id().get_dispname().c_str());
@@ -985,6 +988,9 @@ namespace Ttcn {
           is_erroneous = fplist->fold_named_and_chk(params, parlist);
           parlist->set_fullname(get_fullname());
           parlist->set_my_scope(my_scope);
+          if (check_aplist_references) {
+            parlist->chk_references();
+          }
           // the parsed parameter list is no longer needed
           delete params;
           params = NULL;
@@ -13712,6 +13718,111 @@ namespace Ttcn {
     }
   }
 
+  bool ActualParList::chk_references()
+  {
+    bool ret_val = true;
+    size_t nof_pars = params.size();
+    for (size_t i = 0; i < nof_pars; ++i) {
+      ActualPar* ap1 = params[i];
+      FormalPar* fp1 = ap1->get_my_formalpar();
+      if (fp1->get_asstype() == FormalPar::A_PAR_VAL_INOUT ||
+          fp1->get_asstype() == FormalPar::A_PAR_TEMPL_INOUT) {
+        for (size_t j = i + 1; j < nof_pars; ++j) {
+          ActualPar* ap2 = params[j];
+          FormalPar* fp2 = ap2->get_my_formalpar();
+          if (fp2->get_asstype() == FormalPar::A_PAR_VAL_INOUT ||
+              fp2->get_asstype() == FormalPar::A_PAR_TEMPL_INOUT) {
+            Reference* ref1 = ap1->get_Ref();
+            Reference* ref2 = ap2->get_Ref();
+            Common::Assignment* ass1 = ref1->get_refd_assignment();
+            Common::Assignment* ass2 = ref2->get_refd_assignment();
+            if (ass1 == ass2) {
+              // both 'inout' parameters refer to the same variable
+              FieldOrArrayRefs* subrefs1 = ref1->get_subrefs();
+              FieldOrArrayRefs* subrefs2 = ref2->get_subrefs();
+              size_t nof_subrefs1 = subrefs1 != NULL ? subrefs1->get_nof_refs() : 0;
+              size_t nof_subrefs2 = subrefs2 != NULL ? subrefs2->get_nof_refs() : 0;
+              size_t k = 0;
+              bool only_warn = false;
+              Common::Type* struct_type = ass1->get_Type()->get_type_refd_last();
+              if (struct_type->get_field_type(subrefs1, Type::EXPECTED_DYNAMIC_VALUE) == NULL ||
+                  struct_type->get_field_type(subrefs2, Type::EXPECTED_DYNAMIC_VALUE) == NULL) {
+                continue; // subrefs are erroneous
+              }
+              if (subrefs1 != NULL && subrefs2 != NULL) {
+                // both have subrefences => go through them, until one side differs from the other
+                size_t min_subrefs = nof_subrefs1 > nof_subrefs2 ? nof_subrefs2 : nof_subrefs1;
+                for (; k < min_subrefs; ++k) {
+                  FieldOrArrayRef* sr1 = subrefs1->get_ref(k);
+                  FieldOrArrayRef* sr2 = subrefs2->get_ref(k);
+                  if (sr1->get_type() != sr2->get_type() ||
+                      sr1->get_type() == FieldOrArrayRef::FUNCTION_REF ||
+                      sr2->get_type() == FieldOrArrayRef::FUNCTION_REF) {
+                    break; // different subref types
+                  }
+                  if (sr1->get_type() == FieldOrArrayRef::FIELD_REF) {
+                    if (*sr1->get_id() != *sr2->get_id()) {
+                      if (struct_type->get_typetype_ttcn3() == Common::Type::T_CHOICE_T ||
+                          struct_type->get_typetype_ttcn3() == Common::Type::T_ANYTYPE) {
+                        if (only_warn) {
+                          ap2->warning("Passing two different alternatives of the same choice/anytype as two "
+                            "`inout' actual parameters in the same parameter list may cause issues at runtime");
+                          ap1->warning("The other alternative of the same choice/anytype is here");
+                        }
+                        else {
+                          ap2->error("Cannot pass two different alternatives of the same choice/anytype as two "
+                            "`inout' actual parameters in the same parameter list");
+                          ap1->note("The other alternative of the same choice/anytype is here");
+                          ret_val = false;
+                        }
+                      }
+                      break; // they refer to different fields/alternatives
+                    }
+                    struct_type = struct_type->get_typetype() == Common::Type::T_CLASS ?
+                      struct_type->get_class_type_body()->get_local_ass_byId(*sr1->get_id())->get_Type() :
+                      struct_type->get_comp_byName(*sr1->get_id())->get_type();
+                  }
+                  else { // ARRAY_REF
+                    Common::Value* idx1 = sr1->get_val()->get_value_refd_last();
+                    Common::Value* idx2 = sr2->get_val()->get_value_refd_last();
+                    if (!idx1->is_unfoldable() && !idx2->is_unfoldable()) {
+                      if (!(*idx1 == *idx2)) {
+                        break; // different array indexes
+                      }
+                    }
+                    else {
+                      // indexes not known at compile-time => keep going, but only display a warning if an issue is found
+                      only_warn = true;
+                    }
+                    struct_type = struct_type->get_ofType();
+                  }
+                  struct_type = struct_type->get_type_refd_last();
+                }
+              }
+              if ((k == nof_subrefs1 && k < nof_subrefs2) || (k == nof_subrefs2 && k < nof_subrefs1)) {
+                Location* base_ref_loc = k == nof_subrefs1 ? ap1 : ap2;
+                Location* sub_ref_loc = k == nof_subrefs1 ? ap2 : ap1;
+                if (only_warn) {
+                  sub_ref_loc->warning("Passing a field or element of a structure as an `inout' actual parameter, "
+                    "if that structure is also passed as an `inout' actual parameter in the same parameter list, "
+                    "may cause issues at runtime");
+                  base_ref_loc->warning("Base structure is here");
+                }
+                else {
+                  sub_ref_loc->error("Cannot pass a field or element of a structure as an `inout' actual parameter, "
+                    "if that structure is also passed as an `inout' actual parameter in the same parameter list");
+                  base_ref_loc->note("Base structure is here");
+                  ret_val = false;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    return ret_val;
+  }
+
   void ActualParList::set_gen_class_defpar_prefix()
   {
     size_t nof_pars = params.size();
@@ -13866,7 +13977,7 @@ namespace Ttcn {
         }
       }
       
-      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection() &&
+      if (false && use_runtime_2 && ActualPar::AP_REF == par->get_selection() &&
           par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
           par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) {
         // if the parameter references an element of a record of/set of, then

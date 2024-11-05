@@ -2009,6 +2009,10 @@ namespace Common {
               }
               ap_list->set_fullname(parsed_pars->get_fullname());
               ap_list->set_my_scope(parsed_pars->get_my_scope());
+              if (!ap_list->chk_references()) {
+                delete ap_list;
+                return 0;
+              }
               ref->set_parameter_list(ap_list, fp_list);
             }
             if (last_method != NULL) {
