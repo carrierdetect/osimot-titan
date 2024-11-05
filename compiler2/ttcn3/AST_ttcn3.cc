@@ -10242,7 +10242,7 @@ namespace Ttcn {
             }
             break;
           case ActualPar::AP_REF:
-            fp->generate_code_actualpar_ref(&expr, ap->get_Ref() == NULL ? NULL :
+            fp->generate_code_actualpar_ref(&expr, ap->get_Ref()->get_my_scope(), ap->get_Ref() == NULL ? NULL :
               ap->get_Ref()->get_refd_assignment()->get_genname_from_scope(my_scope).c_str());
             break;
           case ActualPar::AP_DEFAULT:
@@ -11885,7 +11885,7 @@ namespace Ttcn {
     return str;
   }
 
-  void FormalPar::generate_code_actualpar_ref(expression_struct* expr, const char* ap_str) const
+  void FormalPar::generate_code_actualpar_ref(expression_struct* expr, Scope* scope, const char* ap_str) const
   {
     bool is_template_par = true;
     switch (asstype) {
@@ -11893,9 +11893,9 @@ namespace Ttcn {
       is_template_par = false;
       // fall through
     case A_PAR_TEMPL_OUT: {
-      const string& tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
-      string type_name = is_template_par ? type->get_genname_template(my_scope) :
-        type->get_genname_value(my_scope);
+      const string& tmp_id = scope->get_scope_mod_gen()->get_temporary_id();
+      string type_name = is_template_par ? type->get_genname_template(scope) :
+        type->get_genname_value(scope);
       if (type->is_address()) {
         type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
       }
@@ -13313,7 +13313,7 @@ namespace Ttcn {
       if (param_eval != NORMAL_EVAL) FATAL_ERROR("ActualPar::generate_code()"); // syntax error should have already happened
       if (copy_needed || my_formalpar == NULL) FATAL_ERROR("ActualPar::generate_code()");
       if (ref == NULL) {
-        my_formalpar->generate_code_actualpar_ref(expr, NULL);
+        my_formalpar->generate_code_actualpar_ref(expr, my_scope, NULL);
         break;
       }
       bool is_restricted_template = gen_restriction_check != TR_NONE ||
@@ -13408,7 +13408,7 @@ namespace Ttcn {
         expr->expr = mputstr(expr->expr, tmp_id.c_str());
       }
       else {
-        my_formalpar->generate_code_actualpar_ref(expr, ap_expr.expr);
+        my_formalpar->generate_code_actualpar_ref(expr, my_scope, ap_expr.expr);
       }
       if (ap_expr.postamble != NULL) {
         expr->postamble = mputstr(expr->postamble, ap_expr.postamble);
@@ -13426,7 +13426,7 @@ namespace Ttcn {
           expression_struct ref_expr;
           Code::init_expr(&ref_expr);
           act->ref->generate_code(&ref_expr);
-          my_formalpar->generate_code_actualpar_ref(expr, ref_expr.expr);
+          my_formalpar->generate_code_actualpar_ref(expr, my_scope, ref_expr.expr);
           Code::free_expr(&ref_expr);
         }
         break;

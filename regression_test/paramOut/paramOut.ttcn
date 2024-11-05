@@ -12,6 +12,8 @@
 
 module paramOut {
 
+import from imp all;
+
 type record Rec {
   integer num optional,
   charstring str
@@ -175,6 +177,17 @@ testcase tc_fail(charstring msg) runs on CT {
   setverdict(fail, msg);
 }
 
+testcase tc_param_out_imported() runs on CT {
+  var RecImp x;
+  f_imp(x);
+  if (x == { 2, "a" }) {
+    setverdict(pass);
+  }
+  else {
+    setverdict(fail, x);
+  }
+}
+
 control {
   execute(tc_param_out());
   execute(tc_param_out_defval());
@@ -195,6 +208,7 @@ control {
   
   execute(tc_param_out_testcase(-2, -));
   execute(tc_param_out_testcase(3));
+  execute(tc_param_out_imported());
 }
 
 }

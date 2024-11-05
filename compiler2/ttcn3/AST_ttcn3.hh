@@ -2104,7 +2104,7 @@ namespace Ttcn {
      * template parameter is overwritten within the function body. */
     char *generate_shadow_object(char *str) const;
     /** Generates C++ code for an 'out' or 'inout' actual parameter */
-    void generate_code_actualpar_ref(expression_struct* expr, const char* ap_str) const;
+    void generate_code_actualpar_ref(expression_struct* expr, Scope* scope, const char* ap_str) const;
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
       { return template_restriction; }

@@ -2,4 +2,6 @@ paramOut
 paramOut.exe
 paramOut*.cc
 paramOut*.hh
+imp*.cc
+imp*.hh
 paramOut*.log
