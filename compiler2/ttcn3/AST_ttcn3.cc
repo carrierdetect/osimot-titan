@@ -8462,8 +8462,9 @@ namespace Ttcn {
           dispname_str);
         for (size_t i = 0; i < nof_fps; i++) {
           FormalPar* fp = fp_list->get_fp_byIndex(i);
-          if (fp->get_asstype() != A_PAR_VAL_OUT &&
-              fp->get_asstype() != A_PAR_TEMPL_OUT) {
+          if (legacy_out_param ||
+              (fp->get_asstype() != A_PAR_VAL_OUT &&
+               fp->get_asstype() != A_PAR_TEMPL_OUT)) {
             body = mputprintf(body, "%s.encode_text(text_buf);\n",
               fp->get_reference_name(my_scope).c_str());
           }
@@ -8479,9 +8480,11 @@ namespace Ttcn {
         dispname_str);
       if (nof_fps > 0) {
         body = fp_list->generate_code_object(body, "", ' ', true);
-        for (size_t i = 0; i < nof_fps; i++) {FormalPar* fp = fp_list->get_fp_byIndex(i);
-          if (fp->get_asstype() != A_PAR_VAL_OUT &&
-              fp->get_asstype() != A_PAR_TEMPL_OUT) {
+        for (size_t i = 0; i < nof_fps; i++) {
+          FormalPar* fp = fp_list->get_fp_byIndex(i);
+          if (legacy_out_param ||
+              (fp->get_asstype() != A_PAR_VAL_OUT &&
+               fp->get_asstype() != A_PAR_TEMPL_OUT)) {
             body = mputprintf(body, "%s.decode_text(function_arguments);\n",
               fp->get_reference_name(my_scope).c_str());
           }
@@ -10536,19 +10539,11 @@ namespace Ttcn {
     case A_PAR_VAL:
     case A_PAR_VAL_IN:
     case A_PAR_VAL_INOUT:
+    case A_PAR_VAL_OUT:
     case A_PAR_TEMPL_IN:
     case A_PAR_TEMPL_INOUT:
-    case A_PAR_PORT:
-      break;
-    case A_PAR_VAL_OUT:
-      if (enable_set_bound_out_param) {
-        asstype = A_PAR_VAL_INOUT;
-      }
-      break;
     case A_PAR_TEMPL_OUT:
-      if (enable_set_bound_out_param) {
-        asstype = A_PAR_TEMPL_INOUT;
-      }
+    case A_PAR_PORT:
       break;
     default:
       FATAL_ERROR("Ttcn::FormalPar::FormalPar(): invalid parameter type");
@@ -11892,23 +11887,27 @@ namespace Ttcn {
     case A_PAR_VAL_OUT:
       is_template_par = false;
       // fall through
-    case A_PAR_TEMPL_OUT: {
-      const string& tmp_id = scope->get_scope_mod_gen()->get_temporary_id();
-      string type_name = is_template_par ? type->get_genname_template(scope) :
-        type->get_genname_value(scope);
-      if (type->is_address()) {
-        type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
+    case A_PAR_TEMPL_OUT:
+      if (!legacy_out_param || ap_str == NULL) {
+        const string& tmp_id = scope->get_scope_mod_gen()->get_temporary_id();
+        string type_name = is_template_par ? type->get_genname_template(scope) :
+          type->get_genname_value(scope);
+        if (type->is_address()) {
+          type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
+        }
+        else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+          type_name = string("PORT_REF< ") + type_name + string(" >");
+        }
+        expr->preamble = mputprintf(expr->preamble, "%s %s;\n", type_name.c_str(), tmp_id.c_str());
+        expr->expr = mputstr(expr->expr, tmp_id.c_str());
+        if (ap_str != NULL) {
+          expr->postamble = mputprintf(expr->postamble,
+            "if (%s.is_bound()) %s = %s;\n", tmp_id.c_str(), ap_str, tmp_id.c_str());
+        }
+        break;
       }
-      else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
-        type_name = string("PORT_REF< ") + type_name + string(" >");
-      }
-      expr->preamble = mputprintf(expr->preamble, "%s %s;\n", type_name.c_str(), tmp_id.c_str());
-      expr->expr = mputstr(expr->expr, tmp_id.c_str());
-      if (ap_str != NULL) {
-        expr->postamble = mputprintf(expr->postamble,
-          "if (%s.is_bound()) %s = %s;\n", tmp_id.c_str(), ap_str, tmp_id.c_str());
-      }
-      break; }
+      // else fall through (i.e. generate code for an 'inout' parameter, if legacy 'out' parameters are set,
+      // and the actual parameter is present)
     case A_PAR_VAL_INOUT:
     case A_PAR_TEMPL_INOUT:
     case A_PAR_PORT:

@@ -93,7 +93,7 @@ boolean generate_skeleton = FALSE, force_overwrite = FALSE,
   include_line_info = FALSE, include_location_info = FALSE,
   duplicate_underscores = FALSE, parse_only = FALSE,
   semantic_check_only = FALSE, output_only_linenum = FALSE,
-  default_as_optional = FALSE, enable_set_bound_out_param = FALSE,
+  default_as_optional = FALSE, legacy_out_param = FALSE,
   use_runtime_2 = FALSE, gcc_compat = FALSE, asn1_xer = FALSE,
   check_subtype = TRUE, suppress_context = FALSE, display_up_to_date = FALSE,
   implicit_json_encoding = FALSE, json_refs_for_all_types = TRUE,
@@ -792,7 +792,7 @@ int main(int argc, char *argv[])
         break;
       case 'Y':
         SET_FLAG(Y);
-        enable_set_bound_out_param = TRUE;
+        legacy_out_param = TRUE;
         break;
       case 'p':
         SET_FLAG(p);
