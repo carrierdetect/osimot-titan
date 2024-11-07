@@ -14,149 +14,121 @@ module TrecofParamRef {
 
 import from BerType language "ASN.1:1997" all with { encode "DER:1997" };
 
-// This module contains test cases, where a record of/set of and one of its elements are passed
-// as inout parameters to a function. Inside this function modifications to the element will also modify
-// the record of, while modifications to the record of may (in our case WILL) modify the element.
+// This module contains test cases, where an element of a record of/set of component variable is passed
+// as inout parameters to a function (where the component variable is visible).
+// Inside this function modifications to the element parameter will also modify the record of component variable,
+// while modifications to the record of component variable may (in our case WILL) modify the element parameter.
 
-type component CT_Empty {};
+type component CT {
+  var RoI cv_roi := { 0, 1, 2, 3, 4, 5 };
+  var RoI_json cv_json_roi := { 0, 1, 2, 3, 4, 5 };
+  var RoI_xer cv_xer_roi := { 0, 1, 2, 3, 4, 5 };
+  var RoI_text cv_text_roi := { 0, 1, 2, 3, 4, 5 };
+  var RoI_raw cv_raw_roi := { 0, 1, 2, 3, 4, 5 };
+  var RoI_ber cv_ber_roi := { 0, 1, 2, 3, 4, 5 };
+  var EmbRec cv_rec := { "first", { 0, 1, 2, 3, 4, 5 } };
+  var Elems cv_elems := { { 1, "one" }, { 2, "two" }, { 3, "three" }, { 4, "four" } };
+  var Ints cv_arr := { 0, 1, 2, 3, 4, 5 };
+  var EmbRecs cv_recs := { { "first", { 5, 10, 15 } }, { "second", { 7 } }, { "third", { 1, 2, 3 } } };
+  var template RoI cvt_roi := { 0, 1, 2, 3, 4, 5 };
+  var EmbRecOpt cv_rec_opt := { "first", { 0, 1, 2, 3, 4, 5 } };
+}
 
 // 1. Assignment
 type record of integer RoI;
 
-function f_param_ref_assign(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_assign(inout integer p_elem) runs on CT
 {
-  p_roi := { 10 };
+  cv_roi := { 10 };
 
-  if (p_roi == { 10 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 10 }"); }
+  if (cv_roi == { 10 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 10 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
-testcase tc_param_ref_assign() runs on CT_Empty
+testcase tc_param_ref_assign() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_assign(v_roi, v_roi[5]);
+  f_param_ref_assign(cv_roi[5]);
   
-  if (log2str(v_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
 // 2. Concatenation
-function f_param_ref_concat(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_concat(inout integer p_elem) runs on CT
 {
   const RoI c := { 9, 8, 7 };
 
-  p_roi := c & { 4, 5 };
+  cv_roi := c & { 4, 5 };
 
-  if (p_roi == { 9, 8, 7, 4, 5 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 9, 8, 7, 4, 5 }"); }
+  if (cv_roi == { 9, 8, 7, 4, 5 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 9, 8, 7, 4, 5 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 9, 8, 7, 4, 5, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 9, 8, 7, 4, 5, 20 }"); }
+  if (log2str(cv_roi) == "{ 9, 8, 7, 4, 5, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 9, 8, 7, 4, 5, 20 }"); }
 
-  p_roi := p_roi & { 6, 7 };
+  cv_roi := cv_roi & { 6, 7 };
 
-  if (p_roi == { 9, 8, 7, 4, 5, 20, 6, 7 }) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: { 9, 8, 7, 4, 5, 20, 6, 7 }"); }
+  if (cv_roi == { 9, 8, 7, 4, 5, 20, 6, 7 }) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_roi, ", expected: { 9, 8, 7, 4, 5, 20, 6, 7 }"); }
 }
 
-testcase tc_param_ref_concat() runs on CT_Empty
+testcase tc_param_ref_concat() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_concat(v_roi, v_roi[5]);
+  f_param_ref_concat(cv_roi[5]);
   
-  if (log2str(v_roi) == "{ 9, 8, 7, 4, 5, 20, 6, 7 }") { setverdict(pass); }
-  else { setverdict(fail, "@5 got: ", v_roi, ", expected: { 9, 8, 7, 4, 5, 20, 6, 7 }"); }
+  if (log2str(cv_roi) == "{ 9, 8, 7, 4, 5, 20, 6, 7 }") { setverdict(pass); }
+  else { setverdict(fail, "@5 got: ", cv_roi, ", expected: { 9, 8, 7, 4, 5, 20, 6, 7 }"); }
 }
 
 // 3. Replacing
-function f_param_ref_replace(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_replace(inout integer p_elem) runs on CT
 {
   const RoI c1 := { 7, 6 };
   const RoI c2 := { 5, 4, 3 };
 
-  p_roi := replace(p_roi, 2, 4, c1);
+  cv_roi := replace(cv_roi, 2, 4, c1);
 
-  if (p_roi == { 0, 1, 7, 6 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 0, 1, 7, 6 }"); }
+  if (cv_roi == { 0, 1, 7, 6 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 0, 1, 7, 6 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 0, 1, 7, 6, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 0, 1, 7, 6, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 0, 1, 7, 6, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 0, 1, 7, 6, <unbound>, 20 }"); }
 
-  p_roi := replace(p_roi, 4, 2, c2);
+  cv_roi := replace(cv_roi, 4, 2, c2);
   
-  if (p_roi == { 0, 1, 7, 6, 5, 4, 3 }) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
+  if (cv_roi == { 0, 1, 7, 6, 5, 4, 3 }) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
 
   if (p_elem == 4) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 4"); }
 }
 
-testcase tc_param_ref_replace() runs on CT_Empty
+testcase tc_param_ref_replace() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_replace(v_roi, v_roi[5]);
+  f_param_ref_replace(cv_roi[5]);
   
-  if (log2str(v_roi) == "{ 0, 1, 7, 6, 5, 4, 3 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
+  if (log2str(cv_roi) == "{ 0, 1, 7, 6, 5, 4, 3 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
 }
 
-// 3.B Simplified replacing
-//======== Simplified case, deterministic behavior expected: =====
-
-function f_param_ref_replace_1arg(inout RoI p_roi) runs on CT_Empty
-{
-  const RoI c1 := { 7, 6 };
-  const RoI c2 := { 5, 4, 3 };
-
-  p_roi := replace(p_roi, 2, 4, c1);
-
-  if (p_roi == { 0, 1, 7, 6 }) { setverdict(pass); } //ok
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 0, 1, 7, 6 }"); }
-//
-//  if (log2str(p_roi[5]) == "<unbound>") { setverdict(pass); }
-//  else { setverdict(fail, "@2 got: ", p_roi[5], ", expected: <unbound>"); } //nok!!!
-
-  p_roi[5] := 20;
-
-  if (log2str(p_roi) == "{ 0, 1, 7, 6, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 0, 1, 7, 6, <unbound>, 20 }"); }
-
-  p_roi := replace(p_roi, 4, 2, c2);
-  
-  if (p_roi == { 0, 1, 7, 6, 5, 4, 3 }) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
-
-  if (p_roi[5] == 4) { setverdict(pass); }
-  else { setverdict(fail, "@5 got: ", p_roi[5], ", expected: 4"); }
-}
-
-//There is no expected sideeffect
-testcase tc_param_ref_replace_1arg() runs on CT_Empty
-{
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_replace_1arg(v_roi);
-  
-  if (log2str(v_roi) == "{ 0, 1, 7, 6, 5, 4, 3 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 0, 1, 7, 6, 5, 4, 3 }"); }
-}
 // 4. JSON decoding
 type record of integer RoI_json with { encode "JSON" };
 
@@ -166,41 +138,40 @@ external function f_enc_json(in RoI_json x) return octetstring
 external function f_dec_json(in octetstring os, out RoI_json x)
   with { extension "prototype(fast) decode(JSON)" }
 
-function f_param_ref_json(inout RoI_json p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_json(inout integer p_elem) runs on CT
 {
   var RoI_json enc_val := { 10, 16 };
   var octetstring os := f_enc_json(enc_val);
-  f_dec_json(os, p_roi);
+  f_dec_json(os, cv_json_roi);
 
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_json_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_json_roi, ", expected: ", enc_val); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_json_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_json_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   enc_val := { 3, 2, 1, 9, 8, 7, 6 };
   os := f_enc_json(enc_val);
-  f_dec_json(os, p_roi);
+  f_dec_json(os, cv_json_roi);
   
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_json_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_json_roi, ", expected: ", enc_val); }
 
   if (p_elem == 7) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 7"); }
 }
 
-testcase tc_param_ref_json() runs on CT_Empty
+testcase tc_param_ref_json() runs on CT
 {
-  var RoI_json v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_json(v_roi, v_roi[5]);
+  f_param_ref_json(cv_json_roi[5]);
   
-  if (log2str(v_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
+  if (log2str(cv_json_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_json_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
 }
 
 // 5. XER decoding
@@ -212,41 +183,40 @@ external function f_enc_xer(in RoI_xer x) return octetstring
 external function f_dec_xer(in octetstring os, out RoI_xer x)
   with { extension "prototype(fast) decode(XER:XER_EXTENDED)" }
 
-function f_param_ref_xer(inout RoI_xer p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_xer(inout integer p_elem) runs on CT
 {
   var RoI_xer enc_val := { 10, 16 };
   var octetstring os := f_enc_xer(enc_val);
-  f_dec_xer(os, p_roi);
+  f_dec_xer(os, cv_xer_roi);
 
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_xer_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_xer_roi, ", expected: ", enc_val); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_xer_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_xer_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   enc_val := { 3, 2, 1, 9, 8, 7, 6 };
   os := f_enc_xer(enc_val);
-  f_dec_xer(os, p_roi);
+  f_dec_xer(os, cv_xer_roi);
   
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_xer_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_xer_roi, ", expected: ", enc_val); }
 
   if (p_elem == 7) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 7"); }
 }
 
-testcase tc_param_ref_xer() runs on CT_Empty
+testcase tc_param_ref_xer() runs on CT
 {
-  var RoI_xer v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_xer(v_roi, v_roi[5]);
+  f_param_ref_xer(cv_xer_roi[5]);
   
-  if (log2str(v_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
+  if (log2str(cv_xer_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_xer_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
 }
 
 // 6. TEXT decoding
@@ -258,41 +228,40 @@ external function f_enc_text(in RoI_text x) return charstring
 external function f_dec_text(in charstring cs, out RoI_text x)
   with { extension "prototype(fast) decode(TEXT)" }
 
-function f_param_ref_text(inout RoI_text p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_text(inout integer p_elem) runs on CT
 {
   var RoI_text enc_val := { 10, 16 };
   var charstring cs := f_enc_text(enc_val);
-  f_dec_text(cs, p_roi);
+  f_dec_text(cs, cv_text_roi);
 
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_text_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_text_roi, ", expected: ", enc_val); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_text_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_text_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   enc_val := { 3, 2, 1, 9, 8, 7, 6 };
   cs := f_enc_text(enc_val);
-  f_dec_text(cs, p_roi);
+  f_dec_text(cs, cv_text_roi);
   
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_text_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_text_roi, ", expected: ", enc_val); }
 
   if (p_elem == 7) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 7"); }
 }
 
-testcase tc_param_ref_text() runs on CT_Empty
+testcase tc_param_ref_text() runs on CT
 {
-  var RoI_text v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_text(v_roi, v_roi[5]);
+  f_param_ref_text(cv_text_roi[5]);
   
-  if (log2str(v_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
+  if (log2str(cv_text_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_text_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
 }
 
 // 7. RAW decoding
@@ -304,41 +273,40 @@ external function f_enc_raw(in RoI_raw x) return octetstring
 external function f_dec_raw(in octetstring os, out RoI_raw x)
   with { extension "prototype(fast) decode(RAW)" }
 
-function f_param_ref_raw(inout RoI_raw p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_raw(inout integer p_elem) runs on CT
 {
   var RoI_raw enc_val := { 10, 16 };
   var octetstring os := f_enc_raw(enc_val);
-  f_dec_raw(os, p_roi);
+  f_dec_raw(os, cv_raw_roi);
 
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_raw_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_raw_roi, ", expected: ", enc_val); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_raw_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_raw_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   enc_val := { 3, 2, 1, 9, 8, 7, 6 };
   os := f_enc_raw(enc_val);
-  f_dec_raw(os, p_roi);
+  f_dec_raw(os, cv_raw_roi);
   
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_raw_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_raw_roi, ", expected: ", enc_val); }
 
   if (p_elem == 7) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 7"); }
 }
 
-testcase tc_param_ref_raw() runs on CT_Empty
+testcase tc_param_ref_raw() runs on CT
 {
-  var RoI_raw v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_raw(v_roi, v_roi[5]);
+  f_param_ref_raw(cv_raw_roi[5]);
   
-  if (log2str(v_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
+  if (log2str(cv_raw_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_raw_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
 }
 
 // 8. BER decoding, using record of integer type defined in BerType.asn
@@ -349,41 +317,40 @@ external function f_enc_ber(in RoI_ber x) return octetstring
 external function f_dec_ber(in octetstring os, out RoI_ber x)
   with { extension "prototype(fast) decode(BER:BER_ACCEPT_ALL)" }
 
-function f_param_ref_ber(inout RoI_ber p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_ber(inout integer p_elem) runs on CT
 {
   var RoI_ber enc_val := { 10, 16 };
   var octetstring os := f_enc_ber(enc_val);
-  f_dec_ber(os, p_roi);
+  f_dec_ber(os, cv_ber_roi);
 
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_ber_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_ber_roi, ", expected: ", enc_val); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_ber_roi) == "{ 10, 16, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_ber_roi, ", expected: { 10, 16, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   enc_val := { 3, 2, 1, 9, 8, 7, 6 };
   os := f_enc_ber(enc_val);
-  f_dec_ber(os, p_roi);
+  f_dec_ber(os, cv_ber_roi);
   
-  if (p_roi == enc_val) { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", p_roi, ", expected: ", enc_val); }
+  if (cv_ber_roi == enc_val) { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_ber_roi, ", expected: ", enc_val); }
 
   if (p_elem == 7) { setverdict(pass); }
   else { setverdict(fail, "@5 got: ", p_elem, ", expected: 7"); }
 }
 
-testcase tc_param_ref_ber() runs on CT_Empty
+testcase tc_param_ref_ber() runs on CT
 {
-  var RoI_ber v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_ber(v_roi, v_roi[5]);
+  f_param_ref_ber(cv_ber_roi[5]);
   
-  if (log2str(v_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
+  if (log2str(cv_ber_roi) == "{ 3, 2, 1, 9, 8, 7, 6 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_ber_roi, ", expected: { 3, 2, 1, 9, 8, 7, 6 }"); }
 }
 
 // 9. The record of is embedded in another structure
@@ -392,29 +359,28 @@ type record EmbRec {
   RoI numbers
 }
 
-function f_param_ref_emb_recof(inout EmbRec p_rec, inout integer p_elem) runs on CT_Empty
+function f_param_ref_emb_recof(inout integer p_elem) runs on CT
 {
-  p_rec := { "second", { 10 } };
+  cv_rec := { "second", { 10 } };
 
-  if (p_rec == { "second", { 10 } }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_rec, ", expected: { text := \"second\", numbers := { 10 } }"); }
+  if (cv_rec == { "second", { 10 } }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_rec, ", expected: { text := \"second\", numbers := { 10 } }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_rec) == "{ text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_rec, ", expected: { text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
+  if (log2str(cv_rec) == "{ text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_rec, ", expected: { text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
 }
 
-testcase tc_param_ref_emb_recof() runs on CT_Empty
+testcase tc_param_ref_emb_recof() runs on CT
 {
-  var EmbRec v_rec := { "first", { 0, 1, 2, 3, 4, 5 } };
-  f_param_ref_emb_recof(v_rec, v_rec.numbers[5]);
+  f_param_ref_emb_recof(cv_rec.numbers[5]);
   
-  if (log2str(v_rec) == "{ text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_rec, ", expected: { text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
+  if (log2str(cv_rec) == "{ text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_rec, ", expected: { text := \"second\", numbers := { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
 }
 
 // 10. The second parameter is not the whole element type, just a part of it
@@ -425,134 +391,130 @@ type record ElemType {
 
 type record of ElemType Elems;
 
-function f_param_ref_emb_elem(inout Elems p_elems, inout integer p_num) runs on CT_Empty
+function f_param_ref_emb_elem(inout integer p_num) runs on CT
 {
-  p_elems := { { 10, "ten" } };
+  cv_elems := { { 10, "ten" } };
 
-  if (p_elems == { { 10, "ten" } }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_elems, ", expected: { { num := 10, str := \"ten\" } }"); }
+  if (cv_elems == { { 10, "ten" } }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_elems, ", expected: { { num := 10, str := \"ten\" } }"); }
 
   if (log2str(p_num) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_num, ", expected: <unbound>"); }
 
   p_num := 20;
 
-  if (log2str(p_elems) == "{ { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_elems, ", expected: { { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }"); }
+  if (log2str(cv_elems) == "{ { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_elems, ", expected: { { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }"); }
 }
 
-testcase tc_param_ref_emb_elem() runs on CT_Empty
+testcase tc_param_ref_emb_elem() runs on CT
 {
-  var Elems v_elems := { { 1, "one" }, { 2, "two" }, { 3, "three" }, { 4, "four" } };
-  f_param_ref_emb_elem(v_elems, v_elems[2].num);
+  f_param_ref_emb_elem(cv_elems[2].num);
   
-  if (log2str(v_elems) == "{ { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_elems, ", expected: { { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }"); }
+  if (log2str(cv_elems) == "{ { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_elems, ", expected: { { num := 10, str := \"ten\" }, <unbound>, { num := 20, str := <unbound> } }"); }
 }
 
 // 11. Two embedded functions, each called with a reference to one of the elements in the record of
-function f_param_ref_emb_inner(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_emb_inner(inout integer p_elem) runs on CT
 {
-  p_roi := { 10 };
+  cv_roi := { 10 };
 
-  if (p_roi == { 10 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 10 }"); }
+  if (cv_roi == { 10 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 10 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, 20 }"); }
 }
 
-function f_param_ref_emb_outer(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_emb_outer(inout integer p_elem) runs on CT
 {
-  f_param_ref_emb_inner(p_roi, p_roi[3]);
+  f_param_ref_emb_inner(cv_roi[3]);
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@4 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 30;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, 20, <unbound>, 30 }") { setverdict(pass); }
-  else { setverdict(fail, "@5 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, 20, <unbound>, 30 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, 20, <unbound>, 30 }") { setverdict(pass); }
+  else { setverdict(fail, "@5 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, 20, <unbound>, 30 }"); }
 }
 
-testcase tc_param_ref_emb_func() runs on CT_Empty
+testcase tc_param_ref_emb_func() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_emb_outer(v_roi, v_roi[5]);
+  f_param_ref_emb_outer(cv_roi[5]);
   
-  if (log2str(v_roi) == "{ 10, <unbound>, <unbound>, 20, <unbound>, 30 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 10, <unbound>, <unbound>, 20, <unbound>, 30 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, 20, <unbound>, 30 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, 20, <unbound>, 30 }"); }
 }
 
 // 12. The element as out parameter instead of inout (with the new implementation of 'out' parameters,
 // only a temporary is passed to the function, and the actual reference is only modified after the function call,
-// so the two parameters inside the function no longer affect each other)
-function f_param_ref_out_par(inout RoI p_roi, out integer p_elem) runs on CT_Empty
+// so the parameter and the component variable no longer affect each other inside the function)
+function f_param_ref_out_par(out integer p_elem) runs on CT
 {
-  if (log2str(p_roi) == "{ 0, 1, 2, 3, 4, 5 }") { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 0, 1, 2, 3, 4, 5 }"); }
+  if (log2str(cv_roi) == "{ 0, 1, 2, 3, 4, 5 }") { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 0, 1, 2, 3, 4, 5 }"); }
 
-  p_roi := { 9, 8, 7, 6, 5 };
+  cv_roi := { 9, 8, 7, 6, 5 };
 
   if (not isbound(p_elem)) { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 9, 8, 7, 6, 5 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 9, 8, 7, 6, 5 }"); }
+  if (log2str(cv_roi) == "{ 9, 8, 7, 6, 5 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 9, 8, 7, 6, 5 }"); }
 }
 
-testcase tc_param_ref_out_par() runs on CT_Empty
+testcase tc_param_ref_out_par() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_out_par(v_roi, v_roi[4]);
+  f_param_ref_out_par(cv_roi[4]);
   
-  if (log2str(v_roi) == "{ 9, 8, 7, 6, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_roi, ", expected: { 9, 8, 7, 6, 20 }"); }
+  if (log2str(cv_roi) == "{ 9, 8, 7, 6, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_roi, ", expected: { 9, 8, 7, 6, 20 }"); }
 }
 
 // 13. Copying the array
-function f_param_ref_copy(inout RoI p_roi, inout integer p_elem) runs on CT_Empty
+function f_param_ref_copy(inout integer p_elem) runs on CT
 {
-  var RoI v_copy := p_roi;
-  p_roi := { 10 };
+  var RoI v_copy := cv_roi;
+  cv_roi := { 10 };
 
-  if (p_roi == { 10 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 10 }"); }
+  if (cv_roi == { 10 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 10 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   if (v_copy == { 0, 1, 2, 3, 4, 5 }) { setverdict(pass); }
   else { setverdict(fail, "@4 got: ", v_copy, ", expected: { 0, 1, 2, 3, 4, 5 }"); }
   
-  v_copy := p_roi;
+  v_copy := cv_roi;
   v_copy[5] := 11;
   v_copy[2] := 3;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@5 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@5 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
-testcase tc_param_ref_copy() runs on CT_Empty
+testcase tc_param_ref_copy() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  var RoI v_copy := v_roi;
-  f_param_ref_copy(v_roi, v_roi[5]);
+  var RoI v_copy := cv_roi;
+  f_param_ref_copy(cv_roi[5]);
   
-  if (log2str(v_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@6 got: ", v_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@6 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   if (v_copy == { 0, 1, 2, 3, 4, 5 }) { setverdict(pass); }
   else { setverdict(fail, "@7 got: ", v_copy, ", expected: { 0, 1, 2, 3, 4, 5 }"); }
@@ -560,80 +522,77 @@ testcase tc_param_ref_copy() runs on CT_Empty
 
 // 14. Arrays
 type integer Ints[6];
-function f_param_ref_array(inout Ints p_arr, inout integer p_elem) runs on CT_Empty
+function f_param_ref_array(inout integer p_elem) runs on CT
 {
-  p_arr := { 10, 12, 14, 16, 18, 20 };
+  cv_arr := { 10, 12, 14, 16, 18, 20 };
 
   if (p_elem == 20) { setverdict(pass); }
   else { setverdict(fail, "@1 got: ", p_elem, ", expected: 20"); }
 
   p_elem := 7;
 
-  if (log2str(p_arr) == "{ 10, 12, 14, 16, 18, 7 }") { setverdict(pass); }
-  else { setverdict(fail, "@2 got: ", p_arr, ", expected: { 10, 12, 14, 16, 18, 7 }"); }
+  if (log2str(cv_arr) == "{ 10, 12, 14, 16, 18, 7 }") { setverdict(pass); }
+  else { setverdict(fail, "@2 got: ", cv_arr, ", expected: { 10, 12, 14, 16, 18, 7 }"); }
 }
 
-testcase tc_param_ref_array() runs on CT_Empty
+testcase tc_param_ref_array() runs on CT
 {
-  var Ints v_arr := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_array(v_arr, v_arr[5]);
+  f_param_ref_array(cv_arr[5]);
   
-  if (log2str(v_arr) == "{ 10, 12, 14, 16, 18, 7 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", v_arr, ", expected: { 10, 12, 14, 16, 18, 7 }"); }
+  if (log2str(cv_arr) == "{ 10, 12, 14, 16, 18, 7 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_arr, ", expected: { 10, 12, 14, 16, 18, 7 }"); }
 }
 
 // 15. Multiple array indexes
 type record of EmbRec EmbRecs;
 
-function f_param_ref_multi(inout EmbRecs p_recs, inout integer p_elem) runs on CT_Empty
+function f_param_ref_multi(inout integer p_elem) runs on CT
 {
-  p_recs := { { "just one", { 10 } } };
+  cv_recs := { { "just one", { 10 } } };
 
-  if (p_recs == { { "just one", { 10 } } }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_recs, ", expected: { { text := \"just one\", numbers := { 10 } } }"); }
+  if (cv_recs == { { "just one", { 10 } } }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_recs, ", expected: { { text := \"just one\", numbers := { 10 } } }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_recs) == "{ { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_recs, ", expected: { { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }"); }
+  if (log2str(cv_recs) == "{ { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_recs, ", expected: { { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }"); }
 }
 
-testcase tc_param_ref_multi() runs on CT_Empty
+testcase tc_param_ref_multi() runs on CT
 {
-  var EmbRecs v_recs := { { "first", { 5, 10, 15 } }, { "second", { 7 } }, { "third", { 1, 2, 3 } } };
-  f_param_ref_multi(v_recs, v_recs[2].numbers[1]);
+  f_param_ref_multi(cv_recs[2].numbers[1]);
   
-  if (log2str(v_recs) == "{ { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_recs, ", expected: { { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }"); }
+  if (log2str(cv_recs) == "{ { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_recs, ", expected: { { text := \"just one\", numbers := { 10 } }, <unbound>, { text := <unbound>, numbers := { <unbound>, 20 } } }"); }
 }
 
 // 16. Template parameter
-function f_param_ref_templ8(inout template RoI pt_roi, inout template integer pt_elem) runs on CT_Empty
+function f_param_ref_templ8(inout template integer pt_elem) runs on CT
 {
-  pt_roi := { 10 };
+  cvt_roi := { 10 };
 
-  if (log2str(pt_roi) == "{ 10 }") { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", pt_roi, ", expected: { 10 }"); }
+  if (log2str(cvt_roi) == "{ 10 }") { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cvt_roi, ", expected: { 10 }"); }
 
   if (log2str(pt_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", pt_elem, ", expected: <unbound>"); }
 
   pt_elem := 20;
 
-  if (log2str(pt_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", pt_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cvt_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cvt_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
-testcase tc_param_ref_templ8() runs on CT_Empty
+testcase tc_param_ref_templ8() runs on CT
 {
-  var template RoI vt_roi := { 0, 1, 2, 3, 4, 5 };
-  f_param_ref_templ8(vt_roi, vt_roi[5]);
+  f_param_ref_templ8(cvt_roi[5]);
 
-  if (log2str(vt_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", vt_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cvt_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cvt_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
 // 17. Same as no. 9 (record of embedded in a record) but with the record of field being optional
@@ -642,51 +601,50 @@ type record EmbRecOpt {
   RoI numbers optional
 }
 
-function f_param_ref_emb_recof_opt(inout EmbRecOpt p_rec, inout integer p_elem) runs on CT_Empty
+function f_param_ref_emb_recof_opt(inout integer p_elem) runs on CT
 {
-  p_rec := { "second", omit };
+  cv_rec_opt := { "second", omit };
 
-  if (p_rec == { "second", omit }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_rec, ", expected: { text := \"second\", numbers := omit }"); }
+  if (cv_rec_opt == { "second", omit }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_rec_opt, ", expected: { text := \"second\", numbers := omit }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_rec) == "{ text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_rec, ", expected: { text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
+  if (log2str(cv_rec_opt) == "{ text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_rec_opt, ", expected: { text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
 }
 
-testcase tc_param_ref_emb_recof_opt() runs on CT_Empty
+testcase tc_param_ref_emb_recof_opt() runs on CT
 {
-  var EmbRecOpt v_rec := { "first", { 0, 1, 2, 3, 4, 5 } };
-  f_param_ref_emb_recof_opt(v_rec, v_rec.numbers[5]);
+  f_param_ref_emb_recof_opt(cv_rec_opt.numbers[5]);
   
-  if (log2str(v_rec) == "{ text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_rec, ", expected: { text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
+  if (log2str(cv_rec_opt) == "{ text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_rec_opt, ", expected: { text := \"second\", numbers := { <unbound>, <unbound>, <unbound>, <unbound>, <unbound>, 20 } }"); }
 }
 
 // 18. The function call is part of a lazy parameter expression
-function f_param_ref_emb_lazy(inout RoI p_roi, inout integer p_elem) runs on CT_Empty return charstring
+function f_param_ref_emb_lazy(inout integer p_elem) runs on CT return charstring
 {
-  p_roi := { 10 };
+  cv_roi := { 10 };
 
-  if (p_roi == { 10 }) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", p_roi, ", expected: { 10 }"); }
+  if (cv_roi == { 10 }) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: { 10 }"); }
 
   if (log2str(p_elem) == "<unbound>") { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", p_elem, ", expected: <unbound>"); }
 
   p_elem := 20;
 
-  if (log2str(p_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@3 got: ", p_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@3 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 
   return int2str(p_elem);
 }
 
-function f_lazy(in integer p_val, in @lazy charstring p_str) runs on CT_Empty
+function f_lazy(in integer p_val, in @lazy charstring p_str) runs on CT
 {
   if (isbound(p_val)) {
     log(p_str);
@@ -697,37 +655,36 @@ function f_lazy(in integer p_val, in @lazy charstring p_str) runs on CT_Empty
   }
 }
 
-testcase tc_param_ref_emb_lazy() runs on CT_Empty
+testcase tc_param_ref_emb_lazy() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3, 4, 5 };
-  f_lazy(v_roi[1], f_param_ref_emb_lazy(v_roi, v_roi[5]));
+  f_lazy(cv_roi[1], f_param_ref_emb_lazy(cv_roi[5]));
   
-  if (log2str(v_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
-  else { setverdict(fail, "@4 got: ", v_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
+  if (log2str(cv_roi) == "{ 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }") { setverdict(pass); }
+  else { setverdict(fail, "@4 got: ", cv_roi, ", expected: { 10, <unbound>, <unbound>, <unbound>, <unbound>, 20 }"); }
 }
 
 // 19. The function call is interrupted by a DTE, the reference to the element should be cleaned up (HT47424)
-function f_dte(in RoI p_roi, inout integer p_val) runs on CT_Empty
+function f_dte(inout integer p_val) runs on CT
 {
   var integer bad_index := -1;
-  if (p_val < p_roi[bad_index]) {
+  if (p_val < cv_roi[bad_index]) {
     setverdict(fail, "expected DTE in if clause");
   }
 }
 
-testcase tc_param_ref_dte() runs on CT_Empty
+testcase tc_param_ref_dte() runs on CT
 {
-  var RoI v_roi := { 0, 1, 2, 3 };
+  cv_roi := { 0, 1, 2, 3 };
   @try {
-    f_dte(v_roi, v_roi[2]);
+    f_dte(cv_roi[2]);
     setverdict(fail, "expected DTE in function call");
   }
   @catch (dummy) {}
-  v_roi := { };
-  var RoI v_copy := v_roi;
+  cv_roi := { };
+  var RoI v_copy := cv_roi;
   var charstring log_exp := "{ }";
-  if (log2str(v_roi) == log_exp) { setverdict(pass); }
-  else { setverdict(fail, "@1 got: ", v_roi, ", expected: ", log_exp); }
+  if (log2str(cv_roi) == log_exp) { setverdict(pass); }
+  else { setverdict(fail, "@1 got: ", cv_roi, ", expected: ", log_exp); }
   if (log2str(v_copy) == log_exp) { setverdict(pass); }
   else { setverdict(fail, "@2 got: ", v_copy, ", expected: ", log_exp); }
 }
@@ -736,7 +693,6 @@ control {
   execute(tc_param_ref_assign());
   execute(tc_param_ref_concat());
   execute(tc_param_ref_replace());
-  execute(tc_param_ref_replace_1arg());
 
   execute(tc_param_ref_json());
   execute(tc_param_ref_xer());

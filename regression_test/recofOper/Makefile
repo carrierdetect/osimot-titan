@@ -26,8 +26,8 @@ TTCN3_LIB = ttcn3$(RT2_SUFFIX)$(DYNAMIC_SUFFIX)
 
 TTCN3_MODULES = TrecofOper.ttcn TrecofCompat.ttcn Circular1.ttcn Circular2.ttcn
 ifdef RT2
-#TTCN3_MODULES += TrecofParamRef.ttcn
-#ASN1_MODULES = BerType.asn
+TTCN3_MODULES += TrecofParamRef.ttcn
+ASN1_MODULES = BerType.asn
 CFG_FILE = config_rt2.cfg
 else
 ASN1_MODULES =

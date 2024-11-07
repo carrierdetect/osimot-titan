@@ -13976,16 +13976,16 @@ namespace Ttcn {
         }
       }
       
-      if (false && use_runtime_2 && ActualPar::AP_REF == par->get_selection() &&
+      if (use_runtime_2 && ActualPar::AP_REF == par->get_selection() &&
           par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
           par->get_my_formalpar()->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) {
-        // if the parameter references an element of a record of/set of, then
+        // if the parameter references an element of a record of/set of within a component variable, then
         // the record of object needs to know, so it doesn't delete the referenced
         // element
         Reference* ref = par->get_Ref();
         FieldOrArrayRefs* subrefs = ref->get_subrefs();
-        if (subrefs != NULL) {
-          Common::Assignment* ass = ref->get_refd_assignment();
+        Common::Assignment* ass = ref->get_refd_assignment();
+        if (subrefs != NULL && dynamic_cast<ComponentTypeBody*>(ass->get_my_scope()) != NULL) {
           size_t ref_i;
           for (ref_i = 0; ref_i < subrefs->get_nof_refs(); ++ref_i) {
             FieldOrArrayRef* subref = subrefs->get_ref(ref_i);
