@@ -1297,7 +1297,7 @@ static void add_file_to_makefile(struct makefile_struct *makefile, char *argumen
              Free(module_name);
          }
          Free(only_file_name);
-     } else if (is_xsd_module(file_name, &module_name)) {
+     } else if (is_xsd_module(file_name, &module_name, makefile->xsd2ttcnFlags)) {
        add_xsd_module(makefile, file_name, module_name, code_splitting_requested);
      } else {
        add_user_file(makefile, file_name);

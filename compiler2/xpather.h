@@ -184,7 +184,7 @@ void free_string2_list(struct string2_list* act_elem);
 #ifdef __cplusplus
 extern "C" 
 #endif
-int is_xsd_module(const char *file_name, char **module_name);
+int is_xsd_module(const char *file_name, char **module_name, const char *extra_flags);
 
 #ifdef __cplusplus
 extern "C" 

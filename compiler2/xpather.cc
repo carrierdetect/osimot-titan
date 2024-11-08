@@ -641,7 +641,7 @@ const char *get_suffix(const char *file_name)
   else return file_name + last_dot + 1;
 }
 
-int is_xsd_module(const char *file_name, char **module_name) {
+int is_xsd_module(const char *file_name, char **module_name, const char *extra_flags) {
   const char * extension = get_suffix(file_name);
   if (extension == NULL) {
     return 0;
@@ -654,9 +654,10 @@ int is_xsd_module(const char *file_name, char **module_name) {
   char line[1024];
   char *command = NULL;
   char *ttcn3_dir = getenv("TTCN3_DIR");
-  command = mputprintf(command, "%s%sxsd2ttcn -q -n %s",
+  command = mputprintf(command, "%s%sxsd2ttcn -q -n %s %s",
     ttcn3_dir != NULL ? ttcn3_dir : "",
     ttcn3_dir != NULL ? "/bin/" : "",
+    extra_flags != NULL ? extra_flags : "",
     file_name);
   fp = popen(command, "r");
   Free(command);
@@ -2065,7 +2066,7 @@ static tpd_result process_tpd_internal(const char **p_tpd_name, char *tpdName, c
                 }
                 Free(asn1_module_name);
                 char* xsd_module_name = NULL;
-                if (is_xsd_module(abs_file_name, &xsd_module_name)) {
+                if (is_xsd_module(abs_file_name, &xsd_module_name, *xsd2ttcnFlags)) {
                   projGenHelper.addXSDModuleToProject(*p_project_name, xsd_module_name);
                 }
                 Free(xsd_module_name);
