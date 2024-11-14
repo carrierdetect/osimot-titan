@@ -1,13 +1,13 @@
 ---
 Author: Adrien Kirjak
-Version: 10.1.2
-Date: 2024-07-08
+Version: 11.0.0
+Date: 2024-11-14
 
 ---
 = Statement of compliance for Eclipse Titan
 :author: Adrien Kirjak
-:revnumber: 10.1.2
-:revdate: 2024-07-08
+:revnumber: 11.0.0
+:revdate: 2024-11-14
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book

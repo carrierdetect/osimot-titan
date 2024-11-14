@@ -11,6 +11,7 @@ updates.
 
 | Version | Released   | Supported          | 
 | ------- | ---------- | ------------------ | 
+| 11.0.0  | 2024-11-14 | :white_check_mark: | 
 | 10.1.2  | 2024-07-09 | :white_check_mark: | 
 | 10.1.1  | 2024-06-05 | :white_check_mark: | 
 | 10.1.0  | 2024-04-25 | :white_check_mark: | 

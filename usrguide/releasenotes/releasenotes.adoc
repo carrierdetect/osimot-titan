@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 10.1.2
-Date: 2024-07-08
+Version: 11.0.0
+Date: 2024-11-14
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 10.1.2
-:revdate: 2024-07-08
+:revnumber: 11.0.0
+:revdate: 2024-11-14
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -26,6 +26,17 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 
 [[what-s-new-in-this-version]]
 = What’s new in this version?
+
+[[version-11-0-0]]
+== Version 11.0.0
+
+This release contains some new features and bugfixes:
+
+* C++ compiler
+  ** Bugfixes (587, 614, 617, 620, 621, 633, 640, 655, 656, 732, 734, 735, 736, 737, 738, 739, 740, 741, 742, 744, 745)​
+
+* Language Server & NextGen Plug-Ins (VS Code, Theia, LS Eclipse)
+  ** Bugfixes (8, 10, 16, 17, 18, 34, 36, 44, 48, 49, 56, 58, 59, 61, 62)​
 
 [[version-10-1-2]]
 == Version 10.1.2

@@ -1,13 +1,13 @@
 ---
-Author: Jenő Balaskó
-Version: 10.1.2
-Date: 2024-07-08
+Author: Jenő Balaskó, Ádám Knapp
+Version: 11.0.0
+Date: 2024-11-14
 
 ---
 = User Guide for TITAN TTCN-3 Test Executor
-:author: Jenő Balaskó
-:revnumber: 10.1.2
-:revdate: 2024-07-08
+:author: Jenő Balaskó, Ádám Knapp
+:revnumber: 11.0.0
+:revdate: 2024-11-14
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
