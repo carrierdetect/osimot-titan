@@ -611,7 +611,7 @@ namespace Ttcn {
   }
 
   char* StatementBlock::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars,
-                                      AltGuards* alt_guards /* = NULL */)
+                                      AltGuards* alt_guards /* = NULL */, boolean altstep_main_defs /* = FALSE */)
   {
     if (exception_handling==EH_TRY) {
       str = mputstr(str, "TTCN_TryBlock try_block;\n");
@@ -633,7 +633,7 @@ namespace Ttcn {
     }
     if (stmts.size()>0) {
       Statement* first_stmt = stmts[0];
-      str = first_stmt->generate_code(str, def_glob_vars, src_glob_vars);
+      str = first_stmt->generate_code(str, def_glob_vars, src_glob_vars, altstep_main_defs);
       if (exception_handling==EH_CATCH) {
         if (first_stmt->get_statementtype()!=Statement::S_DEF) FATAL_ERROR("StatementBlock::generate_code()");
         Definition* error_msg_def = first_stmt->get_def();
@@ -642,7 +642,7 @@ namespace Ttcn {
       }
     }
     for(size_t i=1; i<stmts.size(); i++) {
-      str = stmts[i]->generate_code(str, def_glob_vars, src_glob_vars);
+      str = stmts[i]->generate_code(str, def_glob_vars, src_glob_vars, altstep_main_defs);
     }
     if (alt_guards != NULL && exception_handling == EH_NONE) {
       str = alt_guards->generate_code_altstep(str, def_glob_vars, src_glob_vars);
@@ -7277,7 +7277,7 @@ error:
     } // switch statementtype
   }
 
-  char *Statement::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars)
+  char *Statement::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars, boolean altstep_main_def)
   {
     switch (statementtype) {
     case S_BLOCK:
@@ -7302,7 +7302,7 @@ error:
 
     switch(statementtype) {
     case S_DEF:
-      str=def->generate_code_str(str);
+      str=def->generate_code_str(str, altstep_main_def);
       break;
     case S_ASSIGNMENT:
       str=ass->generate_code(str);
@@ -7788,7 +7788,8 @@ error:
     generate_code_expr(&expr);
     str = mputstr(str, expr.preamble);
     str = mputprintf(str, "alt_status alt_flag = ALT_UNCHECKED, "
-	"default_flag = ALT_UNCHECKED;\n"
+      "default_flag = ALT_UNCHECKED;\n"
+      "boolean first_run = TRUE;\n"
       "TTCN_Snapshot::take_new(FALSE);\n"
       "for ( ; ; ) {\n"
       "if (alt_flag != ALT_NO) {\n"
@@ -7800,7 +7801,7 @@ error:
     }
     str = mputprintf(str, "}\n"
        "if (default_flag != ALT_NO) {\n"
-       "default_flag = TTCN_Default::try_altsteps();\n"
+       "default_flag = TTCN_Default::try_altsteps(first_run);\n"
        "if (default_flag == ALT_YES || default_flag == ALT_BREAK) break;\n"
        "else if (default_flag == ALT_REPEAT) goto %s;\n"
        "}\n", label_str);
@@ -7814,6 +7815,7 @@ error:
     else str = mputprintf(str, ", line %lu", first_line);
     str = mputstr(str, ".\");\n"
       "TTCN_Snapshot::take_new(TRUE);\n"
+      "first_run = FALSE;\n"
       "}\n");
     str = mputstr(str, expr.postamble);
     str = mputstr(str, "}\n");
@@ -14930,7 +14932,8 @@ error:
       invoke.ap_list->generate_code_alias(p_expr, 0,
 	gov_last->get_fat_runs_on_type(), gov_last->get_fat_runs_on_self());
     }
-    p_expr->expr = mputc(p_expr->expr, ')');
+    p_expr->expr = mputprintf(p_expr->expr, "%sfirst_run)",
+      invoke.ap_list->get_nof_pars() > 0 ? ", " : "");
   }
 
   char* AltGuard::rearrange_init_code(char *str, Common::Module* usage_mod)
@@ -15132,6 +15135,7 @@ error:
                                      const Location& loc)
   {
     bool label_needed = has_repeat, has_else_branch = false;
+    bool has_altstep_call = false;
     for (size_t i = 0; i < ags.size(); i++) {
       AltGuard *ag = ags[i];
       switch (ag->get_type()) {
@@ -15143,6 +15147,7 @@ error:
       case AltGuard::AG_INVOKE:
 	// an altstep may return ALT_REPEAT
         label_needed = true;
+        has_altstep_call = true;
         break;
       case AltGuard::AG_ELSE:
         has_else_branch = true;
@@ -15172,6 +15177,9 @@ error:
     if (!has_else_branch) {
       str = mputprintf(str, "alt_status %s_default_flag = ALT_MAYBE;\n",
 	label_str);
+    }
+    if (!has_else_branch || has_altstep_call) {
+      str = mputprintf(str, "boolean first_run = TRUE;\n");
     }
     // the first snapshot is taken in non-blocking mode
     // and opening infinite for() loop
@@ -15241,7 +15249,8 @@ error:
             altstep->get_genname_from_scope(my_scope).c_str());
           ref->get_parlist()->generate_code_alias(&expr,
             altstep->get_FormalParList(), altstep->get_RunsOnType(), false);
-          expr.expr = mputc(expr.expr, ')');
+          expr.expr = mputprintf(expr.expr, "%sfirst_run)",
+            ref->get_parlist()->get_nof_pars() > 0 ? ", " : "");
           can_repeat = true;
           break; }
         case AltGuard::AG_INVOKE: {
@@ -15283,7 +15292,7 @@ error:
     if (!has_else_branch) {
       // calling of defaults
       str = mputprintf(str, "if (%s_default_flag == ALT_MAYBE) {\n"
-	"%s_default_flag = TTCN_Default::try_altsteps();\n"
+	"%s_default_flag = TTCN_Default::try_altsteps(first_run);\n"
 	"if (%s_default_flag == ALT_YES || %s_default_flag == ALT_BREAK)"
           " break;\n"
 	"else if (%s_default_flag == ALT_REPEAT) goto %s;\n"
@@ -15304,7 +15313,8 @@ error:
 	" between lines %lu and %lu", first_line, last_line);
       else str = mputprintf(str, ", line %lu", first_line);
       str = mputstr(str, ".\");\n"
-	"TTCN_Snapshot::take_new(TRUE);\n");
+        "TTCN_Snapshot::take_new(TRUE);\n"
+        "first_run = FALSE;\n");
     }
     // end of for() statement and the statement block
     str = mputstr(str, "}\n"
@@ -15345,8 +15355,8 @@ error:
       if (guard_expr) {
         // the branch has a boolean guard expression
         str = guard_expr->update_location_object(str);
-        str = guard_expr->generate_code_tmp(str, "if (", blockcount);
-        str = mputstr(str, ") {\n");
+        str = guard_expr->generate_code_tmp(str, "if (!first_alt_run || (", blockcount);
+        str = mputstr(str, ")) {\n");
         blockcount++;
       }
       // indicates whether the guard operation might return ALT_REPEAT
@@ -15370,7 +15380,8 @@ error:
           altstep->get_genname_from_scope(my_scope).c_str());
         ref->get_parlist()->generate_code_alias(&expr,
           altstep->get_FormalParList(), altstep->get_RunsOnType(), false);
-        expr.expr = mputc(expr.expr, ')');
+        expr.expr = mputprintf(expr.expr, "%sfirst_alt_run)",
+          ref->get_parlist()->get_nof_pars() > 0 ? ", " : "");
         can_repeat = true;
         break; }
       case AltGuard::AG_INVOKE: {

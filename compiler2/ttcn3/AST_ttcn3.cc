@@ -4414,7 +4414,7 @@ namespace Ttcn {
     return erroneous_attrs;
   }
 
-  char* Definition::generate_code_str(char *str)
+  char* Definition::generate_code_str(char *str, boolean)
   {
     FATAL_ERROR("Definition::generate_code_str()");
     return str;
@@ -4863,7 +4863,7 @@ namespace Ttcn {
     generate_code(cgh.get_current_outputstruct());
   }
 
-  char *Def_Const::generate_code_str(char *str)
+  char *Def_Const::generate_code_str(char *str, boolean altstep_main_def)
   {
     if (value == NULL) {
       FATAL_ERROR("Def_Const::generate_code_str");
@@ -4879,16 +4879,22 @@ namespace Ttcn {
     else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
       type_name = string("PORT_REF< ") + type_name + string(" >");
     }
-    if (value->has_single_expr()) {
+    if (!altstep_main_def && value->has_single_expr()) {
       // the value can be represented by a single C++ expression
       // the object is initialized by the constructor
       str = mputprintf(str, "%s %s(%s);\n",
         type_name.c_str(), genname_str, value->get_single_expr().c_str());
     } else {
       // use the default constructor
-      str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
+      str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
+      if (altstep_main_def) {
+        str = mputstr(str, "if (first_alt_run) {\n");
+      }
       // the value is assigned using subsequent statements
       str = value->generate_code_init(str, (t_genname + address_postfix).c_str());
+      if (altstep_main_def) {
+        str = mputstr(str, "}\n");
+      }
     }
     if (debugger_active) {
       str = generate_code_debugger_add_var(str, this);
@@ -6010,7 +6016,7 @@ namespace Ttcn {
     generate_code(cgh.get_outputstruct(this));
   }
 
-  char *Def_Template::generate_code_str(char *str)
+  char *Def_Template::generate_code_str(char *str, boolean altstep_main_def)
   {
     if (body == NULL) {
       FATAL_ERROR("Def_Template::generate_code_str");
@@ -6041,16 +6047,20 @@ namespace Ttcn {
           const string& tmp_id = body->get_temporary_id();
           const char *tmp_id_str = tmp_id.c_str();
           str = mputprintf(str,
-            "%s %s;\n"
+            "%s%s %s;\n"
+            "%s"
             "if (!%s(%s, %s)) TTCN_error(\"Values or templates of types `%s' "
             "and `%s' are not compatible at run-time\");\n"
-            "%s %s(%s);\n",
-            body_type->get_genname_template(my_scope).c_str(), tmp_id_str,
+            "%s %s(%s);\n"
+            "%s",
+            altstep_main_def ? "static " : "", body_type->get_genname_template(my_scope).c_str(), tmp_id_str,
+            altstep_main_def ? "if (first_alt_run) {\n" : "",
             TypeConv::get_conv_func(base_type, body_type, my_scope
             ->get_scope_mod()).c_str(), tmp_id_str, base_template
             ->get_genname_from_scope(my_scope).c_str(), base_type
             ->get_typename().c_str(), body_type->get_typename().c_str(),
-            type_genname_str, genname_str, tmp_id_str);
+            type_genname_str, genname_str, tmp_id_str,
+            altstep_main_def ? "}\n" : "");
         } else {
           // the object is initialized from the base template by the
           // constructor
@@ -6065,7 +6075,7 @@ namespace Ttcn {
         str = body->generate_code_init(str, (t_genname + address_postfix).c_str());
       } else {
         // non-parameterized non-modified template
-        if (body->has_single_expr()) {
+        if (!altstep_main_def && body->has_single_expr()) {
           // the object is initialized by the constructor
           str = mputprintf(str, "%s %s(%s);\n", type_genname_str,
           genname_str, body->get_single_expr(false).c_str());
@@ -6073,13 +6083,19 @@ namespace Ttcn {
           body->set_code_generated();
         } else {
           // the default constructor is used
-          str = mputprintf(str, "%s %s;\n", type_genname_str, genname_str);
+          str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_genname_str, genname_str);
           // the body is assigned in the subsequent statements
           string address_postfix;
           if (type->is_address()) {
             address_postfix = "()";
           }
+          if (altstep_main_def) {
+            str = mputstr(str, "if (first_alt_run) {\n");
+          }
           str = body->generate_code_init(str, (t_genname + address_postfix).c_str());
+          if (altstep_main_def) {
+            str = mputstr(str, "}\n");
+          }
         }
       }
       if (template_restriction != TR_NONE && gen_restriction_check)
@@ -6361,7 +6377,7 @@ namespace Ttcn {
     generate_code(cgh.get_outputstruct(this));
   }
 
-  char *Def_Var::generate_code_str(char *str)
+  char *Def_Var::generate_code_str(char *str, boolean altstep_main_def)
   {
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
@@ -6386,26 +6402,41 @@ namespace Ttcn {
       if (expr.preamble != NULL) {
         str = mputstr(str, expr.preamble);
       }
-      str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
-        type_name.c_str(), genname_str, expr.expr);
+      if (altstep_main_def) {
+        str = mputprintf(str, "static Lazy_Fuzzy_Var< %s > %s(%s);\n",
+          type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE");
+        if (initial_value != NULL) {
+          str = mputprintf(str, "if (first_alt_run) %s = %s;\n", genname_str, expr.expr);
+        }
+      }
+      else {
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
+          type_name.c_str(), genname_str, expr.expr);
+      }
       Code::free_expr(&expr);
     }
-    else if (initial_value != NULL && initial_value->has_single_expr()) {
+    else if (!altstep_main_def && initial_value != NULL && initial_value->has_single_expr()) {
       // the initial value can be represented by a single C++ expression
       // the object is initialized by the constructor
       str = mputprintf(str, "%s %s(%s);\n",
         type_name.c_str(), genname_str, initial_value->get_single_expr().c_str());
     } else {
       // use the default constructor
-      str = mputprintf(str, "%s %s;\n",
-        type_name.c_str(), genname_str);
+      str = mputprintf(str, "%s%s %s;\n",
+        altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
       if (initial_value) {
         // the initial value is assigned using subsequent statements
         string address_postfix;
         if (type->is_address() && !initial_value->has_single_expr()) {
           address_postfix = "()";
         }
+        if (altstep_main_def) {
+          str = mputstr(str, "if (first_alt_run) {\n");
+        }
         str = initial_value->generate_code_init(str, (t_genname + address_postfix).c_str());
+        if (altstep_main_def) {
+          str = mputstr(str, "}\n");
+        }
       }
     }
     if (debugger_active) {
@@ -6464,7 +6495,7 @@ namespace Ttcn {
     asstype = Common::Assignment::A_EXCEPTION;
   }
   
-  char* Def_Exception::generate_code_str(char *str)
+  char* Def_Exception::generate_code_str(char *str, boolean)
   {
     if (!usage_found) {
       return str;
@@ -6774,7 +6805,7 @@ namespace Ttcn {
     generate_code(cgh.get_outputstruct(this));
   }
 
-  char *Def_Var_Template::generate_code_str(char *str)
+  char *Def_Var_Template::generate_code_str(char *str, boolean altstep_main_def)
   {
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
@@ -6797,27 +6828,42 @@ namespace Ttcn {
       if (expr.preamble != NULL) {
         str = mputstr(str, expr.preamble);
       }
-      str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
-        type_name.c_str(), genname_str, expr.expr);
+      if (altstep_main_def) {
+        str = mputprintf(str, "static Lazy_Fuzzy_Var< %s > %s(%s);\n",
+          type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE");
+        if (initial_value != NULL) {
+          str = mputprintf(str, "if (first_alt_run) %s = %s;\n", genname_str, expr.expr);
+        }
+      }
+      else {
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
+          type_name.c_str(), genname_str, expr.expr);
+      }
       Code::free_expr(&expr);
     }
-    else if (initial_value != NULL && initial_value->has_single_expr()) {
+    else if (!altstep_main_def && initial_value != NULL && initial_value->has_single_expr()) {
       // The initial value can be represented by a single C++ expression
       // the object is initialized by the constructor.
       str = mputprintf(str, "%s %s(%s);\n",
         type_name.c_str(), genname_str, initial_value->get_single_expr(false).c_str());
     } else {
       // Use the default constructor.
-      str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
+      str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
       if (initial_value) {
         // The initial value is assigned using subsequent statements.
         string address_postfix;
         if (type->is_address() && !initial_value->has_single_expr()) {
           address_postfix = "()";
         }
+        if (altstep_main_def) {
+          str = mputstr(str, "if (first_alt_run) {\n");
+        }
         if (use_runtime_2 && TypeConv::needs_conv_refd(initial_value))
           str = TypeConv::gen_conv_code_refd(str, genname_str, initial_value);
         else str = initial_value->generate_code_init(str, (t_genname + address_postfix).c_str());
+        if (altstep_main_def) {
+          str = mputstr(str, "}\n");
+        }
       }
     }
     if (initial_value && template_restriction != TR_NONE
@@ -7444,7 +7490,7 @@ namespace Ttcn {
     return str;
   }
 
-  char *Def_Timer::generate_code_str(char *str)
+  char *Def_Timer::generate_code_str(char *str, boolean)
   {
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
@@ -9829,10 +9875,15 @@ namespace Ttcn {
       body = generate_code_debugger_function_init(body, this);
     }
     body = sb->generate_code(body, target->header.global_vars,
-      target->source.global_vars, ags);
+      target->source.global_vars, ags, TRUE);
     // generate a smart formal parameter list (omits unused parameter names)
     char *formal_par_list = fp_list->generate_code(memptystr());
     fp_list->generate_code_defval(target);
+
+    if (mstrlen(formal_par_list) > 0) {
+      formal_par_list = mputstr(formal_par_list, ", ");
+    }
+    formal_par_list = mputstr(formal_par_list, "boolean first_alt_run");
 
     // function for altstep instance: prototype
     target->header.function_prototypes =
@@ -9877,12 +9928,12 @@ namespace Ttcn {
         "for ( ; ; ) {\n"
         "TTCN_Snapshot::take_new(block_flag);\n"
         "if (altstep_flag != ALT_NO) {\n"
-        "altstep_flag = %s_instance(%s);\n"
+        "altstep_flag = %s_instance(%s%s!block_flag);\n"
         "if (altstep_flag == ALT_YES || altstep_flag == ALT_BREAK) return;\n"
         "else if (altstep_flag == ALT_REPEAT) goto altstep_begin;\n"
         "}\n"
         "if (default_flag != ALT_NO) {\n"
-        "default_flag = TTCN_Default::try_altsteps();\n"
+        "default_flag = TTCN_Default::try_altsteps(!block_flag);\n"
         "if (default_flag == ALT_YES || default_flag == ALT_BREAK) return;\n"
         "else if (default_flag == ALT_REPEAT) goto altstep_begin;\n"
         "}\n"
@@ -9891,7 +9942,7 @@ namespace Ttcn {
         "else block_flag = TRUE;\n"
         "}\n"
         "}\n\n", genname_str, full_formal_par_list, genname_str, actual_par_list,
-        dispname_str);
+        mstrlen(actual_par_list) > 0 ? ", " : "", dispname_str);
 
     // class for keeping the altstep in the default context
     // the class is for internal use, we do not need to publish it in the
@@ -9900,7 +9951,7 @@ namespace Ttcn {
     str = fp_list->generate_code_object(str, "par_");
     str = mputprintf(str, "public:\n"
       "%s_Default(%s);\n"
-      "alt_status call_altstep();\n"
+      "alt_status call_altstep(boolean first_alt_run);\n"
       "};\n\n", genname_str, full_formal_par_list);
     target->source.class_defs = mputstr(target->source.class_defs, str);
     Free(str);
@@ -9916,10 +9967,11 @@ namespace Ttcn {
     str = mputstr(str, "\n{\n}\n\n");
     char *actual_par_list_prefixed =
       fp_list->generate_code_actual_parlist(memptystr(), "par_");
-    str = mputprintf(str, "alt_status %s_Default::call_altstep()\n"
+    str = mputprintf(str, "alt_status %s_Default::call_altstep(boolean first_alt_run)\n"
       "{\n"
-      "return %s_instance(%s);\n"
-      "}\n\n", genname_str, genname_str, actual_par_list_prefixed);
+      "return %s_instance(%s%sfirst_alt_run);\n"
+      "}\n\n", genname_str, genname_str, actual_par_list_prefixed,
+      mstrlen(actual_par_list_prefixed) > 0 ? ", " : "");
     Free(actual_par_list_prefixed);
     target->source.methods = mputstr(target->source.methods, str);
     Free(str);

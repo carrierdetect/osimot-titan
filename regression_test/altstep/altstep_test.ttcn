@@ -1,0 +1,89 @@
+/******************************************************************************
+* Copyright (c) 2000-2024 Ericsson Telecom AB
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*
+* Contributors:
+*   Baranyi, Botond
+*
+******************************************************************************/
+
+module altstep_test {
+
+type component CT {
+  var integer counter1 := 0;
+  var integer counter2 := 0;
+  var integer counter3 := 0;
+  timer t1 := 0.5;
+  timer t2 := 1.0;
+}
+
+function f1() runs on CT return integer {
+  counter1 := counter1 + 1;
+  return counter1;
+}
+
+function f2() runs on CT return template integer {
+  counter2 := counter2 + 1;
+  return counter2;
+}
+
+function f3() runs on CT return template integer {
+  counter3 := counter3 + 1;
+  return counter3;
+}
+
+// this altstep tests, that, even though the altstep is executed several times, while waiting
+// for the timer to timeout, its guard expressions and the initial values of its local variables
+// are only evaluated once, during the first execution
+altstep as() runs on CT {
+  var integer v := f1();
+  const integer c := 100;
+  template integer t := f2();
+  var template integer vt := f3();
+  [t1.running] t1.timeout {
+    if (v != 1) {
+      setverdict(fail, "v: ", v);
+    }
+    if (c != 100) {
+      setverdict(fail, "c: ", c);
+    }
+    if (not isvalue(t) or valueof(t) != 1) {
+      setverdict(fail, "t: ", t);
+    }
+    if (not isvalue(vt) or valueof(vt) != 1) {
+      setverdict(fail, "vt: ", t);
+    }
+  }
+}
+
+testcase tc_altstep_first_run() runs on CT {
+  t1.start;
+  alt {
+    [] as() {}
+  }
+  if (counter1 != 1 or counter2 != 1 or counter3 != 1) {
+    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3);
+  }
+  setverdict(pass);
+}
+
+testcase tc_altstep_first_run_activate() runs on CT {
+  activate(as());
+  t1.start;
+  t2.start;
+  t2.timeout;
+  if (counter1 != 1 or counter2 != 1 or counter3 != 1) {
+    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_altstep_first_run());
+  execute(tc_altstep_first_run_activate());
+}
+
+}

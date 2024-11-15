@@ -166,6 +166,7 @@ namespace Ttcn {
                    "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
                    " %s_alt_flag[tmp_i]=ALT_UNCHECKED;\n"
                    "%s_alt_flag[%lu]=ALT_MAYBE;\n"
+                   "boolean first_run = TRUE;\n"
                    "TTCN_Snapshot::take_new(FALSE);\n"
                    "for( ; ; ) {\n" // (2)
                    "if(", mytmpid.c_str(),
@@ -182,7 +183,7 @@ namespace Ttcn {
     str=mputstr(str, out_code);
     // checking defaults
     str=mputprintf(str, "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n"
-                   "%s_alt_flag[%lu]=TTCN_Default::try_altsteps();\n"
+                   "%s_alt_flag[%lu]=TTCN_Default::try_altsteps(first_run);\n"
                  "if(%s_alt_flag[%lu]==ALT_YES || %s_alt_flag[%lu]==ALT_BREAK)"
                      " break;\n"
                    "else if(%s_alt_flag[%lu]==ALT_REPEAT) goto %s;\n"
@@ -208,6 +209,7 @@ namespace Ttcn {
     str = mputprintf(str, ".\");\n"
       "%s_newsnapshot:\n"
       "TTCN_Snapshot::take_new(TRUE);\n"
+      "first_run = FALSE;\n"
       "continue;\n", mytmpid.c_str());
     // the code of branches
     str=mputstr(str, out_branches);
