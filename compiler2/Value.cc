@@ -14248,6 +14248,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       case V_EXPR:
         generate_code_expr_expr(expr);
         break;
+      case V_NOTUSED: // most likely a record value with its fields missing
       case V_CHOICE:
       case V_SEQOF:
       case V_SETOF:
@@ -14259,7 +14260,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
           my_governor->get_genname_value(my_scope).c_str(), tmp_id_str);
         set_genname_recursive(tmp_id);
-        expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
+        if (valuetype != V_NOTUSED) {
+          expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
+        }
         expr->expr = mputstr(expr->expr, tmp_id_str);
         break; }
       case V_INT: {
