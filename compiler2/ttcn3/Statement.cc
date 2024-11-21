@@ -15355,8 +15355,20 @@ error:
       if (guard_expr) {
         // the branch has a boolean guard expression
         str = guard_expr->update_location_object(str);
-        str = guard_expr->generate_code_tmp(str, "if (!first_alt_run || (", blockcount);
-        str = mputstr(str, ")) {\n");
+        expression_struct_t expr;
+        Code::init_expr(&expr);
+        guard_expr->generate_code_expr_mandatory(&expr);
+        str = mputprintf(str,
+          "static boolean guard_expr_%lu = FALSE;\n"
+          "if (first_alt_run) {\n"
+          "%s"
+          "guard_expr_%lu = %s;\n"
+          "%s"
+          "}\n"
+          "if (guard_expr_%lu) {\n", (unsigned long) i, expr.preamble != NULL ? expr.preamble : "",
+          (unsigned long) i, expr.expr, expr.postamble != NULL ? expr.postamble : "",
+          (unsigned long) i);
+        Code::free_expr(&expr);
         blockcount++;
       }
       // indicates whether the guard operation might return ALT_REPEAT
