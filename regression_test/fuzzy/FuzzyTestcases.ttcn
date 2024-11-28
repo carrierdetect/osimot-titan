@@ -327,6 +327,41 @@ testcase tc_fuzzy_testcase_uni(in template @fuzzy Uni pt_fuzzy) runs on CT {
   setverdict(pass);
 }
 
+// issue #618
+function f1(@lazy integer l, @fuzzy integer f) {
+  var integer x := l;
+  if (x != 1) {
+    setverdict(fail, "lazy: ", x);
+  }
+  x := f;
+  if (x != 6) {
+    setverdict(fail, "fuzzy #1: ", x);
+  }
+  x := f;
+  if (x != 9) {
+    setverdict(fail, "fuzzy #2: ", x);
+  }
+  x := f;
+  if (x != 12) {
+    setverdict(fail, "fuzzy #3: ", x);
+  }
+}
+
+function f2(inout integer io, integer i) return integer {
+  io := io + i;
+  return io;
+}
+
+
+testcase tc_lazyfuzzy_function_call() runs on CT {
+  var integer v := 0;
+  f1(l := f2(v, 2) - 1, f := f2(v, 3) + 1);
+  if (v != 11) {
+    setverdict(fail, "var at the end: ", v);
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_fuzzy_int());
   execute(tc_fuzzy_wrapped_float());
@@ -342,6 +377,8 @@ control {
   
   var template Uni vt_uni := { i := ? };
   execute(tc_fuzzy_testcase_uni(f_fuzzy_return_uni_temp(vt_uni)));
+  
+  execute(tc_lazyfuzzy_function_call());
 }
 
 } // end of module

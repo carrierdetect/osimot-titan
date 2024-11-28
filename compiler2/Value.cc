@@ -14062,6 +14062,221 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       return false;
     }
   }
+
+  void Value::chk_lazyfuzzy_par()
+  {
+    switch (valuetype) {
+    case V_REFD: {
+      Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
+      if (ttcn_ref != NULL) {
+        ttcn_ref->chk_lazyfuzzy_par();
+      }
+      break; }
+    case V_SEQ:
+    case V_SET:
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->chk_lazyfuzzy_par();
+      }
+      break;
+    case V_SEQOF:
+    case V_SETOF:
+    case V_ARRAY:
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->chk_lazyfuzzy_par();
+        }
+      }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->chk_lazyfuzzy_par();
+      }
+      break;
+    case V_CHOICE:
+      u.choice.alt_value->chk_lazyfuzzy_par();
+      break;
+    case V_EXPR:
+      switch (u.expr.v_optype) {
+      case OPTYPE_UNARYPLUS:
+      case OPTYPE_UNARYMINUS:
+      case OPTYPE_NOT:
+      case OPTYPE_NOT4B:
+      case OPTYPE_BIT2HEX:
+      case OPTYPE_BIT2INT:
+      case OPTYPE_BIT2OCT:
+      case OPTYPE_BIT2STR:
+      case OPTYPE_BSON2JSON:
+      case OPTYPE_CBOR2JSON:
+      case OPTYPE_CHAR2INT:
+      case OPTYPE_CHAR2OCT:
+      case OPTYPE_FLOAT2INT:
+      case OPTYPE_FLOAT2STR:
+      case OPTYPE_HEX2BIT:
+      case OPTYPE_HEX2INT:
+      case OPTYPE_HEX2OCT:
+      case OPTYPE_HEX2STR:
+      case OPTYPE_INT2CHAR:
+      case OPTYPE_INT2FLOAT:
+      case OPTYPE_INT2STR:
+      case OPTYPE_INT2UNICHAR:
+      case OPTYPE_JSON2BSON:
+      case OPTYPE_JSON2CBOR:
+      case OPTYPE_OCT2BIT:
+      case OPTYPE_OCT2CHAR:
+      case OPTYPE_OCT2HEX:
+      case OPTYPE_OCT2INT:
+      case OPTYPE_OCT2STR:
+      case OPTYPE_STR2BIT:
+      case OPTYPE_STR2FLOAT:
+      case OPTYPE_STR2HEX:
+      case OPTYPE_STR2INT:
+      case OPTYPE_STR2OCT:
+      case OPTYPE_UNICHAR2INT:
+      case OPTYPE_UNICHAR2CHAR:
+      case OPTYPE_ENUM2INT:
+      case OPTYPE_ISCHOSEN_V:
+      case OPTYPE_GET_STRINGENCODING:
+      case OPTYPE_REMOVE_BOM:
+      case OPTYPE_DECODE_BASE64:
+        u.expr.v1->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_DECODE: {
+        u.expr.r1->chk_lazyfuzzy_par();
+        u.expr.r2->chk_lazyfuzzy_par();
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->chk_lazyfuzzy_par();
+        }
+        break; }
+      case OPTYPE_HOSTID:
+        if (u.expr.v1 != NULL) {
+          u.expr.v1->chk_lazyfuzzy_par();
+        }
+        break;
+      case OPTYPE_ADD:
+      case OPTYPE_SUBTRACT:
+      case OPTYPE_MULTIPLY:
+      case OPTYPE_DIVIDE:
+      case OPTYPE_MOD:
+      case OPTYPE_REM:
+      case OPTYPE_CONCAT:
+      case OPTYPE_EQ:
+      case OPTYPE_LT:
+      case OPTYPE_GT:
+      case OPTYPE_NE:
+      case OPTYPE_GE:
+      case OPTYPE_LE:
+      case OPTYPE_AND:
+      case OPTYPE_OR:
+      case OPTYPE_XOR:
+      case OPTYPE_AND4B:
+      case OPTYPE_OR4B:
+      case OPTYPE_XOR4B:
+      case OPTYPE_SHL:
+      case OPTYPE_SHR:
+      case OPTYPE_ROTL:
+      case OPTYPE_ROTR:
+      case OPTYPE_INT2BIT:
+      case OPTYPE_INT2HEX:
+      case OPTYPE_INT2OCT:
+        u.expr.v1->chk_lazyfuzzy_par();
+        u.expr.v2->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_UNICHAR2OCT: // v1 [v2]
+      case OPTYPE_OCT2UNICHAR:
+      case OPTYPE_ENCODE_BASE64:
+        u.expr.v1->chk_lazyfuzzy_par();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->chk_lazyfuzzy_par();
+        }
+        break;
+      case OPTYPE_SUBSTR:
+      case OPTYPE_ENCODE:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->chk_lazyfuzzy_par();
+        }
+        break;
+      case OPTYPE_REGEXP:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        u.expr.t2->chk_lazyfuzzy_par();
+        u.expr.v3->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_DECOMP:
+        u.expr.v1->chk_lazyfuzzy_par();
+        u.expr.v2->chk_lazyfuzzy_par();
+        u.expr.v3->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_REPLACE:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        u.expr.v2->chk_lazyfuzzy_par();
+        u.expr.v3->chk_lazyfuzzy_par();
+        u.expr.ti4->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_ISTEMPLATEKIND:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        u.expr.v2->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_VALUEOF:
+        if (u.expr.subrefs2 != NULL) {
+          for (size_t i = 0; i < u.expr.subrefs2->get_nof_refs(); ++i) {
+            Ttcn::FieldOrArrayRef* subref = u.expr.subrefs2->get_ref(i);
+            if (subref->get_type() == Ttcn::FieldOrArrayRef::ARRAY_REF) {
+              subref->get_val()->chk_lazyfuzzy_par();
+            }
+          }
+        }
+        // fall through
+      case OPTYPE_LENGTHOF:
+      case OPTYPE_SIZEOF:
+      case OPTYPE_ISPRESENT:
+      case OPTYPE_TTCN2STRING:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_ENCVALUE_UNICHAR:
+        u.expr.ti1->chk_lazyfuzzy_par();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->chk_lazyfuzzy_par();
+        }
+        break;
+      case OPTYPE_DECVALUE_UNICHAR: {
+        u.expr.r1->chk_lazyfuzzy_par();
+        u.expr.r2->chk_lazyfuzzy_par();
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->chk_lazyfuzzy_par();
+        }
+        if (u.expr.v5 != NULL) {
+          u.expr.v5->chk_lazyfuzzy_par();
+        }
+        break; }
+      case OPTYPE_ISCHOSEN_T:
+      case OPTYPE_ISVALUE:
+        u.expr.t1->chk_lazyfuzzy_par();
+        break;
+      case OPTYPE_MATCH:
+        u.expr.v1->chk_lazyfuzzy_par();
+        u.expr.t2->chk_lazyfuzzy_par();
+        break;
+      default:
+        break;
+      }
+      break;
+    default:
+      break;
+    }
+  }
   
   void Value::reset_code_generated()
   {

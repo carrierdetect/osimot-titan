@@ -1349,6 +1349,33 @@ namespace Ttcn {
     }
   }
 
+  void Reference::chk_lazyfuzzy_par()
+  {
+    if (parlist != NULL) {
+      for (size_t i = 0; i < parlist->get_nof_pars(); i++) {
+        parlist->get_par(i)->chk_lazyfuzzy_par();
+      }
+    }
+    Common::Assignment* ass = get_refd_assignment_last();
+    FormalParList* fp_list = ass->get_FormalParList();
+    if (fp_list != NULL) {
+      for (size_t i = 0; i < fp_list->get_nof_fps(); ++i) {
+        switch (fp_list->get_fp_byIndex(i)->get_asstype()) {
+        case FormalPar::A_PAR_VAL_INOUT:
+        case FormalPar::A_PAR_TEMPL_INOUT:
+        case FormalPar::A_PAR_VAL_OUT:
+        case FormalPar::A_PAR_TEMPL_OUT:
+          warning("The actual parameter for a @lazy or @fuzzy formal parameter contains a reference to %s, "
+            "which has `out' or `inout' parameters. This is forbidden by the TTCN-3 standard, "
+            "but is allowed in TITAN for backward compatibility", ass->get_description().c_str());
+          return; // only print one warning per referene
+        default:
+          break;
+        }
+      }
+    }
+  }
+
   bool Reference::has_single_expr()
   {
     if (!Ref_base::has_single_expr()) {
@@ -10925,6 +10952,9 @@ namespace Ttcn {
     if (ret_val != NULL) {
       ret_val->set_my_formalpar(this);
       ret_val->set_location(*actual_par);
+      if (eval != NORMAL_EVAL) {
+        ret_val->chk_lazyfuzzy_par();
+      }
     }
     return ret_val;
   }
@@ -13017,6 +13047,28 @@ namespace Ttcn {
       return act->contains_compvar();
     default:
       return false;
+    }
+  }
+
+  void ActualPar::chk_lazyfuzzy_par() const
+  {
+    switch (selection) {
+    case AP_VALUE:
+      val->chk_lazyfuzzy_par();
+      break;
+    case AP_TEMPLATE:
+      temp->chk_lazyfuzzy_par();
+      break;
+    case AP_REF:
+      if (ref != NULL) {
+        ref->chk_lazyfuzzy_par();
+      }
+      break;
+    case AP_DEFAULT:
+      act->chk_lazyfuzzy_par();
+      break;
+    default:
+      break;
     }
   }
 

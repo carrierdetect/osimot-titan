@@ -4066,6 +4066,89 @@ end:
     }
   }
 
+  void Template::chk_lazyfuzzy_par()
+  {
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      u.specific_value->chk_lazyfuzzy_par();
+      break;
+    case TEMPLATE_REFD:
+      u.ref.ref->chk_lazyfuzzy_par();
+      break;
+    case TEMPLATE_INVOKE:
+      u.invoke.v->chk_lazyfuzzy_par();
+      if (u.invoke.ap_list != NULL) {
+        for (size_t i = 0; i < u.invoke.ap_list->get_nof_pars(); i++)
+          u.invoke.ap_list->get_par(i)->chk_lazyfuzzy_par();
+      }
+      break;
+    case TEMPLATE_LIST:
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case SUPERSET_MATCH:
+    case SUBSET_MATCH:
+    case PERMUTATION_MATCH:
+    case CONJUNCTION_MATCH:
+      for (size_t i = 0; i < u.templates->get_nof_ts(); i++) {
+        u.templates->get_t_byIndex(i)->chk_lazyfuzzy_par();
+      }
+      break;
+    case NAMED_TEMPLATE_LIST:
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        u.named_templates->get_nt_byIndex(i)->get_template()->chk_lazyfuzzy_par();
+      }
+      break;
+    case INDEXED_TEMPLATE_LIST:
+      for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++) {
+        u.indexed_templates->get_it_byIndex(i)->get_template()->chk_lazyfuzzy_par();
+      }
+      break;
+    case VALUE_RANGE:
+      if (u.value_range->get_min_v() != NULL) {
+        u.value_range->get_min_v()->chk_lazyfuzzy_par();
+      }
+      if (u.value_range->get_max_v() != NULL) {
+        u.value_range->get_max_v()->chk_lazyfuzzy_par();
+      }
+      break;
+    case CSTR_PATTERN:
+    case USTR_PATTERN:
+      break;
+    case DECODE_MATCH:
+      if (u.dec_match.str_enc != NULL) {
+        u.dec_match.str_enc->chk_lazyfuzzy_par();
+      }
+      u.dec_match.target->chk_lazyfuzzy_par();
+      break;
+    case TEMPLATE_CONCAT:
+      if (!use_runtime_2) {
+        FATAL_ERROR("Template::chk_lazyfuzzy_par()");
+      }
+      u.concat.op1->chk_lazyfuzzy_par();
+      u.concat.op2->chk_lazyfuzzy_par();
+      break;
+    case IMPLICATION_MATCH:
+      u.implication.precondition->chk_lazyfuzzy_par();
+      u.implication.implied_template->chk_lazyfuzzy_par();
+      break;
+    case DYNAMIC_MATCH:
+      break;
+    default:
+      break;
+    }
+    if (length_restriction != NULL) {
+      if (length_restriction->get_is_range()) {
+        length_restriction->get_lower_value()->chk_lazyfuzzy_par();
+        if (length_restriction->get_upper_value() != NULL) {
+          length_restriction->get_upper_value()->chk_lazyfuzzy_par();
+        }
+      }
+      else {
+        length_restriction->get_single_value()->chk_lazyfuzzy_par();
+      }
+    }
+  }
+
   void Template::set_gen_class_defpar_prefix()
   {
     switch (templatetype) {
@@ -6926,6 +7009,11 @@ compile_time:
   {
     return template_body->contains_compvar() ||
       (derived_reference != NULL && derived_reference->contains_compvar());
+  }
+
+  void TemplateInstance::chk_lazyfuzzy_par()
+  {
+    return template_body->chk_lazyfuzzy_par();
   }
 
   void TemplateInstance::set_gen_class_defpar_prefix()

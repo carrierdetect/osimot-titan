@@ -894,6 +894,7 @@ namespace Common {
     bool is_string_type(Type::expected_value_t exp_val);
 
     bool contains_compvar();
+    void chk_lazyfuzzy_par();
     
     /** Sets the flag \a code_generated to false in this value and all of its
      * parts. */

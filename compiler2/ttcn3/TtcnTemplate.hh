@@ -478,6 +478,7 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    void chk_lazyfuzzy_par();
 
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
@@ -674,6 +675,7 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    void chk_lazyfuzzy_par();
 
     void set_gen_class_defpar_prefix();
     void set_gen_class_base_call_postfix();
