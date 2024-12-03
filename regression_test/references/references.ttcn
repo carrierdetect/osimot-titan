@@ -145,6 +145,22 @@ testcase tc_activate_imported_altstep() runs on CT2 {
   }
 }
 
+// Issue 749
+function f_clash(Rec p_v) runs on CT2 { }
+ 
+altstep as_clash(Rec p_v) runs on CT2 {
+  [] tmr.timeout { }
+}
+
+testcase tc_ref_name_clash(Rec p_x) runs on CT2 {
+  f_clash({2});
+  tmr.start(0.1);
+  alt {
+    [] as_clash({2});
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_ref_simple_local());
   execute(tc_ref_simple_imported());
@@ -157,6 +173,7 @@ control {
   execute(tc_ref_double_pard_specific());
   execute(tc_ref_double_pard_with_objid());
   execute(tc_activate_imported_altstep());
+  execute(tc_ref_name_clash({2}));
 }
 
 }

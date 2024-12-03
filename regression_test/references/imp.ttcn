@@ -33,4 +33,17 @@ altstep as() runs on CT2 {
   [] tmr.timeout { setverdict(pass); }
 }
 
+// Issue 749
+function f_clash(Rec v) runs on CT2 {
+  setverdict(fail, "Wrong function called");
+}
+ 
+altstep as_clash(Rec v) runs on CT2 {
+  [] tmr.timeout { setverdict(fail, "Wrong altstep called"); }
+}
+
+testcase tc_ref_name_clash(Rec x) runs on CT2 {
+  setverdict(fail, "Wrong testcase executed");
+}
+
 }

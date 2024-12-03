@@ -8603,11 +8603,16 @@ namespace Ttcn {
           } else if (!t->is_ref()) break;
         }
       }
+      string namespace_prefix;
+      Common::Module *my_mod = my_scope->get_scope_mod_gen();
+      if (my_mod->has_imported_ass_withId(*id)) {
+        namespace_prefix = my_mod->get_modid().get_name() + string("::");
+      }
       if (return_value_kept) {
         const string& return_type_dispname = return_type->get_typename();
         const char *return_type_dispname_str = return_type_dispname.c_str();
         bool sensitive_data = return_type->is_sensitive_data();
-        body = mputprintf(body, "%s ret_val(%s(%s));\n"
+        body = mputprintf(body, "%s ret_val(%s%s(%s));\n"
           "TTCN_Logger::begin_event(TTCN_PARALLEL);\n"
           "TTCN_Logger::log_event_str(\"Function %s returned %s : \");\n"
           "%s"
@@ -8617,15 +8622,15 @@ namespace Ttcn {
           "TTCN_Runtime::prepare_function_finished(\"%s\", text_buf);\n"
           "ret_val.encode_text(text_buf);\n"
           "TTCN_Runtime::send_function_finished(text_buf);\n",
-          return_type_str, genname_str, actual_par_list, dispname_str,
-          return_type_dispname_str,
+          return_type_str, namespace_prefix.c_str(), genname_str, actual_par_list,
+          dispname_str, return_type_dispname_str,
           sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
           sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "",
           return_type_dispname_str);
       } else {
-        body = mputprintf(body, "%s(%s);\n"
+        body = mputprintf(body, "%s%s(%s);\n"
           "TTCN_Runtime::function_finished(\"%s\");\n",
-          genname_str, actual_par_list, dispname_str);
+          namespace_prefix.c_str(), genname_str, actual_par_list, dispname_str);
       }
       Free(actual_par_list);
       body = mputstr(body, "return TRUE;\n"
@@ -9944,6 +9949,12 @@ namespace Ttcn {
       mputprintf(target->header.function_prototypes,
         "extern void %s(%s);\n", genname_str, full_formal_par_list);
 
+    string namespace_prefix;
+    Common::Module *my_mod = my_scope->get_scope_mod_gen();
+    if (my_mod->has_imported_ass_withId(*id)) {
+      namespace_prefix = my_mod->get_modid().get_name() + string("::");
+    }
+
     // wrapper function for stand-alone instantiation: body
     target->source.function_bodies =
       mputprintf(target->source.function_bodies, "void %s(%s)\n"
@@ -9955,7 +9966,7 @@ namespace Ttcn {
         "for ( ; ; ) {\n"
         "TTCN_Snapshot::take_new(block_flag);\n"
         "if (altstep_flag != ALT_NO) {\n"
-        "altstep_flag = %s_instance(%s%s!block_flag);\n"
+        "altstep_flag = %s%s_instance(%s%s!block_flag);\n"
         "if (altstep_flag == ALT_YES || altstep_flag == ALT_BREAK) return;\n"
         "else if (altstep_flag == ALT_REPEAT) goto altstep_begin;\n"
         "}\n"
@@ -9968,8 +9979,8 @@ namespace Ttcn {
         "TTCN_error(\"None of the branches can be chosen in altstep %s.\");\n"
         "else block_flag = TRUE;\n"
         "}\n"
-        "}\n\n", genname_str, full_formal_par_list, genname_str, actual_par_list,
-        mstrlen(actual_par_list) > 0 ? ", " : "", dispname_str);
+        "}\n\n", genname_str, full_formal_par_list, namespace_prefix.c_str(),
+        genname_str, actual_par_list, mstrlen(actual_par_list) > 0 ? ", " : "", dispname_str);
 
     // class for keeping the altstep in the default context
     // the class is for internal use, we do not need to publish it in the
@@ -9996,8 +10007,8 @@ namespace Ttcn {
       fp_list->generate_code_actual_parlist(memptystr(), "par_");
     str = mputprintf(str, "alt_status %s_Default::call_altstep(boolean first_alt_run)\n"
       "{\n"
-      "return %s_instance(%s%sfirst_alt_run);\n"
-      "}\n\n", genname_str, genname_str, actual_par_list_prefixed,
+      "return %s%s_instance(%s%sfirst_alt_run);\n"
+      "}\n\n", genname_str, namespace_prefix.c_str(), genname_str, actual_par_list_prefixed,
       mstrlen(actual_par_list_prefixed) > 0 ? ", " : "");
     Free(actual_par_list_prefixed);
     target->source.methods = mputstr(target->source.methods, str);

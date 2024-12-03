@@ -2067,8 +2067,23 @@ namespace Common {
     string ret_val;
 
     Module *my_mod = my_scope->get_scope_mod_gen();
-    if ((my_mod != p_scope->get_scope_mod_gen()) &&
-      !Asn::Assignments::is_spec_asss(my_mod)) {
+    boolean clash_with_imported = false;
+    switch (asstype) {
+    case A_FUNCTION:
+    case A_FUNCTION_RVAL:
+    case A_FUNCTION_RTEMP:
+    case A_EXT_FUNCTION:
+    case A_EXT_FUNCTION_RVAL:
+    case A_EXT_FUNCTION_RTEMP:
+    case A_ALTSTEP:
+    case A_TESTCASE:
+      clash_with_imported = my_mod->has_imported_ass_withId(*id);
+      break;
+    default:
+      break;
+    }
+    if ((my_mod != p_scope->get_scope_mod_gen() || clash_with_imported) &&
+        !Asn::Assignments::is_spec_asss(my_mod)) {
       // when the definition is referred from another module
       // the reference shall be qualified with the namespace of my module
       ret_val = my_mod->get_modid().get_name();
