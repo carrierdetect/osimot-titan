@@ -4277,6 +4277,31 @@ namespace Common {
         goto error;
       }
       break; }
+    case V_UNDEF_LOWERID_PARD: {
+      Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
+      if (ttcn_ref == NULL || ttcn_ref->get_id() == NULL) {
+        FATAL_ERROR("Value::get_expr_governor()");
+      }
+      Ttcn::ParsedActualParameters* ap_list = ttcn_ref->get_parsed_pars();
+      if (ap_list != NULL && ap_list->get_nof_nps() == 0 && ap_list->get_nof_tis() > 0 &&
+          ttcn_ref->get_my_scope()->has_ass_withId(*ttcn_ref->get_id())) {
+        Assignment* refd_ass = ttcn_ref->get_refd_assignment(false);
+        if (refd_ass == NULL) {
+          FATAL_ERROR("Type::chk_this_value_ref()");
+        }
+        Ttcn::FormalParList* fp_list = refd_ass->get_FormalParList();
+        if (fp_list != NULL && fp_list->get_nof_fps() == ap_list->get_nof_tis()) {
+          for (size_t i = 0; i < fp_list->get_nof_fps(); ++i) {
+            if (fp_list->get_fp_byIndex(i)->get_Type() == NULL ||
+                fp_list->get_fp_byIndex(i)->get_Type()->get_type_refd_last()->get_typetype() != Type::T_INT) {
+              // it has non-integer parameters => it's a reference, not an enum with multiple possible values
+              set_valuetype(V_REFD);
+              return get_expr_governor(exp_val);
+            }
+          }
+        }
+      }
+      return Type::get_pooltype(get_expr_returntype(exp_val)); }
     case V_REFD: {
       Assignment *ass=u.ref.ref->get_refd_assignment();
       Type *tmp_type=0;

@@ -326,6 +326,11 @@ function Odd(in template integer p) { }
 
 function v1(in template charstring p1, in octetstring p2) return integer { return 0; }
 
+function f_blue_or_green(boolean b) return ColorEnum {
+  if (b) { return Blue; }
+  else { return Green; }
+}
+
 modulepar ColorEnum mp_color1;
 modulepar ColorEnum mp_color2;
 modulepar template ColorEnum mpt_color1;
@@ -411,6 +416,12 @@ testcase tc_enumMultiValue() runs on emptyComponent {
   int2enum(26, v_color2);
   if (v_color2 != Other(26)) {
     setverdict(fail, "#19: ", v_color2);
+  }
+  
+  // this is mostly just a compilation test, to ensure that the compiler can still determine
+  // the type of the first operand, if its parameters are not integers
+  if (match(f_blue_or_green(true), Yellow)) {
+    setverdict(fail, "#20: should not have matched");
   }
   setverdict(pass);
 }
