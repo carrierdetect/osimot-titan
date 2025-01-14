@@ -2,7 +2,7 @@
 // TTCN-3 Compiler of the TTCN-3 Test Executor version 8.2.0
 // for ebotbar (ebotbar@ebotbar-VirtualBox) on Wed Jun  8 16:31:03 2022
 
-// Copyright (c) 2000-2024 Ericsson Telecom AB
+// Copyright (c) 2000-2025 Ericsson Telecom AB
 
 // This file is not re-generated after a clean build, since the generated version does not compile
 // (the external parameter needed to be added to the base constructor call manually)
