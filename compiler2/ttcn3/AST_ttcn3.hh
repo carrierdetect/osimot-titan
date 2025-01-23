@@ -689,6 +689,7 @@ namespace Ttcn {
     vector<RunsOnScope> runs_on_scopes;
     vector<PortScope> port_scopes;
     bool attributes_checked;
+    vector<Type> spontaneous_types;
   private:
     /** Copy constructor not implemented */
     Module(const Module& p);
@@ -744,6 +745,8 @@ namespace Ttcn {
     void set_parent_path(WithAttribPath* p_path);
     Imports& get_imports() { return *imp; }
     ControlPart* get_control_part() const { return controlpart; }
+    void add_spontaneous_type(Type* p_type);
+    static void genenerate_code_for_type(CodeGenHelper& cgh, Type* type);
 
     bool is_visible(const Identifier& id, visibility_t visibility);
     
@@ -1072,7 +1075,6 @@ namespace Ttcn {
     virtual Setting *get_Setting();
     virtual Type *get_Type();
     virtual void chk();
-    virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);
     virtual void dump_internal(unsigned level) const;
     virtual void set_with_attr(MultiWithAttrib* p_attrib);

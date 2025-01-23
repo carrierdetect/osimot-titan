@@ -1,0 +1,7 @@
+spontaneous_types
+spontaneous_types.exe
+spontaneous_types*.cc
+spontaneous_types*.hh
+rt2_tests*.cc
+rt2_tests*.hh
+*.log

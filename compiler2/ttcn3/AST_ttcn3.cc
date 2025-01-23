@@ -3269,6 +3269,7 @@ namespace Ttcn {
     fp_list->chk(asstype);
     if (return_type != NULL) {
       Error_Context cntxt2(return_type, "In return type");
+      return_type->chk_spontaneous();
       return_type->chk();
       return_type->chk_as_return_type(asstype == A_CONTROL_RTEMP, " control function");
     }
@@ -3413,6 +3414,7 @@ namespace Ttcn {
       delete port_scopes[i];
     port_scopes.clear();
     delete w_attrib_path;
+    spontaneous_types.clear();
   }
 
   void Module::add_group(Group* p_group)
@@ -4008,11 +4010,30 @@ namespace Ttcn {
     imp->get_imported_mods(p_imported_mods);
   }
 
+  void Module::genenerate_code_for_type(CodeGenHelper& cgh, Type* type) {
+    type->generate_code(cgh.get_outputstruct(type));
+    if (type->get_typetype() == Type::T_COMPONENT) {
+      // the C++ equivalents of embedded component element definitions must be
+      // generated from outside Type::generate_code() because the function can
+      // call itself recursively and create invalid (overlapped) initializer
+      // sequences
+      type->get_CompBody()->generate_code(cgh.get_current_outputstruct());
+    }
+    cgh.finalize_generation(type);
+  }
+
   void Module::generate_code_internal(CodeGenHelper& cgh) {
     imp->generate_code(cgh);
     asss->generate_code(cgh);
-    if (controlpart)
+
+    // generate code for spontaneous types after type definitions
+    for (size_t i = 0; i < spontaneous_types.size(); ++i) {
+      genenerate_code_for_type(cgh, spontaneous_types[i]);
+    }
+
+    if (controlpart) {
       controlpart->generate_code(cgh.get_outputstruct(modid->get_ttcnname()), this);
+    }
   }
 
   RunsOnScope *Module::get_runs_on_scope(Type *comptype)
@@ -4095,6 +4116,11 @@ namespace Ttcn {
   {
     if (!w_attrib_path) w_attrib_path = new WithAttribPath();
     w_attrib_path->set_parent(p_path);
+  }
+
+  void Module::add_spontaneous_type(Type* p_type)
+  {
+    spontaneous_types.add(p_type);
   }
 
   bool Module::is_visible(const Identifier& id, visibility_t visibility){
@@ -4583,28 +4609,8 @@ namespace Ttcn {
     }
   }
 
-  void Def_Type::generate_code(output_struct *target, bool)
-  {
-    type->generate_code(target);
-    if (type->get_typetype() == Type::T_COMPONENT) {
-      // the C++ equivalents of embedded component element definitions must be
-      // generated from outside Type::generate_code() because the function can
-      // call itself recursively and create invalid (overlapped) initializer
-      // sequences
-      type->get_CompBody()->generate_code(target);
-    }
-  }
-
   void Def_Type::generate_code(CodeGenHelper& cgh) {
-    type->generate_code(cgh.get_outputstruct(get_Type()));
-    if (type->get_typetype() == Type::T_COMPONENT) {
-      // the C++ equivalents of embedded component element definitions must be
-      // generated from outside Type::generate_code() because the function can
-      // call itself recursively and create invalid (overlapped) initializer
-      // sequences
-      type->get_CompBody()->generate_code(cgh.get_current_outputstruct());
-    }
-    cgh.finalize_generation(get_Type());
+    Module::genenerate_code_for_type(cgh, type);
   }
 
 
@@ -4733,6 +4739,7 @@ namespace Ttcn {
     Error_Context cntxt(this, "In constant definition `%s'",
       id->get_dispname().c_str());
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
 
     if (value != NULL) {
@@ -5013,6 +5020,7 @@ namespace Ttcn {
     Error_Context cntxt(this, "In external constant definition `%s'",
       id->get_dispname().c_str());
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
     checked=true;
     Type *t = type->get_type_refd_last();
@@ -5122,6 +5130,7 @@ namespace Ttcn {
     Error_Context cntxt(this, "In module parameter definition `%s'",
       id->get_dispname().c_str());
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
     if (w_attrib_path) {
       w_attrib_path->chk_global_attrib();
@@ -5330,6 +5339,7 @@ namespace Ttcn {
       }
     }
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
     Type *t = type->get_type_refd_last();
     switch (t->get_typetype()) {
@@ -5548,6 +5558,7 @@ namespace Ttcn {
       id->get_dispname().c_str());
     const string& t_genname = get_genname();
     type->set_genname(_T_, t_genname);
+    type->chk_spontaneous();
     type->chk();
     if (w_attrib_path) {
       w_attrib_path->chk_global_attrib(true);
@@ -6257,6 +6268,7 @@ namespace Ttcn {
     Error_Context cntxt(this, "In %s definition `%s'",
       asstype == A_EXCEPTION ? "exception" : "variable", id->get_dispname().c_str());
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
     checked = true;
     Type *t = type->get_type_refd_last();
@@ -6687,6 +6699,7 @@ namespace Ttcn {
     Error_Context cntxt(this, "In template variable definition `%s'",
       id->get_dispname().c_str());
     type->set_genname(_T_, get_genname());
+    type->chk_spontaneous();
     type->chk();
     checked = true;
     Type *t = type->get_type_refd_last();
@@ -8296,6 +8309,7 @@ namespace Ttcn {
     // checking of return type
     if (return_type) {
       Error_Context cntxt2(return_type, "In return type");
+      return_type->chk_spontaneous();
       return_type->chk();
       return_type->chk_as_return_type(asstype == A_FUNCTION_RVAL," function");
     }
@@ -9030,6 +9044,7 @@ namespace Ttcn {
     fp_list->chk(asstype);
     if (return_type) {
       Error_Context cntxt2(return_type, "In return type");
+      return_type->chk_spontaneous();
       return_type->chk();
       return_type->chk_as_return_type(asstype == A_EXT_FUNCTION_RVAL,
         " external function");
@@ -9697,6 +9712,7 @@ namespace Ttcn {
     fp_list->chk(asstype);
     if (return_type != NULL) {
       Error_Context cntxt2(return_type, "In return type");
+      return_type->chk_spontaneous();
       return_type->chk();
       return_type->chk_as_return_type(asstype == A_FUNCTION_RVAL,
         "n abstract function");
@@ -10745,6 +10761,7 @@ namespace Ttcn {
     TemplateInstance *default_value = defval.ti;
     defval.ti = 0;
     if (type) {
+      type->chk_spontaneous();
       type->chk();
       Type *t = type->get_type_refd_last();
       // checks for forbidden type <-> parameter combinations
@@ -11306,8 +11323,8 @@ namespace Ttcn {
         FieldOrArrayRefs *t_subrefs = ref->get_subrefs();
         Type *ref_type = ass->get_Type()->get_field_type(t_subrefs, exp_val);
         if (ref_type) {
-          TypeCompatInfo info(my_scope->get_scope_mod(), type, ref_type, true,
-            false, is_template);
+          TypeCompatInfo info(actual_par->get_Template()->get_my_scope()->get_scope_mod(),
+            type, ref_type, true, false, is_template);
           TypeChain l_chain_base;
           TypeChain r_chain_base;
           if (!type->is_compatible(ref_type, &info, actual_par,

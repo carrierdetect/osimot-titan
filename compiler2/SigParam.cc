@@ -240,6 +240,7 @@ void SignatureExceptions::chk(Type *p_signature)
     Type *type = exc_v[i];
     type->set_genname(p_signature->get_genname_own(), Int2string(i + 1));
     type->set_parent_type(p_signature);
+    type->chk_spontaneous();
     type->chk();
     if (type->get_typetype() == Type::T_ERROR) continue;
     type->chk_embedded(false, "on the exception list of a signature");
@@ -258,6 +259,7 @@ void SignatureExceptions::chk(Assignment* p_def)
   for (size_t i = 0; i < exc_v.size(); i++) {
     Type* type = exc_v[i];
     type->set_genname(p_def->get_id().get_name(), string("_exception_") + Int2string(i + 1));
+    type->chk_spontaneous();
     type->chk();
     if (type->get_typetype() == Type::T_ERROR) continue;
     Type* type_last = type->get_type_refd_last();

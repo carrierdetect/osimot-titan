@@ -708,6 +708,8 @@ namespace Common {
 
     /** Checks the type (including tags). */
     virtual void chk();
+
+    void chk_spontaneous();
     
     /** Checks the encodings supported by the type (when using new codec handling).
       * TTCN-3 types need to have an 'encode' attribute to support an encoding.

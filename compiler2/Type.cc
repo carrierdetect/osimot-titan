@@ -5051,7 +5051,7 @@ namespace Common {
           return false;
         }
         TypeCompatInfo info_tmp(p_info->get_my_module(), cf_type, p_cf_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(cf_type);
@@ -5108,7 +5108,7 @@ namespace Common {
       for (size_t i = 0; i < nof_comps; i++) {
         Type *cf_type = get_comp_byIndex(i)->get_type()->get_type_refd_last();
         TypeCompatInfo info_tmp(p_info->get_my_module(), cf_type, p_of_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(cf_type);
@@ -5208,7 +5208,7 @@ namespace Common {
         CompField *p_cf = p_type->get_comp_byIndex(i);
         Type *p_cf_type = p_cf->get_type()->get_type_refd_last();
         TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_cf_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(of_type);
@@ -5247,7 +5247,7 @@ namespace Common {
       if (p_left_chain->empty()) p_left_chain->add(this);
       if (p_right_chain->empty()) p_right_chain->add(p_type);
       TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_of_type,
-                              false, false);
+                              false, false, p_info->is_template());
       p_left_chain->mark_state();
       p_right_chain->mark_state();
       p_left_chain->add(of_type);
@@ -5336,7 +5336,7 @@ namespace Common {
         Type *p_cf_type = p_cf->get_type()->get_type_refd_last();
         string p_cf_name = p_cf->get_name().get_dispname();
         TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_cf_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(of_type);
@@ -5378,7 +5378,7 @@ namespace Common {
       }
       Type *p_of_type = p_type->get_ofType()->get_type_refd_last();
       TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_of_type,
-                              false, false);
+                              false, false, p_info->is_template());
       if (p_left_chain->empty()) p_left_chain->add(this);
       if (p_right_chain->empty()) p_right_chain->add(p_type);
       p_left_chain->mark_state();
@@ -5467,7 +5467,7 @@ namespace Common {
           return false;
         }
         TypeCompatInfo info_tmp(p_info->get_my_module(), cf_type, p_cf_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(cf_type);
@@ -5504,7 +5504,7 @@ namespace Common {
       for (size_t i = 0; i < nof_comps; i++) {
         Type *cf_type = get_comp_byIndex(i)->get_type()->get_type_refd_last();
         TypeCompatInfo info_tmp(p_info->get_my_module(), cf_type, p_of_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(cf_type);
@@ -5589,7 +5589,7 @@ namespace Common {
         CompField *p_cf = p_type->get_comp_byIndex(i);
         Type *p_cf_type = p_cf->get_type()->get_type_refd_last();
         TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_cf_type,
-                                false, false);
+                                false, false, p_info->is_template());
         p_left_chain->mark_state();
         p_right_chain->mark_state();
         p_left_chain->add(of_type);
@@ -5625,7 +5625,7 @@ namespace Common {
       if (p_right_chain->empty()) p_right_chain->add(p_type);
       Type *p_of_type = p_type->get_ofType()->get_type_refd_last();
       TypeCompatInfo info_tmp(p_info->get_my_module(), of_type, p_of_type,
-                              false, false);
+                              false, false, p_info->is_template());
       p_left_chain->mark_state();
       p_right_chain->mark_state();
       p_left_chain->add(of_type);
@@ -5729,7 +5729,7 @@ namespace Common {
           // complete mess.  Use this temporary for all fields.  And forget
           // the contents.
           TypeCompatInfo info_tmp(p_info->get_my_module(), cf_type, p_cf_type,
-                                  false, false);
+                                  false, false, p_info->is_template());
           p_left_chain->mark_state();
           p_right_chain->mark_state();
           p_left_chain->add(cf_type);

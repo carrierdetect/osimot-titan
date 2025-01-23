@@ -3946,7 +3946,7 @@ optBaseConstructorCall:
 /* A.1.6.1.2 Constant definitions */
 
 TypeOrTimer:
-  Type { $$ = $1; }
+  TypeOrNestedTypeDef { $$ = $1; }
 | TimerKeyword { $$ = new Type(Type::T_TIMER); }
 ;
 
@@ -4067,7 +4067,7 @@ TemplateDef: // 93
 ;
 
 BaseTemplate: // 94
-  Type IDentifier optTemplateFormalParList
+  TypeOrNestedTypeDef IDentifier optTemplateFormalParList
   {
     $$.name = $2;
     $$.type = $1;
@@ -4918,13 +4918,13 @@ optReturnType: // [169]
     $$.returns_template = false;
     $$.template_restriction = TR_NONE;
   }
-| ReturnKeyword Type
+| ReturnKeyword TypeOrNestedTypeDef
   {
     $$.type = $2;
     $$.returns_template = false;
     $$.template_restriction = TR_NONE;
   }
-| ReturnKeyword TemplateOptRestricted Type
+| ReturnKeyword TemplateOptRestricted TypeOrNestedTypeDef
   {
     $$.type = $3;
     $$.returns_template = true;
@@ -5289,22 +5289,22 @@ SignatureFormalParList: // 190
 ;
 
 SignatureFormalPar: // 191
-  Type IDentifier
+  TypeOrNestedTypeDef IDentifier
   {
     $$ = new SignatureParam(SignatureParam::PARAM_IN, $1, $2);
     $$->set_location(infile, @$);
   }
-| InParKeyword Type IDentifier
+| InParKeyword TypeOrNestedTypeDef IDentifier
   {
     $$ = new SignatureParam(SignatureParam::PARAM_IN, $2, $3);
     $$->set_location(infile, @$);
   }
-| InOutParKeyword Type IDentifier
+| InOutParKeyword TypeOrNestedTypeDef IDentifier
   {
     $$ = new SignatureParam(SignatureParam::PARAM_INOUT, $2, $3);
     $$->set_location(infile, @$);
   }
-| OutParKeyword Type IDentifier
+| OutParKeyword TypeOrNestedTypeDef IDentifier
   {
     $$ = new SignatureParam(SignatureParam::PARAM_OUT, $2, $3);
     $$->set_location(infile, @$);
@@ -5317,7 +5317,7 @@ optReturnTypeOrNoBlockKeyword:
     $$.type = NULL;
     $$.no_block_kw = false;
   }
-| ReturnKeyword Type
+| ReturnKeyword TypeOrNestedTypeDef
   {
     $$.type = $2;
     $$.no_block_kw = false;
@@ -5340,12 +5340,12 @@ optExceptionSpec: // [192]
 ;
 
 ExceptionTypeList: // 194
-  optError Type
+  optError TypeOrNestedTypeDef
   {
     $$ = new SignatureExceptions;
     $$->add_type($2);
   }
-| ExceptionTypeList optError ',' optError Type
+| ExceptionTypeList optError ',' optError TypeOrNestedTypeDef
   {
     $$ = $1;
     $$->add_type($5);
@@ -6071,7 +6071,7 @@ ExtFunctionDef: // 276
 /* A.1.6.1.11 External constant definitions */
 
 ExtConstDef: // 279
-  ExtKeyword ConstKeyword Type IdentifierList
+  ExtKeyword ConstKeyword TypeOrNestedTypeDef IdentifierList
   {
     $$.nElements = $4.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
@@ -6130,7 +6130,7 @@ MultiTypedModuleParList: // 284
 ;
 
 ModulePar: // 285
-  Type ModuleParList
+  TypeOrNestedTypeDef ModuleParList
   {
     $$.nElements = $2.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
@@ -6147,7 +6147,7 @@ ModulePar: // 285
     }
     Free($2.elements);
   }
-| TemplateKeyword Type TemplateModuleParList
+| TemplateKeyword TypeOrNestedTypeDef TemplateModuleParList
   {
     $$.nElements = $3.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(Malloc($$.nElements * sizeof(*$$.elements)));
@@ -6365,7 +6365,7 @@ VarInstance: // 296
     Free($8.elements);
   }
 | VarKeyword TemplateOptRestricted optLazyOrFuzzyModifier optAbstractModifier
-  optFinalModifier optDeterministicModifier optInternalModifier Type TempVarList
+  optFinalModifier optDeterministicModifier optInternalModifier TypeOrNestedTypeDef TempVarList
   {
     $$.nElements = $9.nElements;
     $$.elements = static_cast<Ttcn::Definition**>(
@@ -9394,7 +9394,7 @@ optLazyOrFuzzyModifier:
 ;
 
 TypeOrAny:
-  Type { $$ = $1; }
+  TypeOrNestedTypeDef { $$ = $1; }
 | AnyKeyword { $$ = new Type(Type::T_ANY_T); }
 ;
 

@@ -253,6 +253,17 @@ void Type::chk()
   chk_finished = true;
 }
 
+void Type::chk_spontaneous()
+{
+  if (!semantic_check_only && (typetype != T_ARRAY && is_user_defined_type())) {
+    Ttcn::Module* ttcn_mod = dynamic_cast<Ttcn::Module*>(my_scope->get_scope_mod_gen());
+    if (ttcn_mod != NULL) {
+      ttcn_mod->add_spontaneous_type(this);
+      set_genname(string("type_") + ttcn_mod->get_temporary_id());
+    }
+  }
+}
+
 void Type::chk_coding_attribs()
 {
   if (coding_attribs_checked || (!legacy_codec_handling && !variants_checked)) {

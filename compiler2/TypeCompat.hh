@@ -65,6 +65,7 @@ public:
     { return p_type_no == 0 ? m_type1 : m_type2; }
   inline bool is_strict() const { return m_strict; }
   inline bool is_erroneous() const { return m_erroneous; }
+  inline bool is_template() const { return m_is_temp; }
   inline Module *get_my_module() const { return m_my_module; }
   void set_is_erroneous(Type *p_type1, Type *p_type2,
                         const string& p_error_str);
