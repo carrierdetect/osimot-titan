@@ -29,6 +29,8 @@ public:
     : OCTETSTRING(other_value) {}
   ASN_ANY(const ASN_ANY& other_value)
     : OCTETSTRING(other_value) {}
+  
+  ASN_ANY& operator=(const ASN_ANY& other_value);
 
 #ifdef TITAN_RUNTIME_2
   void set_value(const Base_Type* other_value) { *this = *(static_cast<const ASN_ANY*>(other_value)); }

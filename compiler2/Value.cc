@@ -5106,7 +5106,7 @@ namespace Common {
         TypeChain l_chain1, l_chain2;
         TypeChain r_chain1, r_chain2;
         bool compat_t1 = t1->is_compatible(t2, &info1, this, &l_chain1, &r_chain1);
-        bool compat_t2 = t2->is_compatible(t1, &info2, NULL, &l_chain2, &r_chain2);
+        bool compat_t2 = !compat_t1 ? t2->is_compatible(t1, &info2, NULL, &l_chain2, &r_chain2) : true;
         if (!compat_t1 && !compat_t2) {
           if (v1->is_ref()) {
             CompField* def_alt = t1->get_default_alternative();

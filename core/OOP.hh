@@ -489,7 +489,7 @@ public:
   virtual ~EXCEPTION_BASE() { }
   CHARSTRING get_log() const { return exception_log; }
   virtual boolean is_class() const { return FALSE; }
-  virtual boolean is_type(const char* p_type_name) const { return FALSE; }
+  virtual boolean is_type(const char*) const { return FALSE; }
   virtual OBJECT* get_object() const { return NULL; }
   virtual OBJECT_REF<OBJECT> get_object_ref() { return OBJECT_REF<OBJECT>(); }
 };

@@ -580,10 +580,11 @@ void defEnumClass(const enum_def *edef, output_struct *output)
       use_runtime_2 ? "m_p->" : "param.", use_runtime_2 ? "m_p->" : "param.", dispname);
     
     if (use_runtime_2) {
-      def = mputprintf(def, "static int* get_int_for_param(%s enum_par);\n", enum_type);
+      def = mputprintf(def, "static int* get_int_for_param(%s %s);\n",
+        enum_type, edef->elements[i].hasMultipleValues ? "enum_par" : "");
       src = mputprintf(src,
-        "int* %s::get_int_for_param(%s enum_par)\n"
-        "{\n", name, enum_type);
+        "int* %s::get_int_for_param(%s %s)\n"
+        "{\n", name, enum_type, edef->elements[i].hasMultipleValues ? "enum_par" : "");
       for (i = 0; i < edef->nElements; i++) {
         if (edef->elements[i].hasMultipleValues) {
           src = generate_enum_values_if_stmt_ef(src, edef->elements + i, "enum_par");

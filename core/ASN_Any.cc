@@ -19,6 +19,12 @@
 #include <string.h>
 #include "../common/memory.h"
 
+ASN_ANY& ASN_ANY::operator=(const ASN_ANY& other_value)
+{
+  OCTETSTRING::operator=(other_value);
+  return *this;
+}
+
 void ASN_ANY::encode(const TTCN_Typedescriptor_t& p_td,
                      TTCN_Buffer& p_buf,
                      int p_coding, ...) const
