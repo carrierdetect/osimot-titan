@@ -552,6 +552,8 @@ namespace Ttcn {
        /**< S_RAISE_OOP */
     };
 
+    bool nodefault_modifier;
+
     Statement(const Statement& p); ///< copy disabled
     Statement& operator=(const Statement& p); ///< assignment disabled
     void clean_up();
@@ -593,7 +595,7 @@ namespace Ttcn {
     /** Constructor used by S_WHILE, S_DOWHILE */
     Statement(statementtype_t p_st, Value *p_val, StatementBlock *p_block);
     /** Constructor used by S_ALT and S_INTERLEAVE */
-    Statement(statementtype_t p_st, AltGuards *p_ags);
+    Statement(statementtype_t p_st, AltGuards *p_ags, bool p_nodefault_modifier);
     /** Constructor used by S_RETURN */
     Statement(statementtype_t p_st, Template *p_temp);
     /** Constructor used by S_DEACTIVATE, S_STOP_COMP, S_KILL, S_SETSTATE */
@@ -728,6 +730,7 @@ namespace Ttcn {
     /** Indicates whether the C++ equivalent of the statement can
      *  return ALT_REPEAT. Applicable to receiving statements only. */
     bool can_repeat() const;
+    void set_nodefault_modifier();
     /* checking functions */
     void chk();
     /** checks whether the statement (including all embedded statements) are
@@ -1834,7 +1837,7 @@ namespace Ttcn {
      * appends it to \a str and returns the resulting string. Parameter \a loc
      * shall contain the location of the alt construct. */
     char *generate_code_alt(char *str, char*& def_glob_vars, char*& src_glob_vars,
-      const Location& loc);
+      const Location& loc, bool p_nodefault_modifier);
     /** Generates the equivalent C++ code for the branches of an altstep,
      * appends it to \a str and returns the resulting string. */
     char *generate_code_altstep(char *str, char*& def_glob_vars, char*& src_glob_vars);

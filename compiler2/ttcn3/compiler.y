@@ -862,6 +862,7 @@ static const string anyname("anytype");
 %token GetterKeyword
 %token SetterKeyword
 %token InternalKeyword
+%token NoDefaultKeyword
 
 /* TITAN specific keywords */
 %token TitanSpecificTryKeyword
@@ -999,7 +1000,7 @@ static const string anyname("anytype");
 %type <bool_val> optAliveKeyword optOptionalKeyword
   optErrValueRaw optAllKeyword optDeterministicModifier optRealtimeClause
   optExtKeyword optFinalModifier optAbstractModifier optDefaultModifier
-  optTraitModifier optInternalModifier
+  optTraitModifier optInternalModifier optNoDefaultModifier
 %type <str> FreeText optLanguageSpec PatternChunk PatternChunkList
 %type <uchar_val> Group Plane Row Cell
 %type <id> FieldReference GlobalModuleId optRenameSpec
@@ -5059,11 +5060,14 @@ FunctionStatementOrDef: // (172 in 3.2.1)
     }
     Free($1.elements);
   }
-| FunctionStatement
+| optNoDefaultModifier FunctionStatement
   {
+    if ($1) {
+      $2->set_nodefault_modifier();
+    }
     $$.nElements=1;
     $$.elements=static_cast<Statement**>(Malloc($$.nElements*sizeof(*$$.elements)));
-    $$.elements[0]=$1;
+    $$.elements[0]=$2;
   }
 ;
 
@@ -9965,15 +9969,20 @@ RaiseStatementOOP:
   }
 ;
 
+optNoDefaultModifier:
+  /* empty */      { $$ = false; }
+| NoDefaultKeyword { $$ = true; }
+;
+
 AltConstruct: // 553
-  AltKeyword '{' AltGuardList optError '}'
+  AltKeyword optNoDefaultModifier '{' AltGuardList optError '}'
   {
-    $$=new Statement(Statement::S_ALT, $3);
+    $$=new Statement(Statement::S_ALT, $4, $2);
     $$->set_location(infile, @$);
   }
-| AltKeyword '{' error '}'
+| AltKeyword optNoDefaultModifier '{' error '}'
   {
-    $$=new Statement(Statement::S_ALT, new AltGuards());
+    $$=new Statement(Statement::S_ALT, new AltGuards(), $2);
     $$->set_location(infile, @$);
   }
 ;
@@ -10073,14 +10082,14 @@ GuardOp: // 559
 ;
 
 InterleavedConstruct: // 560
-  InterleavedKeyword '{' InterleavedGuardList optError '}'
+  InterleavedKeyword optNoDefaultModifier '{' InterleavedGuardList optError '}'
   {
-    $$ = new Statement(Statement::S_INTERLEAVE, $3);
+    $$ = new Statement(Statement::S_INTERLEAVE, $4, $2);
     $$->set_location(infile, @$);
   }
-| InterleavedKeyword '{' error '}'
+| InterleavedKeyword optNoDefaultModifier '{' error '}'
   {
-    $$ = new Statement(Statement::S_INTERLEAVE, new AltGuards());
+    $$ = new Statement(Statement::S_INTERLEAVE, new AltGuards(), $2);
     $$->set_location(infile, @$);
   }
 ;

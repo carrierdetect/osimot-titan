@@ -2,5 +2,7 @@ TdefaultOper
 TdefaultOper.exe
 TdefaultOper*.cc
 TdefaultOper*.hh
+TnodefaultOper*.cc
+TnodefaultOper*.hh
 defaultOper*.log
 

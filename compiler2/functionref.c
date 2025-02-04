@@ -66,6 +66,7 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
 #endif
     , name);
 
+  const char* comma_str = mstrlen(fdef->formal_par_list) > 0 ? ", " : "";
   switch(fdef->type){
   case FUNCTION:
     def = mputstr(def, "typedef ");
@@ -74,16 +75,14 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
      * as the function type itself */
     if (!strcmp(name, return_type)) def = mputstr(def, "class ");
     def = mputprintf(def, "%s (*function_pointer)(%s);\n"
-      "typedef void (*start_pointer)(const COMPONENT& "
-	"component_reference", return_type, fdef->formal_par_list);
-    if (fdef->formal_par_list[0] != '\0') def = mputstr(def, ", ");
-    def = mputprintf(def, "%s);\n", fdef->formal_par_list);
+      "typedef void (*start_pointer)(const COMPONENT& component_reference%s%s);\n",
+      return_type, fdef->formal_par_list, comma_str, fdef->formal_par_list);
     break;
   case ALTSTEP:
-    def = mputprintf(def, "typedef void (*standalone_pointer)(%s);\n"
+    def = mputprintf(def, "typedef void (*standalone_pointer)(boolean nodefault_modifier%s%s);\n"
       "typedef Default_Base* (*activate_pointer)(%s);\n"
-      "typedef alt_status (*function_pointer)(%s%sboolean first_alt_run);\n", fdef->formal_par_list,
-      fdef->formal_par_list, fdef->formal_par_list, mstrlen(fdef->formal_par_list) > 0 ? ", " : "");
+      "typedef alt_status (*function_pointer)(%s%sboolean first_alt_run);\n", comma_str, fdef->formal_par_list,
+      fdef->formal_par_list, fdef->formal_par_list, comma_str);
     break;
   case TESTCASE:
     def = mputprintf(def, "typedef verdicttype (*function_pointer)(%s);\n",
@@ -191,14 +190,14 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
     }
     break;
   case ALTSTEP:
-    def = mputprintf(def,"void invoke_standalone(%s) const;\n",
-      fdef->formal_par_list);
-    src = mputprintf(src,"void %s::invoke_standalone(%s) const\n"
+    def = mputprintf(def,"void invoke_standalone(boolean nodefault_modifier%s%s) const;\n",
+      comma_str, fdef->formal_par_list);
+    src = mputprintf(src,"void %s::invoke_standalone(boolean nodefault_modifier%s%s) const\n"
       "{\n"
       "((%s::standalone_pointer)"
         "Module_List::lookup_standalone_address_by_altstep_address("
-        "(genericfunc_t)referred_function))(%s);\n"
-      "}\n\n", name, fdef->formal_par_list, name, fdef->actual_par_list);
+        "(genericfunc_t)referred_function))(nodefault_modifier%s%s);\n"
+      "}\n\n", name, comma_str, fdef->formal_par_list, name, comma_str, fdef->actual_par_list);
 
     def = mputprintf(def,"Default_Base *activate(%s) const;\n"
       , fdef->formal_par_list);
@@ -210,7 +209,7 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
     "}\n\n", name, fdef->formal_par_list, name, fdef->actual_par_list);
 
     def = mputprintf(def,"alt_status invoke(%s%sboolean first_alt_run) const;\n"
-      , fdef->formal_par_list, mstrlen(fdef->formal_par_list) > 0 ? ", " : "");
+      , fdef->formal_par_list, comma_str);
     src = mputprintf(src,"alt_status %s::invoke(%s%sboolean first_alt_run) const\n"
       "{\n"
       "must_bound(\"Call of an unbound altstep.\");\n"
@@ -218,8 +217,8 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
         "(%s::function_pointer)Module_List::get_fat_null())\n"
       "TTCN_error(\"null reference cannot be invoked.\");\n"
       "return referred_function(%s%sfirst_alt_run);\n"
-      "}\n", name, fdef->formal_par_list, mstrlen(fdef->formal_par_list) > 0 ? ", " : "",
-      name, fdef->actual_par_list, mstrlen(fdef->formal_par_list) > 0 ? ", " : "");
+      "}\n", name, fdef->formal_par_list, comma_str,
+      name, fdef->actual_par_list, comma_str);
 
     break;
   case TESTCASE:

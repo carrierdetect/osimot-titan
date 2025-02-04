@@ -1,0 +1,338 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module TnodefaultOper
+{
+
+type port PT_Msg message {
+  inout integer
+}
+with { extension "internal" }
+
+signature Sig(inout integer p) return integer exception (integer);
+
+type port PT_Proc procedure {
+  inout Sig
+}
+with { extension "internal" }
+
+type component CT {
+  port PT_Msg pt_msg;
+  port PT_Proc pt_proc;
+  timer ct := 0.2;
+  timer ct2 := 0.4;
+}
+
+altstep as_def() runs on CT {
+  [] ct.timeout { setverdict(fail, "timer in default altstep timed out"); }
+}
+
+testcase tc_nodefault_alt() runs on CT {
+  activate(as_def());
+  
+  ct.start;
+  ct2.start;
+  alt @nodefault {
+    [] ct2.timeout { setverdict(pass); }
+  }
+}
+
+testcase tc_nodefault_interleave() runs on CT {
+  activate(as_def());
+  
+  ct.start;
+  ct2.start;
+  interleave @nodefault {
+    [] ct2.timeout { setverdict(pass); }
+  }
+}
+
+testcase tc_nodefault_timeout() runs on CT {
+  activate(as_def());
+  
+  ct.start;
+  ct2.start;
+  @nodefault ct2.timeout { setverdict(pass); }
+}
+
+function f_timer() runs on CT {
+  timer lt := 0.6;
+  lt.start;
+  lt.timeout;
+}
+
+testcase tc_nodefault_comp_done() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  ct.start;
+  comp.start(f_timer());
+  @nodefault comp.done { setverdict(pass); }
+}
+
+testcase tc_nodefault_all_done() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  ct.start;
+  comp.start(f_timer());
+  @nodefault all component.done { setverdict(pass); }
+}
+
+testcase tc_nodefault_any_done() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  ct.start;
+  comp.start(f_timer());
+  @nodefault any component.done { setverdict(pass); }
+}
+
+function f_killer(CT comp) runs on CT {
+  ct2.start;
+  ct2.timeout;
+  comp.kill;
+  self.kill;
+}
+
+testcase tc_nodefault_comp_killed() runs on CT {
+  activate(as_def());
+  ct.start;
+  
+  var CT comp := CT.create alive;
+  comp.start(f_timer());
+  
+  var CT comp_killer := CT.create alive;
+  comp_killer.start(f_killer(comp));
+  
+  @nodefault comp.killed { setverdict(pass); }
+}
+
+testcase tc_nodefault_all_killed() runs on CT {
+  activate(as_def());
+  ct.start;
+  
+  var CT comp := CT.create alive;
+  comp.start(f_timer());
+  
+  var CT comp_killer := CT.create alive;
+  comp_killer.start(f_killer(comp));
+  
+  @nodefault all component.killed { setverdict(pass); }
+}
+
+testcase tc_nodefault_any_killed() runs on CT {
+  activate(as_def());
+  ct.start;
+  
+  var CT comp := CT.create alive;
+  comp.start(f_timer());
+  
+  var CT comp_killer := CT.create alive;
+  comp_killer.start(f_killer(comp));
+  
+  @nodefault any component.killed { setverdict(pass); }
+}
+
+function f_sender() runs on CT {
+  ct2.start;
+  ct2.timeout;
+  pt_msg.send(2);
+}
+
+testcase tc_nodefault_receive() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_msg, comp:pt_msg);
+  
+  ct.start;
+  comp.start(f_sender());
+  
+  @nodefault pt_msg.receive(integer: ?) { setverdict(pass); }
+}
+
+testcase tc_nodefault_trigger() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_msg, comp:pt_msg);
+  
+  ct.start;
+  comp.start(f_sender());
+  
+  @nodefault pt_msg.trigger(integer: ?) { setverdict(pass); }
+}
+
+function f_caller() runs on CT {
+  ct2.start;
+  ct2.timeout;
+  pt_proc.call(Sig: { 3 }, nowait);
+}
+
+testcase tc_nodefault_getcall() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_caller());
+  
+  @nodefault pt_proc.getcall(Sig: { ? }) { setverdict(pass); }
+}
+
+function f_replyer() runs on CT {
+  ct2.start;
+  ct2.timeout;
+  pt_proc.reply(Sig: { 3 } value 5);
+}
+
+testcase tc_nodefault_getreply() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_replyer());
+  
+  @nodefault pt_proc.getreply(Sig: { ? } value ?) { setverdict(pass); }
+}
+
+function f_raiser() runs on CT {
+  ct2.start;
+  ct2.timeout;
+  pt_proc.raise(Sig, integer: 5);
+}
+
+testcase tc_nodefault_catch() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_raiser());
+  
+  @nodefault pt_proc.catch(Sig, integer: ?) { setverdict(pass); }
+}
+
+testcase tc_nodefault_check_receive() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_msg, comp:pt_msg);
+  
+  ct.start;
+  comp.start(f_sender());
+  
+  @nodefault pt_msg.check(receive(integer: ?)) { setverdict(pass); }
+}
+
+testcase tc_nodefault_check_getcall() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_caller());
+  
+  @nodefault pt_proc.check(getcall(Sig: { ? })) { setverdict(pass); }
+}
+
+testcase tc_nodefault_check_getreply() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_replyer());
+  
+  @nodefault pt_proc.check(getreply(Sig: { ? } value ?)) { setverdict(pass); }
+}
+
+testcase tc_nodefault_check_catch() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_proc, comp:pt_proc);
+  
+  ct.start;
+  comp.start(f_raiser());
+  
+  @nodefault pt_proc.check(catch(Sig, integer: ?)) { setverdict(pass); }
+}
+
+testcase tc_nodefault_check() runs on CT {
+  activate(as_def());
+  
+  var CT comp := CT.create;
+  connect(self:pt_msg, comp:pt_msg);
+  
+  ct.start;
+  comp.start(f_sender());
+  
+  @nodefault pt_msg.check { setverdict(pass); }
+}
+
+altstep as() runs on CT {
+  [] ct2.timeout { setverdict(pass); }
+}
+
+testcase tc_nodefault_altstep() runs on CT {
+  activate(as_def());
+  
+  ct.start;
+  ct2.start;
+  
+  @nodefault as() { setverdict(pass); }
+}
+
+type altstep as_type() runs on CT;
+
+testcase tc_nodefault_altstep_invoke() runs on CT {
+  activate(as_def());
+  var as_type as_ref := refers(as());
+  
+  ct.start;
+  ct2.start;
+  
+  @nodefault as_ref.apply() { setverdict(pass); }
+}
+
+control {
+  execute(tc_nodefault_alt());
+  execute(tc_nodefault_interleave());
+  execute(tc_nodefault_timeout());
+  execute(tc_nodefault_comp_done());
+  execute(tc_nodefault_all_done());
+  execute(tc_nodefault_any_done());
+  execute(tc_nodefault_comp_killed());
+  execute(tc_nodefault_all_killed());
+  execute(tc_nodefault_any_killed());
+  execute(tc_nodefault_receive());
+  execute(tc_nodefault_trigger());
+  execute(tc_nodefault_getcall());
+  execute(tc_nodefault_getreply());
+  execute(tc_nodefault_catch());
+  execute(tc_nodefault_check_receive());
+  execute(tc_nodefault_check_getcall());
+  execute(tc_nodefault_check_getreply());
+  execute(tc_nodefault_check_catch());
+  execute(tc_nodefault_check());
+  execute(tc_nodefault_altstep());
+  execute(tc_nodefault_altstep_invoke());
+}
+
+}

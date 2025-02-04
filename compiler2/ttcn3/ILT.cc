@@ -143,7 +143,7 @@ namespace Ttcn {
     return c_l++;
   }
 
-  char* ILT_root::generate_code(char *str)
+  char* ILT_root::generate_code(char *str, bool p_nodefault_modifier)
   {
     // everything starts here: the top-level interleave statement
     il->ilt_generate_code(this);
@@ -166,12 +166,13 @@ namespace Ttcn {
                    "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
                    " %s_alt_flag[tmp_i]=ALT_UNCHECKED;\n"
                    "%s_alt_flag[%lu]=ALT_MAYBE;\n"
-                   "boolean first_run = TRUE;\n"
+                   "%s"
                    "TTCN_Snapshot::take_new(FALSE);\n"
                    "for( ; ; ) {\n" // (2)
                    "if(", mytmpid.c_str(),
                    static_cast<unsigned long>( c_b ), mytmpid.c_str(),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ));
+                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                   p_nodefault_modifier ? "" : "boolean first_run = TRUE;\n");
     // checking for final condition
     for(size_t i=0; i<branches.size(); i++) {
       ILT_branch *b=branches[i];
@@ -181,19 +182,21 @@ namespace Ttcn {
     str=mputstr(str, ") break;\n");
     // the altsteps :)
     str=mputstr(str, out_code);
-    // checking defaults
-    str=mputprintf(str, "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n"
-                   "%s_alt_flag[%lu]=TTCN_Default::try_altsteps(first_run);\n"
-                 "if(%s_alt_flag[%lu]==ALT_YES || %s_alt_flag[%lu]==ALT_BREAK)"
-                     " break;\n"
-                   "else if(%s_alt_flag[%lu]==ALT_REPEAT) goto %s;\n"
-                   "}\n",
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   mytmpid.c_str());
+    if (!p_nodefault_modifier) {
+      // checking defaults
+      str=mputprintf(str, "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n"
+                    "%s_alt_flag[%lu]=TTCN_Default::try_altsteps(first_run);\n"
+                  "if(%s_alt_flag[%lu]==ALT_YES || %s_alt_flag[%lu]==ALT_BREAK)"
+                      " break;\n"
+                    "else if(%s_alt_flag[%lu]==ALT_REPEAT) goto %s;\n"
+                    "}\n",
+                    mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                    mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                    mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                    mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                    mytmpid.c_str(), static_cast<unsigned long>( c_b ),
+                    mytmpid.c_str());
+    }
     str=il->update_location_object(str);
     // checking deadlock
     str=mputprintf(str, "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
@@ -209,8 +212,9 @@ namespace Ttcn {
     str = mputprintf(str, ".\");\n"
       "%s_newsnapshot:\n"
       "TTCN_Snapshot::take_new(TRUE);\n"
-      "first_run = FALSE;\n"
-      "continue;\n", mytmpid.c_str());
+      "%s"
+      "continue;\n", mytmpid.c_str(),
+      p_nodefault_modifier ? "" : "first_run = FALSE;\n");
     // the code of branches
     str=mputstr(str, out_branches);
     str=mputstr(str, "}\n" // (2)

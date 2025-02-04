@@ -104,7 +104,7 @@ namespace Ttcn {
     virtual size_t get_new_state_var(bool toplevel);
     virtual size_t get_new_state_var_val(size_t p_state_var);
     virtual size_t get_new_label_num();
-    char* generate_code(char *str);
+    char* generate_code(char *str, bool p_nodefault_modifier);
     size_t get_new_branch_num() { return c_b++; }
   };
 

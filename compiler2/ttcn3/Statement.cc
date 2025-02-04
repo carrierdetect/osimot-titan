@@ -1129,7 +1129,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_REPEAT:
@@ -1150,7 +1150,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref, Value *p_val)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_START_UNDEF:
@@ -1175,7 +1175,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_UNKNOWN_INSTANCE:
@@ -1202,7 +1202,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Value *p_derefered_value,
                        ParsedActualParameters *p_ap_list)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_ACTIVATE_REFD:
@@ -1220,7 +1220,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Definition *p_def)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_DEF:
@@ -1234,7 +1234,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Assignment *p_ass)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_ASSIGNMENT:
@@ -1248,7 +1248,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, StatementBlock *p_block)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_BLOCK:
@@ -1261,7 +1261,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, LogArguments *p_logargs)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_LOG:
@@ -1275,7 +1275,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Identifier *p_id)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     if (!p_id)
       FATAL_ERROR("Statement::Statement()");
@@ -1299,7 +1299,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, IfClauses *p_ics,
                        StatementBlock *p_block, Location *p_loc)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_IF:
@@ -1322,7 +1322,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Value *p_expr, SelectCases *p_scs)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_SELECT:
@@ -1337,7 +1337,7 @@ namespace Ttcn {
   }
   
   Statement::Statement(statementtype_t p_st, Value *p_expr, SelectUnions *p_sus)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_SELECTUNION:
@@ -1352,7 +1352,7 @@ namespace Ttcn {
   }
     
   Statement::Statement(statementtype_t p_st, Reference *p_ref, SelectClassCases *p_sccs)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_SELECT_CLASS:
@@ -1370,7 +1370,7 @@ namespace Ttcn {
   Statement::Statement(statementtype_t p_st, Definitions *p_defs,
                        Assignment *p_ass, Value *p_final,
                        Assignment *p_step, StatementBlock *p_block)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_FOR: // precisely one of p_defs, p_ass allowed
@@ -1407,7 +1407,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Value *p_val,
                        StatementBlock *p_block)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_WHILE:
@@ -1429,8 +1429,8 @@ namespace Ttcn {
     } // switch statementtype
   }
 
-  Statement::Statement(statementtype_t p_st, AltGuards *p_ags)
-    : statementtype(p_st), my_sb(0)
+  Statement::Statement(statementtype_t p_st, AltGuards *p_ags, bool p_nodefault_modifier)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(p_nodefault_modifier)
   {
     switch(statementtype) {
     case S_ALT:
@@ -1445,7 +1445,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Template *p_temp)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_RETURN:
@@ -1458,7 +1458,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Value *p_val)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_STOP_COMP:
@@ -1480,7 +1480,7 @@ namespace Ttcn {
   
   Statement::Statement(statementtype_t p_st, Value *p_val, bool p_any_from,
                        Reference* p_index_redirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_KILLED:
@@ -1501,7 +1501,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Value *p_val,
                        LogArguments *p_logargs)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     if (!p_val || statementtype != S_SETVERDICT)
       FATAL_ERROR("Statement::Statement()");
@@ -1512,7 +1512,7 @@ namespace Ttcn {
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
                        TemplateInstance *p_templinst, Value *p_val,
                        Reference* p_timestampredirect, bool p_translate)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_SEND:
@@ -1536,7 +1536,7 @@ namespace Ttcn {
               TemplateInstance *p_templinst, Value *p_timerval,
               bool p_nowait, Value *p_toclause, Reference* p_timestampredirect,
               AltGuards *p_callbody)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_CALL:
@@ -1561,7 +1561,7 @@ namespace Ttcn {
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
                        TemplateInstance *p_templinst, Value *p_replyval,
                        Value *p_toclause, Reference* p_timestampredirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_REPLY:
@@ -1584,7 +1584,7 @@ namespace Ttcn {
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
                        Reference *p_sig, TemplateInstance *p_templinst,
                        Value *p_toclause, Reference* p_timestampredirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_RAISE:
@@ -1611,7 +1611,7 @@ namespace Ttcn {
                        ValueRedirect *p_redirectval, Reference *p_redirectsender,
                        Reference* p_redirectindex, Reference* p_timestamp_redirect,
                        bool p_translate)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_RECEIVE:
@@ -1649,7 +1649,7 @@ namespace Ttcn {
                        Reference *p_redirectsender,
                        Reference* p_redirectindex,
                        Reference* p_timestamp_redirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_GETCALL:
@@ -1685,7 +1685,7 @@ namespace Ttcn {
                        ValueRedirect *p_redirectval, ParamRedirect *p_redirectparam,
                        Reference *p_redirectsender, Reference* p_redirectindex,
                        Reference* p_timestamp_redirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_GETREPLY:
@@ -1721,7 +1721,7 @@ namespace Ttcn {
                        bool p_timeout, TemplateInstance *p_fromclause,
                        ValueRedirect *p_redirectval, Reference *p_redirectsender,
                        Reference* p_redirectindex, Reference* p_timestamp_redirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_CATCH:
@@ -1762,7 +1762,7 @@ namespace Ttcn {
                        TemplateInstance *p_fromclause,
                        Reference *p_redirectsender, Reference* p_redirectindex,
                        Reference* p_timestamp_redirect)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_CHECK:
@@ -1791,7 +1791,7 @@ namespace Ttcn {
   
   Statement::Statement(statementtype_t p_st, Reference *p_ref, bool p_any_from,
                        Reference* p_redirectindex)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     if (statementtype != S_TIMEOUT) {
       FATAL_ERROR("Statement::Statement()");
@@ -1806,7 +1806,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Value *p_compref,
                         Value *p_derefered_value, ParsedActualParameters *p_ap_list)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_START_COMP_REFD:
@@ -1824,7 +1824,7 @@ namespace Ttcn {
   Statement::Statement(statementtype_t p_st, Value *p_compref,
                        TemplateInstance *p_donematch, ValueRedirect *p_redirect,
                        Reference* p_index_redirect, bool p_any_from)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_DONE:
@@ -1844,7 +1844,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, component_t p_anyall)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_DONE:
@@ -1869,7 +1869,7 @@ namespace Ttcn {
                        Value *p_compref1, Reference *p_portref1,
                        Value *p_compref2, Reference *p_portref2,
                        ParsedActualParameters* p_params)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_CONNECT:
@@ -1893,7 +1893,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Value *p_derefered_value,
                         TemplateInstances *p_ap_list, Value *p_val)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
     case S_TESTCASE_INSTANCE_REFD:
@@ -1908,7 +1908,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Value* p_val, Reference* p_ref)
-    : statementtype(p_st), my_sb(0)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_STRING2TTCN:
@@ -1932,7 +1932,7 @@ namespace Ttcn {
   }
   
   Statement::Statement(statementtype_t p_st, Reference* p_ref, MultiWithAttrib* p_attrib)
-  : statementtype(p_st), my_sb(0)
+  : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_UPDATE:
@@ -1955,7 +1955,7 @@ namespace Ttcn {
   }
   
   Statement::Statement(statementtype_t p_st, Value* p_val, TemplateInstance* p_ti)
-  : statementtype(p_st), my_sb(0)
+  : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_SETSTATE:
@@ -1971,7 +1971,7 @@ namespace Ttcn {
   }
     
   Statement::Statement(statementtype_t p_st, Type* p_type, Value* p_encoding)
-  : statementtype(p_st), my_sb(0)
+  : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_SETENCODE:
@@ -1987,7 +1987,7 @@ namespace Ttcn {
   }
   
   Statement::Statement(statementtype_t p_st, TemplateInstance* p_ti)
-  : statementtype(p_st), my_sb(0)
+  : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_RAISE_OOP:
@@ -2003,7 +2003,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Value* p_val1, Value* p_val2)
-  : statementtype(p_st), my_sb(0)
+  : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch (statementtype) {
     case S_DEACTIVATE:
@@ -3250,6 +3250,40 @@ namespace Ttcn {
     } // switch statementtype
   }
 
+  void Statement::set_nodefault_modifier()
+  {
+    switch (statementtype) {
+    case S_ERROR:
+      break;
+    case S_TIMEOUT:
+    case S_DONE:
+    case S_KILLED:
+    case S_RECEIVE:
+    case S_TRIGGER:
+    case S_GETCALL:
+    case S_GETREPLY:
+    case S_CATCH:
+    case S_CHECK:
+    case S_CHECK_RECEIVE:
+    case S_CHECK_GETCALL:
+    case S_CHECK_GETREPLY:
+    case S_CHECK_CATCH:
+    case S_UNKNOWN_INSTANCE: // checked later
+    case S_ALTSTEP_INSTANCE:
+    case S_UNKNOWN_INVOKED: // checked later
+    case S_ALTSTEP_INVOKED:
+      nodefault_modifier = true;
+      break;
+    case S_ALT:
+    case S_INTERLEAVE:
+      error("Invalid position for the `@nodefault' modifier. It should be placed after the `alt'/`interleave' keyword.");
+      break;
+    default:
+      error("`@nodefault' modifier is not allowed before `%s' statements.", get_stmt_name());
+      break;
+    }
+  }
+
   void Statement::chk()
   {
     switch (statementtype) {
@@ -3818,6 +3852,9 @@ namespace Ttcn {
       statementtype = S_FUNCTION_INVOKED;
       if (t->get_function_return_type()) warning("The value returned by "
 	"function type `%s' is not used", t->get_typename().c_str());
+      if (nodefault_modifier) {
+        error("`@nodefault' modifier is not allowed before apply operations on function types.");
+      }
       break;
     case Type::T_ALTSTEP:
       statementtype = S_ALTSTEP_INVOKED;
@@ -3865,6 +3902,9 @@ error:
   void Statement::chk_function()
   {
     Error_Context cntxt(this, "In function instance");
+    if (nodefault_modifier) {
+      error("`@nodefault' modifier is not allowed before function instances.");
+    }
     Common::Assignment *t_ass = ref_pard->get_refd_assignment();
     switch (t_ass->get_asstype()) {
     case Common::Assignment::A_VAR:
@@ -4180,6 +4220,7 @@ error:
        my_def->get_asstype() == Definition::A_CONTROL_RVAL);
     my_sb->chk_mtc_clause(t_ass, *ref_pard, "call", in_control_part);
     my_sb->chk_system_clause(t_ass, *ref_pard, "call", in_control_part);
+    ref_pard->set_gen_parlist_prefix(nodefault_modifier ? string("TRUE") : string("FALSE"));
   }
 
   void Statement::chk_return()
@@ -7361,7 +7402,7 @@ error:
       str=generate_code_testcase_stop(str);
       break;
     case S_ALT:
-      str=ags->generate_code_alt(str, def_glob_vars, src_glob_vars, *this);
+      str=ags->generate_code_alt(str, def_glob_vars, src_glob_vars, *this, nodefault_modifier);
       break;
     case S_REPEAT:
       str=generate_code_repeat(str);
@@ -7781,15 +7822,20 @@ error:
   {
     const string& tmplabel = my_sb->get_scope_mod_gen()->get_temporary_id();
     const char *label_str = tmplabel.c_str();
-    str = mputprintf(str, "{\n"
-      "%s:\n", label_str);
+    str = mputstr(str, "{\n");
+    if (!nodefault_modifier || can_repeat()) {
+      str = mputprintf(str, "%s:\n", label_str);
+    }
     expression_struct expr;
     Code::init_expr(&expr);
     generate_code_expr(&expr);
     str = mputstr(str, expr.preamble);
-    str = mputprintf(str, "alt_status alt_flag = ALT_UNCHECKED, "
-      "default_flag = ALT_UNCHECKED;\n"
-      "boolean first_run = TRUE;\n"
+    str = mputstr(str, "alt_status alt_flag = ALT_UNCHECKED");
+    if (!nodefault_modifier) {
+      str = mputstr(str, ", default_flag = ALT_UNCHECKED;\n"
+        "boolean first_run = TRUE");
+    }
+    str = mputprintf(str, ";\n"
       "TTCN_Snapshot::take_new(FALSE);\n"
       "for ( ; ; ) {\n"
       "if (alt_flag != ALT_NO) {\n"
@@ -7799,24 +7845,30 @@ error:
       str = mputprintf(str, "else if (alt_flag == ALT_REPEAT) goto %s;\n",
 	label_str);
     }
-    str = mputprintf(str, "}\n"
-       "if (default_flag != ALT_NO) {\n"
-       "default_flag = TTCN_Default::try_altsteps(first_run);\n"
-       "if (default_flag == ALT_YES || default_flag == ALT_BREAK) break;\n"
-       "else if (default_flag == ALT_REPEAT) goto %s;\n"
-       "}\n", label_str);
+    str = mputstr(str, "}\n");
+    if (!nodefault_modifier) {
+      str = mputprintf(str, 
+        "if (default_flag != ALT_NO) {\n"
+        "default_flag = TTCN_Default::try_altsteps(first_run);\n"
+        "if (default_flag == ALT_YES || default_flag == ALT_BREAK) break;\n"
+        "else if (default_flag == ALT_REPEAT) goto %s;\n"
+        "}\n", label_str);
+    }
     str = update_location_object(str);
-    str = mputprintf(str, "if (alt_flag == ALT_NO && default_flag == ALT_NO) "
-      "TTCN_error(\"Stand-alone %s statement failed in file ", get_stmt_name());
+    str = mputprintf(str, "if (alt_flag == ALT_NO%s) "
+      "TTCN_error(\"Stand-alone %s statement failed in file ",
+      nodefault_modifier ? "" : " && default_flag == ALT_NO", get_stmt_name());
     str = Code::translate_string(str, get_filename());
     size_t first_line = get_first_line(), last_line = get_last_line();
     if (first_line < last_line) str = mputprintf(str,
       " between lines %lu and %lu", first_line, last_line);
     else str = mputprintf(str, ", line %lu", first_line);
     str = mputstr(str, ".\");\n"
-      "TTCN_Snapshot::take_new(TRUE);\n"
-      "first_run = FALSE;\n"
-      "}\n");
+      "TTCN_Snapshot::take_new(TRUE);\n");
+    if (!nodefault_modifier) {
+      str = mputstr(str, "first_run = FALSE;\n");
+    }
+    str = mputstr(str, "}\n");
     str = mputstr(str, expr.postamble);
     str = mputstr(str, "}\n");
     Code::free_expr(&expr);
@@ -7850,8 +7902,11 @@ error:
       fau_refd.value->generate_code_expr_mandatory(&expr);
       Type *t_governor = fau_refd.value->get_expr_governor_last();
       expr.expr = mputprintf(expr.expr, ".%s(",
-	t_governor->get_typetype() == Type::T_ALTSTEP ?
-	"invoke_standalone" : "invoke");
+        t_governor->get_typetype() == Type::T_ALTSTEP ? "invoke_standalone" : "invoke");
+      if (t_governor->get_typetype() == Type::T_ALTSTEP) {
+        expr.expr = mputprintf(expr.expr, "%s%s", nodefault_modifier ? "TRUE" : "FALSE",
+          fau_refd.ap_list2->get_nof_pars() > 0 ? ", " : "");
+      }
       fau_refd.ap_list2->generate_code_alias(&expr, t_governor->get_fat_parameters(),
 	t_governor->get_fat_runs_on_type(),
         t_governor->get_fat_runs_on_self()); }
@@ -8244,7 +8299,7 @@ error:
   char* Statement::generate_code_interleave(char *str, char*& def_glob_vars, char*& src_glob_vars)
   {
     ILT_root ilt(this, def_glob_vars, src_glob_vars);
-    str=ilt.generate_code(str);
+    str=ilt.generate_code(str, nodefault_modifier);
     return str;
   }
 
@@ -15132,7 +15187,7 @@ error:
   }
 
   char *AltGuards::generate_code_alt(char *str, char*& def_glob_vars, char*& src_glob_vars,
-                                     const Location& loc)
+                                     const Location& loc, bool p_nodefault_modifier)
   {
     bool label_needed = has_repeat, has_else_branch = false;
     bool has_altstep_call = false;
@@ -15158,7 +15213,7 @@ error:
       if (has_else_branch) break;
     }
     // if there is no [else] branch the defaults may return ALT_REPEAT
-    if (!has_else_branch) label_needed = true;
+    if (!has_else_branch && !p_nodefault_modifier) label_needed = true;
     // opening bracket of the statement block
     str = mputstr(str, "{\n");
     // the label name is also used for prefixing local variables
@@ -15174,11 +15229,11 @@ error:
 	label_str, static_cast<unsigned long>( i ),
         ag->get_guard_expr() ? "ALT_UNCHECKED" : "ALT_MAYBE");
     }
-    if (!has_else_branch) {
+    if (!has_else_branch && !p_nodefault_modifier) {
       str = mputprintf(str, "alt_status %s_default_flag = ALT_MAYBE;\n",
 	label_str);
     }
-    if (!has_else_branch || has_altstep_call) {
+    if ((!has_else_branch && !p_nodefault_modifier) || has_altstep_call) {
       str = mputprintf(str, "boolean first_run = TRUE;\n");
     }
     // the first snapshot is taken in non-blocking mode
@@ -15290,31 +15345,40 @@ error:
       } //if
     } // for
     if (!has_else_branch) {
-      // calling of defaults
-      str = mputprintf(str, "if (%s_default_flag == ALT_MAYBE) {\n"
-	"%s_default_flag = TTCN_Default::try_altsteps(first_run);\n"
-	"if (%s_default_flag == ALT_YES || %s_default_flag == ALT_BREAK)"
-          " break;\n"
-	"else if (%s_default_flag == ALT_REPEAT) goto %s;\n"
-	"}\n",
-        label_str, label_str, label_str, label_str, label_str, label_str);
+      if (!p_nodefault_modifier) {
+        // calling of defaults
+        str = mputprintf(str, "if (%s_default_flag == ALT_MAYBE) {\n"
+          "%s_default_flag = TTCN_Default::try_altsteps(first_run);\n"
+          "if (%s_default_flag == ALT_YES || %s_default_flag == ALT_BREAK) break;\n"
+          "else if (%s_default_flag == ALT_REPEAT) goto %s;\n"
+          "}\n",
+          label_str, label_str, label_str, label_str, label_str, label_str);
+      }
       str = loc.update_location_object(str);
       // error handling and taking the next snapshot in blocking mode
       str = mputstr(str, "if (");
-      for (size_t i = 0; i < ags.size(); i++)
-	str = mputprintf(str, "%s_alt_flag_%lu == ALT_NO && ", label_str,
+      for (size_t i = 0; i < ags.size(); i++) {
+        if (i > 0) {
+          str = mputstr(str, " && ");
+        }
+        str = mputprintf(str, "%s_alt_flag_%lu == ALT_NO", label_str,
           static_cast<unsigned long>( i ));
-      str = mputprintf(str,"%s_default_flag == ALT_NO) "
-	  "TTCN_error(\"None of the branches can be chosen in the alt "
-	  "statement in file ", label_str);
+      }
+      if (!p_nodefault_modifier) {
+        str = mputprintf(str, " && %s_default_flag == ALT_NO", label_str);
+      }
+      str = mputstr(str,") TTCN_error(\"None of the branches can be chosen in the alt "
+        "statement in file ");
       str = Code::translate_string(str, loc.get_filename());
       size_t first_line = loc.get_first_line(), last_line = loc.get_last_line();
       if (first_line < last_line) str = mputprintf(str,
-	" between lines %lu and %lu", first_line, last_line);
+        " between lines %lu and %lu", first_line, last_line);
       else str = mputprintf(str, ", line %lu", first_line);
       str = mputstr(str, ".\");\n"
-        "TTCN_Snapshot::take_new(TRUE);\n"
-        "first_run = FALSE;\n");
+        "TTCN_Snapshot::take_new(TRUE);\n");
+      if (!p_nodefault_modifier || has_altstep_call) {
+        str = mputstr(str, "first_run = FALSE;\n");
+      }
     }
     // end of for() statement and the statement block
     str = mputstr(str, "}\n"

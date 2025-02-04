@@ -405,6 +405,7 @@ namespace Ttcn {
     bool gen_class_base_call_postfix;
     bool gen_func_call_operator; // also used for timer references
     bool check_aplist_references;
+    string gen_parlist_prefix;
     
     /** Copy constructor. Private, used by Reference::clone() only */
     Reference(const Reference& p);
@@ -439,6 +440,7 @@ namespace Ttcn {
     void unset_gen_func_call_operator() { gen_func_call_operator = false; }
     bool get_gen_func_call_operator() { return gen_func_call_operator; }
     void unset_check_aplist_references() { check_aplist_references = false; }
+    void set_gen_parlist_prefix(const string& p_prefix) { gen_parlist_prefix = p_prefix; }
     /** Checks whether \a this points to a variable or value parameter.
      * Returns the type of the respective variable or variable field or NULL
      * in case of error. */

@@ -716,7 +716,8 @@ namespace Ttcn {
     : Ref_base(p), reftype(p.reftype), ref_side(RHS_REF),
     gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true),
+    gen_parlist_prefix(p.gen_parlist_prefix)
   {
     params = p.params != NULL ? p.params->clone() : NULL;
     parlist = p.parlist != NULL ? p.parlist->clone() : NULL;
@@ -727,7 +728,7 @@ namespace Ttcn {
     : Ref_base(), reftype(REF_BASIC), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true), gen_parlist_prefix()
   {
     subrefs.add(new FieldOrArrayRef(p_id));
     subrefs.set_my_ref(this);
@@ -737,7 +738,7 @@ namespace Ttcn {
   : Ref_base(), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true), gen_parlist_prefix()
   {
     if (reftype != REF_THIS && reftype != REF_VALUE) {
       FATAL_ERROR("Ttcn::Reference(): basic or 'super' reference with no ID");
@@ -749,7 +750,7 @@ namespace Ttcn {
   : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(NULL), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true), gen_parlist_prefix()
   {
     subrefs.set_my_ref(this);
   }
@@ -759,7 +760,7 @@ namespace Ttcn {
     : Ref_base(p_modid, p_id), reftype(p_reftype), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true), gen_parlist_prefix()
   {
     if (p_params == NULL) {
       FATAL_ERROR("Ttcn::Reference::Reference(): NULL parameter");
@@ -771,7 +772,7 @@ namespace Ttcn {
   : Ref_base(p_modid, NULL), reftype(REF_CONTROL), ref_side(RHS_REF),
     parlist(NULL), params(p_params), gen_const_prefix(false), expr_cache(NULL),
     gen_class_defpar_prefix(false), gen_class_base_call_postfix(false),
-    gen_func_call_operator(true), check_aplist_references(true)
+    gen_func_call_operator(true), check_aplist_references(true), gen_parlist_prefix()
   {
     subrefs.set_my_ref(this);
   }
@@ -1568,11 +1569,13 @@ namespace Ttcn {
     }
     else {
       if (parlist != NULL) {
-	expr->expr = mputprintf(expr->expr, "%s(",
-	  ass->get_genname_from_scope(my_scope).c_str());
-	parlist->generate_code_alias(expr, ass->get_FormalParList(),
-	    ass->get_RunsOnType(), false);
-	expr->expr = mputc(expr->expr, ')');
+        expr->expr = mputprintf(expr->expr, "%s(", ass->get_genname_from_scope(my_scope).c_str());
+        if (!gen_parlist_prefix.empty()) {
+          expr->expr = mputprintf(expr->expr, "%s%s",
+            gen_parlist_prefix.c_str(), parlist->get_nof_pars() > 0 ? ", " : "");
+        }
+        parlist->generate_code_alias(expr, ass->get_FormalParList(), ass->get_RunsOnType(), false);
+        expr->expr = mputc(expr->expr, ')');
       } else {
         string const_prefix; // empty by default
         string exception_postfix; // also empty by default
@@ -9959,11 +9962,14 @@ namespace Ttcn {
     // use a full formal parameter list for the rest of the functions
     char *full_formal_par_list = fp_list->generate_code(memptystr(),
       fp_list->get_nof_fps());
+    
+    char* nodefault_par = mprintf("boolean nodefault_modifier%s",
+      mstrlen(full_formal_par_list) > 0 ? ", " : "");
 
     // wrapper function for stand-alone instantiation: prototype
     target->header.function_prototypes =
       mputprintf(target->header.function_prototypes,
-        "extern void %s(%s);\n", genname_str, full_formal_par_list);
+        "extern void %s(%s%s);\n", genname_str, nodefault_par, full_formal_par_list);
 
     string namespace_prefix;
     Common::Module *my_mod = my_scope->get_scope_mod_gen();
@@ -9973,7 +9979,7 @@ namespace Ttcn {
 
     // wrapper function for stand-alone instantiation: body
     target->source.function_bodies =
-      mputprintf(target->source.function_bodies, "void %s(%s)\n"
+      mputprintf(target->source.function_bodies, "void %s(%s%s)\n"
         "{\n"
         "altstep_begin:\n"
         "boolean block_flag = FALSE;\n"
@@ -9986,7 +9992,7 @@ namespace Ttcn {
         "if (altstep_flag == ALT_YES || altstep_flag == ALT_BREAK) return;\n"
         "else if (altstep_flag == ALT_REPEAT) goto altstep_begin;\n"
         "}\n"
-        "if (default_flag != ALT_NO) {\n"
+        "if (!nodefault_modifier && default_flag != ALT_NO) {\n"
         "default_flag = TTCN_Default::try_altsteps(!block_flag);\n"
         "if (default_flag == ALT_YES || default_flag == ALT_BREAK) return;\n"
         "else if (default_flag == ALT_REPEAT) goto altstep_begin;\n"
@@ -9995,8 +10001,9 @@ namespace Ttcn {
         "TTCN_error(\"None of the branches can be chosen in altstep %s.\");\n"
         "else block_flag = TRUE;\n"
         "}\n"
-        "}\n\n", genname_str, full_formal_par_list, namespace_prefix.c_str(),
+        "}\n\n", genname_str, nodefault_par, full_formal_par_list, namespace_prefix.c_str(),
         genname_str, actual_par_list, mstrlen(actual_par_list) > 0 ? ", " : "", dispname_str);
+    Free(nodefault_par);
 
     // class for keeping the altstep in the default context
     // the class is for internal use, we do not need to publish it in the
