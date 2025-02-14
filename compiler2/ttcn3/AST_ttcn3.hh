@@ -452,6 +452,7 @@ namespace Ttcn {
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
     bool contains_compvar();
+    bool has_out_par();
     void chk_lazyfuzzy_par();
     virtual bool has_single_expr();
     virtual void set_code_section(GovernedSimple::code_section_t p_code_section);

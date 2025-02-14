@@ -728,6 +728,7 @@ public:
     virtual bool getUsedInIsbound() {return false;}
     virtual void setUsedInIsbound() {}
     virtual bool contains_compvar() { return false; }
+    virtual bool has_out_par() { return false; }
     /** Returns whether the reference can be represented by an in-line C++
      *  expression. */
     virtual bool has_single_expr() = 0;

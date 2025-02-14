@@ -397,6 +397,9 @@ namespace Common {
       Common::Assignment *refd_fat; /** function, altstep, testcase */
       Ttcn::LengthRestriction* len_res; /** any value, any or omit */
     } u;
+
+    // force the code for references to function calls to be generated as a temporary in the expression preamble
+    bool force_gen_temp;
     
     /** Used to avoid infinite recursions of is_unfoldable() */
     class UnfoldabilityCheck {
@@ -894,6 +897,8 @@ namespace Common {
     bool is_string_type(Type::expected_value_t exp_val);
 
     bool contains_compvar();
+    bool has_out_par();
+    void set_force_gen_temp();
     void chk_lazyfuzzy_par();
     
     /** Sets the flag \a code_generated to false in this value and all of its

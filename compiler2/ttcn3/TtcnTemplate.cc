@@ -46,7 +46,8 @@ namespace Ttcn {
     templatetype(p.templatetype), my_governor(p.my_governor),
     is_ifpresent(p.is_ifpresent), specific_value_checked(false),
     has_permutation(p.has_permutation), flattened(p.flattened),
-    base_template(p.base_template)
+    base_template(p.base_template), fp_list(p.fp_list),
+    force_gen_temp(p.force_gen_temp)
   {
     switch (templatetype) {
     case TEMPLATE_ERROR:
@@ -400,7 +401,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     switch (tt) {
     case TEMPLATE_ERROR:
@@ -418,7 +420,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(TEMPLATE_ERROR), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (!v) FATAL_ERROR("Template::Template()");
     switch (v->get_valuetype()) {
@@ -458,7 +461,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if(!p_ref) FATAL_ERROR("Template::Template()");
     switch (tt) {
@@ -487,7 +491,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     switch (tt) {
     case TEMPLATE_LIST:
@@ -518,7 +523,8 @@ namespace Ttcn {
   : GovernedSimple(S_TEMPLATE)
   , templatetype(ALL_FROM), my_governor(0), length_restriction(0)
   , is_ifpresent(false), specific_value_checked(false)
-  , has_permutation(false), flattened(true), base_template(0), fp_list(0)
+  , has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     u.all_from = t;
     // t is usually a SPECIFIC_VALUE
@@ -530,7 +536,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(NAMED_TEMPLATE_LIST), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (!nts) FATAL_ERROR("Template::Template()");
     u.named_templates = nts;
@@ -541,7 +548,7 @@ namespace Ttcn {
       templatetype(INDEXED_TEMPLATE_LIST), my_governor(0),
       length_restriction(0), is_ifpresent(false),
       specific_value_checked(false), has_permutation(false), flattened(true),
-      base_template(0), fp_list(0)
+      base_template(0), fp_list(0), force_gen_temp(false)
   {
     if (!its) FATAL_ERROR("Template::Template()");
     u.indexed_templates = its;
@@ -559,7 +566,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(VALUE_RANGE), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (!vr) FATAL_ERROR("Template::Template()");
     u.value_range = vr;
@@ -569,7 +577,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     switch (tt) {
     case BSTR_PATTERN:
@@ -587,7 +596,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(CSTR_PATTERN), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (!p_ps) FATAL_ERROR("Template::Template()");
     u.pstring = p_ps;
@@ -597,7 +607,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(DECODE_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (ti == NULL) {
       FATAL_ERROR("Template::Template()");
@@ -610,7 +621,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(IMPLICATION_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (prec == NULL || imp_t == NULL) {
       FATAL_ERROR("Template::Template()");
@@ -627,7 +639,8 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(DYNAMIC_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0)
+      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      force_gen_temp(false)
   {
     if (block == NULL) {
       FATAL_ERROR("Template::Template()");
@@ -4066,6 +4079,168 @@ end:
     }
   }
 
+  bool Template::has_out_par()
+  {
+    if (length_restriction != NULL) {
+      if (length_restriction->get_is_range()) {
+        if (length_restriction->get_lower_value()->has_out_par() ||
+            (length_restriction->get_upper_value() != NULL &&
+             length_restriction->get_upper_value()->has_out_par())) {
+          return true;
+        }
+      }
+      else if (length_restriction->get_single_value()->has_out_par()) {
+        return true;
+      }
+    }
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      return u.specific_value->has_out_par();
+    case TEMPLATE_REFD:
+      return u.ref.ref->has_out_par();
+    case TEMPLATE_INVOKE:
+      if (u.invoke.ap_list != NULL) {
+        for (size_t i = 0; i < u.invoke.ap_list->get_nof_pars(); i++) {
+          switch (u.invoke.ap_list->get_par(i)->get_my_formalpar()->get_asstype()) {
+          case FormalPar::A_PAR_VAL_OUT:
+          case FormalPar::A_PAR_TEMPL_OUT:
+            return true;
+          default:
+            break;
+          }
+        }
+      }
+      return false;
+    case TEMPLATE_LIST:
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case SUPERSET_MATCH:
+    case SUBSET_MATCH:
+    case PERMUTATION_MATCH:
+    case CONJUNCTION_MATCH:
+      for (size_t i = 0; i < u.templates->get_nof_ts(); i++) {
+        if (u.templates->get_t_byIndex(i)->has_out_par()) {
+          return true;
+        }
+      }
+      return false;
+    case NAMED_TEMPLATE_LIST:
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        if (u.named_templates->get_nt_byIndex(i)->get_template()->has_out_par()) {
+          return true;
+        }
+      }
+      return false;
+    case INDEXED_TEMPLATE_LIST:
+      for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++) {
+        if (u.indexed_templates->get_it_byIndex(i)->get_template()->has_out_par()) {
+          return true;
+        }
+      }
+      return false;
+    case VALUE_RANGE:
+      return (u.value_range->get_min_v() != NULL && u.value_range->get_min_v()->has_out_par()) ||
+        (u.value_range->get_max_v() != NULL && u.value_range->get_max_v()->has_out_par());
+    case CSTR_PATTERN:
+    case USTR_PATTERN:
+      return false;
+    case DECODE_MATCH:
+      return (u.dec_match.str_enc != NULL && u.dec_match.str_enc->has_out_par()) ||
+        u.dec_match.target->has_out_par();
+    case TEMPLATE_CONCAT:
+      if (!use_runtime_2) {
+        FATAL_ERROR("Template::has_out_par()");
+      }
+      return u.concat.op1->has_out_par() || u.concat.op2->has_out_par();
+      break;
+    case IMPLICATION_MATCH:
+      return u.implication.precondition->has_out_par() ||
+        u.implication.implied_template->has_out_par();
+    case DYNAMIC_MATCH:
+      return false;
+    default:
+      return false;
+    }
+  }
+  
+  void Template::set_force_gen_temp()
+  {
+    if (length_restriction != NULL) {
+      if (length_restriction->get_is_range()) {
+        length_restriction->get_lower_value()->set_force_gen_temp();
+        if (length_restriction->get_upper_value() != NULL) {
+          length_restriction->get_upper_value()->set_force_gen_temp();
+        }
+      }
+      else {
+        length_restriction->get_single_value()->set_force_gen_temp();
+      }
+    }
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      u.specific_value->set_force_gen_temp();
+      break;
+    case TEMPLATE_REFD:
+      force_gen_temp = true;
+      break;
+    case TEMPLATE_INVOKE:
+      break;
+    case TEMPLATE_LIST:
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case SUPERSET_MATCH:
+    case SUBSET_MATCH:
+    case PERMUTATION_MATCH:
+    case CONJUNCTION_MATCH:
+      for (size_t i = 0; i < u.templates->get_nof_ts(); i++) {
+        u.templates->get_t_byIndex(i)->set_force_gen_temp();
+      }
+      break;
+    case NAMED_TEMPLATE_LIST:
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        u.named_templates->get_nt_byIndex(i)->get_template()->set_force_gen_temp();
+      }
+      break;
+    case INDEXED_TEMPLATE_LIST:
+      for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++) {
+        u.indexed_templates->get_it_byIndex(i)->get_template()->set_force_gen_temp();
+      }
+      break;
+    case VALUE_RANGE:
+      if (u.value_range->get_min_v() != NULL) {
+        u.value_range->get_min_v()->set_force_gen_temp();
+      }
+      if (u.value_range->get_max_v() != NULL) {
+        u.value_range->get_max_v()->set_force_gen_temp();
+      }
+      break;
+    case CSTR_PATTERN:
+    case USTR_PATTERN:
+      break;
+    case DECODE_MATCH:
+      if (u.dec_match.str_enc != NULL) {
+        u.dec_match.str_enc->set_force_gen_temp();
+      }
+      u.dec_match.target->set_force_gen_temp();
+      break;
+    case TEMPLATE_CONCAT:
+      if (!use_runtime_2) {
+        FATAL_ERROR("Template::has_out_par()");
+      }
+      u.concat.op1->set_force_gen_temp();
+      u.concat.op2->set_force_gen_temp();
+      break;
+    case IMPLICATION_MATCH:
+      u.implication.precondition->set_force_gen_temp();
+      u.implication.implied_template->set_force_gen_temp();
+      break;
+    case DYNAMIC_MATCH:
+      break;
+    default:
+      break;
+    }
+  }
+
   void Template::chk_lazyfuzzy_par()
   {
     switch (templatetype) {
@@ -4398,6 +4573,9 @@ end:
     // represented in a C++ expression.
     if (!length_restriction && !is_ifpresent
         && template_restriction == TR_NONE) {
+      if (has_out_par()) {
+        set_force_gen_temp();
+      }
       // The single expression must be tried first because this rule might
       // cover some referenced templates.
       if (has_single_expr()) {
@@ -4426,13 +4604,36 @@ end:
         u.specific_value->generate_code_expr(expr);
         expr->expr = mputc(expr->expr, ')');
         return; }
-      case TEMPLATE_REFD:
+      case TEMPLATE_REFD: {
         // A simple unfoldable referenced template.
+        Type *my_gov = get_expr_governor(Type::EXPECTED_TEMPLATE)->get_type_refd_last();
         if (!get_needs_conversion()) {
-          u.ref.ref->generate_code(expr);
+          expression_struct ref_expr;
+          Code::init_expr(&ref_expr);
+          u.ref.ref->generate_code(&ref_expr);
+          if (ref_expr.preamble != NULL) {
+            expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
+          }
+          if (force_gen_temp) {
+            // either this template or a different value/template in the expression
+            // is a reference to a function call with 'out' parameters,
+            // so we need to use a temporary for this referenced template
+            const string& tmp_id = get_temporary_id();
+            expr->preamble = mputprintf(expr->preamble,
+              "%s %s = %s;\n"
+              "%s",
+              my_gov->get_genname_template(my_scope).c_str(), tmp_id.c_str(), ref_expr.expr,
+              ref_expr.postamble != NULL ? ref_expr.postamble : "");
+            expr->expr = mputstr(expr->expr, tmp_id.c_str());
+          }
+          else {
+            expr->expr = mputstr(expr->expr, ref_expr.expr);
+            if (ref_expr.postamble != NULL) {
+              expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
+            }
+          }
+          Code::free_expr(&ref_expr);
         } else {
-          Type *my_gov = get_expr_governor(Type::EXPECTED_TEMPLATE)
-            ->get_type_refd_last();
           Type *refd_gov = u.ref.ref->get_refd_assignment()->get_Type()
             ->get_field_type(u.ref.ref->get_subrefs(),
             Type::EXPECTED_TEMPLATE)->get_type_refd_last();
@@ -4460,7 +4661,7 @@ end:
             ->get_typename().c_str(), refd_gov->get_typename().c_str());
           expr->expr = mputprintf(expr->expr, "%s", tmp_id_str2);
         }
-        return;
+        return; }
       case TEMPLATE_INVOKE:
         generate_code_expr_invoke(expr);
         return;
@@ -4488,6 +4689,9 @@ end:
   {
     if (get_code_generated()) return str;
     set_code_generated();
+    if (has_out_par()) {
+      set_force_gen_temp();
+    }
     switch (templatetype) {
     case OMIT_VALUE:
     case ANY_VALUE:
@@ -4705,10 +4909,11 @@ end:
         // the expressions within reference need temporary objects
         str = mputstr(str, "{\n");
         str = mputstr(str, expr.preamble);
+        Type *my_gov = my_governor->get_type_refd_last();
+        string tmp_id;
         if (use_runtime_2 && get_needs_conversion()) {
-          const string& tmp_id = get_temporary_id();
+          tmp_id = get_temporary_id();
           const char *tmp_id_str = tmp_id.c_str();
-          Type *my_gov = my_governor->get_type_refd_last();
           Type *refd_gov = u.ref.ref->get_refd_assignment()->get_Type()
             ->get_type_refd_last();
           if (!my_gov || !refd_gov)
@@ -4721,11 +4926,23 @@ end:
             TypeConv::get_conv_func(refd_gov, my_gov, get_my_scope()
             ->get_scope_mod()).c_str(), tmp_id_str, expr.expr, my_gov
             ->get_typename().c_str(), refd_gov->get_typename().c_str());
-          str = mputprintf(str, "%s = %s;\n", name, tmp_id_str);
+          if (!force_gen_temp) {
+            str = mputprintf(str, "%s = %s;\n", name, tmp_id_str);
+          }
         } else {
-          str = mputprintf(str, "%s = %s;\n", name, expr.expr);
+          if (force_gen_temp) {
+            tmp_id = get_temporary_id();
+            str = mputprintf(str, "%s %s = %s;\n",
+              my_gov->get_genname_template(my_scope).c_str(), tmp_id.c_str(), expr.expr);
+          }
+          else {
+            str = mputprintf(str, "%s = %s;\n", name, expr.expr);
+          }
         }
         str = mputstr(str, expr.postamble);
+        if (force_gen_temp) {
+          str = mputprintf(str, "%s = %s;\n", name, tmp_id.c_str());
+        }
         str = mputstr(str, "}\n");
       } else {
         // the reference does not need temporary objects
@@ -6401,6 +6618,9 @@ compile_time:
     case SPECIFIC_VALUE:
       return u.specific_value->has_single_expr();
     case TEMPLATE_REFD: {
+      if (force_gen_temp) {
+        return false;
+      }
       Template *t_last = get_template_refd_last();
       if (t_last != this && t_last->has_single_expr()) {
         for (Scope *t_scope = my_scope; t_scope;
@@ -7009,6 +7229,17 @@ compile_time:
   {
     return template_body->contains_compvar() ||
       (derived_reference != NULL && derived_reference->contains_compvar());
+  }
+
+  bool TemplateInstance::has_out_par()
+  {
+    return template_body->has_out_par() ||
+      (derived_reference != NULL && derived_reference->has_out_par());
+  }
+  
+  void TemplateInstance::set_force_gen_temp()
+  {
+    template_body->set_force_gen_temp();
   }
 
   void TemplateInstance::chk_lazyfuzzy_par()

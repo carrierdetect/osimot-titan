@@ -8700,10 +8700,8 @@ error:
   {
     expression_struct expr;
     Code::init_expr(&expr);
-    expr.expr = mputstr(expr.expr, "return");
     Definition *my_def = my_sb->get_my_def();
     if (returnexpr.v) {
-      expr.expr = mputc(expr.expr, ' ');
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
@@ -8718,7 +8716,6 @@ error:
         expr.expr = mputc(expr.expr, ')');
       }
     } else if (returnexpr.t) {
-      expr.expr = mputc(expr.expr, ' ');
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
@@ -8745,10 +8742,32 @@ error:
       }
     } else {
       if (my_def && my_def->get_asstype() == Definition::A_ALTSTEP)
-        expr.expr = mputstr(expr.expr, " ALT_YES");
+        expr.expr = mputstr(expr.expr, "ALT_YES");
       // else it's a return with no value: the only case a blank is unneeded
     }
-    return Code::merge_free_expr(str, &expr);
+    if (expr.preamble != NULL) {
+      str = mputstr(str, expr.preamble);
+    }
+    if (expr.postamble != NULL) {
+      string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
+      str = mputprintf(str,
+        "%s %s = %s;\n"
+        "%s"
+        "return %s;\n",
+        returnexpr.v != NULL ?
+          returnexpr.v->get_expr_governor_last()->get_genname_value(my_sb).c_str() :
+          returnexpr.t->get_my_governor()->get_genname_template(my_sb).c_str(),
+        tmp_id.c_str(), expr.expr, expr.postamble, tmp_id.c_str());
+    }
+    else {
+      str = mputstr(str, "return");
+      if (expr.expr != NULL) {
+        str = mputprintf(str, " %s", expr.expr);
+      }
+      str = mputstr(str, ";\n");
+    }
+    Code::free_expr(&expr);
+    return str;
   }
 
   char *Statement::generate_code_activate(char *str)
@@ -12626,13 +12645,14 @@ error:
   // =================================
 
   LogArgument::LogArgument(TemplateInstance *p_ti)
-    : logargtype(L_UNDEF)
+    : logargtype(L_UNDEF), force_gen_temp(false)
   {
     if (!p_ti) FATAL_ERROR("LogArgument::LogArgument()");
     ti = p_ti;
   }
   
-  LogArgument::LogArgument(const LogArgument& p) : logargtype(p.logargtype)
+  LogArgument::LogArgument(const LogArgument& p)
+   : logargtype(p.logargtype), force_gen_temp(p.force_gen_temp)
   {
     switch (logargtype) {
     case L_ERROR:
@@ -13086,6 +13106,8 @@ error:
   void LogArgument::generate_code_expr(expression_struct *expr, bool in_log2str)
   {
     bool sensitive_data = false;
+    string ref_type_str;
+    bool ref_returns_template = false;
     switch(logargtype) {
     case L_TI:
       sensitive_data = ti->get_Template()->get_my_governor()->is_sensitive_data();
@@ -13100,6 +13122,18 @@ error:
       case Common::Assignment::A_TIMER:
       case Common::Assignment::A_PAR_TIMER:
         break; // remain 'false'
+      case Common::Assignment::A_FUNCTION_RTEMP:
+      case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+      case Common::Assignment::A_CONTROL_RTEMP:
+        ref_returns_template = true;
+        // fall through
+      case Common::Assignment::A_FUNCTION_RVAL:
+      case Common::Assignment::A_EXT_FUNCTION_RVAL:
+      case Common::Assignment::A_CONTROL_RVAL:
+        ref_type_str = ref_returns_template ?
+          ass->get_Type()->get_genname_template(ref->get_my_scope()) :
+          ass->get_Type()->get_genname_value(ref->get_my_scope());
+        // fall through
       default:
         sensitive_data = ass->get_Type()->is_sensitive_data();
         break;
@@ -13145,7 +13179,31 @@ error:
       break;
     case L_REF: {
       ref->unset_gen_func_call_operator();
-      ref->generate_code_const_ref(expr);
+      expression_struct ref_expr;
+      Code::init_expr(&ref_expr);
+      ref->generate_code_const_ref(&ref_expr);
+      if (ref_expr.preamble != NULL) {
+        expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
+      }
+      if (force_gen_temp) {
+        // either this log argument or a different value/template in the expression
+        // is a reference to a function call with 'out' parameters,
+        // so we need to use a temporary for this reference
+        const string& tmp_id = ref->get_my_scope()->get_scope_mod_gen()->get_temporary_id();
+        expr->preamble = mputprintf(expr->preamble,
+          "%s %s = %s;\n"
+          "%s",
+          ref_type_str.c_str(), tmp_id.c_str(), ref_expr.expr,
+          ref_expr.postamble != NULL ? ref_expr.postamble : "");
+        expr->expr = mputstr(expr->expr, tmp_id.c_str());
+      }
+      else {
+        expr->expr = mputstr(expr->expr, ref_expr.expr);
+        if (ref_expr.postamble != NULL) {
+          expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
+        }
+      }
+      Code::free_expr(&ref_expr);
       expr->expr = mputstr(expr->expr, ".log()");
       break; }
     case L_STR: {
@@ -13285,6 +13343,54 @@ error:
   {
     for (size_t i = 0; i < logargs.size(); i++)
       logargs[i]->set_code_section(p_code_section);
+  }
+
+  bool LogArguments::has_out_par()
+  {
+    for (size_t i = 0; i < logargs.size(); i++) {
+      LogArgument* la = logargs[i];
+      switch (la->get_type()) {
+      case LogArgument::L_VAL:
+      case LogArgument::L_MATCH:
+        if (la->get_val()->has_out_par()) {
+          return true;
+        }
+        break;
+      case LogArgument::L_TI:
+        if (la->get_ti()->has_out_par()) {
+          return true;
+        }
+        break;
+      case LogArgument::L_REF:
+        if (la->get_ref()->has_out_par()) {
+          return true;
+        }
+      default:
+        break;
+      }
+    }
+    return false;
+  }
+
+  void LogArguments::set_force_gen_temp()
+  {
+    for (size_t i = 0; i < logargs.size(); i++) {
+      LogArgument* la = logargs[i];
+      switch (la->get_type()) {
+      case LogArgument::L_VAL:
+      case LogArgument::L_MATCH:
+        la->get_val()->set_force_gen_temp();
+        break;
+      case LogArgument::L_TI:
+        la->get_ti()->set_force_gen_temp();
+        break;
+      case LogArgument::L_REF:
+        la->set_force_gen_temp();
+        break;
+      default:
+        break;
+      }
+    }
   }
 
   char *LogArguments::generate_code(char *str)

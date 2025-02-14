@@ -1350,6 +1350,24 @@ namespace Ttcn {
     }
   }
 
+  bool Reference::has_out_par()
+  {
+    Common::Assignment* ass = get_refd_assignment_last();
+    FormalParList* fp_list = ass->get_FormalParList();
+    if (fp_list != NULL) {
+      for (size_t i = 0; i < fp_list->get_nof_fps(); ++i) {
+        switch (fp_list->get_fp_byIndex(i)->get_asstype()) {
+        case FormalPar::A_PAR_VAL_OUT:
+        case FormalPar::A_PAR_TEMPL_OUT:
+          return true;
+        default:
+          break;
+        }
+      }
+    }
+    return false;
+  }
+
   void Reference::chk_lazyfuzzy_par()
   {
     if (parlist != NULL) {

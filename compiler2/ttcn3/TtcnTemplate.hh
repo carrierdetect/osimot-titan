@@ -191,6 +191,9 @@ namespace Ttcn {
      * a parameterized template. It is NULL otherwise. */
     FormalParList* fp_list;
 
+    // force the code for references to function calls to be generated as a temporary in the expression preamble
+    bool force_gen_temp;
+
     /** Copy constructor. For Template::clone() only.
      *  This is a hit-and-miss affair. Some template types can be cloned;
      *  others cause an immediate FATAL_ERROR. */
@@ -478,6 +481,8 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    bool has_out_par();
+    void set_force_gen_temp();
     void chk_lazyfuzzy_par();
 
     void set_gen_class_defpar_prefix();
@@ -675,6 +680,8 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    bool has_out_par();
+    void set_force_gen_temp();
     void chk_lazyfuzzy_par();
 
     void set_gen_class_defpar_prefix();

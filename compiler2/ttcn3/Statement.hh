@@ -1330,6 +1330,9 @@ namespace Ttcn {
       string *cstr;         ///< used by L_STR
     };
 
+    // force the code for references to function calls to be generated as a temporary in the expression preamble
+    bool force_gen_temp;
+
     LogArgument(const LogArgument& p);
     LogArgument& operator=(const LogArgument& p);
   public:
@@ -1355,6 +1358,7 @@ namespace Ttcn {
     /** Sets the code section selector of all embedded values and
      *  templates to \a p_code_section. */
     void set_code_section(GovernedSimple::code_section_t p_code_section);
+    void set_force_gen_temp() { force_gen_temp = true; }
     char *generate_code_log(char *str);
     void chk_recursions(ReferenceChain& refch);
     bool has_single_expr();
@@ -1387,6 +1391,8 @@ namespace Ttcn {
     /** Sets the code section selector of all embedded values and
      *  templates to \a p_code_section. */
     void set_code_section(GovernedSimple::code_section_t p_code_section);
+    bool has_out_par();
+    void set_force_gen_temp();
     char *generate_code(char *str);
     void chk_recursions(ReferenceChain& refch);
     bool has_single_expr();

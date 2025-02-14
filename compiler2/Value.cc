@@ -81,7 +81,7 @@ namespace Common {
 
   Value::Value(const Value& p)
     : GovernedSimple(p), valuetype(p.valuetype), my_governor(p.my_governor)
-    , in_brackets(p.in_brackets)
+    , in_brackets(p.in_brackets), force_gen_temp(p.force_gen_temp)
   {
     switch(valuetype) {
     case V_ERROR:
@@ -1047,7 +1047,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     switch(valuetype) {
     case V_NULL:
@@ -1069,7 +1070,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, bool p_val_bool)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     switch(valuetype) {
     case V_BOOL:
@@ -1081,7 +1083,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, const Int& p_val_Int)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     switch(valuetype) {
     case V_INT:
@@ -1093,7 +1096,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, int_val_t *p_val_Int)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     switch(valuetype){
     case V_INT:
@@ -1105,7 +1109,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, string *p_val_str)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_val_str) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
@@ -1122,7 +1127,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, ustring *p_val_ustr)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (p_vt != V_USTR || !p_val_ustr) FATAL_ERROR("Value::Value()");
     set_val_ustr(p_val_ustr);
@@ -1130,7 +1136,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, CharSyms *p_char_syms)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (!p_char_syms) FATAL_ERROR("NULL parameter");
     switch (valuetype) {
@@ -1143,7 +1150,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Identifier *p_val_id)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_val_id)
       FATAL_ERROR("NULL parameter");
@@ -1162,7 +1170,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Identifier *p_id, Value *p_val)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_id || !p_val)
       FATAL_ERROR("NULL parameter");
@@ -1177,7 +1186,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Identifier *p_id, TemplateInstance *p_ti)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (p_id == NULL || p_ti == NULL) {
       FATAL_ERROR("NULL parameter");
@@ -1193,7 +1203,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, const Real& p_val_Real)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     switch(valuetype) {
     case V_REAL:
@@ -1205,7 +1216,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Values *p_vs, Values *p_ivs)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_vs) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
@@ -1222,7 +1234,8 @@ namespace Common {
 
   Value::Value(valuetype_t p_vt, Value *p_v,
     Ttcn::ParsedActualParameters *p_t_list)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_v || !p_t_list) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
@@ -1238,7 +1251,8 @@ namespace Common {
 
   // -
   Value::Value(operationtype_t p_optype)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1268,7 +1282,8 @@ namespace Common {
 
   // v1
   Value::Value(operationtype_t p_optype, Value *p_v1)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1328,7 +1343,8 @@ namespace Common {
   // v1 [r2] b4
   Value::Value(operationtype_t p_optype, Value* p_v1, Ttcn::Reference *p_r2,
                bool p_b4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1349,7 +1365,8 @@ namespace Common {
 
   // ti1
   Value::Value(operationtype_t p_optype, TemplateInstance *p_ti1)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1380,7 +1397,8 @@ namespace Common {
   // ti1 subrefs2
   Value::Value(operationtype_t p_optype, TemplateInstance* p_ti1,
                Ttcn::FieldOrArrayRefs* p_subrefs2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1399,7 +1417,8 @@ namespace Common {
 
   // r1
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1417,7 +1436,8 @@ namespace Common {
   // r1 [r2] b4
   Value::Value(operationtype_t p_optype, Ttcn::Reference* p_r1, Ttcn::Reference* p_r2,
                bool p_b4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1438,7 +1458,8 @@ namespace Common {
   // v1 t_list2
   Value::Value(operationtype_t p_optype, Value *p_v1,
       Ttcn::ParsedActualParameters *p_ap_list)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1456,7 +1477,8 @@ namespace Common {
   //v1 t_list2 v3
   Value::Value(operationtype_t p_optype, Value *p_v1,
     Ttcn::ParsedActualParameters *p_t_list2, Value *p_v3)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1474,7 +1496,8 @@ namespace Common {
 
   // r1 [v2] or [r1] v2
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1, Value *p_v2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1499,7 +1522,8 @@ namespace Common {
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1,
                Ttcn::ParsedActualParameters* p_t_list2,
 	       Ttcn::ParsedActualParameters* p_t_list3, bool p_b4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1518,7 +1542,8 @@ namespace Common {
 
   // v1 v2
   Value::Value(operationtype_t p_optype, Value *p_v1, Value *p_v2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1569,7 +1594,8 @@ namespace Common {
   // ti1 v2 v3 ti4
   Value::Value(operationtype_t p_optype, TemplateInstance *p_ti1, Value *p_v2,
     Value *p_v3, TemplateInstance *p_ti4) :
-      GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+      GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1588,7 +1614,8 @@ namespace Common {
 
   // v1 v2 v3
   Value::Value(operationtype_t p_optype, Value *p_v1, Value *p_v2, Value *p_v3)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1606,7 +1633,8 @@ namespace Common {
 
   // ti1 [v2]
   Value::Value(operationtype_t p_optype, TemplateInstance *p_ti1,  Value *p_v2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1627,7 +1655,8 @@ namespace Common {
   
   // ti1 v2 v3
   Value::Value(operationtype_t p_optype, TemplateInstance *p_ti1, Value *p_v2, Value *p_v3)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype=p_optype;
     u.expr.state=EXPR_NOT_CHECKED;
@@ -1657,7 +1686,8 @@ namespace Common {
   // ti1 t2 v3 b4
   Value::Value(operationtype_t p_optype, TemplateInstance *p_ti1,
                TemplateInstance *p_t2, Value *p_v3, bool p_b4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype=p_optype;
     u.expr.state=EXPR_NOT_CHECKED;
@@ -1677,7 +1707,8 @@ namespace Common {
   // ti1 v2 v3 v4
   Value::Value(operationtype_t p_optype, TemplateInstance* p_ti1, Value* p_v2,
                Value* p_v3, Value* p_v4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1698,7 +1729,8 @@ namespace Common {
 
   // v1 t2
   Value::Value(operationtype_t p_optype, Value *p_v1, TemplateInstance *p_t2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1716,7 +1748,8 @@ namespace Common {
   // r1 i2
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1,
                Identifier *p_i2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1732,7 +1765,8 @@ namespace Common {
   }
 
   Value::Value(operationtype_t p_optype, LogArguments *p_logargs)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1748,7 +1782,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, macrotype_t p_macrotype)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (p_vt != V_MACRO) FATAL_ERROR("Value::Value()");
     switch (p_macrotype) {
@@ -1769,7 +1804,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, NamedValues *p_nvs, Values *p_vs)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_nvs) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
@@ -1784,7 +1820,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Reference *p_ref)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (!p_ref) FATAL_ERROR("NULL parameter: Value::Value()");
     switch(p_vt) {
@@ -1802,7 +1839,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, Block *p_block)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if(!p_block) FATAL_ERROR("NULL parameter");
     switch(valuetype) {
@@ -1815,7 +1853,8 @@ namespace Common {
   }
 
   Value::Value(valuetype_t p_vt, verdict_t p_verdict)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     if (valuetype != V_VERDICT) FATAL_ERROR("Value::Value()");
     switch (p_verdict) {
@@ -1832,7 +1871,8 @@ namespace Common {
   }
 
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1, Ttcn::Reference *p_r2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1862,7 +1902,8 @@ namespace Common {
   // r1 r2 [v3]
   Value::Value(operationtype_t p_optype, Ttcn::Reference *p_r1, Ttcn::Reference *p_r2,
           Value *p_v3)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1885,7 +1926,8 @@ namespace Common {
   // r1 r2 [v3] [v4]
   Value::Value(operationtype_t p_optype, Ttcn::Reference* p_r1, Ttcn::Reference* p_r2,
                Value* p_v3, Value* p_v4)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1910,7 +1952,8 @@ namespace Common {
   // r1 r2 [v3] [v4] [v5]
   Value::Value(operationtype_t p_optype, Ttcn::Reference* p_r1, Ttcn::Reference* p_r2,
                Value* p_v3, Value* p_v4, Value* p_v5)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -1932,7 +1975,7 @@ namespace Common {
   
   // V_ANY_VALUE, V_ANY_OR_OMIT
   Value::Value(valuetype_t p_vt, Ttcn::LengthRestriction* p_len_res)
-    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), force_gen_temp(false)
   {
     switch(p_vt) {
     case V_ANY_VALUE:
@@ -1946,7 +1989,8 @@ namespace Common {
   
   // type r2
   Value::Value(operationtype_t p_optype, Type* p_type, Ttcn::Reference* p_r2)
-    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false)
+    : GovernedSimple(S_V), valuetype(V_EXPR), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
   {
     u.expr.v_optype = p_optype;
     u.expr.state = EXPR_NOT_CHECKED;
@@ -14062,11 +14106,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         return u.expr.ti1->contains_compvar();
       case OPTYPE_ENCVALUE_UNICHAR:
-        u.expr.ti1->contains_compvar() ||
+        return u.expr.ti1->contains_compvar() ||
           (u.expr.v2 != NULL && u.expr.v2->contains_compvar()) ||
           (u.expr.v3 != NULL && u.expr.v3->contains_compvar()) ||
           (u.expr.v4 != NULL && u.expr.v4->contains_compvar());
@@ -14076,7 +14122,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           (u.expr.v4 != NULL && u.expr.v4->contains_compvar()) ||
           (u.expr.v5 != NULL && u.expr.v5->contains_compvar());
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         return u.expr.t1->contains_compvar();
       case OPTYPE_MATCH:
         return u.expr.v1->contains_compvar() && u.expr.t2->contains_compvar();
@@ -14085,6 +14130,390 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
     default:
       return false;
+    }
+  }
+
+  bool Value::has_out_par()
+  {
+    switch (valuetype) {
+    case V_REFD:
+      return u.ref.ref->has_out_par();
+    case V_SEQ:
+    case V_SET:
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        if (u.se.nvs->get_nv_byIndex(i)->get_value()->has_out_par()) {
+          return true;
+        }
+      }
+      return false;
+    case V_SEQOF:
+    case V_SETOF:
+    case V_ARRAY:
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          if (u.seof.ivs->get_iv_byIndex(i)->get_value()->has_out_par()) {
+            return true;
+          }
+        }
+      }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        if (u.seof.vs->get_v_byIndex(i)->has_out_par()) {
+          return true;
+        }
+      }
+      return false;
+    case V_CHOICE:
+      return u.choice.alt_value->has_out_par();
+    case V_EXPR:
+      switch (u.expr.v_optype) {
+      case OPTYPE_UNARYPLUS:
+      case OPTYPE_UNARYMINUS:
+      case OPTYPE_NOT:
+      case OPTYPE_NOT4B:
+      case OPTYPE_BIT2HEX:
+      case OPTYPE_BIT2INT:
+      case OPTYPE_BIT2OCT:
+      case OPTYPE_BIT2STR:
+      case OPTYPE_BSON2JSON:
+      case OPTYPE_CBOR2JSON:
+      case OPTYPE_CHAR2INT:
+      case OPTYPE_CHAR2OCT:
+      case OPTYPE_FLOAT2INT:
+      case OPTYPE_FLOAT2STR:
+      case OPTYPE_HEX2BIT:
+      case OPTYPE_HEX2INT:
+      case OPTYPE_HEX2OCT:
+      case OPTYPE_HEX2STR:
+      case OPTYPE_INT2CHAR:
+      case OPTYPE_INT2FLOAT:
+      case OPTYPE_INT2STR:
+      case OPTYPE_INT2UNICHAR:
+      case OPTYPE_JSON2BSON:
+      case OPTYPE_JSON2CBOR:
+      case OPTYPE_OCT2BIT:
+      case OPTYPE_OCT2CHAR:
+      case OPTYPE_OCT2HEX:
+      case OPTYPE_OCT2INT:
+      case OPTYPE_OCT2STR:
+      case OPTYPE_STR2BIT:
+      case OPTYPE_STR2FLOAT:
+      case OPTYPE_STR2HEX:
+      case OPTYPE_STR2INT:
+      case OPTYPE_STR2OCT:
+      case OPTYPE_UNICHAR2INT:
+      case OPTYPE_UNICHAR2CHAR:
+      case OPTYPE_ENUM2INT:
+      case OPTYPE_ISCHOSEN_V:
+      case OPTYPE_GET_STRINGENCODING:
+      case OPTYPE_REMOVE_BOM:
+      case OPTYPE_DECODE_BASE64:
+        return u.expr.v1->has_out_par();
+      case OPTYPE_DECODE:
+        return u.expr.r1->has_out_par() || u.expr.r2->has_out_par() ||
+          (u.expr.v3 != NULL && u.expr.v3->has_out_par()) ||
+          (u.expr.v4 != NULL && u.expr.v4->has_out_par());
+      case OPTYPE_HOSTID:
+        return u.expr.v1 != NULL && u.expr.v1->has_out_par();
+      case OPTYPE_ADD:
+      case OPTYPE_SUBTRACT:
+      case OPTYPE_MULTIPLY:
+      case OPTYPE_DIVIDE:
+      case OPTYPE_MOD:
+      case OPTYPE_REM:
+      case OPTYPE_CONCAT:
+      case OPTYPE_EQ:
+      case OPTYPE_LT:
+      case OPTYPE_GT:
+      case OPTYPE_NE:
+      case OPTYPE_GE:
+      case OPTYPE_LE:
+      case OPTYPE_AND:
+      case OPTYPE_OR:
+      case OPTYPE_XOR:
+      case OPTYPE_AND4B:
+      case OPTYPE_OR4B:
+      case OPTYPE_XOR4B:
+      case OPTYPE_SHL:
+      case OPTYPE_SHR:
+      case OPTYPE_ROTL:
+      case OPTYPE_ROTR:
+      case OPTYPE_INT2BIT:
+      case OPTYPE_INT2HEX:
+      case OPTYPE_INT2OCT:
+        return u.expr.v1->has_out_par() || u.expr.v2->has_out_par();
+      case OPTYPE_UNICHAR2OCT: // v1 [v2]
+      case OPTYPE_OCT2UNICHAR:
+      case OPTYPE_ENCODE_BASE64:
+        return u.expr.v1->has_out_par() ||
+          (u.expr.v2 != NULL && u.expr.v2->has_out_par());
+      case OPTYPE_SUBSTR:
+      case OPTYPE_ENCODE:
+        return u.expr.ti1->has_out_par() ||
+          (u.expr.v2 != NULL && u.expr.v2->has_out_par()) ||
+          (u.expr.v3 != NULL && u.expr.v3->has_out_par());
+      case OPTYPE_REGEXP:
+        return u.expr.ti1->has_out_par() || u.expr.t2->has_out_par() ||
+          u.expr.v3->has_out_par();
+      case OPTYPE_DECOMP:
+        return u.expr.v1->has_out_par() || u.expr.v2->has_out_par() ||
+          u.expr.v3->has_out_par();
+      case OPTYPE_REPLACE:
+        return u.expr.ti1->has_out_par() || u.expr.v2->has_out_par() ||
+          u.expr.v3->has_out_par() || u.expr.ti4->has_out_par();
+      case OPTYPE_ISTEMPLATEKIND:
+        return u.expr.ti1->has_out_par() || u.expr.v2->has_out_par();
+      case OPTYPE_VALUEOF:
+        if (u.expr.subrefs2 != NULL) {
+          for (size_t i = 0; i < u.expr.subrefs2->get_nof_refs(); ++i) {
+            Ttcn::FieldOrArrayRef* subref = u.expr.subrefs2->get_ref(i);
+            if (subref->get_type() == Ttcn::FieldOrArrayRef::ARRAY_REF &&
+                subref->get_val()->has_out_par()) {
+              return true;
+            }
+          }
+        }
+        // fall through
+      case OPTYPE_LENGTHOF:
+      case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
+      case OPTYPE_ISPRESENT:
+      case OPTYPE_TTCN2STRING:
+        return u.expr.ti1->has_out_par();
+      case OPTYPE_ENCVALUE_UNICHAR:
+        return u.expr.ti1->has_out_par() ||
+          (u.expr.v2 != NULL && u.expr.v2->has_out_par()) ||
+          (u.expr.v3 != NULL && u.expr.v3->has_out_par()) ||
+          (u.expr.v4 != NULL && u.expr.v4->has_out_par());
+      case OPTYPE_DECVALUE_UNICHAR:
+        return u.expr.r1->has_out_par() || u.expr.r2->has_out_par() ||
+          (u.expr.v3 != NULL && u.expr.v3->has_out_par()) ||
+          (u.expr.v4 != NULL && u.expr.v4->has_out_par()) ||
+          (u.expr.v5 != NULL && u.expr.v5->has_out_par());
+      case OPTYPE_ISCHOSEN_T:
+        return u.expr.t1->has_out_par();
+      case OPTYPE_MATCH:
+        return u.expr.v1->has_out_par() && u.expr.t2->has_out_par();
+      case OPTYPE_ANY2UNISTR:
+      case OPTYPE_LOG2STR:
+        return u.expr.logargs->has_out_par();
+      default:
+        return false;
+      }
+    default:
+      return false;
+    }
+  }
+
+  void Value::set_force_gen_temp()
+  {
+    switch (valuetype) {
+    case V_REFD:
+      force_gen_temp = true;
+      break;
+    case V_SEQ:
+    case V_SET:
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        u.se.nvs->get_nv_byIndex(i)->get_value()->set_force_gen_temp();
+      }
+      break;
+    case V_SEQOF:
+    case V_SETOF:
+    case V_ARRAY:
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          u.seof.ivs->get_iv_byIndex(i)->get_value()->set_force_gen_temp();
+        }
+      }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        u.seof.vs->get_v_byIndex(i)->set_force_gen_temp();
+      }
+      break;
+    case V_CHOICE:
+      u.choice.alt_value->set_force_gen_temp();
+      break;
+    case V_EXPR:
+      switch (u.expr.v_optype) {
+      case OPTYPE_UNARYPLUS:
+      case OPTYPE_UNARYMINUS:
+      case OPTYPE_NOT:
+      case OPTYPE_NOT4B:
+      case OPTYPE_BIT2HEX:
+      case OPTYPE_BIT2INT:
+      case OPTYPE_BIT2OCT:
+      case OPTYPE_BIT2STR:
+      case OPTYPE_BSON2JSON:
+      case OPTYPE_CBOR2JSON:
+      case OPTYPE_CHAR2INT:
+      case OPTYPE_CHAR2OCT:
+      case OPTYPE_FLOAT2INT:
+      case OPTYPE_FLOAT2STR:
+      case OPTYPE_HEX2BIT:
+      case OPTYPE_HEX2INT:
+      case OPTYPE_HEX2OCT:
+      case OPTYPE_HEX2STR:
+      case OPTYPE_INT2CHAR:
+      case OPTYPE_INT2FLOAT:
+      case OPTYPE_INT2STR:
+      case OPTYPE_INT2UNICHAR:
+      case OPTYPE_JSON2BSON:
+      case OPTYPE_JSON2CBOR:
+      case OPTYPE_OCT2BIT:
+      case OPTYPE_OCT2CHAR:
+      case OPTYPE_OCT2HEX:
+      case OPTYPE_OCT2INT:
+      case OPTYPE_OCT2STR:
+      case OPTYPE_STR2BIT:
+      case OPTYPE_STR2FLOAT:
+      case OPTYPE_STR2HEX:
+      case OPTYPE_STR2INT:
+      case OPTYPE_STR2OCT:
+      case OPTYPE_UNICHAR2INT:
+      case OPTYPE_UNICHAR2CHAR:
+      case OPTYPE_ENUM2INT:
+      case OPTYPE_ISCHOSEN_V:
+      case OPTYPE_GET_STRINGENCODING:
+      case OPTYPE_REMOVE_BOM:
+      case OPTYPE_DECODE_BASE64:
+        u.expr.v1->set_force_gen_temp();
+        break;
+      case OPTYPE_DECODE:
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->set_force_gen_temp();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_HOSTID:
+        if (u.expr.v1 != NULL) {
+          u.expr.v1->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_ADD:
+      case OPTYPE_SUBTRACT:
+      case OPTYPE_MULTIPLY:
+      case OPTYPE_DIVIDE:
+      case OPTYPE_MOD:
+      case OPTYPE_REM:
+      case OPTYPE_CONCAT:
+      case OPTYPE_EQ:
+      case OPTYPE_LT:
+      case OPTYPE_GT:
+      case OPTYPE_NE:
+      case OPTYPE_GE:
+      case OPTYPE_LE:
+      case OPTYPE_AND:
+      case OPTYPE_OR:
+      case OPTYPE_XOR:
+      case OPTYPE_AND4B:
+      case OPTYPE_OR4B:
+      case OPTYPE_XOR4B:
+      case OPTYPE_SHL:
+      case OPTYPE_SHR:
+      case OPTYPE_ROTL:
+      case OPTYPE_ROTR:
+      case OPTYPE_INT2BIT:
+      case OPTYPE_INT2HEX:
+      case OPTYPE_INT2OCT:
+        u.expr.v1->set_force_gen_temp();
+        u.expr.v2->set_force_gen_temp();
+        break;
+      case OPTYPE_UNICHAR2OCT: // v1 [v2]
+      case OPTYPE_OCT2UNICHAR:
+      case OPTYPE_ENCODE_BASE64:
+        u.expr.v1->set_force_gen_temp();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_SUBSTR:
+      case OPTYPE_ENCODE:
+        u.expr.ti1->set_force_gen_temp();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->set_force_gen_temp();
+        }
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_REGEXP:
+        u.expr.ti1->set_force_gen_temp();
+        u.expr.t2->set_force_gen_temp();
+        u.expr.v3->set_force_gen_temp();
+        break;
+      case OPTYPE_DECOMP:
+        u.expr.v1->set_force_gen_temp();
+        u.expr.v2->set_force_gen_temp();
+        u.expr.v3->set_force_gen_temp();
+        break;
+      case OPTYPE_REPLACE:
+        u.expr.ti1->set_force_gen_temp();
+        u.expr.v2->set_force_gen_temp();
+        u.expr.v3->set_force_gen_temp();
+        u.expr.ti4->set_force_gen_temp();
+        break;
+      case OPTYPE_ISTEMPLATEKIND:
+        u.expr.ti1->set_force_gen_temp();
+        u.expr.v2->set_force_gen_temp();
+        break;
+      case OPTYPE_VALUEOF:
+        if (u.expr.subrefs2 != NULL) {
+          for (size_t i = 0; i < u.expr.subrefs2->get_nof_refs(); ++i) {
+            Ttcn::FieldOrArrayRef* subref = u.expr.subrefs2->get_ref(i);
+            if (subref->get_type() == Ttcn::FieldOrArrayRef::ARRAY_REF) {
+              subref->get_val()->set_force_gen_temp();
+            }
+          }
+        }
+        // fall through
+      case OPTYPE_LENGTHOF:
+      case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
+      case OPTYPE_ISPRESENT:
+      case OPTYPE_TTCN2STRING:
+        u.expr.ti1->set_force_gen_temp();
+        break;
+      case OPTYPE_ENCVALUE_UNICHAR:
+        u.expr.ti1->set_force_gen_temp();
+        if (u.expr.v2 != NULL) {
+          u.expr.v2->set_force_gen_temp();
+        }
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->set_force_gen_temp();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_DECVALUE_UNICHAR:
+        if (u.expr.v3 != NULL) {
+          u.expr.v3->set_force_gen_temp();
+        }
+        if (u.expr.v4 != NULL) {
+          u.expr.v4->set_force_gen_temp();
+        }
+        if (u.expr.v5 != NULL) {
+          u.expr.v5->set_force_gen_temp();
+        }
+        break;
+      case OPTYPE_ISCHOSEN_T:
+        u.expr.t1->set_force_gen_temp();
+        break;
+      case OPTYPE_MATCH:
+        u.expr.v1->set_force_gen_temp();
+        u.expr.t2->set_force_gen_temp();
+        break;
+      case OPTYPE_ANY2UNISTR:
+      case OPTYPE_LOG2STR:
+        u.expr.logargs->set_force_gen_temp();
+        break;
+      default:
+        break;
+      }
+    default:
+      break;
     }
   }
 
@@ -14257,6 +14686,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         u.expr.ti1->chk_lazyfuzzy_par();
@@ -14287,7 +14718,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         u.expr.t1->chk_lazyfuzzy_par();
         break;
       case OPTYPE_MATCH:
@@ -14481,6 +14911,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::generate_code_expr(expression_struct *expr)
   {
+    if (has_out_par()) {
+      set_force_gen_temp();
+    }
     if (has_single_expr()) {
       expr->expr = mputstr(expr->expr, get_single_expr().c_str());
     } else {
@@ -14524,11 +14957,35 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         expr->expr = mputstr(expr->expr, tmp_id_str);
         break; }
       case V_REFD: {
+        Type *my_gov = my_governor != NULL ? my_governor->get_type_refd_last() : 
+          get_expr_governor_last();
         if (!get_needs_conversion()) {
-          u.ref.ref->generate_code_const_ref(expr);
+          expression_struct ref_expr;
+          Code::init_expr(&ref_expr);
+          u.ref.ref->generate_code_const_ref(&ref_expr);
+          if (ref_expr.preamble != NULL) {
+            expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
+          }
+          if (force_gen_temp) {
+            // either this value or a different value/template in the expression
+            // is a reference to a function call with 'out' parameters,
+            // so we need to use a temporary for this referenced value
+            const string& tmp_id = get_temporary_id();
+            expr->preamble = mputprintf(expr->preamble,
+              "%s %s = %s;\n"
+              "%s",
+              my_gov->get_genname_value(my_scope).c_str(), tmp_id.c_str(), ref_expr.expr,
+              ref_expr.postamble != NULL ? ref_expr.postamble : "");
+            expr->expr = mputstr(expr->expr, tmp_id.c_str());
+          }
+          else {
+            expr->expr = mputstr(expr->expr, ref_expr.expr);
+            if (ref_expr.postamble != NULL) {
+              expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
+            }
+          }
+          Code::free_expr(&ref_expr);
         } else {
-          Type *my_gov = my_governor != NULL ? my_governor->get_type_refd_last() : 
-            get_expr_governor_last();
           Type *refd_gov = u.ref.ref->get_refd_assignment()->get_Type()
             ->get_field_type(u.ref.ref->get_subrefs(),
             Type::EXPECTED_DYNAMIC_VALUE)->get_type_refd_last();
@@ -14603,6 +15060,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (get_code_generated()) return str;
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
       str = err_descrs->generate_code_init_str(NULL, str, err_descr_prefix + name);
+    }
+    if (has_out_par()) {
+      set_force_gen_temp();
     }
     switch (valuetype) {
     case V_NULL:
@@ -15476,12 +15936,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case OPTYPE_COMP_RUNNING_ALL: // -
       expr->expr=mputstr(expr->expr,
                          "TTCN_Runtime::component_running(ALL_COMPREF)");
-      break;
-     // v1
-      u.expr.v1->generate_code_expr(expr);
-      if(u.expr.v1->get_valuetype() == V_REFD)
-        generate_code_expr_optional_field_ref(expr, u.expr.v1->get_reference());
-      expr->expr = mputstr(expr->expr, ".alive()");
       break;
     case OPTYPE_COMP_ALIVE_ANY: // -
       expr->expr = mputstr(expr->expr,
@@ -16935,9 +17389,26 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       } else {
         expression_struct expr;
         Code::init_expr(&expr);
-        expr.expr = mputprintf(expr.expr, "%s = ", name);
         u.ref.ref->generate_code_const_ref(&expr);
-        str = Code::merge_free_expr(str, &expr);
+        if (expr.preamble != NULL) {
+          str = mputstr(str, expr.preamble);
+        }
+        if (force_gen_temp) {
+          string tmp_id = get_temporary_id();
+          str = mputprintf(str,
+            "%s %s = %s;\n"
+            "%s"
+            "%s = %s;\n",
+            get_expr_governor_last()->get_genname_value(my_scope).c_str(),
+            tmp_id.c_str(), expr.expr, expr.postamble != NULL ? expr.postamble : "",
+            name, tmp_id.c_str());
+        }
+        else {
+          str = mputprintf(str,
+            "%s = %s;\n"
+            "%s", name, expr.expr, expr.postamble != NULL ? expr.postamble : "");
+        }
+        Code::free_expr(&expr);
       }
     } else {
       // the referred value is available at compile time
@@ -17198,6 +17669,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       Type *type = my_governor->get_type_refd_last();
       return type->get_nof_comps() == 0; }
     case V_REFD: {
+      if (force_gen_temp) {
+        return false;
+      }
       Value *v_last = get_value_refd_last();
       // If the above call hit an error and set_valuetype(V_ERROR),
       // then u.ref.ref has been freed. Avoid the segfault.
@@ -18044,6 +18518,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         u.expr.ti1->chk_defpar_in_class(default_ctor, in_base_call, in_method);
@@ -18084,7 +18560,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         u.expr.t1->chk_defpar_in_class(default_ctor, in_base_call, in_method);
         break;
       case OPTYPE_MATCH:
@@ -18282,6 +18757,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         u.expr.ti1->chk_class_member(p_class);
@@ -18322,7 +18799,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         u.expr.t1->chk_class_member(p_class);
         break;
       case OPTYPE_MATCH:
@@ -18516,6 +18992,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         u.expr.ti1->set_gen_class_defpar_prefix();
@@ -18552,7 +19030,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         u.expr.t1->set_gen_class_defpar_prefix();
         break;
       case OPTYPE_MATCH:
@@ -18752,6 +19229,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         // fall through
       case OPTYPE_LENGTHOF:
       case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
       case OPTYPE_ISPRESENT:
       case OPTYPE_TTCN2STRING:
         u.expr.ti1->set_gen_class_base_call_postfix();
@@ -18792,7 +19271,6 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         break; }
       case OPTYPE_ISCHOSEN_T:
-      case OPTYPE_ISVALUE:
         u.expr.t1->set_gen_class_base_call_postfix();
         break;
       case OPTYPE_MATCH:

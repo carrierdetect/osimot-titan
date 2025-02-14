@@ -188,6 +188,103 @@ testcase tc_param_out_imported() runs on CT {
   }
 }
 
+function f4(in integer p1, out integer p2) return integer {
+  p2 := p1 + 1;
+  return p1;
+}
+
+function f_return(out integer p) return integer {
+  return f4(2, p);
+}
+
+testcase tc_param_out_return() runs on CT {
+  var integer v_out := 0;
+  var integer v_ret := f_return(v_out);
+  if (v_out != 3) {
+    setverdict(fail, "invalid 'out' parameter: ", v_out);
+  }
+  if (v_ret != 2) {
+    setverdict(fail, "invalid return value: ", v_ret);
+  }
+  setverdict(pass);
+}
+
+function f5(in integer p1, inout integer p2) return integer {
+  p2 := p1 + 1;
+  return p1;
+}
+
+function f6(in integer p1, out charstring p2) return integer {
+  p2 := "ab";
+  return p1;
+}
+
+function f7(in integer p1, out template integer p2) return template integer {
+  p2 := p1 + 1;
+  return p1;
+}
+
+testcase tc_param_out_lhs_ref() runs on CT {
+  var integer a, b;
+  a := 1;
+  
+  b := f4(a, b);
+  if (b != 1) {
+    setverdict(fail, "#1: ", b);
+  }
+  
+  b := f5(4, a) + f4(a, b);
+  if (b != 9) {
+    setverdict(fail, "#2: ", b);
+  }
+  
+  var charstring cs;
+  cs := int2str(f6(12, cs));
+  if (cs != "12") {
+    setverdict(fail, "#3: ", cs);
+  }
+  
+  cs := log2str(f5(25, a), ", ", f6(a, cs));
+  if (cs != "25, 26") {
+    setverdict(fail, "#4: ", cs);
+  }
+  
+  var template integer vt;
+  vt := f7(2, vt);
+  var template integer vt_exp := 2;
+  if (log2str(vt) != log2str(vt_exp)) {
+    setverdict(fail, "#5: ", b);
+  }
+  
+  if (f4(4, b) == 4) {
+    if (b != 5) {
+      setverdict(fail, "#6: ", b);
+    }
+  }
+  else {
+    setverdict(fail, "#6: invalid return value");
+  }
+  
+  if (isvalue(f4(4, b))) {
+    if (b != 5) {
+      setverdict(fail, "#7: ", b);
+    }
+  }
+  else {
+    setverdict(fail, "#7: is not a value");
+  }
+  
+  if (isbound(f4(4, b))) {
+    if (b != 5) {
+      setverdict(fail, "#8: ", b);
+    }
+  }
+  else {
+    setverdict(fail, "#8: is not bound");
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_param_out());
   execute(tc_param_out_defval());
@@ -209,6 +306,8 @@ control {
   execute(tc_param_out_testcase(-2, -));
   execute(tc_param_out_testcase(3));
   execute(tc_param_out_imported());
+  execute(tc_param_out_return());
+  execute(tc_param_out_lhs_ref());
 }
 
 }
