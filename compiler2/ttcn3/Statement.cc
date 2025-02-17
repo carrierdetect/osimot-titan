@@ -10557,6 +10557,9 @@ error:
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
           }
+          if (refd_ass->get_Type()->is_address()) {
+            rhs_name += string("()");
+          }
           if (val->can_use_increment(ref)) {
             switch (val->get_optype()) {
             case Value::OPTYPE_ADD:
@@ -10697,6 +10700,9 @@ error:
           }
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
+          }
+          if (refd_ass->get_Type()->is_address()) {
+            rhs_name += string("()");
           }
           if (Common::Type::T_SEQOF == templ->get_my_governor()->get_typetype() ||
               Common::Type::T_ARRAY == templ->get_my_governor()->get_typetype()) {

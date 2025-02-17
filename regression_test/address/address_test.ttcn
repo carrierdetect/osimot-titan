@@ -219,6 +219,8 @@ function f_defpar(in address p := null, in template PT2.address pt := null) {
   }
 }
 
+function f_int(in integer p) return integer { return p; }
+
 testcase tc_address_other() runs on CT system CT {
   var address v1 := null;
   if (isbound(v1)) {
@@ -241,6 +243,11 @@ testcase tc_address_other() runs on CT system CT {
     setverdict(fail, "v2 is not present");
   }
   f_defpar();
+  v2 := { 3, "b" };
+  cvt_addr := { 2, "a" };
+  if (f_int(v2.num) != 3) {
+    setverdict(fail, "invalid return value with parameter v2.num");
+  }
   setverdict(pass);
 }
 

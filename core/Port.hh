@@ -672,9 +672,16 @@ public:
     return ptr == NULL || *ptr != p_val;
   }
 
-  T& operator()() const { // all access to the actual address value is done through this operator
+  const T& operator()() const { // all access to the actual address value is done through this operator
     if (ptr == NULL) {
       TTCN_error("Accessing a null address value.");
+    }
+    return *ptr;
+  }
+
+  T& operator()() { // all access to the actual address value is done through this operator
+    if (ptr == NULL) {
+      ptr = new T;
     }
     return *ptr;
   }
@@ -837,9 +844,16 @@ public:
     return *this;
   }
 
-  T_template& operator()() const { // all access to the actual address template is done through this operator
+  const T_template& operator()() const { // all access to the actual address template is done through this operator
     if (ptr == NULL) {
       TTCN_error("Accessing a null address template.");
+    }
+    return *ptr;
+  }
+
+  T_template& operator()() { // all access to the actual address template is done through this operator
+    if (ptr == NULL) {
+      ptr = new T_template;
     }
     return *ptr;
   }

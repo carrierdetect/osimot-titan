@@ -1700,11 +1700,11 @@ namespace Ttcn {
     generate_class_specific_expr(&this_expr);
     string exception_postfix;
     if (ass->get_asstype() == Common::Assignment::A_EXCEPTION ||
-        (gen_func_call_operator &&
-         (ass->get_asstype() == Common::Assignment::A_CONST ||
-          ass->get_asstype() == Common::Assignment::A_VAR) &&
-         (ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT ||
-          ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_TIMER))) {
+        (gen_func_call_operator && (ass->get_Type()->is_address() ||
+         ((ass->get_asstype() == Common::Assignment::A_CONST ||
+           ass->get_asstype() == Common::Assignment::A_VAR) &&
+          (ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_PORT ||
+           ass->get_Type()->get_type_refd_last()->get_typetype() == Common::Type::T_TIMER))))) {
       exception_postfix = "()";
     }
     string lazy_fuzzy_postfix;
