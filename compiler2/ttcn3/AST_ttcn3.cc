@@ -6463,10 +6463,15 @@ namespace Ttcn {
         str = mputstr(str, expr.preamble);
       }
       if (altstep_main_def) {
-        str = mputprintf(str, "static Lazy_Fuzzy_Var< %s > %s(%s);\n",
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
           type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE");
         if (initial_value != NULL) {
-          str = mputprintf(str, "if (first_alt_run) %s = %s;\n", genname_str, expr.expr);
+          str = mputprintf(str,
+            "static Lazy_Fuzzy_Var< %s > %s_init(%s);\n"
+            "if (first_alt_run) %s_init = %s;\n"
+            "%s = %s_init;\n",
+            type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE",
+            genname_str, expr.expr, genname_str, genname_str);
         }
       }
       else {
@@ -6482,20 +6487,26 @@ namespace Ttcn {
         type_name.c_str(), genname_str, initial_value->get_single_expr().c_str());
     } else {
       // use the default constructor
-      str = mputprintf(str, "%s%s %s;\n",
-        altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
+      str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
       if (initial_value) {
         // the initial value is assigned using subsequent statements
         string address_postfix;
         if (type->is_address() && !initial_value->has_single_expr()) {
           address_postfix = "()";
         }
+        string init_name = t_genname;
         if (altstep_main_def) {
-          str = mputstr(str, "if (first_alt_run) {\n");
+          init_name += "_init";
+          str = mputprintf(str,
+            "static %s %s;\n"
+            "if (first_alt_run) {\n",
+            type_name.c_str(), init_name.c_str());
         }
-        str = initial_value->generate_code_init(str, (t_genname + address_postfix).c_str());
+        str = initial_value->generate_code_init(str, (init_name + address_postfix).c_str());
         if (altstep_main_def) {
-          str = mputstr(str, "}\n");
+          str = mputprintf(str,
+            "}\n"
+            "%s = %s;\n", genname_str, init_name.c_str());
         }
       }
     }
@@ -6890,10 +6901,15 @@ namespace Ttcn {
         str = mputstr(str, expr.preamble);
       }
       if (altstep_main_def) {
-        str = mputprintf(str, "static Lazy_Fuzzy_Var< %s > %s(%s);\n",
+        str = mputprintf(str, "Lazy_Fuzzy_Var< %s > %s(%s);\n",
           type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE");
         if (initial_value != NULL) {
-          str = mputprintf(str, "if (first_alt_run) %s = %s;\n", genname_str, expr.expr);
+          str = mputprintf(str,
+            "static Lazy_Fuzzy_Var< %s > %s_init(%s);\n"
+            "if (first_alt_run) %s_init = %s;\n"
+            "%s = %s_init;\n",
+            type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE",
+            genname_str, expr.expr, genname_str, genname_str);
         }
       }
       else {
@@ -6909,21 +6925,28 @@ namespace Ttcn {
         type_name.c_str(), genname_str, initial_value->get_single_expr(false).c_str());
     } else {
       // Use the default constructor.
-      str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
+      str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
       if (initial_value) {
         // The initial value is assigned using subsequent statements.
         string address_postfix;
         if (type->is_address() && !initial_value->has_single_expr()) {
           address_postfix = "()";
         }
+        string init_name = t_genname;
         if (altstep_main_def) {
-          str = mputstr(str, "if (first_alt_run) {\n");
+          init_name += "_init";
+          str = mputprintf(str,
+            "static %s %s;\n"
+            "if (first_alt_run) {\n",
+            type_name.c_str(), init_name.c_str());
         }
         if (use_runtime_2 && TypeConv::needs_conv_refd(initial_value))
-          str = TypeConv::gen_conv_code_refd(str, genname_str, initial_value);
-        else str = initial_value->generate_code_init(str, (t_genname + address_postfix).c_str());
+          str = TypeConv::gen_conv_code_refd(str, init_name.c_str(), initial_value);
+        else str = initial_value->generate_code_init(str, (init_name.c_str() + address_postfix).c_str());
         if (altstep_main_def) {
-          str = mputstr(str, "}\n");
+          str = mputprintf(str,
+            "}\n"
+            "%s = %s;\n", genname_str, init_name.c_str());
         }
       }
     }
