@@ -7617,6 +7617,7 @@ bool Type::chk_this_template_Str(Template *t, namedbool out_inout_par_allowed, n
       if (target->get_Type() != NULL && target_type->is_ref()) {
         target_type = target_type->get_type_refd();
       }
+      target->get_Template()->set_my_governor(target_type);
       self_ref = target_type->chk_this_template_generic(
         target->get_Template(), (target->get_DerivedRef() != NULL) ?
         INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED,

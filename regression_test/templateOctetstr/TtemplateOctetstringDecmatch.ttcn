@@ -241,6 +241,18 @@ testcase tc_PDU103_6()runs on CT {
   log("tl_Message2: ", tl_Message2);
  // log(match(vl_msg, t_Message2))
 }
+
+// compile-only test
+type record R {
+  octetstring s
+} with {
+  variant "";
+}
+template R T (template octetstring ts := ?) := {
+ s := ts
+}
+template R T1 := T(decmatch T);
+
 control {
   execute( tc_PDU101_1());
   execute(tc_PDU101_1param());
