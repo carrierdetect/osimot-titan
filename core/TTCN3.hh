@@ -44,7 +44,6 @@
 #endif
 
 #include "version.h"
-#include <cversion.h>
 #include <cstring>
 
 #include "JSON.hh"
