@@ -148,6 +148,7 @@ namespace Common {
     case V_UNDEF_LOWERID_PARD:
       u.ref.ref=p.u.ref.ref->clone();
       u.ref.refd_last=0;
+      u.ref.implicit_omit = p.u.ref.implicit_omit;
       break;
     case V_NAMEDBITS:
       for(size_t i=0; i<p.u.ids->size(); i++) {
@@ -1829,6 +1830,7 @@ namespace Common {
     case V_UNDEF_LOWERID_PARD:
       u.ref.ref = p_ref;
       u.ref.refd_last = 0;
+      u.ref.implicit_omit = false;
       break;
     case V_REFER:
       u.refered = p_ref;
@@ -3188,6 +3190,7 @@ namespace Common {
 	u.ref.ref->set_fullname(get_fullname());
         u.ref.ref->set_location(*this);
         u.ref.refd_last = 0;
+        u.ref.implicit_omit = false;
         break;
       default:
         FATAL_ERROR("Value::set_valuetype()");
@@ -10355,6 +10358,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         valuetype = V_REFD;
         u.ref.ref = ref;
         u.ref.refd_last = this;
+        u.ref.implicit_omit = false;
         set_my_governor(type->get_type_refd_last());
         delete type;
       }
@@ -10566,6 +10570,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       FATAL_ERROR("Value::add_id()");
     } // switch
   }
+
+  void Value::set_implicit_omit()
+  {
+    if (valuetype == V_REFD) {
+      u.ref.implicit_omit = true;
+    }
+  }
   
   void Value::use_default_alternative(Type* p_union_type)
   {
@@ -10654,7 +10665,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
               destroy_refch = true;
             }
             if (refch->add(get_fullname())) {
-              if (ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
+              if (u.ref.implicit_omit || ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
                 // class members are considered unfoldable, because their initial
                 // values can be changed in the constructor
                 u.ref.refd_last = this;
@@ -10665,10 +10676,17 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
                 ->get_refd_sub_value(subrefs, 0,
                     u.ref.ref->getUsedInIsbound(), refch);
                 if (v_refd) {
-                  Value *v_last = v_refd->get_value_refd_last(refch);
-                  // in case of circular recursion the valuetype is already set
-                  // to V_ERROR, so don't set the cache
-                  if (valuetype == V_REFD) u.ref.refd_last = v_last;
+                  if (subrefs != NULL && v_refd == ass->get_Value()) {
+                    // v_refd is a reference, that does not have the same subreferences as
+                    // this value's reference, so it can't be the last referenced value 
+                    u.ref.refd_last = this;
+                  }
+                  else {
+                    Value *v_last = v_refd->get_value_refd_last(refch);
+                    // in case of circular recursion the valuetype is already set
+                    // to V_ERROR, so don't set the cache
+                    if (valuetype == V_REFD) u.ref.refd_last = v_last;
+                  }
                 } else if (subrefs && subrefs->has_unfoldable_index()) {
                   u.ref.refd_last = this;
                 } else if (u.ref.ref->getUsedInIsbound()) {

@@ -6956,6 +6956,28 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
 	"}\n"
 	"}\n\n");
 
+    /* set implicit omit function, recursive */
+    def = mputstr(def, "  void set_implicit_omit();\n");
+    src = mputprintf(src,
+      "void %s_template::set_implicit_omit()\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) return;\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].isOptional || (asn1_enc_only && sdef->elements[i].isDefault)) {
+        src = mputprintf(src,
+          "if (!%s().is_bound()) %s() = %s;\n"
+          "else %s().set_implicit_omit();\n",
+          sdef->elements[i].name, sdef->elements[i].name,
+          (asn1_enc_only && sdef->elements[i].isDefault) ? sdef->elements[i].defvalname : "OMIT_VALUE",
+          sdef->elements[i].name);
+      } else {
+        src = mputprintf(src,
+          "if (%s().is_bound()) %s().set_implicit_omit();\n",
+          sdef->elements[i].name, sdef->elements[i].name);
+      }
+    }
+    src = mputstr(src, "}\n\n");
+
     if (!sdef->containsClass) {
       /*encode_text function*/
       def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");
@@ -8934,6 +8956,21 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
       src = mputprintf(src,
         "boolean %s_template::fld_sensitive(int field_index) const "
         "{ return sensitive_fields[field_index]; }\n\n", name);
+    }
+
+    if (sdef->nElements > 0) {
+      def = mputstr(def,
+        "static const boolean optional_fields[];\n"
+        "boolean fld_optional(int field_index) const;\n\n");
+      src = mputprintf(src, "const boolean %s_template::optional_fields[] = ", name);
+      for (i = 0; i < sdef->nElements; i++) {
+        src = mputprintf(src, "%c %s",
+          (i > 0 ? ',' : '{'), sdef->elements[i].isOptional ? "TRUE" : "FALSE");
+      }
+      src = mputstr(src, " };\n");
+      src = mputprintf(src,
+        "boolean %s_template::fld_optional(int field_index) const "
+        "{ return optional_fields[field_index]; }\n\n", name);
     }
 
     def = mputstr(def, "};\n\n");

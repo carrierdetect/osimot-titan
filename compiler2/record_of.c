@@ -2371,6 +2371,15 @@ void defRecordOfClassMemAllocOptimized(const struct_of_def *sdef, output_struct 
     sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
     sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
 
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src,
+    "void %s::set_implicit_omit()\n{\n"
+    "if (n_elements < 0) return;\n"
+    "for (int i = 0; i < n_elements; i++) {\n"
+    "if (value_elements[i].is_bound()) value_elements[i].set_implicit_omit();\n"
+    "}\n}\n\n", name);
+
   /* set_param function */ /* this is an exact copy of the previous one in this source file, if we didn't forget... */
   def = mputstr(def, "void set_param(Module_Param& param);\n");
   src = mputprintf(src,
@@ -5140,6 +5149,15 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}\n"
     "return FALSE;\n"
     "}\n\n", name);
+
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src,
+    "void %s_template::set_implicit_omit()\n{\n"
+    "if (template_selection != SPECIFIC_VALUE) return;\n"
+    "for (int i = 0; i < single_value.n_elements; i++) {\n"
+    "if (single_value.value_elements[i] != NULL) single_value.value_elements[i]->set_implicit_omit();\n"
+    "}\n}\n\n", name);
 
   if (!sdef->containsClass) {
     /* set_param() */

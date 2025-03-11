@@ -162,6 +162,9 @@ public:
 
   virtual ~Base_Template() { }
 #endif
+
+  /** Do nothing for non-structured types. */
+  VIRTUAL_IF_RUNTIME_2 void set_implicit_omit() { }
 };
 
 class Restricted_Length_Template : public Base_Template
@@ -366,6 +369,7 @@ public:
     const Restricted_Length_Template *template_ptr,
     int index_value, int index_template, boolean legacy);
 
+  virtual void set_implicit_omit();
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
   boolean is_present(boolean legacy = FALSE) const;
@@ -488,6 +492,7 @@ public:
     const Base_Type *value_ptr, int value_index,
     const Restricted_Length_Template *template_ptr, int template_index, boolean legacy);
 
+  virtual void set_implicit_omit();
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
   boolean is_present(boolean legacy = FALSE) const;
@@ -562,6 +567,8 @@ protected:
 
   virtual boolean fld_sensitive(int /*field_index*/) const { return FALSE; }
 
+  virtual boolean fld_optional(int /*field_index*/) const { return FALSE; }
+
 public:
   Base_Template* clone() const;
 
@@ -570,6 +577,7 @@ public:
   boolean matchv(const Base_Type* other_value, boolean legacy) const;
   void log_matchv(const Base_Type* match_value, boolean legacy) const;
 
+  virtual void set_implicit_omit();
   void encode_text(Text_Buf& text_buf) const;
   void decode_text(Text_Buf& text_buf);
   boolean is_present(boolean legacy = FALSE) const;

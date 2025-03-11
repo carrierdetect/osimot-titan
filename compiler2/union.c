@@ -3681,6 +3681,20 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n"
     "}\n\n");
 
+  /* set implicit omit function, recursive */
+  def = mputstr(def, "  void set_implicit_omit();\n");
+  src = mputprintf(src,
+    "void %s_template::set_implicit_omit()\n{\n"
+    "if (template_selection != SPECIFIC_VALUE) return;\n"
+    "switch (single_value.union_selection) {\n", name);
+  for (i = 0; i < sdef->nElements; i++) {
+    src = mputprintf(src,
+      "case %s_%s:\n"
+      "single_value.field_%s->set_implicit_omit(); break;\n",
+      selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
+  }
+  src = mputstr(src, "default: break;\n}\n}\n\n");
+
   if (!sdef->containsClass) {
     /* encode_text function */
     def = mputstr(def, "void encode_text(Text_Buf& text_buf) const;\n");

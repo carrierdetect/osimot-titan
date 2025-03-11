@@ -4808,6 +4808,9 @@ namespace Ttcn {
       }
       if (value != NULL) {
         value_under_check = true;
+        if (has_implicit_omit_attr()) {
+          value->set_implicit_omit();
+        }
         namedbool class_member_init = my_scope->is_class_scope() ?
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
         type->chk_this_value(value, 0, Type::EXPECTED_STATIC_VALUE, WARNING_FOR_INCOMPLETE,
@@ -4893,9 +4896,6 @@ namespace Ttcn {
         cdef.post = update_location_object(cdef.post);
         cdef.post = value->generate_code_init(cdef.post,
           (value->get_lhs_name() + address_postfix).c_str());
-        if (my_scope->is_class_scope() && has_implicit_omit_attr()) {
-          cdef.post = mputprintf(cdef.post, "const_%s.set_implicit_omit();\n", get_genname().c_str());
-        }
       } else {
         string err_descr_prefix;
         if (in_class) {
@@ -4904,6 +4904,10 @@ namespace Ttcn {
         cdef.init = update_location_object(cdef.init);
         cdef.init = value->generate_code_init(cdef.init,
           (value->get_lhs_name() + address_postfix).c_str(), err_descr_prefix);
+      }
+      if (has_implicit_omit_attr() && (value->is_ref() ||
+          (value->is_unfoldable() && my_scope->is_class_scope()))) {
+        cdef.post = mputprintf(cdef.post, "const_%s.set_implicit_omit();\n", get_genname().c_str());
       }
     }
     else {
@@ -5639,6 +5643,9 @@ namespace Ttcn {
     }
 
     if (body != NULL) {
+      if (has_implicit_omit_attr()) {
+        body->set_implicit_omit();
+      }
       namedbool class_member_init = my_scope->is_class_scope() ?
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
       type->chk_this_template_generic(body,
@@ -6054,6 +6061,11 @@ namespace Ttcn {
           cdef.init = mputprintf(cdef.init, "%s.set_err_descr(&%s%s_%lu_err_descr);\n",
             body->get_lhs_name().c_str(), err_descr_prefix.c_str(), body->get_lhs_name().c_str(),
             static_cast<unsigned long>( body->get_err_descr()->get_descr_index(NULL) ));
+        }
+        if (has_implicit_omit_attr() &&
+            (body->get_templatetype() == Template::TEMPLATE_REFD ||
+             (body->get_templatetype() == Template::SPECIFIC_VALUE && body->get_specific_value()->is_ref()))) {
+          cdef.init = mputprintf(cdef.init, "%s.set_implicit_omit();\n", body->get_lhs_name().c_str());
         }
       }
       else { // no template body

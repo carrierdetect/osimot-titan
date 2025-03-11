@@ -1513,6 +1513,18 @@ void Record_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy
   }
 }
 
+void Record_Of_Template::set_implicit_omit()
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    return;
+  }
+  for (int elem_count = 0; elem_count < single_value.n_elements; ++elem_count) {
+    if (single_value.value_elements[elem_count]->is_bound()) {
+      single_value.value_elements[elem_count]->set_implicit_omit();
+    }
+  }
+}
+
 void Record_Of_Template::encode_text(Text_Buf& text_buf) const
 {
   encode_text_permutation(text_buf);
@@ -2637,6 +2649,18 @@ void Set_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
   }
 }
 
+void Set_Of_Template::set_implicit_omit()
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    return;
+  }
+  for (int elem_count = 0; elem_count < single_value.n_elements; ++elem_count) {
+    if (single_value.value_elements[elem_count]->is_bound()) {
+      single_value.value_elements[elem_count]->set_implicit_omit();
+    }
+  }
+}
+
 void Set_Of_Template::encode_text(Text_Buf& text_buf) const
 {
   encode_text_restricted(text_buf);
@@ -3441,6 +3465,26 @@ void Record_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
       log();
       if (matchv(match_value, legacy)) TTCN_Logger::log_event_str(" matched");
       else TTCN_Logger::log_event_str(" unmatched");
+    }
+  }
+}
+
+void Record_Template::set_implicit_omit()
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    return;
+  }
+  for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
+    if (fld_optional(elem_count)) {
+      if (single_value.value_elements[elem_count]->is_bound()) {
+        single_value.value_elements[elem_count]->set_implicit_omit();
+      }
+      else {
+        single_value.value_elements[elem_count]->set_value(OMIT_VALUE);
+      }
+    }
+    else if (single_value.value_elements[elem_count]->is_bound()) {
+      single_value.value_elements[elem_count]->set_implicit_omit();
     }
   }
 }

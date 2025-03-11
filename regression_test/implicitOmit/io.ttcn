@@ -589,6 +589,45 @@ testcase tc_io_embedded_optional() runs on O {
   setverdict(pass);
 }
 
+// Implicit omit for references to constants and templates
+type record MyRecord4 { 
+  integer f1, 
+  integer f2 optional
+}
+
+type record of union {
+  integer i,
+  MyRecord4 r
+} EmbeddedMyRecord4
+
+const MyRecord4 c_rec4_orig := { f1 := 1 }
+const MyRecord4 c_rec4_ref := c_rec4_orig with { optional "implicit omit" }
+
+template MyRecord4 t_rec4_orig := { 1, - }
+template MyRecord4 t_rec4_ref := t_rec4_orig with { optional "implicit omit" }
+
+const EmbeddedMyRecord4 c_emb4_orig := { { r := { f1 := 1 } }, { i := 3 } };
+const EmbeddedMyRecord4 c_emb4_ref := c_emb4_orig with { optional "implicit omit" }
+
+template EmbeddedMyRecord4 t_emb4_orig := { { r := { f1 := 1 } }, { i := 3 } };
+template EmbeddedMyRecord4 t_emb4_ref := t_emb4_orig with { optional "implicit omit" }
+
+testcase tc_io_reference() runs on O {
+  if (not isbound(c_rec4_ref) or c_rec4_ref.f2 != omit) {
+    setverdict(fail, "c_rec4_ref: ", c_rec4_ref);
+  }
+  if (not isbound(t_rec4_ref) or log2str(t_rec4_ref.f2) != "omit") {
+    setverdict(fail, "t_rec4_ref: ", t_rec4_ref);
+  }
+  if (not isbound(c_emb4_ref) or c_emb4_ref[0].r.f2 != omit) {
+    setverdict(fail, "c_emb4_ref: ", c_emb4_ref);
+  }
+  if (not isbound(t_emb4_ref) or log2str(t_emb4_ref[0].r.f2) != "omit") {
+    setverdict(fail, "t_emb4_ref: ", t_emb4_ref);
+  }
+  setverdict(pass);
+}
+
 control {
 execute(tc12());
 execute(tc1ab());
@@ -633,6 +672,7 @@ execute(tc_io_embedded());
 execute(tc_io_notused());
 execute(tc_io_asn_record_empty());
 execute(tc_io_embedded_optional());
+execute(tc_io_reference());
 }
 with {
   optional "implicit omit"

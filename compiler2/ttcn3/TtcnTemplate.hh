@@ -97,6 +97,7 @@ namespace Ttcn {
       Value *specific_value;
       struct {
         Reference *ref;
+        bool implicit_omit;
 	Template *refd; /**< cache */
         Template *refd_last; /**< cache */
       } ref;
@@ -308,6 +309,7 @@ namespace Ttcn {
 
     void set_base_template(Template *p_base) { base_template = p_base; }
     Template *get_base_template() const { return base_template; }
+    void set_implicit_omit();
 
     /** Returns the condition for the completeness of template body \a this,
      * which is a 'record of' or 'set of' template.
