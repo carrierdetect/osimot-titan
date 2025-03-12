@@ -183,9 +183,7 @@ INTEGER& INTEGER::operator++()
 {
   must_bound("Unbound integer operand of unary increment operator.");
   if (likely(native_flag)) {
-    unsigned int result_u = val.native + 1;
-    int result = val.native + 1;
-    if (unlikely((static_cast<int>(result_u) != result) || (val.native > 0 && result < 0))) {
+    if (unlikely(val.native == INT_MAX)) {
       BIGNUM *val_openssl = to_openssl(val.native);
       BIGNUM *one = BN_new();
       BN_set_word(one, 1);
@@ -284,24 +282,20 @@ INTEGER INTEGER::operator+(const INTEGER& other_value) const
     ? (other_value.val.native < 0) : BN_is_negative(other_value.val.openssl);
   if (!this_neg && other_value_neg) return operator-(-other_value);
   if (this_neg && !other_value_neg) return other_value.operator-(-(*this));
+  // at this point the values are either both positive or both negative
   if (likely(native_flag)) {
     if (likely(other_value.native_flag)) {
-      boolean result_neg = this_neg && other_value_neg;
-      unsigned int result_u = val.native + other_value.val.native;
-      int result = val.native + other_value.val.native;
-      if ((static_cast<int>(result_u) != result) || (!result_neg &&
-        result < 0) || (result_neg && result > 0)) {
-        // We can safely assume that the sum of two non-negative int values
-        // fit in an unsigned int.  limits.h says:
-        // # define INT_MAX 2147483647
-        // # define UINT_MAX 4294967295
+      // check int overflow/underflow pre-emptively
+      if (unlikely((!this_neg && (val.native > INT_MAX - other_value.val.native)) ||
+                   (this_neg && (val.native < INT_MIN - other_value.val.native)))) {
         BIGNUM *this_int = to_openssl(val.native);
         BIGNUM *other_val_int = to_openssl(other_value.val.native);
         BN_add(this_int, this_int, other_val_int);
         BN_free(other_val_int);
         return INTEGER(this_int);
-      } else {
-        return INTEGER(result);
+      }
+      else {
+        return INTEGER(val.native + other_value.val.native);
       }
     } else {
       // int (>= 0) + BIGNUM == BIGNUM.

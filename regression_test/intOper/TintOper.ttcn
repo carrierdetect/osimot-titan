@@ -1232,6 +1232,28 @@ testcase tc_runtimeExprEval() runs on intOper_comptype {
     if(ispresent(t_i(1,2*vl_i))) {setverdict(pass)} else {setverdict(fail)};
     //if(ispresent(t_i(1,2/vl_j))) {setverdict(pass)} else {setverdict(fail)}; //DTE
   }
+  
+  testcase tc_int_overflow() runs on intOper_comptype {
+    var integer a := 2147483647;
+    var integer b := a + 55;
+    if (b != 2147483702) {
+      setverdict(fail, "integer addition overflow: ", b);
+    }
+    a := a + 1;
+    if (a != 2147483648) {
+      setverdict(fail, "integer incrementation overflow: ", a);
+    }
+    a := -2147483648;
+    b := -100 + a;
+    if (b != -2147483748) {
+      setverdict(fail, "integer addition underflow: ", b);
+    }
+    a := a - 1;
+    if (a != -2147483649) {
+      setverdict(fail, "integer decrementation underflow: ", a);
+    }
+    setverdict(pass);
+  }
 
 control {
   const integer cl_1:=2;
@@ -1299,6 +1321,7 @@ control {
   execute(tc_simple_integer_templ_qm());
   execute(tc_simple_integer_templ_value());
   execute(tc_runtimeExprEval_ispresent());
+  execute(tc_int_overflow());
 }
 
 }
