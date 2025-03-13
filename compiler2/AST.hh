@@ -654,6 +654,7 @@ namespace Common {
     virtual bool has_enum_item_withId(const Identifier& p_id) { return false; }
     virtual Common::Location* get_enum_item_withId(const Identifier& p_id)
       { FATAL_ERROR("Common::Assignment::get_enum_item_withId()"); }
+    virtual namedbool has_implicit_omit_attr() const { return NOT_IMPLICIT_OMIT; }
     
     /** Helper class that tracks the execution of recursive functions in the 
       * Type class in order to prevent infinite recursions. */

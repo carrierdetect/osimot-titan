@@ -4808,9 +4808,6 @@ namespace Ttcn {
       }
       if (value != NULL) {
         value_under_check = true;
-        if (has_implicit_omit_attr()) {
-          value->set_implicit_omit();
-        }
         namedbool class_member_init = my_scope->is_class_scope() ?
           CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
         type->chk_this_value(value, 0, Type::EXPECTED_STATIC_VALUE, WARNING_FOR_INCOMPLETE,
@@ -5643,9 +5640,6 @@ namespace Ttcn {
     }
 
     if (body != NULL) {
-      if (has_implicit_omit_attr()) {
-        body->set_implicit_omit();
-      }
       namedbool class_member_init = my_scope->is_class_scope() ?
         CLASS_MEMBER_INIT : NOT_CLASS_MEMBER_INIT;
       type->chk_this_template_generic(body,

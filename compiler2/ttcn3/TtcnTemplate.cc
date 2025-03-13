@@ -63,7 +63,6 @@ namespace Ttcn {
       u.ref.ref = p.u.ref.ref->clone();
       u.ref.refd = 0;
       u.ref.refd_last = 0;
-      u.ref.implicit_omit = false;
       break;
     case TEMPLATE_INVOKE:
       u.invoke.v = p.u.invoke.v->clone();
@@ -469,7 +468,6 @@ namespace Ttcn {
     switch (tt) {
     case TEMPLATE_REFD:
       u.ref.ref=p_ref;
-      u.ref.implicit_omit = false;
       u.ref.refd=0;
       u.ref.refd_last=0;
       break;
@@ -977,7 +975,6 @@ namespace Ttcn {
       case TEMPLATE_REFD: {
         Value *v = u.specific_value;
         u.ref.ref = v->steal_ttcn_ref();
-        u.ref.implicit_omit = false;
         u.ref.refd = 0;
         u.ref.refd_last = 0;
         delete v;
@@ -1405,13 +1402,6 @@ namespace Ttcn {
     length_restriction = p_lr;
   }
 
-  void Template::set_implicit_omit()
-  {
-    if (templatetype == TEMPLATE_REFD) {
-      u.ref.implicit_omit = true;
-    }
-  }
-
   Template::completeness_t
     Template::get_completeness_condition_seof(bool incomplete_allowed)
   {
@@ -1663,7 +1653,7 @@ namespace Ttcn {
         // escape from invalid recursion loops
         if (templatetype != TEMPLATE_REFD) return this;
         if (!t_ass) FATAL_ERROR("Template::get_template_refd_last()");
-        if (t_ass->get_asstype() != Common::Assignment::A_TEMPLATE || u.ref.implicit_omit ||
+        if (t_ass->get_asstype() != Common::Assignment::A_TEMPLATE || t_ass->has_implicit_omit_attr() ||
             t_ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
           // return this if the reference does not point to a template
           // (also, class members are considered unfoldable, because their initial
