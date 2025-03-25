@@ -358,10 +358,10 @@ int Base_Type::begin_xml(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
     size_t buf_used = p_buf.get_len();
     if (exer && (flavor & USE_NIL) && (buf_used-- > 0) && // sequence point!
       (p_buf.get_data()[buf_used] == '\n')) {
-      p_buf.increase_length((size_t)-1); // back up over the newline
+      p_buf.increase_length(-1); // back up over the newline
       omit_tag = -1; // to help fix HO85831
     } else if (exer && (p_td.xer_bits & USE_TYPE_ATTR) && type_atr && (flavor2 & FROM_UNION_USETYPE)) {
-      p_buf.increase_length((size_t)-1); // back up over the endtag
+      p_buf.increase_length(-1); // back up over the endtag
       p_buf.put_s(mstrlen(const_cast<char*>(type_atr)), (cbyte*)type_atr);
       p_buf.put_c('>');
     }

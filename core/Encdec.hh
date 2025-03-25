@@ -355,7 +355,7 @@ public:
   void get_end(unsigned char*& end_ptr, size_t& end_len);
   /** How many chars have you written after a get_end(), beginning
     * from end_ptr. @see get_end() */
-  void increase_length(size_t size_incr);
+  void increase_length(int size_incr);
   /** Appends single character \a c to the buffer. */
   void put_c(unsigned char c);
   /** Appends \a len bytes starting from address \a s to the buffer. */

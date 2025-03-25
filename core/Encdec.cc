@@ -541,10 +541,10 @@ void TTCN_Buffer::get_end(unsigned char*& end_ptr, size_t& end_len)
   else end_ptr = NULL;
 }
 
-void TTCN_Buffer::increase_length(size_t size_incr)
+void TTCN_Buffer::increase_length(int size_incr)
 {
-  if (buf_size < buf_len + size_incr) increase_size(size_incr);
-  buf_len += size_incr;
+  if (size_incr > 0 && buf_size < buf_len + size_incr) increase_size(size_incr);
+  buf_len = static_cast<int>(buf_len) + size_incr;
 }
 
 void TTCN_Buffer::put_c(unsigned char c)
