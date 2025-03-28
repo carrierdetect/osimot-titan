@@ -6701,22 +6701,40 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       case Type::T_ANYTYPE:
       case Type::T_OPENTYPE:
         if (!t_governor->has_comp_withName(*u.expr.i2)) {
-          CompField* def_alt = t_governor->get_default_alternative();
           Ttcn::Reference* ref = u.expr.v_optype == OPTYPE_ISCHOSEN_V ?
             dynamic_cast<Ttcn::Reference*>(u.expr.v1->get_reference()) :
             u.expr.t1->get_reference();
-          if (def_alt != NULL && ref != NULL) {
-            Error_Context cntxt2(ref, "Using default alternative `%s' in value or template of union type `%s'",
-              def_alt->get_name().get_dispname().c_str(), t_governor->get_typename().c_str());
-            ref->use_default_alternative(def_alt->get_name());
-            if (u.expr.v_optype == OPTYPE_ISCHOSEN_V) {
-              u.expr.v1->set_my_governor(def_alt->get_type());
+          if (ref != NULL) {
+            vector<Common::Identifier> new_fields;
+            Type* new_gov = NULL;
+            if (t_governor->find_promoted_field(*u.expr.i2, new_fields, refch)) {
+              for (size_t i = 0; i < new_fields.size(); ++i) {
+                ref->insert_field_name(new_fields[i]);
+              }
+              new_fields.clear();
+              new_gov = t_governor->get_field_type(ref->get_subrefs(), exp_val, refch);
             }
             else {
-              u.expr.t1->set_my_governor(def_alt->get_type());
+              CompField* def_alt = t_governor->get_default_alternative();
+              if (def_alt != NULL) {
+                Error_Context cntxt2(ref, "Using default alternative `%s' in value or template of union type `%s'",
+                  def_alt->get_name().get_dispname().c_str(), t_governor->get_typename().c_str());
+                ref->use_default_alternative(def_alt->get_name());
+                new_gov = def_alt->get_type();
+              }
             }
-            chk_expr_operands_ischosen(refch, exp_val);
-            return;
+            if (new_gov != NULL) {
+              // embedded fields or default alternatives were added to the reference,
+              // restart the check
+              if (u.expr.v_optype == OPTYPE_ISCHOSEN_V) {
+                u.expr.v1->set_my_governor(new_gov);
+              }
+              else {
+                u.expr.t1->set_my_governor(new_gov);
+              }
+              chk_expr_operands_ischosen(refch, exp_val);
+              return;
+            }
           }
           error(t_governor->get_typetype()==Type::T_ANYTYPE ?
             "%s does not have a field named `%s'"   :

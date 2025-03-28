@@ -331,10 +331,12 @@ namespace Ttcn {
     bool has_function_ref() const;
     void set_string_element_ref() { refs_str_element = true; }
     void clear_string_element_ref() { refs_str_element = false; }
-    /** Adds a new field ref for the union type's @default alternative at the specified index.
+    /** Adds a new field ref for a union type's @default alternative or a promoted field at the specified index.
       * Used when the subreference at the given index is not a valid field name or array index 
-      * for the union type it is attributed to. This attempts to use the union's default alternative instead. */
-    void use_default_alternative(size_t p_idx, const Identifier& p_alt_name);
+      * for the union type it is attributed to. This attempts to use the union's default alternative instead.
+      * Also used when the subreference at the given index can be found deeper in the structured type,
+      * by going through one or more embedded fields (i.e. the subreference is a promoted field). */
+    void insert_field_name(size_t p_idx, Identifier* p_name);
   };
 
   /**
@@ -486,6 +488,7 @@ namespace Ttcn {
     void set_gen_class_defpar_prefix() { gen_class_defpar_prefix = true; }
     bool is_gen_class_defpar_prefix() { return gen_class_defpar_prefix; }
     char* rearrange_init_code(char *str, Common::Module* usage_mod);
+    void insert_field_name(Identifier* p_name);
   private:
     /** Detects whether the first identifier in subrefs is a module id */
     void detect_modid();

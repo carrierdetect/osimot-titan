@@ -1,0 +1,140 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+
+module embeddedFields {
+
+import from imp all;
+
+type component CT {}
+
+type record EmbRec {
+  integer num
+}
+
+type boolean Bool;
+
+type record Rec {
+  charstring str,
+  imp.ImpRec,
+  EmbRec,
+  Bool
+}
+
+testcase tc_record() runs on CT {
+  var Rec x := { str := "a", ImpRec := { num := 1, str := "b" }, EmbRec := { num := 2 }, Bool := false };
+  if (x.str != "a") {
+    setverdict(fail, "x.str: ", x.str);
+  }
+  if (x.ImpRec.str != "b") {
+    setverdict(fail, "x.ImpRec.str: ", x.ImpRec.str);
+  }
+  if (x.num != 1) {
+    setverdict(fail, "x.num: ", x.num);
+  }
+  x.num := 10;
+  if (x.EmbRec.num != 2) {
+    setverdict(fail, "x.EmbRec.num: ", x.EmbRec.num);
+  }
+  if (x.ImpRec.num != 10) {
+    setverdict(fail, "x.ImpRec.num: ", x.ImpRec.num);
+  }
+  if (x.Bool) {
+    setverdict(fail, "x.Bool: ", x.Bool);
+  }
+  setverdict(pass);
+}
+
+type set EmbSet {
+  integer a,
+  integer b,
+  integer c // promoted
+}
+
+type set Set {
+  integer a,
+  integer b,
+  EmbSet optional
+}
+
+testcase tc_set() runs on CT {
+  var Set x := { a := 1, b := 2, EmbSet := omit };
+  if (x.a != 1) {
+    setverdict(fail, "x.a: ", x.a);
+  }
+  if (x.b != 2) {
+    setverdict(fail, "x.b: ", x.b);
+  }
+  if (ispresent(x.c)) {
+    setverdict(fail, "x.c is present");
+  }
+  x.c := 4;
+  if (x.EmbSet.c != 4) {
+    setverdict(fail, "x.EmbSet.c: ", x.EmbSet.c);
+  }
+  if (isbound(x.EmbSet.a)) {
+    setverdict(fail, "x.EmbSet.a is bound");
+  }
+  if (isbound(x.EmbSet.b)) {
+    setverdict(fail, "x.EmbSet.b is bound");
+  }
+  setverdict(pass);
+}
+
+type union InnerUni {
+  integer a, // promoted
+  integer b
+}
+
+type union MidUni1 {
+  InnerUni,
+  integer b // promoted
+}
+
+type union MidUni2 {
+  integer a,
+  integer b
+}
+
+type union OuterUni {
+  MidUni1,
+  @default MidUni2
+}
+
+testcase tc_union() runs on CT {
+  var OuterUni x := { MidUni2 := { a := 2 } };
+  if (ischosen(x.a)) { // promoted fields take precedence over @default alternatives
+    setverdict(fail, "x.a is chosen");
+  }
+  x.a := 3;
+  if (ischosen(x.MidUni2.a)) {
+    setverdict(fail, "x.MidUni2.a is chosen");
+  }
+  if (x.MidUni1.InnerUni.a != 3) {
+    setverdict(fail, "x.MidUni1.InnerUni.a: ", x.MidUni1.InnerUni.a);
+  }
+  x.b := 6;
+  if (ischosen(x.MidUni1.InnerUni.b)) {
+    setverdict(fail, "x.MidUni1.InnerUni.b is chosen");
+  }
+  if (x.MidUni1.b != 6) {
+    setverdict(fail, "x.MidUni1.b: ", x.MidUni1.b);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_record());
+  execute(tc_set());
+  execute(tc_union());
+}
+
+}

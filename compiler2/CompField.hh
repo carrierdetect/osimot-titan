@@ -35,6 +35,9 @@ private:
   Value *defval;
   /** @default modifier */
   bool default_modifier;
+  /** Indicates whether its an embedded field or not.
+    * An embedded field is a field with only a type reference and no field name. */
+  bool is_embedded;
   /** Raw attributes or 0. Owned */
   RawAST *rawattrib;
   /** Copy constructor not implemented */
@@ -44,12 +47,13 @@ private:
 public:
   CompField(Identifier *p_name, Type *p_type, bool p_is_optional=false,
     Value *p_defval=0, bool p_default_modifier = false);
+  CompField(Type* p_type, bool p_is_optional = false, bool p_default_modifier = false);
   virtual ~CompField();
   virtual CompField *clone() const;
   virtual void set_fullname(const string& p_fullname);
   void set_my_scope(Scope *p_scope);
   void set_is_extension_addition() { is_extension_addition = true; }
-  const Identifier& get_name() const { return *name; }
+  const Identifier& get_name();
   Type *get_type() const { return type; }
   RawAST* get_raw_attrib() const { return rawattrib; }
   void set_raw_attrib(RawAST* r_attr);
@@ -60,6 +64,7 @@ public:
   bool has_default() const { return defval != 0; }
   Value *get_defval() const { return defval; }
   bool has_default_modifier() const { return default_modifier; }
+  bool get_is_embedded() const { return is_embedded; }
   virtual void dump(unsigned level) const;
 };
 

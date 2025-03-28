@@ -2659,6 +2659,11 @@ StructFieldDef: // 21
     $$ = new CompField($2, type, $5);
     $$->set_location(infile, @$);
   }
+| ReferencedType optOptionalKeyword
+  {
+    $$ = new CompField($1, $2, false);
+    $$->set_location(infile, @$);
+  }
 ;
 
 optOptionalKeyword:
@@ -2846,6 +2851,11 @@ UnionFieldDef: // 34
     Free($4.elements);
     $$ = new CompField($3, type, false, 0, $1);
     $$->set_location(infile, $1 ? @1 : @2, @5);
+  }
+| optDefaultModifier ReferencedType
+  {
+    $$ = new CompField($2, false, $1);
+    $$->set_location(infile, $1 ? @1 : @2, @2);
   }
 ;
 

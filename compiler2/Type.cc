@@ -1798,6 +1798,38 @@ namespace Common {
     return t;
   }
 
+  bool Type::find_promoted_field(const Identifier& p_id,
+    vector<Ttcn::Identifier>& p_new_fields, ReferenceChain* p_refch)
+  {
+    switch (typetype) {
+    case T_SEQ_T:
+    case T_SET_T:
+    case T_CHOICE_T:
+      for (size_t i = 0; i < u.secho.cfm->get_nof_comps(); ++i) {
+        CompField* cf = u.secho.cfm->get_comp_byIndex(i);
+        if (cf->get_is_embedded()) {
+          if (p_refch != NULL) {
+            p_refch->mark_state();
+          }
+          Type* cf_type = cf->get_type()->get_type_refd_last();
+          if (p_refch) {
+            p_refch->prev_state();
+          }
+          if (cf_type->typetype == typetype) {
+            if (cf_type->has_comp_withName(p_id) ||
+                cf_type->find_promoted_field(p_id, p_new_fields, p_refch)) {
+              p_new_fields.add_front(new Identifier(cf->get_name()));
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    default:
+      return false;
+    }
+  }
+
   Type *Type::get_field_type(Ttcn::FieldOrArrayRefs *subrefs,
     expected_value_t expected_index, ReferenceChain *refch,
     bool interrupt_if_optional, Assignment** last_method)
@@ -1903,18 +1935,30 @@ namespace Common {
         }
         else {
           if (!t->has_comp_withName(id)) {
-            CompField* def_alt = t->get_default_alternative();
-            if (def_alt != NULL) {
-              Error_Context cntxt(ref, "Using default alternative `%s' in value of union type `%s'",
-                def_alt->get_name().get_dispname().c_str(), t->get_typename().c_str());
-              subrefs->use_default_alternative(i, def_alt->get_name());
+            vector<Identifier> new_fields;
+            if (t->find_promoted_field(id, new_fields, refch)) {
+              // the field we were looking for was found deeper in the structure, by going
+              // through one or more embedded fields (i.e. it is a promoted field)
+              for (size_t j = 0; j < new_fields.size(); ++j) {
+                subrefs->insert_field_name(i + j, new_fields[j]);
+              }
+              new_fields.clear();
               return get_field_type(subrefs, expected_index, refch, interrupt_if_optional, last_method);
             }
-            if (!silent) {
-              ref->error("Reference to non-existent field `%s' in type `%s'",
-                id.get_dispname().c_str(), t->get_typename().c_str());
+            else {
+              CompField* def_alt = t->get_default_alternative();
+              if (def_alt != NULL) {
+                Error_Context cntxt(ref, "Using default alternative `%s' in value of union type `%s'",
+                  def_alt->get_name().get_dispname().c_str(), t->get_typename().c_str());
+                subrefs->insert_field_name(i, new Identifier(def_alt->get_name()));
+                return get_field_type(subrefs, expected_index, refch, interrupt_if_optional, last_method);
+              }
+              if (!silent) {
+                ref->error("Reference to non-existent field `%s' in type `%s'",
+                  id.get_dispname().c_str(), t->get_typename().c_str());
+              }
+              return 0;
             }
-            return 0;
           }
           CompField* cf = t->get_comp_byName(id);
           if (interrupt_if_optional && cf->get_is_optional()) return 0;
@@ -2072,7 +2116,7 @@ namespace Common {
           if (def_alt != NULL) {
             Error_Context cntxt(ref, "Using default alternative `%s' in value of union type `%s'",
               def_alt->get_name().get_dispname().c_str(), t->get_typename().c_str());
-            subrefs->use_default_alternative(i, def_alt->get_name());
+            subrefs->insert_field_name(i, new Identifier(def_alt->get_name()));
             return get_field_type(subrefs, expected_index, refch, interrupt_if_optional, last_method);
           }
           /* otherwise fall through */ }
@@ -6631,7 +6675,7 @@ namespace Common {
       else return false;
     default:
       FATAL_ERROR("Type::has_comp_withName()");
-      return 0;
+      return false;
     } // switch
   }
 

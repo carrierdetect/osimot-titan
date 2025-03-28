@@ -221,3 +221,41 @@ The TTCN-3 standard allows component types to be runs-on-compatible if the calle
 Mtc and system compatiblity works the same way as runs-on compatibility, if both the caller and the called entity have their mtc/system component specified.
 
 Mtc and system compatibility is not checked if the caller or the called entity do not have their mtc/system components specified. It's possible in these cases to call a function or altstep with the wrong mtc or system component. The variables and ports of these components will be uninitialized at runtime.
+
+== Embedded fields
+
+An embedded field can refer to any type, but its fields will only be promoted if the embedded field type is of the same structured type as the parent type (i.e. a `record` type can only have promoted fields of embedded `record` fields, a `set` type can only have promoted fields of embedded `set` fields, and the same for embedded `union` fields).
+
+Multiple embedded fields can have fields with the same name. The compiler determines which field to promote by going through the embedded fields in the order of their declaration.
+
+If a referenced `union` field is not found, then looking for a promoted field takes precedence over checking the `@default` alternative.
+
+Example:
+[source]
+----
+type union InnerUni {
+  integer a, // promoted
+  integer b
+}
+
+type union MidUni1 {
+  InnerUni,
+  integer b // promoted
+}
+
+type union MidUni2 {
+  integer a,
+  integer b
+}
+
+type union OuterUni {
+  MidUni1,
+  @default MidUni2
+}
+
+...
+
+var OuterUni x := ...
+// x.a refers to x.MidUni1.InnerUni.a
+// x.b refers to x.MidUni1.b
+----

@@ -15,6 +15,7 @@
 #include "Value.hh"
 #include "CompilerError.hh"
 #include "ttcn3/RawAST.hh"
+#include "ttcn3/AST_ttcn3.hh"
 
 namespace Common {
 
@@ -26,10 +27,21 @@ CompField::CompField(Identifier *p_name, Type *p_type, bool p_is_optional,
   Value *p_defval, bool p_default_modifier)
   : Node(), Location(), name(p_name), type(p_type),
     is_optional(p_is_optional), is_extension_addition(false),
-    defval(p_defval), default_modifier(p_default_modifier), rawattrib(0)
+    defval(p_defval), default_modifier(p_default_modifier), is_embedded(false), rawattrib(0)
 {
   if(!p_name || !p_type)
     FATAL_ERROR("NULL parameter: Common::CompField::CompField()");
+  type->set_ownertype(Type::OT_COMP_FIELD, this);
+}
+
+CompField::CompField(Type* p_type, bool p_is_optional, bool p_default_modifier)
+  : Node(), Location(), name(NULL), type(p_type),
+    is_optional(p_is_optional), is_extension_addition(false),
+    defval(NULL), default_modifier(p_default_modifier), is_embedded(true), rawattrib(NULL)
+{
+  if (p_type == NULL || p_type->get_typetype() != Type::T_REFD) {
+    FATAL_ERROR("Invalid parameter: Common::CompField::CompField()");
+  }
   type->set_ownertype(Type::OT_COMP_FIELD, this);
 }
 
@@ -59,7 +71,7 @@ CompField *CompField::clone() const
 
 void CompField::set_fullname(const string& p_fullname)
 {
-  string base_name(p_fullname + "." + name->get_dispname());
+  string base_name(p_fullname + "." + (name == NULL ? string("unknown_embedded_field") : name->get_dispname()));
   Node::set_fullname(base_name);
   type->set_fullname(base_name);
   if (defval) defval->set_fullname(base_name + ".<defval>");
@@ -69,6 +81,21 @@ void CompField::set_my_scope(Scope *p_scope)
 {
   type->set_my_scope(p_scope);
   if (defval) defval->set_my_scope(p_scope);
+}
+
+const Identifier& CompField::get_name()
+{
+  if (name == NULL) {
+    if (!is_embedded || type->get_my_scope() == NULL) {
+      FATAL_ERROR("NULL field name: Common::CompField::get_name()");
+    }
+    Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(type->get_Reference());
+    if (ttcn_ref == NULL) {
+      FATAL_ERROR("Invalid type reference: Common::CompField::get_name()");
+    }
+    name = new Identifier(*ttcn_ref->get_id());
+  }
+  return *name;
 }
 
 void CompField::set_raw_attrib(RawAST* r_attr)
@@ -89,6 +116,9 @@ void CompField::dump(unsigned level) const
   }
   if (default_modifier) {
     DEBUG(level + 1, "@default");
+  }
+  if (is_embedded) {
+    DEBUG(level + 1, "embedded field");
   }
 }
 

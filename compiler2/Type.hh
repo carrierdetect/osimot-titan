@@ -670,6 +670,8 @@ namespace Common {
     Type* get_type_refd(ReferenceChain *refch=0);
     /** Walk through all references to the referenced type */
     Type* get_type_refd_last(ReferenceChain *refch=0);
+    bool find_promoted_field(const Identifier& p_id,
+      vector<Identifier>& p_new_fields, ReferenceChain* p_refch);
     /** Returns the type of the field, which is referenced by \a subrefs from
      * \a this. It checks the array indices against \a expected_index. In case
      * of error NULL is returned.

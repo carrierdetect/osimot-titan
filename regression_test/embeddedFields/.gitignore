@@ -1,0 +1,7 @@
+embeddedFields
+embeddedFields.exe
+embeddedFields*.cc
+embeddedFields*.hh
+imp*.cc
+imp*.hh
+embeddedFields*.log

@@ -565,11 +565,11 @@ namespace Ttcn {
     return false;
   }
   
-  void FieldOrArrayRefs::use_default_alternative(size_t p_idx, const Identifier& p_alt_name)
+  void FieldOrArrayRefs::insert_field_name(size_t p_idx, Identifier* p_name)
   {
-    FieldOrArrayRef* alt_ref = new FieldOrArrayRef(new Identifier(p_alt_name));
-    alt_ref->set_my_scope(my_scope);
-    refs.insert(alt_ref, p_idx);
+    FieldOrArrayRef* ref = new FieldOrArrayRef(p_name);
+    ref->set_my_scope(my_scope);
+    refs.insert(ref, p_idx);
     set_fullname(get_fullname());
   }
 
@@ -1543,6 +1543,12 @@ namespace Ttcn {
       break;
     }
     return str;
+  }
+
+  void Reference::insert_field_name(Identifier* p_name)
+  {
+    get_subrefs(); // make sure any checks needed by subrefs are done
+    subrefs.insert_field_name(subrefs.get_nof_refs(), p_name);
   }
   
   void Reference::set_code_section(
