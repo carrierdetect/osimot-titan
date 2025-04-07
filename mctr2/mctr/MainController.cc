@@ -2735,7 +2735,7 @@ void MainController::handle_unknown_data(unknown_connection *conn)
         else break;
       }
     } catch (const TC_Error& tc_error) {
-      error("Maleformed message was received on an unknown connection "
+      error("Malformed message was received on an unknown connection "
         "from %s [%s].", conn->ip_addr->get_host_str(),
         conn->ip_addr->get_addr_str());
       error_flag = TRUE;
