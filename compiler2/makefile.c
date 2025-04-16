@@ -18,6 +18,7 @@
  *   Kovacs, Ferenc
  *   Kremer, Peter
  *   Lovassy, Arpad
+ *   Magyari, Miklos
  *   Pandi, Krisztian
  *   Raduly, Csaba
  *   Szabados, Kristof
@@ -35,6 +36,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <ctype.h>
+#include <getopt.h>
 #if defined SOLARIS || defined SOLARIS8
 #include <sys/utsname.h>
 #endif
@@ -51,6 +53,8 @@
 #endif
 
 #include "xpather.h"
+
+enum LONG_OPTIONS { LO_HELP = 1000, LO_LEGACY_PER = 1001 };
 
 static const char *program_name = NULL;
 static unsigned int error_count = 0;
@@ -281,6 +285,7 @@ struct makefile_struct {
   boolean realtime_features;
   boolean oop_features;
   boolean charstring_compat;
+  boolean legacy_per;
   struct string_list* solspeclibraries; /* not owned */
   struct string_list* sol8speclibraries; /* not owned */
   struct string_list* linuxspeclibraries; /* not owned */
@@ -355,6 +360,7 @@ static void init_makefile_struct(struct makefile_struct *makefile)
   makefile->realtime_features = FALSE;
   makefile->oop_features = FALSE;
   makefile->charstring_compat = FALSE;
+  makefile->legacy_per = FALSE;
   makefile->solspeclibraries = NULL;
   makefile->sol8speclibraries = NULL;
   makefile->linuxspeclibraries = NULL;
@@ -2297,7 +2303,7 @@ static void print_makefile(struct makefile_struct *makefile)
           "AR = ar\n"
           "ARFLAGS = \n\n"
           "# Flags for the TTCN-3 and ASN.1 compiler:\n"
-          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
+          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
           "# Execution mode: (either ttcn3 or ttcn3-parallel)\n"
           "TTCN3_LIB = ttcn3%s%s%s\n\n"
 #ifdef LICENSE
@@ -2348,7 +2354,8 @@ static void print_makefile(struct makefile_struct *makefile)
           (makefile->disable_userinfo ? " -D" : ""),
           (makefile->realtime_features ? " -I" : ""),
           (makefile->oop_features ? " -k" : ""),
-	  (makefile->charstring_compat ? " -h" : ""),
+          (makefile->charstring_compat ? " -h" : ""),
+          (makefile->legacy_per ? " -H" : ""),
           /* end of COMPILER FLAGS */
           (makefile->use_runtime_2 ? "-rt2"    : ""), /* TTCN3_LIB */
           (makefile->single_mode   ? ""        : "-parallel"),
@@ -4551,7 +4558,7 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
   boolean linenumbersonlymsg, boolean includesourceinfo, boolean addsourcelineinfo, boolean suppresswarnings,
   boolean outparamboundness, boolean omit_in_value_list, boolean warnings_for_bad_variants, boolean activate_debugger,
   boolean ignore_untagged_on_top_union, boolean disable_predef_ext_folder, boolean enable_legacy_encoding, boolean disable_userinfo,
-  boolean realtime_features, boolean oop_features, boolean charstring_compat, struct string_list* solspeclibraries, struct string_list* sol8speclibraries,
+  boolean realtime_features, boolean oop_features, boolean charstring_compat, boolean legacy_per, struct string_list* solspeclibraries, struct string_list* sol8speclibraries,
   struct string_list* linuxspeclibraries, struct string_list* freebsdspeclibraries,
   struct string_list* win32speclibraries, const char* ttcn3preprocessor, struct string_list* linkerlibraries,
   struct string_list* additionalObjects, struct string_list* linkerlibsearchpath, char* generatorCommandOutput,
@@ -4615,6 +4622,7 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
   makefile.realtime_features = realtime_features;
   makefile.oop_features = oop_features;
   makefile.charstring_compat = charstring_compat;
+  makefile.legacy_per = legacy_per;
   makefile.solspeclibraries = solspeclibraries;
   makefile.sol8speclibraries = sol8speclibraries;
   makefile.linuxspeclibraries = linuxspeclibraries;
@@ -4770,6 +4778,7 @@ static void usage(void)
     "   or  %s -v\n"
     "\n"
     "OPTIONS:\n"
+    "	--help    display this help and exit\n"
     "	-a:		use absolute pathnames in the generated Makefile\n"
     "	-c:		use the pre-compiled files from central directories\n"
 #ifdef COVERAGE_BUILD
@@ -4804,6 +4813,7 @@ static void usage(void)
     "	-x:		flags for the xsd2ttcn tool enclosed with quotation marks\n"
     "	-Y:		Enforces legacy behaviour of the \"out\" function parameters (see refguide)\n"
     "	-z file:	enable profiling and code coverage for the TTCN-3 files in the argument\n"
+    "	--legacy-per:   disable the new PER encoder\n"
     "Options for processing the Titan Project Descriptor file(s):\n"
     "	-t tpd:		read project descriptor file\n"
     "	-b buildconfig:	use the specified build config instead of the default\n"
@@ -4821,7 +4831,10 @@ static void usage(void)
 }
 
 #define SET_FLAG(x) if (x##flag) {\
-    ERROR("Flag -" #x " was specified more than once.");\
+    if (strlen(#x) > 1)\
+      ERROR("Flag --" #x " was specified more than once.");\
+    else\
+      ERROR("Flag -" #x " was specified more than once.");\
     error_flag = TRUE;\
     } else x##flag = TRUE
 
@@ -4842,7 +4855,8 @@ int main(int argc, char *argv[])
     djflag = FALSE, doerflag = FALSE, Zflag = FALSE, Hflag = FALSE, Mflag = FALSE,
     diflag = FALSE, zflag = FALSE, Eflag = FALSE, nflag = FALSE,
     Nflag = FALSE, Gflag = FALSE, duflag = FALSE, iflag = FALSE, kflag = FALSE,
-    hflag = FALSE, xflag = FALSE;
+    hflag = FALSE, xflag = FALSE,
+    legacy_perflag = FALSE;
   boolean error_flag = FALSE;
   char *output_file = NULL;
   char *ets_name = NULL;
@@ -4904,12 +4918,18 @@ int main(int argc, char *argv[])
     return EXIT_FAILURE;
   }
 
+  const struct option long_options[] = {
+    { "help", no_argument, NULL, LO_HELP },
+    { "legacy-per", no_argument, NULL, LO_LEGACY_PER },
+    { NULL, 0, NULL, 0 }
+  };
+
   const char optstring[] = "O:ab:c" C_flag "dDe:EfFgGhHiI:J:kK:o:lLmMnNpP:rRsSt:TU:vVwWx:XYz:Z";
   const char optWArgs[] = "ObeIJKoPtUxz";
   const int numOptWArgs = strlen(optWArgs);
 
   for ( ; ; ) {
-    int c = getopt(argc, argv, optstring);
+    int c = getopt_long(argc, argv, optstring, long_options, NULL);
     if (c == -1) break;
     switch (c) {
     case 'U':
@@ -5113,6 +5133,12 @@ int main(int argc, char *argv[])
     case 'k':
       SET_FLAG(k);
       break;
+    case LO_HELP:
+      usage();
+      exit(0);
+    case LO_LEGACY_PER:
+      SET_FLAG(legacy_per);
+      break;
     default:
       error_flag = TRUE;
       break;
@@ -5126,6 +5152,7 @@ int main(int argc, char *argv[])
       || mflag || oflag || lflag || pflag || Pflag || rflag || Rflag || sflag || Gflag
       || tflag || Tflag || Vflag || wflag || Xflag || Kflag || Dflag || Wflag || Yflag
       || Zflag || Hflag || Mflag || zflag || Eflag || nflag || iflag || kflag || hflag
+      || legacy_perflag
       || n_other_files > 0 || n_search_paths > 0)
       error_flag = TRUE;
   }
@@ -5381,7 +5408,7 @@ int main(int argc, char *argv[])
       cxxcompiler, optlevel, optflags, linkerOptions, xsd2ttcnFlags,
       semantic_check_only, disable_attibute_validation, dbflag, drflag, dtflag, dxflag, djflag, doerflag,
       fxflag, doflag, gfflag, lnflag, isflag, asflag, wflag, Yflag, Mflag, Eflag, nflag, Nflag, diflag,
-      Gflag, duflag, iflag, kflag, hflag, solspeclibraries, sol8speclibraries, linuxspeclibraries,
+      Gflag, duflag, iflag, kflag, hflag, legacy_perflag, solspeclibraries, sol8speclibraries, linuxspeclibraries,
       freebsdspeclibraries, win32speclibraries, ttcn3prep, linkerlibraries, additionalObjects,
       linkerlibsearchpath, generatorCommandOutput, target_placement_list);
     if (makefileScript != NULL) {
