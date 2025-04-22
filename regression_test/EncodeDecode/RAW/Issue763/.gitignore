@@ -1,0 +1,8 @@
+Issue763
+Issue763.exe
+Issue763*.cc
+Issue763*.hh
+*.d
+compile
+Issue763*.log
+result.txt

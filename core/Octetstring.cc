@@ -580,10 +580,13 @@ CHARSTRING OCTETSTRING::log() const
 INTEGER OCTETSTRING::convert_to_Integer(const TTCN_Typedescriptor_t& p_td)
 {
   TTCN_EncDec_ErrorContext ec("While converting to integer type '%s': ", p_td.name);
+  TTCN_RAWdescriptor_t local_descr_raw = *INTEGER_descr_.raw;
+  local_descr_raw.fieldlength = p_td.raw->fieldlength;
+  TTCN_Typedescriptor_t local_descr = { p_td.name, NULL, &local_descr_raw, NULL, NULL, NULL, NULL, NULL, NULL };
   TTCN_Buffer ttcn_buf(*this);
   raw_order_t order = p_td.raw->top_bit_order == TOP_BIT_LEFT ? ORDER_LSB : ORDER_MSB;
   INTEGER integer;
-  integer.RAW_decode(p_td, ttcn_buf, ttcn_buf.get_len() * 8, order);
+  integer.RAW_decode(local_descr, ttcn_buf, ttcn_buf.get_len() * 8, order);
   return integer;
 }
 

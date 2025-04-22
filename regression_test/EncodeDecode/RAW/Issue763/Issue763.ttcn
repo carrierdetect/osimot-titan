@@ -1,0 +1,52 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond – initial implementation
+ *
+ ******************************************************************************/
+
+module Issue763 {
+
+type record Rec {
+  charstring str1,
+  charstring str2,
+  octetstring len
+}
+with {
+  encode "RAW";
+  variant (str1) "FIELDLENGTH(4)";
+  variant (str2) "FIELDLENGTH(3)";
+  variant (len) "FIELDLENGTH(2)";
+  variant (len) "LENGTHTO(str1, str2)";
+  variant (len) "BYTEORDER(first)";
+  variant (len) "BITORDER(msb)";
+}
+
+type component CT {}
+
+testcase tc_issue763() runs on CT {
+  var Rec val := { "abcd", "xyz", 'ABCD'O };
+  var bitstring enc := encvalue(val);
+  var bitstring enc_exp := oct2bit('6162636478797AE000'O);
+  if (enc != enc_exp) {
+    setverdict(fail, "Encoding failed. Got: ", enc, ", expected: ", enc_exp);
+  }
+  var Rec dec;
+  var integer res := decvalue(enc_exp, dec);
+  var Rec dec_exp := { val.str1, val.str2, '0007'O };
+  if (res != 0 or dec != dec_exp) {
+    setverdict(fail, "Decoding failed. Got: ", dec, ", expected: ", dec_exp);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_issue763());
+}
+
+}
