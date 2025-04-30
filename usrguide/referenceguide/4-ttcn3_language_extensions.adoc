@@ -3558,7 +3558,7 @@ Default value: none
 
 Can be used with: fields of a `record`/`set`.
 
-Description: Forces the lower-level optional field(s) specified by the parameters to always be omitted.
+Description: Forces the _lower-level_ optional field(s) specified by the parameters to always be omitted. It does not affect the own fields of the defining `record`/`set`. 
 
 NOTE: It has no effect during encoding. It only affects the specified fields (which are probably in a different type definition) if they are decoded as part of the type this instruction is applied to.
 
