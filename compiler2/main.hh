@@ -13,6 +13,7 @@
  *   Forstner, Matyas
  *   Kovacs, Ferenc
  *   Kremer, Peter
+ *   Magyari, Miklos
  *   Raduly, Csaba
  *   Szabados, Kristof
  *   Szabo, Bence Janos
@@ -25,6 +26,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+enum LONG_OPTIONS { LO_HELP = 1000, LO_GENERATE_JSON = 1001, LO_ASN1_ONLY = 1002 };
 
 #include "datatypes.h"
 #include "../common/memory.h"

@@ -19,6 +19,7 @@
  *   Kovacs, Ferenc
  *   Kremer, Peter
  *   Lovassy, Arpad
+ *   Magyari, Miklos
  *   Ormandi, Matyas
  *   Raduly, Csaba
  *   Szabados, Kristof
@@ -35,6 +36,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <errno.h>
+#include <getopt.h>
 #include <vector>
 #include <sstream>
 #if defined SOLARIS || defined SOLARIS8
@@ -402,11 +404,13 @@ static void usage()
 {
   fprintf(stderr, "\n"
     "usage: %s [-abcdDeEfFghHiIjklLMnNOpqrRsStuwxXyY0] [-J file] [-K file] [-z file] [-V verb_level]\n"
+    " [--generate-json schema.json] [--asn1-only]"
     "	[-o dir] [-U none|type|'number'] [-P modulename.top_level_pdu_name] [-Q number] ...\n"
     "	[-T] module.ttcn [-A] module.asn ...\n"
     "	or  %s -v\n"
     "	or  %s --ttcn2json [-jf] ... [-T] module.ttcn [-A] module.asn ... [- schema.json]\n"
     "	or  %s --asn1enc [-bjop] module.asn ...\n"
+    "	or  %s --help\n"
     "\n"
     "OPTIONS:\n"
     "	-a:		force XER in ASN.1 files\n"
@@ -457,8 +461,8 @@ static void usage()
     "	-T file:	force interpretation of file as TTCN-3 module\n"
     "	-A file:	force interpretation of file as ASN.1 module\n"
     "	-v:		show version\n"
-    "	--ttcn2json:	generate JSON schema from input modules\n"
-    "	--asn1enc:	only generate code for ASN.1 encoding & decoding\n"
+    "	--ttcn2json:	generate JSON schema from input modules. Obsolete, use --generate-json instead.\n"
+    "	--asn1enc:	only generate code for ASN.1 encoding & decoding. Obsolete, use --asn1-only instead\n"
     "JSON schema generator options:\n"
     "	-j:		only include types with JSON encoding\n"
     "	-f:		only generate references to types with JSON encoding/decoding functions\n"
@@ -520,7 +524,7 @@ int main(int argc, char *argv[])
     Mflag = false, Eflag = false, nflag = false, Bflag = false, errflag = false,
     print_usage = false, ttcn2json = false, Nflag = false, Dflag = false,
     eflag = false, Oflag = false, Iflag = false, kflag = false, hflag = false,
-    Hflag = false;
+    Hflag = false, generate_json = false, asn1_only = false;
 
   CodeGenHelper cgh;
 
@@ -535,6 +539,7 @@ int main(int argc, char *argv[])
   char ** files_from_file = NULL;
   const char *first_module_req_split = NULL;
   
+  // kept for backward compatibility. Option '--generate-json' should be used instead.
   if (0 == strcmp(argv[1], "--ttcn2json")) {
     ttcn2json = true;
     display_up_to_date = TRUE;
@@ -614,6 +619,7 @@ int main(int argc, char *argv[])
       }
     }
   }
+  // kept for backward compatibility. Option '--asn1-only' should be used instead.
   else if (0 == strcmp(argv[1], "--asn1enc")) {
     asn1_enc_only = TRUE;
     for ( ; ; ) {
@@ -659,12 +665,20 @@ int main(int argc, char *argv[])
   }
 
   if (!ttcn2json && !asn1_enc_only) {
+    const struct option long_options[] = {
+      { "help", no_argument, NULL, LO_HELP },
+      { "generate-json", required_argument, NULL, LO_GENERATE_JSON },
+      { "asn1-only", no_argument, NULL, LO_ASN1_ONLY },
+      { "enable-oop", no_argument, NULL, 'k' },
+      { NULL, 0, NULL, 0 }
+    };
+
     const char optstring[] = "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-";
     const char optWArgs[] = "ACJKoPQTUVz";
     const int numOptWArgs = strlen(optWArgs);
 
     for ( ; ; ) {
-      int c = getopt(argc, argv, optstring);
+      int c = getopt_long(argc, argv, optstring, long_options, NULL);
       if (c == -1) break;
       switch (c) {
       case 'U':
@@ -914,7 +928,16 @@ int main(int argc, char *argv[])
 
         Error_Context::set_max_errors(max_errs);
         break; }
-
+      case LO_HELP:
+        usage();
+        exit(0);
+      case LO_GENERATE_JSON:
+        generate_json = true;
+        json_schema_name = mcopystr(optarg);
+        break;
+      case LO_ASN1_ONLY:
+        asn1_only = true;
+        break;
       case '-':
         if (!strcmp(argv[optind], "--ttcn2json")) {
           ERROR("Option `--ttcn2json' is only allowed as the first option");
@@ -929,7 +952,7 @@ int main(int argc, char *argv[])
         break;
       }
     }
-    
+
     /* Checking incompatible options */
     if (vflag) {
       if (Aflag || Lflag || Pflag || Tflag || Vflag || Yflag ||
@@ -1040,6 +1063,71 @@ int main(int argc, char *argv[])
       if (optind == argc && n_modules == 0 && n_files_from_file == 0) {
         ERROR("No input TTCN-3 or ASN.1 module was given.");
         errflag = true;
+      }
+    }
+
+    if (generate_json) {
+      if (Lflag || Pflag || Vflag || Yflag ||
+        bflag || iflag || lflag || oflag || pflag || qflag ||
+        rflag || sflag || tflag || uflag || wflag || xflag || Xflag || Rflag ||
+        Uflag || yflag || Kflag || zflag || Fflag || Mflag || Eflag ||
+        nflag || Bflag || Dflag || eflag || Oflag || Iflag || s0flag || kflag ||
+        hflag || Hflag) {
+        ERROR("Only 'A', 'T', 'j' and 'f' flags can be used with '--generate-json'");
+        errflag = true;
+        print_usage = true;
+      } else {
+        ttcn2json = true;
+        display_up_to_date = true;
+        implicit_json_encoding = true;
+        // ttcn2json uses the legacy handling of JSON encode attributes and variants
+        legacy_codec_handling = true;
+        if (jflag) {
+          implicit_json_encoding = false;
+        }
+        if (fflag) {
+          json_refs_for_all_types = false;
+        }
+      }
+    }
+
+    if (asn1_only) {
+      if (Aflag || Lflag || Pflag || Tflag || Vflag || Yflag ||
+        bflag || fflag || iflag || lflag || oflag || pflag || qflag ||
+        rflag || sflag || tflag || uflag || wflag || xflag || Xflag || Rflag ||
+        Uflag || yflag || Kflag || jflag || zflag || Fflag || Mflag || Eflag ||
+        nflag || Bflag || Dflag || eflag || Oflag || Iflag || s0flag || kflag ||
+        hflag || Hflag) {
+        ERROR("Only 'b', 'j', 'o' and 'p' flags can be used with '--asn1-only'");
+        errflag = true;
+        print_usage = true;
+      } else {
+        asn1_enc_only = true;
+        if (bflag) {
+          ber_disabled = true;
+        }
+        if (jflag) {
+          json_disabled = true;
+        }
+        if (oflag) {
+          oer_disabled = true;
+        }
+        if (pflag) {
+          per_disabled = true;
+        }
+      }
+      
+      if (!errflag) {
+        if (0 == n_modules) {
+          ERROR("No ASN.1 modules specified for option `--asn1-only'");
+          errflag = true;
+          print_usage = true;
+        } else {
+          asn1_modules_present = true;
+        }
+        for (size_t i = 0; i < n_modules; ++i) {
+          module_list[i].need_codegen = true;
+        }
       }
     }
   } // if (!ttcn2json && !asn1_enc_only)

@@ -4920,6 +4920,14 @@ int main(int argc, char *argv[])
 
   const struct option long_options[] = {
     { "help", no_argument, NULL, LO_HELP },
+    { "force-overwrite", no_argument, NULL, 'f' },
+    { "gnu-make", no_argument, NULL, 'g' },
+    { "enable-realtime", no_argument, NULL, 'i' },
+    { "enable-oop", no_argument, NULL, 'k' },
+    { "enable-dynamic-linking", no_argument, NULL, 'l' },
+    { "function-test-runtime", no_argument, NULL, 'R' },
+    { "suppress-warnings", no_argument, NULL, 'S' },
+    { "suppress-compiler-warnings", no_argument, NULL, 'w' },
     { "legacy-per", no_argument, NULL, LO_LEGACY_PER },
     { NULL, 0, NULL, 0 }
   };
