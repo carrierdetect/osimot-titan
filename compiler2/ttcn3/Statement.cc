@@ -9780,9 +9780,41 @@ error:
   void Statement::generate_code_expr_senderredirect(expression_struct *expr)
   {
     if (port_op.r.redirect.sender) {
-      expr->expr = mputstr(expr->expr, "&(");
-      port_op.r.redirect.sender->generate_code_actualpar(expr);
-      expr->expr = mputc(expr->expr, ')');
+      Type* var_type = port_op.r.redirect.sender->chk_variable_ref();
+      if (var_type == NULL) {
+	      FATAL_ERROR("Statement::generate_code_expr_senderredirect()");
+      }
+      if (!var_type->is_address()) {
+        // hack: if the sender variable is not of the address type, then
+        // wrap a temporary address object around before passing it to the 'receive' function
+        string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();;
+        expression_struct ref_expr;
+        Code::init_expr(&ref_expr);
+        port_op.r.redirect.sender->generate_code(&ref_expr);
+        if (ref_expr.preamble != NULL) {
+          expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
+        }
+        string addr_type_name = string("ADDRESS_TYPE< ") +
+          var_type->get_genname_value(my_sb) + string(" >");
+        expr->preamble = mputprintf(expr->preamble,
+          "%s %s(%s);\n",
+          addr_type_name.c_str(), tmp_id.c_str(), ref_expr.expr);
+        expr->expr = mputprintf(expr->expr, "&%s", tmp_id.c_str());
+        expr->postamble = mputprintf(expr->postamble,
+          "const %s& %s_ref = %s;\n"
+          "%s = %s_ref();\n",
+          addr_type_name.c_str(), tmp_id.c_str(), tmp_id.c_str(),
+          ref_expr.expr, tmp_id.c_str());
+        if (ref_expr.postamble != NULL) {
+          expr->postamble = mputstr(expr->postamble, ref_expr.postamble);
+        }
+        Code::free_expr(&ref_expr);
+      }
+      else {
+        expr->expr = mputstr(expr->expr, "&(");
+        port_op.r.redirect.sender->generate_code_actualpar(expr);
+        expr->expr = mputc(expr->expr, ')');
+      }
     } else expr->expr = mputstr(expr->expr, "NULL");
   }
   

@@ -251,6 +251,42 @@ testcase tc_address_other() runs on CT system CT {
   setverdict(pass);
 }
 
+testcase tc_sender_not_address() runs on CT system CT {
+  map(self:p1, system:p1);
+  var integer v_addr := 4; // using integer instead of address (issue #768)
+  var integer v_val;
+  p1.send(1) to v_addr;
+  p1.receive(integer: ?) from v_addr -> value v_val sender v_addr {
+    if (v_val != 1) {
+      setverdict(fail, "Received invalid value: ", v_val);
+    }
+    if (v_addr != 4) {
+      setverdict(fail, "Received from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_sender_not_address_null() runs on CT system CT {
+  map(self:p1, system:p1);
+  var integer v_addr := 4; // using integer instead of address (issue #768)
+  p1.send(1) to null;
+  var template address vt_addr := null;
+  @try {
+    // a null address cannot be converted back to integer
+    p1.receive(integer: ?) from vt_addr -> sender v_addr {
+      setverdict(fail, "receive was successful");
+    }
+  }
+  @catch (msg) {
+    var template charstring vt := pattern "*Accessing a null address value.";
+    if (not match(msg, vt)) {
+      setverdict(fail, "Unexpected error: ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_address_send_receive());
   execute(tc_address_call_getcall());
@@ -262,6 +298,8 @@ control {
   execute(tc_address_check_getreply());
   execute(tc_address_check_catch());
   execute(tc_address_other());
+  execute(tc_sender_not_address());
+  execute(tc_sender_not_address_null());
 }
 
 }
