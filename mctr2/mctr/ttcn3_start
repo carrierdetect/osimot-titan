@@ -307,15 +307,20 @@ expect {
 if {$start_index < [llength $argv]} {
     # Use the list of test cases given in the command line.
     for {set i $start_index} {$i < [llength $argv]} {incr i} {
-	send -i $mctr_id "smtc [lindex $argv $i]\r"
-	expect {
-	    -i $hc_id -re ".*\r" {
-        	exp_continue
-	    } -i $mctr_id -exact "Test execution finished." {
-	    } -i $mctr_id -exact "MTC terminated." {
-		error_cleanup "the MTC terminated unexpectedly" 10
-	    }
-	}
+        set fname [lindex $argv $i]
+        if { "$fname" != "" } {
+            send -i $mctr_id "smtc $fname\r"
+            expect {
+                -i $hc_id -re ".*\r" {
+                    exp_continue
+                } -i $mctr_id -exact "Test execution finished." {
+                } -i $mctr_id -exact "MTC terminated." {
+                error_cleanup "the MTC terminated unexpectedly" 10
+                }
+            }
+        } else {
+            puts "Empty module name given in command line."
+        }
     }
 } elseif {[info exists config_file]} {
     # The configuration file is present. Use its [EXECUTE] section.
