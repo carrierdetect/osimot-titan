@@ -9784,7 +9784,8 @@ error:
       if (var_type == NULL) {
 	      FATAL_ERROR("Statement::generate_code_expr_senderredirect()");
       }
-      if (!var_type->is_address()) {
+      if (!var_type->is_address() &&
+          var_type->get_type_refd_last()->get_typetype() != Type::T_COMPONENT) {
         // hack: if the sender variable is not of the address type, then
         // wrap a temporary address object around before passing it to the 'receive' function
         string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();;
