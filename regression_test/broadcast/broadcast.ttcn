@@ -52,10 +52,10 @@ type component CT {
 }
 
 type enumerated RequestType {
-  UnicastDefault, // ptc1 -> mtc
-  UnicastSpecific, // ptc1 -> mtc
-  Multicast, // ptc1 -> mtc, ptc2
-  Broadcast // ptc1 -> mtc, ptc2, ptc3
+  UnicastDefault, // PTC1 -> MTC
+  UnicastSpecific, // PTC1 -> MTC
+  Multicast, // PTC1 -> MTC, PTC2
+  Broadcast // PTC1 -> MTC, PTC2, PTC3
 }
 
 type enumerated DataType {
@@ -77,7 +77,8 @@ const integer c_exception := -2;
 ///////////////////////////////////////////////////////////////////
 
 function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected, in charstring p_comp_name) runs on CT {
-  timer v_tmr := 0.3;
+  // runs on the MTC, PTC2 and PTC3
+  timer v_tmr := 1.0;
   v_tmr.start;
   var integer v_par, v_val;
   alt {
@@ -86,7 +87,7 @@ function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected
         setverdict(fail, "Unexpected message received: ", v_val);
       }
       else if (v_val != c_message) {
-        setverdict(fail, "Incorrect message received on MTC. Got: ", v_val, ", expected: ", c_message);
+        setverdict(fail, "Incorrect message received on ", p_comp_name, ". Got: ", v_val, ", expected: ", c_message);
       }
     }
     [p_data == Call] pt_proc_int.getcall(Sig: { ? }) -> param (v_par) {
@@ -94,7 +95,7 @@ function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected
         setverdict(fail, "Unexpected call received: ", v_val);
       }
       else if (v_par != c_call_par) {
-        setverdict(fail, "Incorrect call parameter received on MTC. Got: ", v_par, ", expected: ", c_call_par);
+        setverdict(fail, "Incorrect call parameter received on ", p_comp_name, ". Got: ", v_par, ", expected: ", c_call_par);
       }
     }
     [p_data == Reply] pt_proc_int.getreply(Sig: { ? } value ?) -> value v_val param (v_par) {
@@ -102,10 +103,10 @@ function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected
         setverdict(fail, "Unexpected reply received: ", v_val);
       }
       else if (v_par != c_reply_par) {
-        setverdict(fail, "Incorrect reply parameter received on MTC. Got: ", v_par, ", expected: ", c_reply_par);
+        setverdict(fail, "Incorrect reply parameter received on ", p_comp_name, ". Got: ", v_par, ", expected: ", c_reply_par);
       }
       if (v_val != c_reply_val) {
-        setverdict(fail, "Incorrect reply value received on MTC. Got: ", v_val, ", expected: ", c_reply_val);
+        setverdict(fail, "Incorrect reply value received on ", p_comp_name, ". Got: ", v_val, ", expected: ", c_reply_val);
       }
     }
     [p_data == Exception] pt_proc_int.catch(Sig, ?) -> value v_val {
@@ -113,21 +114,23 @@ function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected
         setverdict(fail, "Unexpected exception received: ", v_val);
       }
       else if (v_val != c_exception) {
-        setverdict(fail, "Incorrect exception received on MTC. Got: ", v_val, ", expected: ", c_exception);
+        setverdict(fail, "Incorrect exception received on ", p_comp_name, ". Got: ", v_val, ", expected: ", c_exception);
       }
     }
     [] v_tmr.timeout {
       if (p_data_expected) {
-        setverdict(fail, "Unexpected timeout.");
+        setverdict(fail, "Unexpected timeout on ", p_comp_name);
       }
     }
   }
 }
 
 function f_internal_test_main(in RequestType p_request, in DataType p_data) runs on CT {
+  // runs on the MTC
   var CT v_ptc1 := CT.create("PTC1") alive;
   
   var boolean v_is_message := (p_data == Message or p_data == MessageTemplate);
+  // the MTC is always connected to PTC1
   if (v_is_message) {
     connect(v_ptc1:pt_msg_int, self:pt_msg_int);
   }
@@ -137,6 +140,7 @@ function f_internal_test_main(in RequestType p_request, in DataType p_data) runs
   
   v_ptc1.start(f_internal_test_sender(p_request, p_data));
   
+  // the MTC receives all messages
   f_internal_test_receiver(p_data, true, "MTC");
   
   v_ptc1.done;
@@ -144,10 +148,12 @@ function f_internal_test_main(in RequestType p_request, in DataType p_data) runs
 }
 
 function f_internal_test_sender(in RequestType p_request, in DataType p_data) runs on CT {
+  // runs on PTC1
   var CT v_ptc2 := CT.create("PTC2") alive;
   var CT v_ptc3 := CT.create("PTC3") alive;
   
   if (p_request != UnicastDefault) {
+    // don't connect to PTC2 and PTC3 in case of default unicast, only to the MTC
     if (p_data == Message or p_data == MessageTemplate) {
       connect(v_ptc2:pt_msg_int, self:pt_msg_int);
       connect(v_ptc3:pt_msg_int, self:pt_msg_int);
@@ -158,7 +164,10 @@ function f_internal_test_sender(in RequestType p_request, in DataType p_data) ru
     }
   }
   
+  // messages are only sent to PTC2 in case of multicast and broadcast
   v_ptc2.start(f_internal_test_receiver(p_data, p_request == Multicast or p_request == Broadcast, "PTC2"));
+  
+  // messages are only sent to PTC3 in case of broadcast
   v_ptc3.start(f_internal_test_receiver(p_data, p_request == Broadcast, "PTC3"));
   
   select (p_request) {
@@ -245,6 +254,7 @@ function f_internal_test_sender(in RequestType p_request, in DataType p_data) ru
   }
   
   v_ptc2.done;
+  v_ptc3.done;
 }
 
 testcase tc_internal_unicast_default_send() runs on CT {
@@ -348,6 +358,7 @@ function f_external_test(in RequestType p_request, in DataType p_data) runs on C
   
   select (p_request) {
     case (UnicastDefault) {
+      // in this case the user-defined ports receive a null address pointer
       select (p_data) {
         case (Message) {
           ef_add_send_target(c_default_target);
@@ -398,6 +409,7 @@ function f_external_test(in RequestType p_request, in DataType p_data) runs on C
       }
     }
     case (Multicast) {
+      // in this case the user-defined ports receive several (3) messages
       select (p_data) {
         case (Message) {
           ef_add_send_target(2);
@@ -433,6 +445,7 @@ function f_external_test(in RequestType p_request, in DataType p_data) runs on C
       }
     }
     case (Broadcast) {
+      // in this case the user-defined ports don't receive anything
       select (p_data) {
         case (Message) {
           pt_msg_ext.send(c_message) to all component;
