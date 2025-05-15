@@ -1982,7 +1982,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "}\n\n", class_name, msg->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void send(const %s& send_par, boolean broadcast, "
+    def = mputprintf(def, "void send(const %s& send_par, boolean broadcast = FALSE, "
       "FLOAT* timestamp_redirect = NULL);\n", msg->name);
     src = mputprintf(src, "void %s::send(const %s& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
@@ -2044,7 +2044,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "}\n\n", class_name, msg->name, pdef->address_name, msg->name, msg->name);
     }
 
-    def = mputprintf(def, "void send(const %s_template& send_par, boolean broadcast, "
+    def = mputprintf(def, "void send(const %s_template& send_par, boolean broadcast = FALSE, "
       "FLOAT* timestamp_redirect = NULL);\n", msg->name);
     src = mputprintf(src, "void %s::send(const %s_template& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
@@ -2156,7 +2156,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void call(const %s_template& call_template, boolean broadcast, "
+    def = mputprintf(def, "void call(const %s_template& call_template, boolean broadcast = FALSE, "
       "FLOAT* timestamp_redirect = NULL);\n", sig->name);
     src = mputprintf(src, "void %s::call(const %s_template& call_template, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
@@ -2279,7 +2279,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void reply(const %s_template& reply_template, boolean broadcast, "
+    def = mputprintf(def, "void reply(const %s_template& reply_template, boolean broadcast = FALSE, "
       "FLOAT* timestamp_redirect = NULL);\n", sig->name);
     src = mputprintf(src, "void %s::reply(const %s_template& reply_template, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
@@ -2400,7 +2400,7 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void raise(const %s_exception& raise_exception, boolean broadcast, "
+    def = mputprintf(def, "void raise(const %s_exception& raise_exception, boolean broadcast = FALSE, "
       "FLOAT* timestamp_redirect = NULL);\n", sig->name);
     src = mputprintf(src, "void %s::raise(const %s_exception& raise_exception, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
