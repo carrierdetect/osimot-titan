@@ -225,6 +225,7 @@ static const string anyname("anytype");
   TypeMappingTargets *typemappingtargets;
   attribute_modifier_t attrib_mod;
   vector<string>* string_vector;
+  ToClause* to_clause;
 
   struct {
     bool is_raw;
@@ -352,7 +353,7 @@ static const string anyname("anytype");
 
   struct {
     TemplateInstance *templ_inst;
-    Value *val;
+    ToClause *val;
   } portsendop;
 
   struct {
@@ -364,19 +365,19 @@ static const string anyname("anytype");
     TemplateInstance *templ_inst;
     Value *calltimerval; // if NULL: see nowait
     bool nowait;
-    Value *val; // not used in callparams
+    ToClause *val; // not used in callparams
   } portcallop;
 
   struct {
     TemplateInstance *templ_inst;
     Value *replyval;
-    Value *toclause;
+    ToClause *toclause;
   } portreplyop;
 
   struct {
     Ttcn::Reference *signature;
     TemplateInstance *templ_inst;
-    Value *toclause;
+    ToClause *toclause;
   } portraiseop;
 
   struct {
@@ -1138,7 +1139,7 @@ AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
   PredefinedValue ReadTimerOp ReferOp ReferencedValue RunningOp RunningTimerOp
   SelfOp SingleExpression SingleLowerBound SystemOp TemplateOps TimerOps
   TimerValue UpperBound Value ValueofOp VerdictOps VerdictValue optReplyValue
-  optTestcaseTimerValue optToClause ProfilerRunningOp OfClassOp ClassCastingOp
+  optTestcaseTimerValue ProfilerRunningOp OfClassOp ClassCastingOp
 %type <values> ArrayElementExpressionList seqArrayExpressionSpec
 %type <variableentries> VariableList
 %type <variableentry> VariableEntry
@@ -1221,6 +1222,7 @@ AllOrTypeListWithTo TypeListWithFrom TypeListWithTo
 %type <dynamic_match> DynamicMatch
 %type <property_func> PropertyFunctionDef
 %type <property_body> PropertyFunctionDefList optPropertyBody
+%type <to_clause> optToClause
 
 /*********************************************************************
  * Destructors
@@ -7217,16 +7219,45 @@ SendParameter: // 357
 ;
 
 optToClause: // [3583]
-  /* empty */ { $$ = 0; }
+  /* empty */
+  {
+    $$ = new ToClause(false);
+  }
 | ToKeyword AddressRef
   {
     Template *templ = $2->get_Template();
-    if (!$2->get_Type() && !$2->get_DerivedRef() && templ->is_Value()) {
-      $$ = templ->get_Value();
-    } else {
+    bool error_flag = false;
+    $$ = new ToClause(false);
+    if (!$2->get_Type() && !$2->get_DerivedRef()) {
+      if (templ->is_Value()) {
+        $$->add(templ->get_Value());
+      }
+      else if (templ->get_templatetype() == Ttcn::Template::VALUE_LIST) {
+        size_t nof_comps = templ->get_nof_comps();
+        for (size_t i = 0; i < nof_comps; ++i) {
+          Template* comp = templ->get_temp_byIndex(i);
+          if (comp->is_Value()) {
+            $$->add(comp->get_Value());
+          }
+          else {
+            error_flag = true;
+            break;
+          }
+        }
+      }
+      else {
+        error_flag = true;
+      }
+    }
+    else {
+      error_flag = true;
+    }
+    if (error_flag) {
       Location loc(infile, @$);
-      loc.error("Multicast communication is not currently supported");
-      $$ = 0;
+      loc.error("Parameter of `to' clause must be a specific value or "
+        "a list of specific values in round brackets");
+      delete $$;
+      $$ = NULL;
     }
     delete $2;
   }
@@ -7234,11 +7265,9 @@ optToClause: // [3583]
    (as ValueOrAttribList) */
 | ToKeyword AllKeyword ComponentKeyword
   {
-    Location loc(infile, @$);
-    loc.error("Broadcast communication is not currently supported");
-    $$ = 0;
+    $$ = new ToClause(true);
   }
-| ToKeyword error { $$ = 0; }
+| ToKeyword error { $$ = NULL; }
 ;
 
 /*

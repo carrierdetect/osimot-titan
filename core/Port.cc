@@ -1328,6 +1328,48 @@ void PORT::send_data(Text_Buf &outgoing_buf,
   }
 }
 
+void PORT::send_data_broadcast(Text_Buf &outgoing_buf, OutMessageType msg_type,
+                               const CHARSTRING& log_param)
+{
+  port_connection* pc = connection_list_head;
+  while (pc != NULL) {
+    switch (msg_type) {
+    case OMT_SEND:
+      if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_MCSEND)) {
+        TTCN_Logger::log_msgport_send(port_name, pc->remote_component, log_param);
+      }
+      break;
+    case OMT_CALL:
+      if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_PCOUT)) {
+        TTCN_Logger::log_procport_send(port_name, TitanLoggerApiSimple::Port__oper::call__op,
+          pc->remote_component, CHARSTRING(0, NULL), log_param);
+      }
+      break;
+    case OMT_REPLY:
+      if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_PCOUT)) {
+        TTCN_Logger::log_procport_send(port_name, TitanLoggerApiSimple::Port__oper::reply__op,
+          pc->remote_component, CHARSTRING(0, NULL), log_param);
+      }
+      break;
+    case OMT_RAISE:
+      if (TTCN_Logger::log_this_event(TTCN_Logger::PORTEVENT_PCOUT)) {
+        TTCN_Logger::log_procport_send(port_name, TitanLoggerApiSimple::Port__oper::exception__op,
+          pc->remote_component, CHARSTRING(0, NULL), log_param);
+      }
+      break;
+    default:
+      break; // don't log anything
+    }
+    
+    // we need to copy buffer, otherwise it doesn't work
+    Text_Buf tb; 
+    tb.push_raw(outgoing_buf.get_len(), outgoing_buf.get_data());
+    send_data(tb, COMPONENT(pc->remote_component));
+    pc = pc->list_next;
+  }
+}
+
+
 void PORT::process_data(port_connection *conn_ptr, Text_Buf& incoming_buf)
 {
   connection_data_type_enum conn_data_type =

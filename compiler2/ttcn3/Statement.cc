@@ -35,6 +35,7 @@
 #include "../main.hh"
 #include "Attributes.hh"
 #include "compiler2/Valuestuff.hh"
+#include "../vector.hh"
 
 namespace Ttcn {
 
@@ -1510,7 +1511,7 @@ namespace Ttcn {
   }
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
-                       TemplateInstance *p_templinst, Value *p_val,
+                       TemplateInstance *p_templinst, ToClause *p_val,
                        Reference* p_timestampredirect, bool p_translate)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
@@ -1534,7 +1535,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
               TemplateInstance *p_templinst, Value *p_timerval,
-              bool p_nowait, Value *p_toclause, Reference* p_timestampredirect,
+              bool p_nowait, ToClause *p_toclause, Reference* p_timestampredirect,
               AltGuards *p_callbody)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
@@ -1560,7 +1561,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
                        TemplateInstance *p_templinst, Value *p_replyval,
-                       Value *p_toclause, Reference* p_timestampredirect)
+                       ToClause *p_toclause, Reference* p_timestampredirect)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
@@ -1583,7 +1584,7 @@ namespace Ttcn {
 
   Statement::Statement(statementtype_t p_st, Reference *p_ref,
                        Reference *p_sig, TemplateInstance *p_templinst,
-                       Value *p_toclause, Reference* p_timestampredirect)
+                       ToClause *p_toclause, Reference* p_timestampredirect)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
@@ -6288,7 +6289,13 @@ error:
 
   void Statement::chk_to_clause(Type *port_type)
   {
-    if (!port_op.s.toclause) return;
+    if (port_op.s.toclause == NULL) {
+      FATAL_ERROR("Statement::chk_to_clause");
+    }
+    size_t nof_values = port_op.s.toclause->get_nof_values();
+    if (nof_values == 0) {
+      return;
+    }
     // pointer to the address type
     Type *address_type;
     if (port_type) {
@@ -6300,32 +6307,35 @@ error:
       address_type = my_sb->get_scope_mod()->get_address_type();
     }
     Error_Context cntxt(port_op.s.toclause, "In `to' clause");
-    if (address_type) {
-      // detect possible enumerated values (address may be an enumerated type)
-      address_type->chk_this_value_ref(port_op.s.toclause);
-      // try to figure out whether the argument is a component reference or
-      // an SUT address
-      bool is_address;
-      Type *t_governor =
-	port_op.s.toclause->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE);
-      if (t_governor) is_address = address_type->is_compatible(t_governor, NULL, this);
-      else is_address =
-        port_op.s.toclause->get_expr_returntype(Type::EXPECTED_DYNAMIC_VALUE)
-	  != Type::T_COMPONENT;
+    for (size_t i = 0; i < nof_values; ++i) {
+      Value* to_val = port_op.s.toclause->get_value_byIndex(i);
+      bool is_address = address_type != NULL;
+      if (is_address) {
+        // detect possible enumerated values (address may be an enumerated type)
+        address_type->chk_this_value_ref(to_val);
+        // try to figure out whether the argument is a component reference or
+        // an SUT address
+        Type *t_governor = to_val->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE);
+        if (t_governor) {
+          is_address = address_type->is_compatible(t_governor, NULL, this);
+        }
+        else {
+          is_address = to_val->get_expr_returntype(Type::EXPECTED_DYNAMIC_VALUE) != Type::T_COMPONENT;
+        }
+      }
       if (is_address) {
         // the argument is an address value
-        port_op.s.toclause->set_my_governor(address_type);
-        address_type->chk_this_value(port_op.s.toclause, 0,
+        to_val->set_my_governor(address_type);
+        address_type->chk_this_value(to_val, 0,
           Type::EXPECTED_DYNAMIC_VALUE, INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED,
           SUB_CHK);
-        port_op.s.toclause->unset_gen_ref_func_call_op();
-      } else {
-	// the argument is not an address value, treat as a component reference
-	chk_comp_ref(port_op.s.toclause, true, true);
+        to_val->unset_gen_ref_func_call_op();
       }
-    } else {
-      // usage of address is not allowed
-      chk_comp_ref(port_op.s.toclause, true, true);
+      else {
+        // the argument is not an address value or usage of address is not allowed,
+        // treat as a component reference
+        chk_comp_ref(to_val, true, true);
+      }
     }
   }
 
@@ -9734,20 +9744,53 @@ error:
 
   void Statement::generate_code_expr_toclause(expression_struct* expr)
   {
-    if (port_op.s.toclause == NULL) {
+    size_t nof_values = port_op.s.toclause->get_nof_values();
+    if (nof_values == 0) {
+      expr->expr = mputprintf(expr->expr, ", %s",
+        port_op.s.toclause->is_broadcast() ? "TRUE" : "FALSE");
       return;
     }
     expr->expr = mputstr(expr->expr, ", ");
-    bool is_null = port_op.s.toclause->get_value_refd_last()->get_valuetype() ==
-      Common::Value::V_TTCN3_NULL;
-    if (is_null) {
-      // needs a type conversion to the appropriate address type
-      expr->expr = mputprintf(expr->expr, "ADDRESS_TYPE< %s >(",
-        port_op.s.toclause->get_my_governor()->get_genname_value(my_sb).c_str());
+    Type* to_type = port_op.s.toclause->get_value_byIndex(0)->get_my_governor();
+    bool is_address = to_type != NULL && to_type->get_type_refd_last()->get_typetype() != Type::T_COMPONENT;
+    if (to_type == NULL) {
+      to_type = Type::get_pooltype(Type::T_COMPONENT);
     }
-    port_op.s.toclause->generate_code_expr(expr);
-    if (is_null) {
-      expr->expr = mputstr(expr->expr, ")");
+    string type_name = to_type->get_genname_value(my_sb);
+    if (is_address) {
+      type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
+    }
+    string tmp_id;
+    if (nof_values > 1) {
+      tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
+      expr->preamble = mputprintf(expr->preamble, "%s %s[%lu];\n",
+        type_name.c_str(), tmp_id.c_str(), (unsigned long) nof_values);
+      expr->expr = mputprintf(expr->expr, "%lu, %s", (unsigned long) nof_values, tmp_id.c_str());
+    }
+    for (size_t i = 0; i < nof_values; ++i) {
+      Value* to_val = port_op.s.toclause->get_value_byIndex(i);
+      expression_struct val_expr;
+      Code::init_expr(&val_expr);
+      bool type_conv_needed = nof_values == 1 && to_val->has_single_expr();
+      if (type_conv_needed) {
+        // needs a type conversion to the appropriate address or component type
+        val_expr.expr = mprintf("%s(", type_name.c_str());
+      }
+      to_val->generate_code_expr(&val_expr);
+      if (type_conv_needed) {
+        val_expr.expr = mputstr(val_expr.expr, ")");
+      }
+      expr->preamble = mputstr(expr->preamble, val_expr.preamble);
+      if (nof_values > 1) {
+        expr->preamble = mputprintf(expr->preamble, "%s[%lu] = %s;\n",
+          tmp_id.c_str(), (unsigned long) i, val_expr.expr);
+        expr->preamble = mputstr(expr->preamble, val_expr.postamble);
+      }
+      else {
+        expr->expr = mputstr(expr->expr, val_expr.expr);
+        expr->postamble = mputstr(expr->postamble, val_expr.postamble);
+      }
+      Code::free_expr(&val_expr);
     }
   }
 
@@ -15783,6 +15826,49 @@ error:
         str = mputprintf(str, "goto %s_end;\n", label_str);
       }
     } // for i
+  }
+
+  ToClause::~ToClause()
+  {
+    for (size_t i = 0; i < values.size(); ++i) {
+      delete values[i];
+    }
+    values.clear();
+  }
+
+  void ToClause::add(Value* p_value)
+  {
+    if (broadcast || p_value == NULL) {
+      FATAL_ERROR("ToClause::add");
+    }
+    values.add(p_value);
+  }
+
+  void ToClause::set_my_scope(Common::Scope* p_scope)
+  {
+    for (size_t i = 0; i < values.size(); ++i) {
+      values[i]->set_my_scope(p_scope);
+    }
+  }
+
+  void ToClause::set_fullname(const string& p_fullname)
+  {
+    for (size_t i = 0; i < values.size(); ++i) {
+      values[i]->set_fullname(p_fullname + string("_") + Int2string(i + 1));
+    }
+  }
+
+  void ToClause::set_code_section(GovernedSimple::code_section_t p_code_section)
+  {
+    for (size_t i = 0; i < values.size(); ++i) {
+      values[i]->set_code_section(p_code_section);
+    }
+  }
+
+  ToClause* ToClause::clone() const
+  {
+    FATAL_ERROR("ToClause::clone()");
+    return NULL;
   }
 
 } // namespace Ttcn

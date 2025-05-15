@@ -1,0 +1,584 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Botond, Baranyi – initial implementation
+ *
+ ******************************************************************************/
+
+module broadcast {
+
+type integer address;
+
+type port PT_Msg_Int message {
+  inout integer
+}
+with {
+  extension "internal";
+}
+
+type port PT_Msg_Ext message {
+  inout integer
+}
+with {
+  extension "address";
+}
+
+signature Sig(inout integer p) return integer exception (integer);
+
+type port PT_Proc_Int procedure {
+  inout Sig
+}
+with {
+  extension "internal";
+}
+
+type port PT_Proc_Ext procedure {
+  inout Sig
+}
+with {
+  extension "address";
+}
+
+type component CT {
+  port PT_Msg_Int pt_msg_int;
+  port PT_Msg_Ext pt_msg_ext;
+  port PT_Proc_Int pt_proc_int;
+  port PT_Proc_Ext pt_proc_ext;
+}
+
+type enumerated RequestType {
+  UnicastDefault, // ptc1 -> mtc
+  UnicastSpecific, // ptc1 -> mtc
+  Multicast, // ptc1 -> mtc, ptc2
+  Broadcast // ptc1 -> mtc, ptc2, ptc3
+}
+
+type enumerated DataType {
+  Message, // send + receive (value)
+  MessageTemplate, // send + receive (template)
+  Call, // call + getcall
+  Reply, // reply + getreply
+  Exception // raise + catch
+}
+
+const integer c_message := 3;
+const integer c_call_par := 5;
+const integer c_reply_par := 19;
+const integer c_reply_val := -10;
+const integer c_exception := -2;
+
+///////////////////////////////////////////////////////////////////
+// tests for internal ports
+///////////////////////////////////////////////////////////////////
+
+function f_internal_test_receiver(in DataType p_data, in boolean p_data_expected, in charstring p_comp_name) runs on CT {
+  timer v_tmr := 0.3;
+  v_tmr.start;
+  var integer v_par, v_val;
+  alt {
+    [p_data == Message or p_data == MessageTemplate] pt_msg_int.receive(integer: ?) -> value v_val {
+      if (not p_data_expected) {
+        setverdict(fail, "Unexpected message received: ", v_val);
+      }
+      else if (v_val != c_message) {
+        setverdict(fail, "Incorrect message received on MTC. Got: ", v_val, ", expected: ", c_message);
+      }
+    }
+    [p_data == Call] pt_proc_int.getcall(Sig: { ? }) -> param (v_par) {
+      if (not p_data_expected) {
+        setverdict(fail, "Unexpected call received: ", v_val);
+      }
+      else if (v_par != c_call_par) {
+        setverdict(fail, "Incorrect call parameter received on MTC. Got: ", v_par, ", expected: ", c_call_par);
+      }
+    }
+    [p_data == Reply] pt_proc_int.getreply(Sig: { ? } value ?) -> value v_val param (v_par) {
+      if (not p_data_expected) {
+        setverdict(fail, "Unexpected reply received: ", v_val);
+      }
+      else if (v_par != c_reply_par) {
+        setverdict(fail, "Incorrect reply parameter received on MTC. Got: ", v_par, ", expected: ", c_reply_par);
+      }
+      if (v_val != c_reply_val) {
+        setverdict(fail, "Incorrect reply value received on MTC. Got: ", v_val, ", expected: ", c_reply_val);
+      }
+    }
+    [p_data == Exception] pt_proc_int.catch(Sig, ?) -> value v_val {
+      if (not p_data_expected) {
+        setverdict(fail, "Unexpected exception received: ", v_val);
+      }
+      else if (v_val != c_exception) {
+        setverdict(fail, "Incorrect exception received on MTC. Got: ", v_val, ", expected: ", c_exception);
+      }
+    }
+    [] v_tmr.timeout {
+      if (p_data_expected) {
+        setverdict(fail, "Unexpected timeout.");
+      }
+    }
+  }
+}
+
+function f_internal_test_main(in RequestType p_request, in DataType p_data) runs on CT {
+  var CT v_ptc1 := CT.create("PTC1") alive;
+  
+  var boolean v_is_message := (p_data == Message or p_data == MessageTemplate);
+  if (v_is_message) {
+    connect(v_ptc1:pt_msg_int, self:pt_msg_int);
+  }
+  else {
+    connect(v_ptc1:pt_proc_int, self:pt_proc_int);
+  }
+  
+  v_ptc1.start(f_internal_test_sender(p_request, p_data));
+  
+  f_internal_test_receiver(p_data, true, "MTC");
+  
+  v_ptc1.done;
+  setverdict(pass);
+}
+
+function f_internal_test_sender(in RequestType p_request, in DataType p_data) runs on CT {
+  var CT v_ptc2 := CT.create("PTC2") alive;
+  var CT v_ptc3 := CT.create("PTC3") alive;
+  
+  if (p_request != UnicastDefault) {
+    if (p_data == Message or p_data == MessageTemplate) {
+      connect(v_ptc2:pt_msg_int, self:pt_msg_int);
+      connect(v_ptc3:pt_msg_int, self:pt_msg_int);
+    }
+    else {
+      connect(v_ptc2:pt_proc_int, self:pt_proc_int);
+      connect(v_ptc3:pt_proc_int, self:pt_proc_int);
+    }
+  }
+  
+  v_ptc2.start(f_internal_test_receiver(p_data, p_request == Multicast or p_request == Broadcast, "PTC2"));
+  v_ptc3.start(f_internal_test_receiver(p_data, p_request == Broadcast, "PTC3"));
+  
+  select (p_request) {
+    case (UnicastDefault) {
+      select (p_data) {
+        case (Message) {
+          pt_msg_int.send(c_message);
+        }
+        case (MessageTemplate) {
+          var template integer vt_message := c_message;
+          pt_msg_int.send(vt_message);
+        }
+        case (Call) {
+          pt_proc_int.call(Sig: { c_call_par }, nowait);
+        }
+        case (Reply) {
+          pt_proc_int.reply(Sig: { c_reply_par } value c_reply_val);
+        }
+        case (Exception) {
+          pt_proc_int.raise(Sig, c_exception);
+        }
+      }
+    }
+    case (UnicastSpecific) {
+      select (p_data) {
+        case (Message) {
+          pt_msg_int.send(c_message) to mtc;
+        }
+        case (MessageTemplate) {
+          var template integer vt_message := c_message;
+          pt_msg_int.send(vt_message) to mtc;
+        }
+        case (Call) {
+          pt_proc_int.call(Sig: { c_call_par }, nowait) to mtc;
+        }
+        case (Reply) {
+          pt_proc_int.reply(Sig: { c_reply_par } value c_reply_val) to mtc;
+        }
+        case (Exception) {
+          pt_proc_int.raise(Sig, c_exception) to mtc;
+        }
+      }
+    }
+    case (Multicast) {
+      select (p_data) {
+        case (Message) {
+          pt_msg_int.send(c_message) to (mtc, v_ptc2);
+        }
+        case (MessageTemplate) {
+          var template integer vt_message := c_message;
+          pt_msg_int.send(vt_message) to (mtc, v_ptc2);
+        }
+        case (Call) {
+          pt_proc_int.call(Sig: { c_call_par }, nowait) to (mtc, v_ptc2);
+        }
+        case (Reply) {
+          pt_proc_int.reply(Sig: { c_reply_par } value c_reply_val) to (mtc, v_ptc2);
+        }
+        case (Exception) {
+          pt_proc_int.raise(Sig, c_exception) to (mtc, v_ptc2);
+        }
+      }
+    }
+    case (Broadcast) {
+      select (p_data) {
+        case (Message) {
+          pt_msg_int.send(c_message) to all component;
+        }
+        case (MessageTemplate) {
+          var template integer vt_message := c_message;
+          pt_msg_int.send(vt_message) to all component;
+        }
+        case (Call) {
+          pt_proc_int.call(Sig: { c_call_par }, nowait) to all component;
+        }
+        case (Reply) {
+          pt_proc_int.reply(Sig: { c_reply_par } value c_reply_val) to all component;
+        }
+        case (Exception) {
+          pt_proc_int.raise(Sig, c_exception) to all component;
+        }
+      }
+    }
+  }
+  
+  v_ptc2.done;
+}
+
+testcase tc_internal_unicast_default_send() runs on CT {
+  f_internal_test_main(UnicastDefault, Message);
+}
+
+testcase tc_internal_unicast_default_send_template() runs on CT {
+  f_internal_test_main(UnicastDefault, MessageTemplate);
+}
+
+testcase tc_internal_unicast_default_call() runs on CT {
+  f_internal_test_main(UnicastDefault, Call);
+}
+
+testcase tc_internal_unicast_default_reply() runs on CT {
+  f_internal_test_main(UnicastDefault, Reply);
+}
+
+testcase tc_internal_unicast_default_exception() runs on CT {
+  f_internal_test_main(UnicastDefault, Exception);
+}
+
+testcase tc_internal_unicast_specific_send() runs on CT {
+  f_internal_test_main(UnicastSpecific, Message);
+}
+
+testcase tc_internal_unicast_specific_send_template() runs on CT {
+  f_internal_test_main(UnicastSpecific, MessageTemplate);
+}
+
+testcase tc_internal_unicast_specific_call() runs on CT {
+  f_internal_test_main(UnicastSpecific, Call);
+}
+
+testcase tc_internal_unicast_specific_reply() runs on CT {
+  f_internal_test_main(UnicastSpecific, Reply);
+}
+
+testcase tc_internal_unicast_specific_exception() runs on CT {
+  f_internal_test_main(UnicastSpecific, Exception);
+}
+
+testcase tc_internal_multicast_send() runs on CT {
+  f_internal_test_main(Multicast, Message);
+}
+
+testcase tc_internal_multicast_send_template() runs on CT {
+  f_internal_test_main(Multicast, MessageTemplate);
+}
+
+testcase tc_internal_multicast_call() runs on CT {
+  f_internal_test_main(Multicast, Call);
+}
+
+testcase tc_internal_multicast_reply() runs on CT {
+  f_internal_test_main(Multicast, Reply);
+}
+
+testcase tc_internal_multicast_exception() runs on CT {
+  f_internal_test_main(Multicast, Exception);
+}
+
+testcase tc_internal_broadcast_send() runs on CT {
+  f_internal_test_main(Broadcast, Message);
+}
+
+testcase tc_internal_broadcast_send_template() runs on CT {
+  f_internal_test_main(Broadcast, MessageTemplate);
+}
+
+testcase tc_internal_broadcast_call() runs on CT {
+  f_internal_test_main(Broadcast, Call);
+}
+
+testcase tc_internal_broadcast_reply() runs on CT {
+  f_internal_test_main(Broadcast, Reply);
+}
+
+testcase tc_internal_broadcast_exception() runs on CT {
+  f_internal_test_main(Broadcast, Exception);
+}
+
+///////////////////////////////////////////////////////////////////
+// tests for external ports
+///////////////////////////////////////////////////////////////////
+
+const integer c_default_target := -1;
+
+external function ef_add_send_target(in integer p_target);
+external function ef_add_call_target(in integer p_target);
+external function ef_add_reply_target(in integer p_target);
+external function ef_add_raise_target(in integer p_target);
+
+function f_external_test(in RequestType p_request, in DataType p_data) runs on CT {
+  if (p_data == Message or p_data == MessageTemplate) {
+    map(system:pt_msg_ext, self:pt_msg_ext);
+  }
+  else {
+    map(system:pt_proc_ext, self:pt_proc_ext);
+  }
+  
+  select (p_request) {
+    case (UnicastDefault) {
+      select (p_data) {
+        case (Message) {
+          ef_add_send_target(c_default_target);
+          pt_msg_ext.send(c_message);
+        }
+        case (MessageTemplate) {          
+          ef_add_send_target(c_default_target);
+          var template integer vt_message := c_message;
+          pt_msg_ext.send(vt_message);
+        }
+        case (Call) {
+          ef_add_call_target(c_default_target);
+          pt_proc_ext.call(Sig: { c_call_par }, nowait);
+        }
+        case (Reply) {
+          ef_add_reply_target(c_default_target);
+          pt_proc_ext.reply(Sig: { c_reply_par } value c_reply_val);
+        }
+        case (Exception) {
+          ef_add_raise_target(c_default_target);
+          pt_proc_ext.raise(Sig, c_exception);
+        }
+      }
+    }
+    case (UnicastSpecific) {
+      select (p_data) {
+        case (Message) {
+          ef_add_send_target(4);
+          pt_msg_ext.send(c_message) to 4;
+        }
+        case (MessageTemplate) {
+          ef_add_send_target(4);
+          var template integer vt_message := c_message;
+          pt_msg_ext.send(vt_message) to 4;
+        }
+        case (Call) {
+          ef_add_call_target(4);
+          pt_proc_ext.call(Sig: { c_call_par }, nowait) to 4;
+        }
+        case (Reply) {
+          ef_add_reply_target(4);
+          pt_proc_ext.reply(Sig: { c_reply_par } value c_reply_val) to 4;
+        }
+        case (Exception) {
+          ef_add_raise_target(4);
+          pt_proc_ext.raise(Sig, c_exception) to 4;
+        }
+      }
+    }
+    case (Multicast) {
+      select (p_data) {
+        case (Message) {
+          ef_add_send_target(2);
+          ef_add_send_target(5);
+          ef_add_send_target(16);
+          pt_msg_ext.send(c_message) to (2, 5, 16);
+        }
+        case (MessageTemplate) {
+          ef_add_send_target(2);
+          ef_add_send_target(5);
+          ef_add_send_target(16);
+          var template integer vt_message := c_message;
+          pt_msg_ext.send(vt_message) to (2, 5, 16);
+        }
+        case (Call) {
+          ef_add_call_target(2);
+          ef_add_call_target(5);
+          ef_add_call_target(16);
+          pt_proc_ext.call(Sig: { c_call_par }, nowait) to (2, 5, 16);
+        }
+        case (Reply) {
+          ef_add_reply_target(2);
+          ef_add_reply_target(5);
+          ef_add_reply_target(16);
+          pt_proc_ext.reply(Sig: { c_reply_par } value c_reply_val) to (2, 5, 16);
+        }
+        case (Exception) {
+          ef_add_raise_target(2);
+          ef_add_raise_target(5);
+          ef_add_raise_target(16);
+          pt_proc_ext.raise(Sig, c_exception) to (2, 5, 16);
+        }
+      }
+    }
+    case (Broadcast) {
+      select (p_data) {
+        case (Message) {
+          pt_msg_ext.send(c_message) to all component;
+        }
+        case (MessageTemplate) {
+          var template integer vt_message := c_message;
+          pt_msg_ext.send(vt_message) to all component;
+        }
+        case (Call) {
+          pt_proc_ext.call(Sig: { c_call_par }, nowait) to all component;
+        }
+        case (Reply) {
+          pt_proc_ext.reply(Sig: { c_reply_par } value c_reply_val) to all component;
+        }
+        case (Exception) {
+          pt_proc_ext.raise(Sig, c_exception) to all component;
+        }
+      }
+    }
+  }
+  
+  setverdict(pass);
+}
+
+testcase tc_external_unicast_default_send() runs on CT {
+  f_external_test(UnicastDefault, Message);
+}
+
+testcase tc_external_unicast_default_send_template() runs on CT {
+  f_external_test(UnicastDefault, MessageTemplate);
+}
+
+testcase tc_external_unicast_default_call() runs on CT {
+  f_external_test(UnicastDefault, Call);
+}
+
+testcase tc_external_unicast_default_reply() runs on CT {
+  f_external_test(UnicastDefault, Reply);
+}
+
+testcase tc_external_unicast_default_exception() runs on CT {
+  f_external_test(UnicastDefault, Exception);
+}
+
+testcase tc_external_unicast_specific_send() runs on CT {
+  f_external_test(UnicastSpecific, Message);
+}
+
+testcase tc_external_unicast_specific_send_template() runs on CT {
+  f_external_test(UnicastSpecific, MessageTemplate);
+}
+
+testcase tc_external_unicast_specific_call() runs on CT {
+  f_external_test(UnicastSpecific, Call);
+}
+
+testcase tc_external_unicast_specific_reply() runs on CT {
+  f_external_test(UnicastSpecific, Reply);
+}
+
+testcase tc_external_unicast_specific_exception() runs on CT {
+  f_external_test(UnicastSpecific, Exception);
+}
+
+testcase tc_external_multicast_send() runs on CT {
+  f_external_test(Multicast, Message);
+}
+
+testcase tc_external_multicast_send_template() runs on CT {
+  f_external_test(Multicast, MessageTemplate);
+}
+
+testcase tc_external_multicast_call() runs on CT {
+  f_external_test(Multicast, Call);
+}
+
+testcase tc_external_multicast_reply() runs on CT {
+  f_external_test(Multicast, Reply);
+}
+
+testcase tc_external_multicast_exception() runs on CT {
+  f_external_test(Multicast, Exception);
+}
+
+testcase tc_external_broadcast_send() runs on CT {
+  f_external_test(Broadcast, Message);
+}
+
+testcase tc_external_broadcast_send_template() runs on CT {
+  f_external_test(Broadcast, MessageTemplate);
+}
+
+testcase tc_external_broadcast_call() runs on CT {
+  f_external_test(Broadcast, Call);
+}
+
+testcase tc_external_broadcast_reply() runs on CT {
+  f_external_test(Broadcast, Reply);
+}
+
+testcase tc_external_broadcast_exception() runs on CT {
+  f_external_test(Broadcast, Exception);
+}
+
+
+control {
+  execute(tc_internal_unicast_default_send());
+  execute(tc_internal_unicast_default_send_template());
+  execute(tc_internal_unicast_default_call());
+  execute(tc_internal_unicast_default_reply());
+  execute(tc_internal_unicast_default_exception());
+  execute(tc_internal_unicast_specific_send());
+  execute(tc_internal_unicast_specific_send_template());
+  execute(tc_internal_unicast_specific_call());
+  execute(tc_internal_unicast_specific_reply());
+  execute(tc_internal_unicast_specific_exception());
+  execute(tc_internal_multicast_send());
+  execute(tc_internal_multicast_send_template());
+  execute(tc_internal_multicast_call());
+  execute(tc_internal_multicast_reply());
+  execute(tc_internal_multicast_exception());
+  execute(tc_internal_broadcast_send());
+  execute(tc_internal_broadcast_send_template());
+  execute(tc_internal_broadcast_call());
+  execute(tc_internal_broadcast_reply());
+  execute(tc_internal_broadcast_exception());
+  execute(tc_external_unicast_default_send());
+  execute(tc_external_unicast_default_send_template());
+  execute(tc_external_unicast_default_call());
+  execute(tc_external_unicast_default_reply());
+  execute(tc_external_unicast_default_exception());
+  execute(tc_external_unicast_specific_send());
+  execute(tc_external_unicast_specific_send_template());
+  execute(tc_external_unicast_specific_call());
+  execute(tc_external_unicast_specific_reply());
+  execute(tc_external_unicast_specific_exception());
+  execute(tc_external_multicast_send());
+  execute(tc_external_multicast_send_template());
+  execute(tc_external_multicast_call());
+  execute(tc_external_multicast_reply());
+  execute(tc_external_multicast_exception());
+  execute(tc_external_broadcast_send());
+  execute(tc_external_broadcast_send_template());
+  execute(tc_external_broadcast_call());
+  execute(tc_external_broadcast_reply());
+  execute(tc_external_broadcast_exception());
+}
+
+}

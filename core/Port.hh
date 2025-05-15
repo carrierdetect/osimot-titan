@@ -103,7 +103,14 @@ public:
     struct msg_queue_item_base *next_item;
   };
   msg_queue_item_base *msg_queue_head, *msg_queue_tail;
-public:
+
+  enum OutMessageType {
+    OMT_SEND,
+    OMT_CALL,
+    OMT_REPLY,
+    OMT_RAISE
+  };
+  
   /** @brief Store a port parameter
   *
   *  @param component_id    component identifier
@@ -361,6 +368,8 @@ protected:
     const char *signature_name);
   void send_data(Text_Buf& outgoing_buf,
     const COMPONENT& destination_component);
+  void send_data_broadcast(Text_Buf &outgoing_buf, OutMessageType msg_type,
+    const CHARSTRING& log_param);
 
   void process_data(port_connection *conn_ptr, Text_Buf& incoming_buf);
   virtual boolean process_message(const char *message_type,

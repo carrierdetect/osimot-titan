@@ -1925,6 +1925,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
     }
     src = mputstr(src, "}\n\n");
 
+    def = mputprintf(def, "void send(const %s& send_par, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect = NULL);\n",
+      msg->name);
+
+    src = mputprintf(src, "void %s::send(const %s& send_par, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect)\n"
+      "{\n"
+      "for (size_t i = 0; i < nof_components; ++i) "
+        "send(send_par, destination_components[i], timestamp_redirect);\n"
+      "}\n\n", class_name, msg->name);
+
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void send(const %s& send_par, "
         "const ADDRESS_TYPE< %s >& destination_address, FLOAT* timestamp_redirect = NULL);\n",
@@ -1958,15 +1969,36 @@ void defPortClass(const port_def* pdef, output_struct* output)
           pdef->realtime ? ", timestamp_redirect" : "");
       } else src = generate_send_mapping(src, pdef, msg, TRUE);
       src = mputstr(src, "}\n\n");
+      
+      def = mputprintf(def, "void send(const %s& send_par, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect = NULL);\n",
+        msg->name, pdef->address_name);
+
+      src = mputprintf(src, "void %s::send(const %s& send_par, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect)\n"
+        "{\n"
+        "for (size_t i = 0; i < nof_addresses; ++i) "
+          "send(send_par, destination_addresses[i], timestamp_redirect);\n"
+        "}\n\n", class_name, msg->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void send(const %s& send_par, "
+    def = mputprintf(def, "void send(const %s& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect = NULL);\n", msg->name);
-    src = mputprintf(src, "void %s::send(const %s& send_par, "
+    src = mputprintf(src, "void %s::send(const %s& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
       "{\n"
-      "send(send_par, COMPONENT(get_default_destination()), timestamp_redirect);\n"
-      "}\n\n", class_name, msg->name);
+      "if (broadcast) {\n"
+      "if (!is_started) TTCN_error(\"Sending a message on port %%s, which is not started.\", port_name);\n"
+      "Text_Buf text_buf;\n"
+      "prepare_message(text_buf, \"%s\");\n"
+      "send_par.encode_text(text_buf);\n"
+      "send_data_broadcast(text_buf, PORT::OMT_SEND, (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_MCSEND, TRUE),\n"
+      "TTCN_Logger::log_event_str(\" %s : \"), %ssend_par.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n"
+      "else send(send_par, COMPONENT(get_default_destination()), timestamp_redirect);\n"
+      "}\n\n", class_name, msg->name, msg->dispname, msg->dispname,
+      msg->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      msg->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
 
     def = mputprintf(def, "void send(const %s_template& send_par, "
       "const COMPONENT& destination_component, FLOAT* timestamp_redirect = NULL);\n",
@@ -1976,6 +2008,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "{\n"
       "const %s& send_par_value = %s(send_par.valueof());\n"
       "send(send_par_value, destination_component, timestamp_redirect);\n"
+      "}\n\n", class_name, msg->name, msg->name, msg->name);
+
+    def = mputprintf(def, "void send(const %s_template& send_par, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect = NULL);\n",
+      msg->name);
+
+    src = mputprintf(src, "void %s::send(const %s_template& send_par, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect)\n"
+      "{\n"
+      "const %s& send_par_value = %s(send_par.valueof());\n"
+      "send(send_par_value, nof_components, destination_components, timestamp_redirect);\n"
       "}\n\n", class_name, msg->name, msg->name, msg->name);
 
     if (pdef->testport_type == ADDRESS) {
@@ -1988,16 +2031,26 @@ void defPortClass(const port_def* pdef, output_struct* output)
         "const %s& send_par_value = %s(send_par.valueof());\n"
         "send(send_par_value, destination_address, timestamp_redirect);\n"
         "}\n\n", class_name, msg->name, pdef->address_name, msg->name, msg->name);
+      
+      def = mputprintf(def, "void send(const %s_template& send_par, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect = NULL);\n",
+        msg->name, pdef->address_name);
+
+      src = mputprintf(src, "void %s::send(const %s_template& send_par, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect)\n"
+        "{\n"
+        "const %s& send_par_value = %s(send_par.valueof());\n"
+        "send(send_par_value, nof_addresses, destination_addresses, timestamp_redirect);\n"
+        "}\n\n", class_name, msg->name, pdef->address_name, msg->name, msg->name);
     }
 
-    def = mputprintf(def, "void send(const %s_template& send_par, "
+    def = mputprintf(def, "void send(const %s_template& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect = NULL);\n", msg->name);
-    src = mputprintf(src, "void %s::send(const %s_template& send_par, "
+    src = mputprintf(src, "void %s::send(const %s_template& send_par, boolean broadcast, "
       "FLOAT* timestamp_redirect)\n"
       "{\n"
       "const %s& send_par_value = %s(send_par.valueof());\n"
-      "send(send_par_value, COMPONENT(get_default_destination()), "
-      "timestamp_redirect);\n"
+      "send(send_par_value, broadcast, timestamp_redirect);\n"
       "}\n\n", class_name, msg->name, msg->name, msg->name);
   }
 
@@ -2048,6 +2101,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "}\n"
       "}\n\n", sig->dispname);
 
+    def = mputprintf(def, "void call(const %s_template& call_template, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect = NULL);\n",
+      sig->name);
+
+    src = mputprintf(src, "void %s::call(const %s_template& call_template, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect)\n"
+      "{\n"
+      "for (size_t i = 0; i < nof_components; ++i) "
+        "call(call_template, destination_components[i], timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name);
+
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void call(const %s_template& "
         "call_template, const ADDRESS_TYPE< %s >& destination_address, "
@@ -2079,16 +2143,37 @@ void defPortClass(const port_def* pdef, output_struct* output)
         sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
         sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
+      
+      def = mputprintf(def, "void call(const %s_template& call_template, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect = NULL);\n",
+        sig->name, pdef->address_name);
+
+      src = mputprintf(src, "void %s::call(const %s_template& call_template, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect)\n"
+        "{\n"
+        "for (size_t i = 0; i < nof_addresses; ++i) "
+          "call(call_template, destination_addresses[i], timestamp_redirect);\n"
+        "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void call(const %s_template& "
-      "call_template, FLOAT* timestamp_redirect = NULL);\n", sig->name);
-    src = mputprintf(src, "void %s::call(const %s_template& "
-      "call_template, FLOAT* timestamp_redirect)\n"
+    def = mputprintf(def, "void call(const %s_template& call_template, boolean broadcast, "
+      "FLOAT* timestamp_redirect = NULL);\n", sig->name);
+    src = mputprintf(src, "void %s::call(const %s_template& call_template, boolean broadcast, "
+      "FLOAT* timestamp_redirect)\n"
       "{\n"
-      "call(call_template, COMPONENT(get_default_destination()), "
-      "timestamp_redirect);\n"
-      "}\n\n", class_name, sig->name);
+      "if (broadcast) {\n"
+      "if (!is_started) TTCN_error(\"Calling a signature on port %%s, which is not started.\", port_name);\n"
+      "Text_Buf text_buf;\n"
+      "prepare_call(text_buf, \"%s\");\n"
+      "const %s_call& call_tmp = call_template.create_call();\n"
+      "call_tmp.encode_text(text_buf);\n"
+      "send_data_broadcast(text_buf, PORT::OMT_CALL, (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PCOUT, TRUE), \n"
+      "%scall_tmp.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n"
+      "else call(call_template, COMPONENT(get_default_destination()), timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name, sig->dispname, sig->name,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   }
 
   /* reply functions */
@@ -2139,6 +2224,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "}\n"
       "}\n\n", sig->dispname);
 
+    def = mputprintf(def, "void reply(const %s_template& reply_template, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect = NULL);\n",
+      sig->name);
+
+    src = mputprintf(src, "void %s::reply(const %s_template& reply_template, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect)\n"
+      "{\n"
+      "for (size_t i = 0; i < nof_components; ++i) "
+        "reply(reply_template, destination_components[i], timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name);
+
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void reply(const %s_template& "
         "reply_template, const ADDRESS_TYPE< %s >& destination_address, "
@@ -2170,16 +2266,37 @@ void defPortClass(const port_def* pdef, output_struct* output)
         sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
         sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
+      
+      def = mputprintf(def, "void reply(const %s_template& reply_template, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect = NULL);\n",
+        sig->name, pdef->address_name);
+
+      src = mputprintf(src, "void %s::reply(const %s_template& reply_template, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect)\n"
+        "{\n"
+        "for (size_t i = 0; i < nof_addresses; ++i) "
+          "reply(reply_template, destination_addresses[i], timestamp_redirect);\n"
+        "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void reply(const %s_template& "
-      "reply_template, FLOAT* timestamp_redirect = NULL);\n", sig->name);
-    src = mputprintf(src, "void %s::reply(const %s_template& "
-      "reply_template, FLOAT* timestamp_redirect)\n"
+    def = mputprintf(def, "void reply(const %s_template& reply_template, boolean broadcast, "
+      "FLOAT* timestamp_redirect = NULL);\n", sig->name);
+    src = mputprintf(src, "void %s::reply(const %s_template& reply_template, boolean broadcast, "
+      "FLOAT* timestamp_redirect)\n"
       "{\n"
-      "reply(reply_template, COMPONENT(get_default_destination()), "
-      "timestamp_redirect);\n"
-      "}\n\n", class_name, sig->name);
+      "if (broadcast) {\n"
+      "if (!is_started) TTCN_error(\"Replying to a call on port %%s, which is not started.\", port_name);\n"
+      "Text_Buf text_buf;\n"
+      "prepare_reply(text_buf, \"%s\");\n"
+      "const %s_reply& reply_tmp = reply_template.create_reply();\n"
+      "reply_tmp.encode_text(text_buf);\n"
+      "send_data_broadcast(text_buf, PORT::OMT_REPLY, (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PCOUT, TRUE), \n"
+      "%sreply_tmp.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n"
+      "else reply(reply_template, COMPONENT(get_default_destination()), timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name, sig->dispname, sig->name,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   }
 
   /* raise functions */
@@ -2229,6 +2346,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
       "}\n"
       "}\n\n", sig->dispname);
 
+    def = mputprintf(def, "void raise(const %s_exception& raise_exception, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect = NULL);\n",
+      sig->name);
+
+    src = mputprintf(src, "void %s::raise(const %s_exception& raise_exception, size_t nof_components, "
+      "const COMPONENT* destination_components, FLOAT* timestamp_redirect)\n"
+      "{\n"
+      "for (size_t i = 0; i < nof_components; ++i) "
+        "raise(raise_exception, destination_components[i], timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name);
+
     if (pdef->testport_type == ADDRESS) {
       def = mputprintf(def, "void raise(const %s_exception& "
         "raise_exception, const ADDRESS_TYPE< %s >& destination_address, "
@@ -2259,16 +2387,36 @@ void defPortClass(const port_def* pdef, output_struct* output)
         sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
         sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "",
         pdef->realtime ? ", timestamp_redirect" : "");
+      
+      def = mputprintf(def, "void raise(const %s_exception& raise_exception, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect = NULL);\n",
+        sig->name, pdef->address_name);
+
+      src = mputprintf(src, "void %s::raise(const %s_exception& raise_exception, size_t nof_addresses, "
+        "const ADDRESS_TYPE< %s >* destination_addresses, FLOAT* timestamp_redirect)\n"
+        "{\n"
+        "for (size_t i = 0; i < nof_addresses; ++i) "
+          "raise(raise_exception, destination_addresses[i], timestamp_redirect);\n"
+        "}\n\n", class_name, sig->name, pdef->address_name);
     }
 
-    def = mputprintf(def, "void raise(const %s_exception& "
-      "raise_exception, FLOAT* timestamp_redirect = NULL);\n", sig->name);
-    src = mputprintf(src, "void %s::raise(const %s_exception& "
-      "raise_exception, FLOAT* timestamp_redirect)\n"
+    def = mputprintf(def, "void raise(const %s_exception& raise_exception, boolean broadcast, "
+      "FLOAT* timestamp_redirect = NULL);\n", sig->name);
+    src = mputprintf(src, "void %s::raise(const %s_exception& raise_exception, boolean broadcast, "
+      "FLOAT* timestamp_redirect)\n"
       "{\n"
-      "raise(raise_exception, COMPONENT(get_default_destination()), "
-      "timestamp_redirect);\n"
-      "}\n\n", class_name, sig->name);
+      "if (broadcast) {\n"
+      "if (!is_started) TTCN_error(\"Raising an exception on port %%s, which is not started.\", port_name);\n"
+      "Text_Buf text_buf;\n"
+      "prepare_exception(text_buf, \"%s\");\n"
+      "raise_exception.encode_text(text_buf);\n"
+      "send_data_broadcast(text_buf, PORT::OMT_RAISE, (TTCN_Logger::begin_event(TTCN_Logger::PORTEVENT_PCOUT, TRUE), \n"
+      "%sraise_exception.log(), %sTTCN_Logger::end_event_log2str()));\n"
+      "}\n"
+      "else raise(raise_exception, COMPONENT(get_default_destination()), timestamp_redirect);\n"
+      "}\n\n", class_name, sig->name, sig->dispname,
+      sig->sensitive_data ? "TTCN_Logger::begin_sensitive_data(), " : "",
+      sig->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
   }
 
   if (pdef->port_type == USER) {

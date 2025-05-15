@@ -6825,7 +6825,7 @@ void Type::chk_this_template_ref(Template *t)
     if (ass) {
       switch (ass->get_asstype()) {
       case Assignment::A_VAR_TEMPLATE: {
-        Type* type = ass->get_Type();
+        Type* type = ass->get_Type()->get_type_refd_last();
         switch (type->typetype) {
           case T_BSTR:
           case T_BSTR_A:
@@ -6899,7 +6899,7 @@ void Type::chk_this_template_ref(Template *t)
     if (ass) {
       switch (ass->get_asstype()) {
       case Assignment::A_VAR_TEMPLATE: {
-        Type* type = ass->get_Type();
+        Type* type = ass->get_Type()->get_type_refd_last();
         switch (type->typetype) {
           case T_BSTR:
           case T_BSTR_A:

@@ -62,6 +62,7 @@ namespace Ttcn {
   class ILT_branch;
   class WithAttribPath;
   class ErroneousAttributes;
+  class ToClause;
 
   /**
    * Represents a %StatementBlock.
@@ -324,7 +325,7 @@ namespace Ttcn {
 	union {
 	  struct {
 	    TemplateInstance *sendpar;
-	    Value *toclause;
+	    ToClause *toclause;
 	    Reference* timestampredirect;
 	    union {
 	      struct {
@@ -607,21 +608,21 @@ namespace Ttcn {
     Statement(statementtype_t p_st, Value *p_val, LogArguments *p_logargs);
     /** Constructor used by S_SEND */
     Statement(statementtype_t p_st, Reference *p_ref,
-              TemplateInstance *p_templinst, Value *p_val,
+              TemplateInstance *p_templinst, ToClause *p_val,
               Reference* p_timestampredirect, bool p_translate);
     /** Constructor used by S_CALL */
     Statement(statementtype_t p_st, Reference *p_ref,
               TemplateInstance *p_templinst, Value *p_timerval,
-              bool p_nowait, Value *p_toclause, Reference* p_timestampredirect,
+              bool p_nowait, ToClause *p_toclause, Reference* p_timestampredirect,
               AltGuards *p_callbody);
     /** Constructor used by S_REPLY */
     Statement(statementtype_t p_st, Reference *p_ref,
               TemplateInstance *p_templinst, Value *p_replyval,
-              Value *p_toclause, Reference* p_timestampredirect);
+              ToClause *p_toclause, Reference* p_timestampredirect);
     /** Constructor used by S_RAISE */
     Statement(statementtype_t p_st, Reference *p_ref,
               Reference *p_sig, TemplateInstance *p_templinst,
-              Value *p_toclause, Reference* p_timestampredirect);
+              ToClause *p_toclause, Reference* p_timestampredirect);
     /** Constructor used by S_RECEIVE, S_CHECK_RECEIVE and
      *  S_TRIGGER. p_ref==0 means any port. */
     Statement(statementtype_t p_st, Reference *p_ref, bool p_anyfrom,
@@ -1859,6 +1860,25 @@ namespace Ttcn {
     char* generate_code_call_body(char *str, char*& def_glob_vars, char*& src_glob_vars,
       const Location& loc, const string& temp_id, bool in_interleave);
     void ilt_generate_code_call_body(ILT *ilt, const char *label_str);
+  };
+
+  class ToClause : public Node, public Location {
+    bool broadcast;
+    vector<Value> values;
+
+    ToClause(const ToClause&); // copy disabled
+    ToClause& operator=(const ToClause&); // assignment disabled
+  public:
+    ToClause(bool p_broadcast) : broadcast(p_broadcast), values() { }
+    ~ToClause();
+    void add(Value* p_value);
+    bool is_broadcast() const { return broadcast; }
+    size_t get_nof_values() const { return values.size(); }
+    Value* get_value_byIndex(size_t i) const { return values[i]; }
+    void set_my_scope(Common::Scope* p_scope);
+    void set_fullname(const string& p_fullname);
+    void set_code_section(GovernedSimple::code_section_t p_code_section);
+    ToClause* clone() const;
   };
 
 } // namespace Ttcn
