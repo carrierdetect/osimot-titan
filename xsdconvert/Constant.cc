@@ -12,6 +12,8 @@
 #include "Constant.hh"
 #include "ComplexType.hh"
 
+#include <algorithm>
+#include <list>
 
 Constant::Constant(SimpleType* p_parent, Mstring p_type, Mstring p_value)
   : RootType(p_parent->getParser(), p_parent->getModule(), p_parent->getConstruct())
@@ -187,10 +189,16 @@ void Constant::finalFinalModification(List<RootType*> constantDefs) {
   if (!constantDefs.empty()) {
     TTCN3Module* module = constantDefs.begin()->Data->getModule();
     expstring_t tmpname = NULL;
+    static std::list<unsigned int> counterValuesUsed;
     for (List<RootType*>::iterator it = constantDefs.begin(); it; it = it->Next) {
       if (!it->Data->isVisible()) continue;
-      tmpname = mputprintf(tmpname, "c_defaultForEmpty_%u", module->getConstCounter());
-      module->increaseConstCounter();
+      unsigned int counter;
+      do {
+        counter = module->getConstCounter();
+        module->increaseConstCounter();
+      } while (std::find(counterValuesUsed.begin(), counterValuesUsed.end(), counter) != counterValuesUsed.end());
+      counterValuesUsed.push_back(counter);
+      tmpname = mputprintf(tmpname, "c_defaultForEmpty_%u", counter);
       const_cast<NameType&>(it->Data->getName()).upload(Mstring(tmpname));
       Free(tmpname);
       tmpname = NULL;

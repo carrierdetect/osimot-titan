@@ -40,19 +40,19 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 
-module schemas_ericsson_com_upg_provisioning_1_0_e {
+module schemas_ericsson_com_upg_provisioning_1_0 {
 
 
 import from XSD all;
 
 
-import from schemas_ericsson_com_cai3g1_1_e all;
+import from schemas_ericsson_com_cai3g1_1 all;
 
 
-const XSD.Int c_defaultForEmpty_1 := 1;
+const XSD.Int c_defaultForEmpty_3 := 1;
 
 
-const XSD.Boolean c_defaultForEmpty_2 := true;
+const XSD.Boolean c_defaultForEmpty_4 := true;
 
 
 type record AnyDocumentType
@@ -163,9 +163,9 @@ with {
   variant (resourceId) "name as capitalized";
   variant (resourceId) "attribute";
   variant (resourceId_1) "name as 'ResourceId'";
-  variant (priority) "defaultForEmpty as c_defaultForEmpty_1";
+  variant (priority) "defaultForEmpty as c_defaultForEmpty_3";
   variant (priority) "name as capitalized";
-  variant (searchable) "defaultForEmpty as c_defaultForEmpty_2";
+  variant (searchable) "defaultForEmpty as c_defaultForEmpty_4";
   variant (searchable) "name as capitalized";
   //variant (searchable) "text 'true' as '1'";
   //variant (searchable) "text 'false' as '0'";
@@ -238,9 +238,9 @@ with {
   variant (resourceId) "name as capitalized";
   variant (resourceId) "attribute";
   variant (resourceId_1) "name as 'ResourceId'";
-  variant (priority) "defaultForEmpty as c_defaultForEmpty_1";
+  variant (priority) "defaultForEmpty as c_defaultForEmpty_3";
   variant (priority) "name as capitalized";
-  variant (searchable) "defaultForEmpty as c_defaultForEmpty_2";
+  variant (searchable) "defaultForEmpty as c_defaultForEmpty_4";
   variant (searchable) "name as capitalized";
   //variant (searchable) "text 'true' as '1'";
   //variant (searchable) "text 'false' as '0'";
@@ -264,9 +264,9 @@ with {
   variant (resourceId) "name as capitalized";
   variant (resourceId) "attribute";
   variant (resourceId_1) "name as 'ResourceId'";
-  variant (priority) "defaultForEmpty as c_defaultForEmpty_1";
+  variant (priority) "defaultForEmpty as c_defaultForEmpty_3";
   variant (priority) "name as capitalized";
-  variant (searchable) "defaultForEmpty as c_defaultForEmpty_2";
+  variant (searchable) "defaultForEmpty as c_defaultForEmpty_4";
   variant (searchable) "name as capitalized";
   //variant (searchable) "text 'true' as '1'";
   //variant (searchable) "text 'false' as '0'";

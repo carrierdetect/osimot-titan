@@ -1,7 +1,7 @@
 /*******************************************************************************
 * Copyright (c) 2000-2025 Ericsson Telecom AB
 *
-* XSD to TTCN-3 Translator                    
+* XSD to TTCN-3 Translator
 *
 * All rights reserved. This program and the accompanying materials
 * are made available under the terms of the Eclipse Public License v2.0
@@ -18,7 +18,7 @@
 //  References:
 //  Rev:
 //  Prodnr:
-//  Updated:       Thu Jan 19 13:28:24 2017
+//  Updated:       Tue May 13 09:48:01 2025
 //  Contact:       http://ttcn.ericsson.se
 //
 ////////////////////////////////////////////////////////////////////////////////
@@ -46,28 +46,28 @@ import from XSD all;
 import from www_example_org_defaultforempty_mod1 all;
 
 
-const XSD.String c_defaultForEmpty_1 := "fix2";
+const XSD.String c_defaultForEmpty_5 := "fix2";
 
 
-const XSD.Integer c_defaultForEmpty_2 := 10;
+const XSD.Integer c_defaultForEmpty_6 := 10;
 
 
-const XSD.String c_defaultForEmpty_3 := "fixext2";
+const XSD.String c_defaultForEmpty_7 := "fixext2";
 
 
-const XSD.Integer c_defaultForEmpty_4 := 11;
+const XSD.Integer c_defaultForEmpty_8 := 11;
 
 
 type record MyComplex
 {
-	XSD.Integer fixed2 (c_defaultForEmpty_2) optional,
-	XSD.String fixed1 (c_defaultForEmpty_1)
+	XSD.Integer fixed2 (c_defaultForEmpty_6) optional,
+	XSD.String fixed1 (c_defaultForEmpty_5)
 }
 with {
-  variant (fixed2) "defaultForEmpty as c_defaultForEmpty_2";
+  variant (fixed2) "defaultForEmpty as c_defaultForEmpty_6";
   variant (fixed2) "name as capitalized";
   variant (fixed2) "attribute";
-  variant (fixed1) "defaultForEmpty as c_defaultForEmpty_1";
+  variant (fixed1) "defaultForEmpty as c_defaultForEmpty_5";
   variant (fixed1) "name as capitalized";
 };
 
@@ -75,20 +75,20 @@ with {
 type record ComplexExt
 {
 	XSD.Integer attrfixedInteger (www_example_org_defaultforempty_mod1.c_defaultForEmpty_2) optional,
-	XSD.Integer attrfixedIntegerExt2 (c_defaultForEmpty_4) optional,
+	XSD.Integer attrfixedIntegerExt2 (c_defaultForEmpty_8) optional,
 	XSD.String myStringFixed (www_example_org_defaultforempty_mod1.c_defaultForEmpty_1),
-	XSD.String myStringFixedExt2 (c_defaultForEmpty_3)
+	XSD.String myStringFixedExt2 (c_defaultForEmpty_7)
 }
 with {
   variant (attrfixedInteger) "defaultForEmpty as www_example_org_defaultforempty_mod1.c_defaultForEmpty_2";
   variant (attrfixedInteger) "name as capitalized";
   variant (attrfixedInteger) "attribute";
-  variant (attrfixedIntegerExt2) "defaultForEmpty as c_defaultForEmpty_4";
+  variant (attrfixedIntegerExt2) "defaultForEmpty as c_defaultForEmpty_8";
   variant (attrfixedIntegerExt2) "name as capitalized";
   variant (attrfixedIntegerExt2) "attribute";
   variant (myStringFixed) "defaultForEmpty as www_example_org_defaultforempty_mod1.c_defaultForEmpty_1";
   variant (myStringFixed) "name as capitalized";
-  variant (myStringFixedExt2) "defaultForEmpty as c_defaultForEmpty_3";
+  variant (myStringFixedExt2) "defaultForEmpty as c_defaultForEmpty_7";
   variant (myStringFixedExt2) "name as capitalized";
 };
 

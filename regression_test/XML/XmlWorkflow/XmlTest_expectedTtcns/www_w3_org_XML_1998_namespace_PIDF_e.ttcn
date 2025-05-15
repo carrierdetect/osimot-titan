@@ -40,7 +40,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 
-module www_w3_org_XML_1998_namespace_PIDF_e {
+module www_w3_org_XML_1998_namespace {
 
 
 import from XSD all;
