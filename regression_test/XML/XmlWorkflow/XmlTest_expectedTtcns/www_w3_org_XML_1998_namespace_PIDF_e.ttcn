@@ -1,5 +1,5 @@
-/******************************************************************************
-* Copyright (c) 2000-2025 Ericsson Telecom AB
+/*******************************************************************************
+* (c) 2000-2025 Ericsson Telecom AB
 *
 * XSD to TTCN-3 Translator
 *
@@ -7,21 +7,14 @@
 * are made available under the terms of the Eclipse Public License v2.0
 * which accompanies this distribution, and is available at
 * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
-*
-* Contributors:
-*   Balasko, Jeno
-*   Lovassy, Arpad
-*   Raduly, Csaba
-*   Szabo, Bence Janos
-*
-******************************************************************************/
+*******************************************************************************/
 //
 //  File:          www_w3_org_XML_1998_namespace.ttcn
 //  Description:
 //  References:
 //  Rev:
 //  Prodnr:
-//  Updated:
+//  Updated:	   Thu May 15 12:37:25 CEST 2025
 //  Contact:       http://ttcn.ericsson.se
 //
 ////////////////////////////////////////////////////////////////////////////////
@@ -40,7 +33,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 
-module www_w3_org_XML_1998_namespace {
+module www_w3_org_XML_1998_namespace_PIDF_e {
 
 
 import from XSD all;

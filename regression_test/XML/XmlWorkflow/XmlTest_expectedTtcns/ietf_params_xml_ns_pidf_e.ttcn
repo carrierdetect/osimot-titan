@@ -8,13 +8,9 @@
 * which accompanies this distribution, and is available at
 * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
 *
-* Contributors:
-*   Balasko, Jeno
-*   Lovassy, Arpad
-*   Raduly, Csaba
-*   Szabo, Bence Janos
+* Balasko, Jeno
 *
-******************************************************************************/
+*******************************************************************************/
 //
 //  File:          ietf_params_xml_ns_pidf.ttcn
 //  Description:
@@ -40,13 +36,13 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 
-module ietf_params_xml_ns_pidf {
+module ietf_params_xml_ns_pidf_e {
 
 
 import from XSD all;
 
 
-import from www_w3_org_XML_1998_namespace all;
+import from www_w3_org_XML_1998_namespace_e all;
 
 
 const XSD.Boolean c_defaultForEmpty_2 := false;
