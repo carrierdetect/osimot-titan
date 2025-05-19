@@ -2032,6 +2032,9 @@ char *LegacyLogger::get_file_name(size_t idx)
       ret_val = mputstr(ret_val, TTCN_Runtime::get_testcase_name());
       this->format_c_present_ = TRUE;
       break;
+    case 'm': // %m -> name of the module
+      ret_val = mputstr(ret_val, TTCN_Runtime::get_module_name());
+      break;
     case 'e': // %e -> name of executable
       ret_val = mputstr(ret_val, TTCN_Logger::get_executable_name());
       break;

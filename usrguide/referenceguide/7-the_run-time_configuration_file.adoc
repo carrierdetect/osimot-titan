@@ -640,6 +640,7 @@ The table below contains the list of available metacharacters in alphabetical or
 |===
 |Meta-character |Substituted with . . .
 |%c |the name of the TTCN-3 test case that the PTC belongs to.
+|%m |the name of the TTCN-3 module containing the test case
 |%e |the name of the TTCN-3 executable. The .exe suffix (on Windows platforms) and the directory part of the path name (if present) are truncated.
 |%h |the name of the computer returned by the gethostname(2) system call. This usually does not include the domain name.
 |%i |the sequence number of the log fragment.

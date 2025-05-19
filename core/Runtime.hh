@@ -173,6 +173,8 @@ public:
   { return component_name; }
   inline static const char *get_testcase_name()
   { return testcase_name.definition_name; }
+  inline static const char *get_module_name()
+  { return testcase_name.module_name; }
 
   /// Returns a string which must not be freed.
   static const char *get_host_name();
