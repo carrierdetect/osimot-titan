@@ -673,7 +673,11 @@ int main(int argc, char *argv[])
       { NULL, 0, NULL, 0 }
     };
 
+#if defined(__CYGWIN__)
+    const char optstring[] = "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0";
+#else
     const char optstring[] = "aA:bBcC:dDeEfFghHiIjJ:kK:lLMnNo:OpP:qQ:rRsStT:uU:vV:wxXyYz:0-";
+#endif
     const char optWArgs[] = "ACJKoPQTUVz";
     const int numOptWArgs = strlen(optWArgs);
 
@@ -1172,7 +1176,6 @@ int main(int argc, char *argv[])
   if (!ttcn2json && !asn1_enc_only) {
     /* the position of '-' switch in argv list */
     int dash_position = -1;
-
     /* Add the remaining files until switch '-' to the module_list */
     for(int i = optind; i < argc; i++) {
       if (strcmp(argv[i], "-")) {
