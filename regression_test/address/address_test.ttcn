@@ -287,6 +287,22 @@ testcase tc_sender_not_address_null() runs on CT system CT {
   setverdict(pass);
 }
 
+testcase tc_sender_not_address_unbound() runs on CT system CT {
+  map(self:p1, system:p1);
+  var integer v_addr; // using integer instead of address (issue #768)
+  var integer v_val;
+  p1.send(1) to 4;
+  p1.receive(integer: ?) -> value v_val sender v_addr {
+    if (v_val != 1) {
+      setverdict(fail, "Received invalid value: ", v_val);
+    }
+    if (v_addr != 4) {
+      setverdict(fail, "Received from invalid address: ", v_addr);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_address_send_receive());
   execute(tc_address_call_getcall());
@@ -300,6 +316,7 @@ control {
   execute(tc_address_other());
   execute(tc_sender_not_address());
   execute(tc_sender_not_address_null());
+  execute(tc_sender_not_address_unbound());
 }
 
 }

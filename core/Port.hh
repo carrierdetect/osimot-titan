@@ -624,7 +624,7 @@ public:
 
   ADDRESS_TYPE(null_type): ptr(NULL) {} // constructor for null address value
 
-  ADDRESS_TYPE(const T& p_val): ptr(new T(p_val)) {} // constructor for actual value
+  ADDRESS_TYPE(const T& p_val): ptr(p_val.is_bound() ? new T(p_val) : new T()) {} // constructor for actual value
 
   ADDRESS_TYPE(const ADDRESS_TYPE<T>& p_other) // copy constructor
   : ptr(p_other.ptr != NULL ? new T(*p_other.ptr) : NULL) {}
@@ -647,7 +647,7 @@ public:
 
   ADDRESS_TYPE& operator=(const T& p_val) { // assignment operator for actual value
     clean_up();
-    ptr = new T(p_val);
+    ptr = p_val.is_bound() ? new T(p_val) : new T();
     return *this;
   }
 
@@ -808,7 +808,8 @@ public:
 
   ADDRESS_TEMPLATE(null_type): ptr(NULL) {} // constructor for null address value
 
-  ADDRESS_TEMPLATE(const T_template& p_templ): ptr(new T_template(p_templ)) {} // constructor for actual template
+  ADDRESS_TEMPLATE(const T_template& p_templ) // constructor for actual template
+  : ptr(p_templ.is_bound() ? new T_template(p_templ) : new T_template()) {}
 
   ADDRESS_TEMPLATE(const ADDRESS_TYPE<T_value> p_addr) { // constructor for address value
     T_value* addr_ptr = p_addr.get_address();
@@ -836,7 +837,7 @@ public:
 
   ADDRESS_TEMPLATE& operator=(const T_template& p_templ) { // assignment operator for actual template
     clean_up();
-    ptr = new T_template(p_templ);
+    ptr = p_templ.is_bound() ? new T_template(p_templ) : new T_template();
     return *this;
   }
 
