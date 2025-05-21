@@ -303,6 +303,34 @@ testcase tc_sender_not_address_unbound() runs on CT system CT {
   setverdict(pass);
 }
 
+testcase tc_address_match_null() runs on CT system CT {
+  map(self:p1, system:p1);
+  var address v_addr;
+  var integer v_val;
+  p1.send(1); // no 'to' clause means the address will be null
+  p1.receive(integer: ?) -> value v_val sender v_addr {
+    // no 'from' clause means the address template will be '?'
+    if (v_val != 1) {
+      setverdict(fail, "Received invalid value (#1): ", v_val);
+    }
+    if (v_addr != null) {
+      setverdict(fail, "Received from invalid address (#1): ", v_addr);
+    }
+  }
+  var address v_addr2 := null;
+  var template address vt_addr := *;
+  p1.send(1) to v_addr2;
+  p1.receive(integer: ?) from vt_addr -> value v_val sender v_addr2 {
+    if (v_val != 1) {
+      setverdict(fail, "Received invalid value (#2): ", v_val);
+    }
+    if (v_addr2 != null) {
+      setverdict(fail, "Received from invalid address (#2): ", v_addr2);
+    }
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_address_send_receive());
   execute(tc_address_call_getcall());
@@ -317,6 +345,7 @@ control {
   execute(tc_sender_not_address());
   execute(tc_sender_not_address_null());
   execute(tc_sender_not_address_unbound());
+  execute(tc_address_match_null());
 }
 
 }

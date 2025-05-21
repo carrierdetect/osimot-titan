@@ -31,6 +31,7 @@
 #include "Param_Types.hh"
 #include "Basetype.hh"
 #include "Textbuf.hh"
+#include "Template.hh"
 
 class COMPONENT;
 class COMPONENT_template;
@@ -892,7 +893,8 @@ public:
   }
 
   boolean match_address(const T_value* p_ptr, boolean legacy = FALSE) const {
-    if (p_ptr == NULL && this->ptr == NULL) {
+    if (p_ptr == NULL && (this->ptr == NULL ||
+        ptr->get_selection() == ANY_VALUE || ptr->get_selection() == ANY_OR_OMIT)) {
       return TRUE;
     }
     if (p_ptr == NULL || this->ptr == NULL) {
