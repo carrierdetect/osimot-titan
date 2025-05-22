@@ -49,11 +49,11 @@ The following command line options are available (listed in alphabetical order):
 +
 Enables the generation of Basic XML encoder/decoder functions for ASN.1 types. By default, these encoder/decoder functions are omitted because Basic XER has limited practical use.
 
-* `-A file`
+* `-A, --force-asn1 file`
 +
 Forces the interpretation of file as an ASN.1 module.
 
-* `-b`
+* `-b, --disable-ber`
 +
 Disables the generation of BER encoder/decoder routines for all ASN.1 types.
 
@@ -65,11 +65,11 @@ A warning is displayed whenever a `union` module parameter is initialized with a
 +
 This is only a temporary switch. It will be removed in future versions.
 
-* `-c`
+* `-c, --checksums`
 +
 This switch is designed to help identifying compilation failures caused by mismatched versions of TTCN-3 and/or ASN.1 modules. If the compilation fails, the compiler will display the module checksums (and module version information, if available) computed during compilation.
 
-* `-d`
+* `-d, --default-omit`
 +
 This switch changes the way fields of ASN.1 SEQUENCE /SET types with DEFAULT values are handled. Without `-d`, the runtime handles the encoding and decoding of default values in a way that is consistent with DER and CER. With `-"d` in effect, the ETS is responsible for the handling of fields with default values. This makes it possible to send encodings which are valid BER but not valid DER/CER and to verify that the SUT has performed the encoding correctly (note that without `-d`, the cases marked * and ** below cannot be distinguished in TTCN code).
 +
@@ -105,7 +105,7 @@ Instructs the compiler to use the legacy method of handling `encode` and `varian
 +
 Instructs the variant attribute parser to display warnings instead of errors for unrecognized/erroneous encoding variants.
 
-* `-f`
+* `-f, --force-overwrite`
 +
 Forces the compiler to overwrite (update) the output files even if they exist or the contents of them will be identical. Without this flag the output {cpp} header and source files will be overwritten only if their contents change compared to the previous version.
 
@@ -123,11 +123,11 @@ The compiler error/warning messages will contain the starting line number, and t
 +
 If both `-g` and `-i` are specified, `-g` takes precedence.
 
-* `-h`
+* `-h, --allow-unsafe-conversion`
 +
 Allow unsafe universal charstring to charstring conversion.
 
-* `-H`
+* `-H, --disable-per`
 +
 Disables the generation of PER encoder/decoder routines for all ASN.1 types, and allows the user to implement these routines manually (legacy behavior).
 
@@ -135,23 +135,23 @@ Disables the generation of PER encoder/decoder routines for all ASN.1 types, and
 +
 The compiler error/warning messages will contain only the line numbers, the column numbers will remain hidden. This option provides backward compatibility with the error message format of earlier versions.
 
-* `-I`
+* `-I, --enable-realtime`
 +
 Enables the use of real-time testing features, i.e. the test system clock ('now') and timestamp redirects. These features are disabled by default for backward compatibility.
 
-* `-j`
+* `-j, --disable-encdec`
 +
 Disables the generation of JSON encoder/decoder routines for all TTCN-3 types.
 
-* `-k`
+* `-k, --enable-oop`
 +
 Enables the use of object-oriented features. These features are disabled by default for backward compatibility.
 
-* `-K file`
+* `-K, --enable-coverage file`
 +
 Enable code coverage for TTCN-3 modules listed in `file`. `file` is an ASCII text file which contains one `file` name per line. The set of files in file needs to be a subset of the TTCN-3 modules listed on the command line.
 
-* `-J file`
+* `-J, --input-files file`
 +
 The compiler will read the input files form `file` which must contain the input files separated by spaces. Every file that is in the `file` is treated as if they were passed to the compiler directly. It is possible to use the -A and -T flags to tell the compiler that a file is an ASN.1 or a TTCN-3 file.
 +
@@ -171,7 +171,7 @@ compiler Myttcn.ttcn Myasn.asn First.ttcn Second.asn -T Third.ttcn -A Fourth.asn
 +
 Because of the `-T` flag the `Third.ttcn` will be treated as a TTCN-3 file, and because of the `-A` flag the `Fourth.asn` will be treated as an ASN.1 file.
 
-* `-l`
+* `-l, --include-source-info`
 +
 Instructs the compiler to generate source file and line information (that is, #line directives) into the output code so that the error messages of the {cpp} compiler refer back to the lines of the original TTCN-3 input module. This makes finding the reason of {cpp} error messages easier. This option has effect only in the equivalent {cpp} code of TTCN-3 functions, test cases and control parts and this feature is not provided in other TTCN-3 definitions such as types, constants or templates.WARNING! This is an experimental feature and the {cpp} compiler may report misleading error messages that refer to totally wrong (e.g. non-existent) TTCN-3 line numbers. In these cases please turn off this flag, repeat the compilation and analyze the generated code manually. Without this flag, the compiler also inserts the source code information for the better understanding of {cpp} error messages, but only as {cpp} comments. This option has no impact on the run-time performance of the generated code. The compiler performs full semantic analysis on its entire input; it normally does not generate erroneous {cpp} code. So this option became obsolete and will be removed in future versions.
 
@@ -183,7 +183,7 @@ Instructs the compiler to add source file and line number information into the g
 +
 Enforces legacy behavior when matching the value `omit`. Allows the use of the value `omit` in template lists and complemented template lists, giving the user another way to declare templates that match omitted fields. If set, an omitted field will match a template list, if the value `omit` appears in the list, and it will match a complemented template list, if `omit` is not in the list (the `ifpresent` attribute can still be used for matching omitted fields). This also affects the `ispresent` operation and the `present` template restriction accordingly.
 
-* `-n`
+* `-n, --activate-debugger`
 +
 Activates the debugger and generates extra code needed for gathering debug information and for inserting breakpoints into the TTCN-3 program.
 
@@ -191,43 +191,43 @@ Activates the debugger and generates extra code needed for gathering debug infor
 +
 Ignore `UNTAGGED` encoding instruction applied to top level union types when encoding or decoding with XML. Legacy behavior.
 
-* `-o dir`
+* `-o, --output-dir dir`
 +
 The output files (including Test Port skeletons) will be placed into the directory specified by `dir`. Otherwise, the current working directory is the default.
 
-* `-O`
+* `-O, --disable-oer`
 +
 Disable the generation of OER encoding and decoding functions.
 
-* `-p`
+* `-p, --parse-only`
 +
 Instructs the compiler only to parse the given TTCN-3 and ASN.1 modules. This will detect only the syntax errors in them because semantic checks are not performed. The presence of all imported modules is not necessary, thus, it is allowed (and recommended) to parse the modules one-by-one. All options that influence the code generation are silently ignored when used together with `-p`.
 +
 NOTE: This option includes complete syntax checks for TTCN-3 modules, but in ASN.1 there are some special constructs (e.g. the user-defined syntaxes) that cannot be parsed without semantic analysis. So there is no guarantee that an ASN.1 module is free of syntax errors if it was analyzed with compiler using the -p flag.
 
-* `-P top level pdu …`
+* `-P, --top-level-pdu top level pdu …`
 +
 Defines a top-level pdu that must have the format `modulename.identifier`. If this switch is used, then only the defined top-level PDU(s) and the referenced assignments are checked and included in code generation, the other ASN.1 assignments are skipped. You can define not only types but any kind of ASN.1 assignments.
 
-* `-q`
+* `-q, --quiet`
 +
 Quiet mode. Equivalent to the flag `-V 0`.
 
-* `-Q n`
+* `-Q, --quit-after n`
 +
 Quit after n errors (n must be a positive integer). The compiler will abort after encountering the specified number of errors.
 +
 NOTE: Errors count is cumulative across all modules. Using this option may cause some modules not to be analyzed at all (if previous modules "used up" all the allowed errors).
 
-* `-r`
+* `-r, --disable-raw`
 +
 Disables the generation of RAW encoder/decoder routines for all TTCN-3 types.
 
-* `-R`
+* `-R, --function-test-runtime`
 +
 Instructs the compiler to generate code for use with the function test runtime. The size of the generated code is significantly reduced, much of the functionality was migrated to the runtime. The generated {cpp} code has to be compiled using the TITAN_RUNTIME_2 symbol and has to be linked with the function test version of the runtime library. For example instead of the library file libttcn3.a the alternative libttcn3-rt2.a file must be used. The included c++ header files are the same.
 
-* `-s`
+* `-s, --semantic-only`
 +
 Instructs the compiler to parse the given TTCN-3 and ASN.1 modules and perform semantic analysis on them, but not to generate {cpp} output.
 The list of given modules shall be complete so it is not allowed to import from a module that is not in the list.
@@ -235,7 +235,7 @@ All options that influence the code generation are silently ignored when used to
 +
 NOTE: The TTCN-3 semantic analyzer of the compiler is still under development, thus, it is not capable of detecting every kind of semantic error.
 
-* `-S`
+* `-S, --suppress-context-info`
 +
 Suppress context information. When the compiler reports an error or warning, it also reports context information (italic in the example below):
 +
@@ -249,29 +249,29 @@ quitter3.ttcn: In TTCN-3 module `quitter3':
 +
 The `-S` option causes the compiler to output only the error (last line), without the preceding lines of context.
 
-* `-t`
+* `-t, --generate-skeletons`
 +
 Generates Test Port skeleton header and source files for all port types in the input TTCN-3 modules. Existing Test Port files will not be overwritten unless the -f option is used.
 +
 NOTE: In versions 1.1 and earlier this was the default behavior of the compiler, but if the existing Test Port source files were stored in a different directory, the generated new skeletons could be confusing.
 
-* `-T file`
+* `-T, --force-ttcn3 file`
 +
 Forces the interpretation of file as a TTCN-3 module.
 
-* `-u`
+* `-u, --duplicate-underscores`
 +
 Forces the compiler to insert duplicated underscore characters in all output file names. This option turns on the compatibility mode with versions 1.1 or earlier.
 
-* `-U none|type|"number"`
+* `-U, --code-splitting none|type|"number"`
 +
 Selects the code splitting mode for the generated code. This option is position dependent, i.e., the modules/files listed before it will not be split, consequently the modules listed after it will be split. If selective code generation ("`-`") is not used, all modules/files will be split. The option "none" means that the traditional code generation method will be used. When using the option "type", TITAN will create separate source files for the implementation code of the following types (for the selected modules): sequence, sequence of, set, set of, union. In this case a common header file and a source file holding everything else will also be created. The option can also be a positive number. In that case each file will be split into "`number`" smaller files. The compiler tries to create files which have equal size and empty files may be created. The "`number`" parameter must be chosen carefully to achieve compilation time decrease. The "`number`" parameter should not be larger than the number of the CPU cores. This splitting mode provides decreased compilation time, if the compilation is parallelized. For example, this can be achieved using the *make* command’s *-j* flag which needs a number argument that controls how many cores the compilation may use. This number should be equal to the "`number`" parameter. Furthermore, it is also useful to split ASN.1 files, containing a lot of type definitions, into smaller pieces. According to our experiences, in such cases the generated C++ code can grow beyond a point, where GCC starts to consume extra resources, while the compilation time significantly increases. The code splitting option can help to avoid such situations. Selecting the optimal number is the subject of experimentation. An example can be found <<titan-s-strategy-of-the-code-splitting-mechanism-when-using-a-number-u-number, here>> about TITAN’s strategy when splitting the files using the "`number`" parameter.
 
-* `-v`
+* `-v, --version`
 +
 Prints version and license key information and exits.
 
-* `-V n`
+* `-V, --verbosity n`
 +
 Sets the verbosity bit-mask directly to `n` (where n is a decimal value between 0 and 65535). Meaning of the bits:
 +
@@ -287,27 +287,27 @@ NOTE: When only parsing (option -p) DEBUG messages for ASN.1 values will appear 
 +
 Example: If you use the option `-V 6`, then all NOTIFY and WARNING messages will be printed, but the "NOT SUPPORTED" messages will be suppressed. To have the most detailed log, use the option `-V 63`. The default is `-V 7`.
 
-* `-w`
+* `-w, --suppress-warnings`
 +
 Suppresses all warning messages. Equivalent to `-V 4`.
 
-* `-x`
+* `-x, --disable-text`
 +
 Disables the generation of TEXT encoder/decoder routines for all TTCN-3 types.
 
-* `-X`
+* `-X, --disable-xer`
 +
 Disables the generation of XER encoder/decoder routines for all TTCN-3 types.
 
-* `-y`
+* `-y, --disable-subtype-check`
 +
 Disable subtype checking. Subtype information is parsed but ignored, there is no semantic check of the parsed subtype data.
 
-* `-Y`
+* `-Y, --legacy-out`
 +
 Enforces legacy behaviour for `out` function parameters (`out` parameters will behave as `inout` parameters).
 
-* `-z file`
+* `-z, --enable profiling file`
 +
 Enables code coverage and profiling in the TTCN-3 files listed in the `file` argument. The TTCN-3 files in the list must be separated by new lines and must also appear among the compiler’s arguments.
 

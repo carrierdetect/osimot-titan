@@ -414,53 +414,89 @@ static void usage()
     "\n"
     "OPTIONS:\n"
     "	-a:		force XER in ASN.1 files\n"
-    "	-b:		disable BER encoder/decoder functions\n"
+    "	-A, --force-asn1 file\n"
+    "	   		force interpretation of file as ASN.1 module\n"
+    "	-b, --disable-ber\n"
+    "	   		disable BER encoder/decoder functions\n"
     "	-B:		allow selected union field to be unbound (legacy behavior)\n"
-    "	-c:		write out checksums in case of error\n"
-    "	-d:		treat default fields as omit\n"
+    "	-c, --checksums\n"
+    "	   		write out checksums in case of error\n"
+    "	-d, --default-omit\n"
+    "	   		treat default fields as omit\n"
     "	-D:		disable user and time information generation in the generated files\n"
     "	-e:		enforce legacy handling of 'encode' and 'variant' attributes\n"
     "	-E:		display only warnings for unrecognized encoding variants\n"
-    "	-f:		force overwriting of output files\n"
+    "	-f, --force-overwrite\n"
+    "	   		force overwriting of output files\n"
     "	-F:		force generation of records of/sets of basic types and remove their compatibility\n"
     "	-g:		emulate GCC error/warning message format\n"
-    "	-h:		allow unsafe universal charstring to charstring conversion\n"
-    "	-H:		use user-defined external functions for PER encoding (legacy behavior)\n"
+    "	-h, --allow-unsafe-conversion\n"
+    "	   		allow unsafe universal charstring to charstring conversion\n"
+    "	-H, --disable-per\n"
+    "	   		use user-defined external functions for PER encoding (legacy behavior)\n"
     "	-i:		use only line numbers in error/warning messages\n"
-    "	-I:		enable real-time testing features\n"
-    "	-j:		disable JSON encoder/decoder functions\n"
-    "	-J file:	read input files from file\n"
-    "	-k:		enable object-oriented features\n"
-    "	-K file:	enable selective code coverage\n"
-    "	-l:		include source line info in C++ code\n"
+    "	-I, --enable-realtime\n"
+    "	   		enable real-time testing features\n"
+    "	-j, --disable-encdec\n"
+    "	   		disable JSON encoder/decoder functions\n"
+    "	-J, --input-files\n"
+    "	   		file:	read input files from file\n"
+    "	-k, --enable-oop\n"
+    "	   		enable object-oriented features\n"
+    "	-K, --enable-coverage file\n"
+    "	   		enable selective code coverage\n"
+    "	-l, --include-source-info\n"
+    "	   		include source line info in C++ code\n"
     "	-L:		add source line info for logging\n"
     "	-M:		allow 'omit' in template value lists (legacy behavior)\n"
-    "	-n:		activate debugger (generates extra code for debugging)\n"
+    "	-n, --activate-debugger\n"
+    "	   		activate debugger (generates extra code for debugging)\n"
     "	-N:		ignore UNTAGGED encoding instruction on top level unions (legacy behaviour)\n"
-    "	-o dir:		output files will be placed into dir\n"
-    "	-O:		disable OER encoder/decoder functions\n"
-    "	-p:		parse only (no semantic check or code generation)\n"
-    "	-P pduname:	define top-level pdu\n"
-    "	-q:		suppress all messages (quiet mode)\n"
-    "	-Qn:		quit after n errors\n"
-    "	-r:		disable RAW encoder/decoder functions\n"
-    "	-R:		use function test runtime (TITAN_RUNTIME_2)\n"
-    "	-s:		parse and semantic check only (no code generation)\n"
-    "	-S:		suppress context information\n"
-    "	-t:		generate skeletons for test ports and external classes\n"
-    "	-u:		duplicate underscores in file names\n"
-    "	-U none|type|'number':	select code splitting mode for the generated C++ code\n"
-    "	-V verb_level:	set verbosity level bitmask (decimal)\n"
-    "	-w:		suppress warnings\n"
-    "	-x:		disable TEXT encoder/decoder functions\n"
-    "	-X:		disable XER encoder/decoder functions\n"
-    "	-y:		disable subtype checking\n"
-    "	-Y:		enforce legacy behaviour for \"out\" function parameters (see refguide)\n"
-    "	-z file:	enable profiling and code coverage for the TTCN-3 files in the argument\n"
+    "	-o, --output-dir dir\n"
+    "	   		output files will be placed into dir\n"
+    "	-O, --disable-oer\n"
+    "	   		disable OER encoder/decoder functions\n"
+    "	-p, --parse-only\n"
+    "	   		parse only (no semantic check or code generation)\n"
+    "	-P, --top-level-pdu pduname\n"
+    "	   		define top-level pdu\n"
+    "	-q, --quiet\n"
+    "	   		suppress all messages (quiet mode)\n"
+    "	-Q, --quit-after n\n"
+    "	   		quit after n errors\n"
+    "	-r, --disable-raw\n"
+    "	   		disable RAW encoder/decoder functions\n"
+    "	-R, --function-test-runtime\n"
+    "	   		use function test runtime (TITAN_RUNTIME_2)\n"
+    "	-s, --semantic-only\n"
+    "	   		parse and semantic check only (no code generation)\n"
+    "	-S, --suppress-context-info\n"
+    "	   		suppress context information\n"
+    "	-t, --generate-skeletons\n"
+    "	   		generate skeletons for test ports and external classes\n"
+    "	-T, --force-ttcn3 file\n"
+    "	   		force interpretation of file as TTCN-3 module\n"
+    "	-u, --duplicate-underscores\n"
+    "	   		duplicate underscores in file names\n"
+    "	-U, --code-splitting none|type|'number'\n"
+    "	   		select code splitting mode for the generated C++ code\n"
+    "	-v, --version\n"
+    "	   		show version\n"
+    "	-V, --verbosity verb_level\n"
+    "	   		set verbosity level bitmask (decimal)\n"
+    "	-w, --suppress-warnings\n"
+    "	   		suppress warnings\n"
+    "	-x, --disable-text\n"
+    "	   		disable TEXT encoder/decoder functions\n"
+    "	-X, --disable-xer\n"
+    "	   		disable XER encoder/decoder functions\n"
+    "	-y, --disable-subtype-check\n"
+    "	   		disable subtype checking\n"
+    "	-Y, --legacy-out\n"
+    "	   		enforce legacy behaviour for \"out\" function parameters (see refguide)\n"
+    "	-z, --enable profiling file\n"
+    "	   		and code coverage for the TTCN-3 files in the argument\n"
     "	-0:		disable attribute checks for `encvalue' and `decvalue'\n"
-    "	-T file:	force interpretation of file as TTCN-3 module\n"
-    "	-A file:	force interpretation of file as ASN.1 module\n"
-    "	-v:		show version\n"
     "	--ttcn2json:	generate JSON schema from input modules. Obsolete, use --generate-json instead.\n"
     "	--asn1enc:	only generate code for ASN.1 encoding & decoding. Obsolete, use --asn1-only instead\n"
     "JSON schema generator options:\n"
@@ -668,8 +704,44 @@ int main(int argc, char *argv[])
     const struct option long_options[] = {
       { "help", no_argument, NULL, LO_HELP },
       { "generate-json", required_argument, NULL, LO_GENERATE_JSON },
+      { "activate-debugger", no_argument, NULL, 'n' },
       { "asn1-only", no_argument, NULL, LO_ASN1_ONLY },
+      { "allow-unsafe-conversion", no_argument, NULL, 'h' },   
+      { "checksums", no_argument, NULL, 'c' },
+      { "code-splitting", required_argument, NULL, 'U' },
+      { "default-omit", no_argument, NULL, 'd' },      
+      { "disable-ber", no_argument, NULL, 'b' },
+      { "disable-encdec", no_argument, NULL, 'j' },
+      { "disable-oer", no_argument, NULL, 'O' },
+      { "disable-per", no_argument, NULL, 'H' },
+      { "disable-raw", no_argument, NULL, 'r' },
+      { "disable-subtype-check", no_argument, NULL, 'y' },
+      { "disable-text", no_argument, NULL, 'x' },
+      { "disable-xer", no_argument, NULL, 'X' },
+      { "duplicate-underscores", no_argument, NULL, 'u' },
+      { "enable-coverage", required_argument, NULL, 'K' },
       { "enable-oop", no_argument, NULL, 'k' },
+      { "enable-profiling", required_argument, NULL, 'z' },
+      { "legacy-out", no_argument, NULL, 'Y' },
+      { "enable-realtime", no_argument, NULL, 'I' },
+      { "force-overwrite", no_argument, NULL, 'f' },
+      { "force-asn1", required_argument, NULL, 'A' },
+      { "force-ttcn3", required_argument, NULL, 'T' },
+      { "function-test-runtime", no_argument, NULL, 'R' },
+      { "generate-skeletons", no_argument, NULL, 't' },
+      { "include-source-info", no_argument, NULL, 'l' },
+      { "input-files", required_argument, NULL, 'J' },
+      { "legacy-out", no_argument, NULL, 'Y' },
+      { "output-dir", required_argument, NULL, 'o' },
+      { "parse-only", no_argument, NULL, 'p' },
+      { "quiet", no_argument, NULL, 'q' },
+      { "quit-after", required_argument, NULL, 'Q' },
+      { "semantic-only", no_argument, NULL, 's' },
+      { "suppress-context-info", no_argument, NULL, 'S' },
+      { "suppress-warnings", no_argument, NULL, 'w' },
+      { "top-level-pdu", required_argument, NULL, 'P' },
+      { "verbosity", required_argument, NULL, 'V' },
+      { "version", no_argument, NULL, 'v' },      
       { NULL, 0, NULL, 0 }
     };
 
