@@ -506,7 +506,7 @@ static void usage()
     "	-b:		disable BER encoder/decoder function generation\n"
     "	-j:		disable JSON encoder/decoder function generation\n"
     "	-o:		disable OER encoder/decoder function generation\n"
-    "	-p:		disable PER encoder/decoder function generation\n", argv0, argv0, argv0, argv0);
+    "	-p:		disable PER encoder/decoder function generation\n", argv0, argv0, argv0, argv0, argv0);
 }
 
 #define SET_FLAG(x) if (x##flag) {\
