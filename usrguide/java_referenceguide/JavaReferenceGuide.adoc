@@ -1,13 +1,13 @@
 ---
 Author: Kristóf Szabados, Ádám Knapp
-Version: 11.0.0
-Date: 2024-11-14
+Version: 11.1.0
+Date: 2025-05-28
 
 ---
 = Programmers' Technical Reference Guide for the Java side of the TITAN TTCN-3 Toolset
 :author: Kristóf Szabados, Ádám Knapp
-:revnumber: 11.0.0
-:revdate: 2024-11-14
+:revnumber: 11.1.0
+:revdate: 2025-05-28
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
