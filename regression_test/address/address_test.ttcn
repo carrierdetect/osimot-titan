@@ -248,6 +248,15 @@ testcase tc_address_other() runs on CT system CT {
   if (f_int(v2.num) != 3) {
     setverdict(fail, "invalid return value with parameter v2.num");
   }
+  var address v3;
+  v3 := null;
+  if (v3 != null) {
+    setverdict(fail, "v3 is not null (#1): ", v3);
+  }
+  v3 := v1;
+  if (v3 != null) {
+    setverdict(fail, "v3 is not null (#2): ", v3);
+  }
   setverdict(pass);
 }
 

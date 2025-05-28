@@ -10332,9 +10332,9 @@ error:
       if (self_ref && lhs->get_eval_type() != NORMAL_EVAL) {
         val->error("The value assigned to a lazy or fuzzy variable cannot reference the variable itself");
       }
+      Value *v_last = val->get_value_refd_last();
       if (is_string_element) {
         // The length of RHS value shall be 1.
-        Value *v_last = val->get_value_refd_last();
         switch (type->get_type_refd_last()->get_typetype()) {
         case Type::T_BSTR:
         case Type::T_BSTR_A:
@@ -10378,6 +10378,14 @@ error:
                        static_cast<unsigned long>(string_len));
             goto error;
           }
+        }
+      }
+      
+      if (type->is_address() && (v_last->get_valuetype() == Value::V_TTCN3_NULL ||
+          (v_last->is_ref() && v_last->get_reference()->get_refd_assignment_last()->get_Type()->is_address()))) {
+        ref->unset_gen_func_call_operator();
+        if (v_last->is_ref()) {
+          v_last->get_reference()->unset_gen_func_call_operator();
         }
       }
     }
@@ -10633,7 +10641,7 @@ error:
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
           }
-          if (refd_ass->get_Type()->is_address()) {
+          if (refd_ass->get_Type()->is_address() && ref->get_gen_func_call_operator()) {
             rhs_name += string("()");
           }
           if (val->can_use_increment(ref)) {
@@ -10777,7 +10785,7 @@ error:
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
           }
-          if (refd_ass->get_Type()->is_address()) {
+          if (refd_ass->get_Type()->is_address() && ref->get_gen_func_call_operator()) {
             rhs_name += string("()");
           }
           if (Common::Type::T_SEQOF == templ->get_my_governor()->get_typetype() ||
