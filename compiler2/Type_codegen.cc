@@ -2747,9 +2747,11 @@ void Type::generate_code_Signature(output_struct *target)
   sdef.dispname = get_fullname().c_str();
   if (u.signature.return_type) {
     sdef.return_type =
-      pool.add(u.signature.return_type->get_genname_value(my_scope));
+      pool.add(u.signature.return_type->get_genname_value(my_scope, u.signature.return_type->is_address()));
+    sdef.return_type_temp =
+      pool.add(u.signature.return_type->get_genname_template(my_scope, u.signature.return_type->is_address()));
     sdef.return_type_w_no_prefix = pool.add(u.signature.return_type->get_genname_value(
-      u.signature.return_type->get_type_refd_last()->get_my_scope()));
+      u.signature.return_type->get_type_refd_last()->get_my_scope(), u.signature.return_type->is_address()));
   }
   else sdef.return_type = NULL;
   if (u.signature.parameters) {
@@ -2772,7 +2774,9 @@ void Type::generate_code_Signature(output_struct *target)
         FATAL_ERROR("Type::generate_code_Signature()");
       }
       sdef.parameters.elements[i].type =
-        pool.add(param->get_type()->get_genname_value(my_scope));
+        pool.add(param->get_type()->get_genname_value(my_scope, param->get_type()->is_address()));
+      sdef.parameters.elements[i].type_temp =
+        pool.add(param->get_type()->get_genname_template(my_scope, param->get_type()->is_address()));
       sdef.parameters.elements[i].name = param->get_id().get_name().c_str();
       sdef.parameters.elements[i].dispname =
         param->get_id().get_ttcnname().c_str();
@@ -2789,11 +2793,13 @@ void Type::generate_code_Signature(output_struct *target)
     for (size_t i = 0; i < sdef.exceptions.nElements; i++) {
       Type *type = u.signature.exceptions->get_type_byIndex(i);
       sdef.exceptions.elements[i].name =
-        pool.add(type->get_genname_value(my_scope));
+        pool.add(type->get_genname_value(my_scope, type->is_address()));
+      sdef.exceptions.elements[i].type_temp = 
+        pool.add(type->get_genname_template(my_scope, type->is_address()));
       sdef.exceptions.elements[i].dispname = pool.add(type->get_typename());
       sdef.exceptions.elements[i].altname = pool.add(type->get_genname_altname());
       sdef.exceptions.elements[i].name_w_no_prefix =
-        pool.add(type->get_genname_value(type->get_type_refd_last()->get_my_scope()));
+        pool.add(type->get_genname_value(type->get_type_refd_last()->get_my_scope(), type->is_address()));
     }
   } else {
     sdef.exceptions.nElements = 0;

@@ -3694,13 +3694,13 @@ end:
         map<string, void> checked_map;
         size_t needed_checked_cnt = 0;
         if (base_template && my_governor) {
-          switch (my_governor->get_typetype()) {
+          switch (my_governor->get_type_refd_last()->get_typetype()) {
           case Type::T_SEQ_A:
           case Type::T_SEQ_T:
           case Type::T_SET_A:
           case Type::T_SET_T:
           case Type::T_SIGNATURE:
-            needed_checked_cnt = my_governor->get_nof_comps();
+            needed_checked_cnt = my_governor->get_type_refd_last()->get_nof_comps();
             break;
           default:
             break;
@@ -4585,22 +4585,19 @@ end:
       switch (templatetype) {
       case SPECIFIC_VALUE: {
         // A simple specific value: use explicit cast.
-        string type_name = my_governor->get_genname_template(my_scope);
+        bool cast_to_address = false;
         if (my_governor->is_address()) {
           Value* v = u.specific_value->get_value_refd_last();
-          bool cast_to_address = v->get_valuetype() == Common::Value::V_TTCN3_NULL;
+          cast_to_address = v->get_valuetype() == Common::Value::V_TTCN3_NULL;
           if (!cast_to_address && v->is_ref()) {
             Reference* ref = dynamic_cast<Reference*>(u.specific_value->get_reference());
             if (ref != NULL && !ref->get_gen_func_call_operator()) {
               cast_to_address = true;
             }
           }
-          if (cast_to_address) {
-            type_name = string("ADDRESS_TEMPLATE< ") + type_name + string(", ") +
-              my_governor->get_genname_value(my_scope) + string(" >");
-          }
         }
-        expr->expr = mputprintf(expr->expr, "%s(", type_name.c_str());
+        expr->expr = mputprintf(expr->expr, "%s(",
+          my_governor->get_genname_template(my_scope, cast_to_address).c_str());
         u.specific_value->generate_code_expr(expr);
         expr->expr = mputc(expr->expr, ')');
         return; }
@@ -5046,8 +5043,8 @@ end:
         // the index is available at compilation time
         Int index = array_index->get_val_Int()->get_val();
         // index transformation in case of arrays
-        if (t->my_governor->get_typetype() == Type::T_ARRAY)
-          index -= t->my_governor->get_dimension()->get_offset();
+        if (t->my_governor->get_type_refd_last()->get_typetype() == Type::T_ARRAY)
+          index -= t->my_governor->get_type_refd_last()->get_dimension()->get_offset();
         t = t->get_listitem_byIndex((size_t)index);
       }
       // the topmost sub-reference was processed
@@ -6525,8 +6522,8 @@ compile_time:
             if (array_index->get_valuetype() != Value::V_INT) break;
             Int index = array_index->get_val_Int()->get_val();
             // index transformation in case of arrays
-            if (t->my_governor->get_typetype() == Type::T_ARRAY)
-              index -= t->my_governor->get_dimension()->get_offset();
+            if (t->my_governor->get_type_refd_last()->get_typetype() == Type::T_ARRAY)
+              index -= t->my_governor->get_type_refd_last()->get_dimension()->get_offset();
             // get the template with the given index
             t = t->get_listitem_byIndex((size_t)index);
           }
@@ -6769,22 +6766,18 @@ compile_time:
       FATAL_ERROR("Template::get_single_expr()");
     }
     if (cast_needed) {
-      string type_name = my_governor->get_genname_template(my_scope);
+      bool cast_to_address = false;
       if (templatetype == SPECIFIC_VALUE && my_governor->is_address()) {
         Value* v = u.specific_value->get_value_refd_last();
-        bool cast_to_address = v->get_valuetype() == Common::Value::V_TTCN3_NULL;
+        cast_to_address = v->get_valuetype() == Common::Value::V_TTCN3_NULL;
         if (!cast_to_address && v->is_ref()) {
           Reference* ref = dynamic_cast<Reference*>(u.specific_value->get_reference());
           if (ref != NULL && !ref->get_gen_func_call_operator()) {
             cast_to_address = true;
           }
         }
-        if (cast_to_address) {
-          type_name = string("ADDRESS_TEMPLATE< ") + type_name + string(", ") +
-            my_governor->get_genname_value(my_scope) + string(" >");
-        }
       }
-      ret_val = type_name + "(" + ret_val + ")";
+      ret_val = my_governor->get_genname_template(my_scope, cast_to_address) + "(" + ret_val + ")";
     }
     return ret_val;
   }

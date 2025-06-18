@@ -4826,8 +4826,12 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
       break;
     }
     error_flag = true;
-  } else {
+  }
+  else {
     if (info.needs_conversion()) value->set_needs_conversion();
+    if (governor->is_address() && is_address()) {
+      ref->unset_gen_func_call_operator();
+    }
   }
 
   if (error_flag) {
@@ -7309,6 +7313,9 @@ bool Type::chk_this_refd_template(Template *t, namedbool out_inout_par_allowed,
       t->get_template_refd_last();
 
       if (info.needs_conversion()) t->set_needs_conversion();
+      if (governor->is_address() && is_address()) {
+        ref->unset_gen_func_call_operator();
+      }
     }
   }
   

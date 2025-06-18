@@ -11983,12 +11983,9 @@ namespace Ttcn {
     case A_PAR_TEMPL_OUT:
       if (!legacy_out_param || ap_str == NULL) {
         const string& tmp_id = scope->get_scope_mod_gen()->get_temporary_id();
-        string type_name = is_template_par ? type->get_genname_template(scope) :
-          type->get_genname_value(scope);
-        if (type->is_address()) {
-          type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
-        }
-        else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
+        string type_name = is_template_par ? type->get_genname_template(scope, type->is_address()) :
+          type->get_genname_value(scope, type->is_address());
+        if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
           type_name = string("PORT_REF< ") + type_name + string(" >");
         }
         expr->preamble = mputprintf(expr->preamble, "%s %s;\n", type_name.c_str(), tmp_id.c_str());

@@ -25,6 +25,7 @@ typedef enum { PAR_IN, PAR_OUT, PAR_INOUT } signature_par_direction;
 typedef struct {
   signature_par_direction direction;
   const char *type;
+  const char* type_temp;
   const char *name;
   const char *dispname;
 } signature_par;
@@ -36,6 +37,7 @@ typedef struct {
 
 typedef struct {
   const char *name;
+  const char* type_temp;
   const char *dispname;
   const char *altname;
   const char* name_w_no_prefix;
@@ -51,6 +53,7 @@ typedef struct {
   const char *dispname;
   signature_par_list parameters;
   const char *return_type;
+  const char* return_type_temp;
   const char* return_type_w_no_prefix;
   boolean is_noblock;
   signature_exception_list exceptions;

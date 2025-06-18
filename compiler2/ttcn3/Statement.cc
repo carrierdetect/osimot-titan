@@ -8059,14 +8059,15 @@ error:
     
     // Calculate the head expression only once
     const string& tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
+    Common::Type* expr_type = select.expr->get_my_governor();
     str = mputprintf(str, "const %s &%s = %s;\n",
-      select.expr->get_my_governor()->get_genname_value(select.expr->get_my_scope()).c_str(),
+      expr_type->get_genname_value(select.expr->get_my_scope(), expr_type->is_address()).c_str(),
       tmp_id.c_str(),
       expr_name);
     // We generate different code if the head is an integer and all the branches
     // are foldable and not big integers
     bool gen_switch_code = false;
-    if (select.expr->get_my_governor()->is_compatible_tt(Type::T_INT, select.expr->is_asn1())) {
+    if (expr_type->is_compatible_tt(Type::T_INT, select.expr->is_asn1())) {
       gen_switch_code = select.scs->can_generate_switch();
     }
     if (gen_switch_code) {
@@ -8090,7 +8091,8 @@ error:
       str = mputstr(str, expr.preamble);
     }
     str = mputprintf(str, "switch(%s.get_selection()) {\n", expr.expr);
-    string type_name_str = select_union.expr->get_expr_governor_last()->get_genname_value(select_union.expr->get_my_scope());
+    string type_name_str = select_union.expr->get_expr_governor_last()->get_genname_value(select_union.expr->get_my_scope(),
+      select_union.expr->get_expr_governor(Type::EXPECTED_TEMPLATE)->is_address());
     const char* type_name = type_name_str.c_str();
     char* loc = NULL;
     loc = select_union.expr->update_location_object(loc);
@@ -8450,15 +8452,16 @@ error:
     
     // Calculate the head expression only once
     const string& tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
+    Type* expr_type = select.expr->get_my_governor();
     char * head_expr = mprintf("const %s &%s = %s;\n",
-      select.expr->get_my_governor()->get_genname_value(select.expr->get_my_scope()).c_str(),
+      expr_type->get_genname_value(select.expr->get_my_scope(), expr_type->is_address()).c_str(),
       tmp_id.c_str(),
       expr_name);
 
     // We generate different code if the head is an integer and all the branches
     // are foldable
     bool gen_switch_code = false;
-    if (select.expr->get_my_governor()->is_compatible_tt(Type::T_INT, select.expr->is_asn1())) {
+    if (expr_type->is_compatible_tt(Type::T_INT, select.expr->is_asn1())) {
       gen_switch_code = select.scs->can_generate_switch();
     }
     if (gen_switch_code) {
@@ -8487,7 +8490,8 @@ error:
       str = mputstr(str, expr.preamble);
     }
     str = mputprintf(str, "switch(%s.get_selection()) {\n", expr.expr);
-    string type_name_str = select_union.expr->get_expr_governor_last()->get_genname_value(select_union.expr->get_my_scope());
+    string type_name_str = select_union.expr->get_expr_governor_last()->get_genname_value(select_union.expr->get_my_scope(),
+      select_union.expr->get_expr_governor(Type::EXPECTED_TEMPLATE)->is_address());
     const char* type_name = type_name_str.c_str();
     char* loc = NULL;
     loc = select_union.expr->update_location_object(loc);
@@ -8711,13 +8715,15 @@ error:
     expression_struct expr;
     Code::init_expr(&expr);
     Definition *my_def = my_sb->get_my_def();
+    Type* ret_type = NULL;
     if (returnexpr.v) {
+      ret_type = returnexpr.v->get_expr_governor(Type::EXPECTED_TEMPLATE);
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
         string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
         expr.preamble = mputprintf(expr.preamble, "%s %s;\n",
-          returnexpr.v->get_expr_governor_last()->get_genname_value(my_sb).c_str(),
+          ret_type->get_genname_value(my_sb, ret_type->is_address()).c_str(),
           tmp_id.c_str());
         expr.expr = mputprintf(expr.expr, "DEBUGGER_STORE_RETURN_VALUE(%s, ", tmp_id.c_str());
       }
@@ -8726,12 +8732,13 @@ error:
         expr.expr = mputc(expr.expr, ')');
       }
     } else if (returnexpr.t) {
+      ret_type = returnexpr.t->get_my_governor();
       if (debugger_active) {
         // the debugger's return value storing macro requires a temporary,
         // so the returned expression isn't evaluated twice
         string tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
-        expr.preamble = mputprintf(expr.preamble, "%s_template %s;\n",
-          returnexpr.t->get_my_governor()->get_genname_value(my_sb).c_str(),
+        expr.preamble = mputprintf(expr.preamble, "%s %s;\n",
+          ret_type->get_genname_template(my_sb, ret_type->is_address()).c_str(),
           tmp_id.c_str());
         expr.expr = mputprintf(expr.expr, "DEBUGGER_STORE_RETURN_VALUE(%s, ", tmp_id.c_str());
       }
@@ -8765,8 +8772,8 @@ error:
         "%s"
         "return %s;\n",
         returnexpr.v != NULL ?
-          returnexpr.v->get_expr_governor_last()->get_genname_value(my_sb).c_str() :
-          returnexpr.t->get_my_governor()->get_genname_template(my_sb).c_str(),
+          ret_type->get_genname_value(my_sb, ret_type->is_address()).c_str() :
+          ret_type->get_genname_template(my_sb, ret_type->is_address()).c_str(),
         tmp_id.c_str(), expr.expr, expr.postamble, tmp_id.c_str());
     }
     else {
@@ -9337,7 +9344,7 @@ error:
     }
     Common::Type* exc_type = raise_op.v->get_expr_governor(Common::Type::EXPECTED_DYNAMIC_VALUE);
     Common::Type* exc_type_last = exc_type->get_type_refd_last();
-    string exc_type_str = exc_type->get_genname_value(my_sb);
+    string exc_type_str = exc_type->get_genname_value(my_sb, exc_type->is_address());
     if (exc_type_last->get_typetype() == Common::Type::T_CLASS) {
       ClassTypeBody* class_ = exc_type_last->get_class_type_body();
       str = mputprintf(str, "throw CLASS_EXCEPTION<%s>(new %s(%s));\n",
@@ -9732,7 +9739,7 @@ error:
       if (cast_needed) {
 	// the ambiguous C++ expression is converted to the value class
 	expr->expr = mputprintf(expr->expr, "%s(",
-	  t_val->get_my_governor()->get_genname_value(my_sb).c_str());
+	  t_val->get_my_governor()->get_genname_value(my_sb, t_val->get_my_governor()->is_address()).c_str());
       }
       t_val->generate_code_expr_mandatory(expr);
       if (cast_needed) expr->expr = mputc(expr->expr, ')');
@@ -9756,10 +9763,7 @@ error:
     if (to_type == NULL) {
       to_type = Type::get_pooltype(Type::T_COMPONENT);
     }
-    string type_name = to_type->get_genname_value(my_sb);
-    if (is_address) {
-      type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
-    }
+    string type_name = to_type->get_genname_value(my_sb, is_address);
     string tmp_id;
     if (nof_values > 1) {
       tmp_id = my_sb->get_scope_mod_gen()->get_temporary_id();
@@ -9838,8 +9842,7 @@ error:
         if (ref_expr.preamble != NULL) {
           expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
         }
-        string addr_type_name = string("ADDRESS_TYPE< ") +
-          var_type->get_genname_value(my_sb) + string(" >");
+        string addr_type_name = var_type->get_genname_value(my_sb, true);
         expr->preamble = mputprintf(expr->preamble,
           "%s %s(%s);\n",
           addr_type_name.c_str(), tmp_id.c_str(), ref_expr.expr);

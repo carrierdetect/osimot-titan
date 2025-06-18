@@ -524,14 +524,14 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
         sdef->exceptions.elements[i].altname,
         sdef->exceptions.elements[i].name, selection_prefix,
         sdef->exceptions.elements[i].altname);
-      def = mputprintf(def, "%s_exception(const %s_template& "
-        "other_value);\n", name, sdef->exceptions.elements[i].name);
+      def = mputprintf(def, "%s_exception(const %s& "
+        "other_value);\n", name, sdef->exceptions.elements[i].type_temp);
       src = mputprintf(src, "%s_exception::%s_exception(const "
-        "%s_template& other_value)\n"
+        "%s& other_value)\n"
         "{\n"
         "field_%s = new %s(other_value.valueof());\n"
         "exception_selection = %s_%s;\n"
-        "}\n\n", name, name, sdef->exceptions.elements[i].name,
+        "}\n\n", name, name, sdef->exceptions.elements[i].type_temp,
         sdef->exceptions.elements[i].altname,
         sdef->exceptions.elements[i].name, selection_prefix,
         sdef->exceptions.elements[i].altname);
@@ -683,8 +683,8 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
     /* union of all possible exceptions (templates) */
     def = mputstr(def, "union {\n");
     for (i = 0; i < sdef->exceptions.nElements; i++) {
-      def = mputprintf(def, "const %s_template *field_%s;\n",
-        sdef->exceptions.elements[i].name,
+      def = mputprintf(def, "const %s *field_%s;\n",
+        sdef->exceptions.elements[i].type_temp,
         sdef->exceptions.elements[i].altname);
     }
     def = mputstr(def, "};\n");
@@ -700,18 +700,18 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
       "public:\n");
     /* constructors (for all possible template + redirect object pairs) */
     for (i = 0; i < sdef->exceptions.nElements; i++) {
-      def = mputprintf(def, "%s_exception_template(const %s_template& "
+      def = mputprintf(def, "%s_exception_template(const %s& "
         "init_template, %s *value_redirect = NULL);\n", name,
-        sdef->exceptions.elements[i].name,
+        sdef->exceptions.elements[i].type_temp,
         use_runtime_2 ? "Value_Redirect_Interface" :
         sdef->exceptions.elements[i].name);
       src = mputprintf(src, "%s_exception_template::%s_exception_template"
-        "(const %s_template& init_template, %s *value_redirect)\n"
+        "(const %s& init_template, %s *value_redirect)\n"
         "{\n"
         "exception_selection = %s_%s;\n"
         "field_%s = &init_template;\n"
         "%s_redir = value_redirect;\n"
-        "}\n\n", name, name, sdef->exceptions.elements[i].name,
+        "}\n\n", name, name, sdef->exceptions.elements[i].type_temp,
         use_runtime_2 ? "Value_Redirect_Interface" :
         sdef->exceptions.elements[i].name, selection_prefix,
         sdef->exceptions.elements[i].altname,
@@ -858,13 +858,13 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
 
   /* parameters */
   for (i = 0; i < sdef->parameters.nElements; i++) {
-    def = mputprintf(def, "%s_template param_%s;\n",
-      sdef->parameters.elements[i].type,
+    def = mputprintf(def, "%s param_%s;\n",
+      sdef->parameters.elements[i].type_temp,
       sdef->parameters.elements[i].name);
   }
   if (sdef->return_type != NULL) {
-    def = mputprintf(def, "mutable %s_template reply_value;\n",
-      sdef->return_type);
+    def = mputprintf(def, "mutable %s reply_value;\n",
+      sdef->return_type_temp);
   }
 
   def = mputstr(def, "public:\n");
@@ -912,18 +912,18 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
 
   /* parameter access functions */
   for (i = 0; i < sdef->parameters.nElements; i++) {
-    def = mputprintf(def, "inline %s_template& %s() { return param_%s; }\n"
-      "inline const %s_template& %s() const { return param_%s; }\n",
-      sdef->parameters.elements[i].type,
+    def = mputprintf(def, "inline %s& %s() { return param_%s; }\n"
+      "inline const %s& %s() const { return param_%s; }\n",
+      sdef->parameters.elements[i].type_temp,
       sdef->parameters.elements[i].name,
       sdef->parameters.elements[i].name,
-      sdef->parameters.elements[i].type,
+      sdef->parameters.elements[i].type_temp,
       sdef->parameters.elements[i].name,
       sdef->parameters.elements[i].name);
   }
   if (sdef->return_type != NULL) {
-    def = mputprintf(def, "inline %s_template& return_value() const "
-      "{ return reply_value; }\n", sdef->return_type);
+    def = mputprintf(def, "inline %s& return_value() const "
+      "{ return reply_value; }\n", sdef->return_type_temp);
   }
 
   /* create_call function for creating xxx_call signature-value */
@@ -1034,14 +1034,14 @@ void defSignatureClasses(const signature_def *sdef, output_struct *output)
   /* set_value_template function */
   if (sdef->return_type != NULL) {
     def = mputprintf(def, "const %s_template& set_value_template(const "
-      "%s_template& new_template) const;\n", name, sdef->return_type);
+      "%s& new_template) const;\n", name, sdef->return_type_temp);
     src = mputprintf(src,
       "const %s_template& %s_template::set_value_template"
-      "(const %s_template& new_template) const\n"
+      "(const %s& new_template) const\n"
       "{\n"
       "reply_value = new_template;\n"
       "return *this;\n"
-      "}\n\n", name, name, sdef->return_type);
+      "}\n\n", name, name, sdef->return_type_temp);
   }
 
   /* log function */
