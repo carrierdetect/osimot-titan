@@ -3837,7 +3837,6 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
 {
   char *def = NULL, *src = NULL;
   const char *name = sdef->name, *dispname = sdef->dispname;
-  const char *type = sdef->type;
   const char* type_temp = sdef->type_temp;
   char *base_class = sdef->kind == RECORD_OF ?
     mprintf("Base_Record_Of_%sTemplate", use_runtime_2 && sdef->containsClass ? "Class_" : "") :
@@ -5077,10 +5076,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "if (single_value.n_elements < 0) TTCN_error(\"Text decoder: Negative "
       "size was received for a template of type %s.\");\n"
       "single_value.value_elements = "
-      "(%s_template**)allocate_pointers(single_value.n_elements);\n"
+      "(%s**)allocate_pointers(single_value.n_elements);\n"
       "for (int elem_count = 0; elem_count < single_value.n_elements; "
         "elem_count++) {\n"
-      "single_value.value_elements[elem_count] = new %s_template;\n"
+      "single_value.value_elements[elem_count] = new %s;\n"
       "single_value.value_elements[elem_count]->decode_text(text_buf);\n"
       "}\n"
       "case OMIT_VALUE:\n"
@@ -5095,17 +5094,17 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
         "list_count++)\n"
       "value_list.list_value[list_count].decode_text(text_buf);\n"
       "break;\n", name, sdef->kind == RECORD_OF ? "permutation" : "restricted",
-      dispname, type, type, name);
+      dispname, type_temp, type_temp, name);
     if (sdef->kind == SET_OF) {
       src = mputprintf(src,
         "case SUPERSET_MATCH:\n"
         "case SUBSET_MATCH:\n"
         "value_set.n_items = text_buf.pull_int().get_val();\n"
-        "value_set.set_items = new %s_template[value_set.n_items];\n"
+        "value_set.set_items = new %s[value_set.n_items];\n"
         "for (unsigned int set_count = 0; set_count < value_set.n_items; "
     "set_count++)\n"
         "value_set.set_items[set_count].decode_text(text_buf);\n"
-        "break;\n", type);
+        "break;\n", type_temp);
     }
     src = mputprintf(src,
       "default:\n"
@@ -5360,7 +5359,6 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
 {
   char *def = NULL, *src = NULL;
   const char *name = sdef->name;
-  const char *type = sdef->type;
   const char *base_class = sdef->kind == RECORD_OF ? "Record_Of_Template" : "Set_Of_Template";
 
   /* Class definition */
@@ -5573,24 +5571,21 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
   
   /* indexing operators */
   def = mputprintf(def,
-    "%s_template& operator[](int index_value);\n"
-    "%s_template& operator[](const INTEGER& index_value);\n"
-    "const %s_template& operator[](int index_value) const;\n"
-    "const %s_template& operator[](const INTEGER& index_value) const;\n",
-    type,
-    type,
-    type,
-    type);
+    "%s& operator[](int index_value);\n"
+    "%s& operator[](const INTEGER& index_value);\n"
+    "const %s& operator[](int index_value) const;\n"
+    "const %s& operator[](const INTEGER& index_value) const;\n",
+    sdef->type_temp, sdef->type_temp, sdef->type_temp, sdef->type_temp);
 
   src = mputprintf(src,
-    "%s_template& %s_template::operator[](int index_value) { return *(static_cast<%s_template*>(get_at(index_value))); }\n"
-    "%s_template& %s_template::operator[](const INTEGER& index_value) { return *(static_cast<%s_template*>(get_at(index_value))); }\n"
-    "const %s_template& %s_template::operator[](int index_value) const { return *(static_cast<const %s_template*>(get_at(index_value))); }\n"
-    "const %s_template& %s_template::operator[](const INTEGER& index_value) const { return *(static_cast<const %s_template*>(get_at(index_value))); }\n\n",
-    type, name, type,
-    type, name, type,
-    type, name, type,
-    type, name, type);
+    "%s& %s_template::operator[](int index_value) { return *(static_cast<%s*>(get_at(index_value))); }\n"
+    "%s& %s_template::operator[](const INTEGER& index_value) { return *(static_cast<%s*>(get_at(index_value))); }\n"
+    "const %s& %s_template::operator[](int index_value) const { return *(static_cast<const %s*>(get_at(index_value))); }\n"
+    "const %s& %s_template::operator[](const INTEGER& index_value) const { return *(static_cast<const %s*>(get_at(index_value))); }\n\n",
+    sdef->type_temp, name, sdef->type_temp,
+    sdef->type_temp, name, sdef->type_temp,
+    sdef->type_temp, name, sdef->type_temp,
+    sdef->type_temp, name, sdef->type_temp);
 
   /* match operation */
   def = mputprintf(def, "inline boolean match(const %s& match_value, "
@@ -5645,11 +5640,11 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "inline %s_template& list_item(int list_index) { return *(static_cast<%s_template*>(get_list_item(list_index))); }\n", name, name);
 
   if (sdef->kind == SET_OF) {
-    def = mputprintf(def, "%s_template& set_item(int set_index);\n", type);
+    def = mputprintf(def, "%s& set_item(int set_index);\n", sdef->type_temp);
     src = mputprintf(src,
-      "%s_template& %s_template::set_item(int set_index) "
-        "{ return *(static_cast<%s_template*>(get_set_item(set_index))); }\n",
-      type, name, type);
+      "%s& %s_template::set_item(int set_index) "
+        "{ return *(static_cast<%s*>(get_set_item(set_index))); }\n",
+      sdef->type_temp, name, sdef->type_temp);
   }
 
   /* logging functions */
@@ -5664,9 +5659,9 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "const TTCN_Typedescriptor_t* get_descriptor() const;\n",
     base_class, name);
   src = mputprintf(src,
-    "Base_Template* %s_template::create_elem() const { return new %s_template; }\n"
+    "Base_Template* %s_template::create_elem() const { return new %s; }\n"
     "const TTCN_Typedescriptor_t* %s_template::get_descriptor() const { return &%s_descr_; }\n",
-    name, type,
+    name, sdef->type_temp,
     name, name);
 
   if (sdef->sensitive_data) {

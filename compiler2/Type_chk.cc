@@ -7444,7 +7444,7 @@ bool Type::chk_this_template(Template *t, namedbool incomplete_allowed,
 {
   bool self_ref = false;
   Type *t_last = get_type_refd_last();
-  t->set_my_governor(t_last);
+  t->set_my_governor(this);
 
   switch(t_last->typetype) {
   case T_ERROR:

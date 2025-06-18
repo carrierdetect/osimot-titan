@@ -419,6 +419,9 @@ namespace Ttcn {
   {    
     size_t n_refs = (nof_subrefs != UINT_MAX) ? nof_subrefs : refs.size();
     for (size_t i = 0; i < n_refs; i++) {
+      if (i > 0 && type != NULL && type->is_address()) {
+        expr->expr = mputstr(expr->expr, "()");
+      }
       if (type) type = type->get_type_refd_last();
       //  type changes inside the loop; need to recompute "last" every time.
       FieldOrArrayRef *ref = refs[i];
@@ -438,8 +441,8 @@ namespace Ttcn {
           string tmp_id = ref_scope->get_scope_mod_gen()->get_temporary_id();
           expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
             ass->get_asstype() == Definition::A_VAR ?
-              ass->get_Type()->get_genname_value(ref_scope).c_str() :
-              ass->get_Type()->get_genname_template(ref_scope).c_str(),
+              ass->get_Type()->get_genname_value(ref_scope, ass->get_Type()->is_address()).c_str() :
+              ass->get_Type()->get_genname_template(ref_scope, ass->get_Type()->is_address()).c_str(),
             tmp_id.c_str());
           expr->postamble = mputprintf(expr->postamble, "%s->set_%s(%s);\n",
             expr->expr, id.get_name().c_str(), tmp_id.c_str());
@@ -4891,14 +4894,10 @@ namespace Ttcn {
     if (value != NULL) {
       type->generate_code_object(&cdef, value,
         in_class ? my_scope->get_scope_class()->get_id() : NULL, type_name.c_str());
-      string address_postfix;
-      if (type->is_address() && !value->has_single_expr()) {
-        address_postfix = "()";
-      }
       if (value->is_unfoldable()) {
         cdef.post = update_location_object(cdef.post);
         cdef.post = value->generate_code_init(cdef.post,
-          (value->get_lhs_name() + address_postfix).c_str());
+          value->get_lhs_name() .c_str());
       } else {
         string err_descr_prefix;
         if (in_class) {
@@ -4906,7 +4905,7 @@ namespace Ttcn {
         }
         cdef.init = update_location_object(cdef.init);
         cdef.init = value->generate_code_init(cdef.init,
-          (value->get_lhs_name() + address_postfix).c_str(), err_descr_prefix);
+          value->get_lhs_name().c_str(), err_descr_prefix);
       }
       if (has_implicit_omit_attr() && (value->is_ref() ||
           (value->is_unfoldable() && my_scope->is_class_scope()))) {
@@ -4933,10 +4932,8 @@ namespace Ttcn {
     const string& t_genname = get_genname();
     const char *genname_str = t_genname.c_str();
     string type_name = type->get_genname_value(my_scope);
-    string address_postfix;
     if (type->is_address()) {
       type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
-      address_postfix = "()";
     }
     else if (type->get_type_refd_last()->get_typetype() == Common::Type::T_PORT) {
       type_name = string("PORT_REF< ") + type_name + string(" >");
@@ -4953,7 +4950,7 @@ namespace Ttcn {
         str = mputstr(str, "if (first_alt_run) {\n");
       }
       // the value is assigned using subsequent statements
-      str = value->generate_code_init(str, (t_genname + address_postfix).c_str());
+      str = value->generate_code_init(str, t_genname.c_str());
       if (altstep_main_def) {
         str = mputstr(str, "}\n");
       }
@@ -4974,15 +4971,11 @@ namespace Ttcn {
     char*& def=ilt->get_out_def();
     char*& init=ilt->get_out_branches();
     string type_name = type->get_genname_value(my_scope);
-    string address_postfix;
     if (type->is_address()) {
       type_name = string("ADDRESS_TYPE< ") + type_name + string(" >");
-      if (!value->has_single_expr()) {
-        address_postfix = "()";
-      }
     }
     def = mputprintf(def, "%s %s;\n", type_name.c_str(), genname_str);
-    init = value->generate_code_init(init, (t_genname + address_postfix).c_str());
+    init = value->generate_code_init(init, t_genname.c_str());
   }
 
   char *Def_Const::generate_code_init_comp(char *str, Definition *)
@@ -5245,12 +5238,8 @@ namespace Ttcn {
     type->generate_code_object(&cdef, my_scope, t_genname, "modulepar_", false, false, false, type_name.c_str());
     if (def_value) {
       cdef.init = update_location_object(cdef.init);
-      string address_postfix;
-      if (type->is_address() && !def_value->has_single_expr()) {
-        address_postfix = "()";
-      }
       cdef.init = def_value->generate_code_init(cdef.init,
-        (def_value->get_lhs_name() + address_postfix).c_str());
+        def_value->get_lhs_name().c_str());
     }
     Code::merge_cdef(target, &cdef);
     Code::free_cdef(&cdef);
@@ -5441,12 +5430,8 @@ namespace Ttcn {
     type->generate_code_object(&cdef, my_scope, t_genname, "modulepar_", true, false, false, type_name.c_str());
     if (def_template) {
       cdef.init = update_location_object(cdef.init);
-      string address_postfix;
-      if (type->is_address() && !def_template->has_single_expr()) {
-        address_postfix = "()";
-      }
       cdef.init = def_template->generate_code_init(cdef.init,
-        (def_template->get_lhs_name() + address_postfix).c_str());
+        def_template->get_lhs_name().c_str());
     }
     Code::merge_cdef(target, &cdef);
     Code::free_cdef(&cdef);
@@ -5943,11 +5928,7 @@ namespace Ttcn {
         function_body = mputprintf(function_body, "%s ret_val;\n",
           type_genname_str);
       }
-      string address_postfix;
-      if (type->is_address() && !body->has_single_expr()) {
-        address_postfix = "()";
-      }
-      function_body = body->generate_code_init(function_body, (string("ret_val") + address_postfix).c_str());
+      function_body = body->generate_code_init(function_body, string("ret_val").c_str());
       if (template_restriction!=TR_NONE && gen_restriction_check)
         function_body = Template::generate_restriction_check_code(function_body,
                           "ret_val", template_restriction);
@@ -6010,12 +5991,8 @@ namespace Ttcn {
               my_scope->get_scope_mod_gen()) {
             // if the base template is in the same module its body has to be
             // initialized first
-            string address_postfix;
-            if (type->is_address() && !base_template->body->has_single_expr()) {
-              address_postfix = "()";
-            }
             cdef.init = base_template->body->generate_code_init(cdef.init,
-              (base_template->body->get_lhs_name() + address_postfix).c_str());
+              base_template->body->get_lhs_name().c_str());
           }
           if (use_runtime_2 && body->get_needs_conversion()) {
             Type *body_type = body->get_my_governor()->get_type_refd_last();
@@ -6047,12 +6024,8 @@ namespace Ttcn {
           cdef.init = TypeConv::gen_conv_code_refd(cdef.init,
             body->get_lhs_name().c_str(), body);
         else {
-          string address_postfix;
-          if (type->is_address() && !body->has_single_expr()) {
-            address_postfix = "()";
-          }
           cdef.init = body->generate_code_init(cdef.init,
-            (body->get_lhs_name() + address_postfix).c_str());
+            body->get_lhs_name().c_str());
         }
         if (template_restriction != TR_NONE && gen_restriction_check)
           cdef.init = Template::generate_restriction_check_code(cdef.init,
@@ -6139,11 +6112,7 @@ namespace Ttcn {
             base_template->get_genname_from_scope(my_scope).c_str());
         }
         // the modified body is assigned in the subsequent statements
-        string address_postfix;
-        if (type->is_address() && !body->has_single_expr()) {
-          address_postfix = "()";
-        }
-        str = body->generate_code_init(str, (t_genname + address_postfix).c_str());
+        str = body->generate_code_init(str, t_genname.c_str());
       } else {
         // non-parameterized non-modified template
         if (!altstep_main_def && body->has_single_expr()) {
@@ -6156,14 +6125,10 @@ namespace Ttcn {
           // the default constructor is used
           str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_genname_str, genname_str);
           // the body is assigned in the subsequent statements
-          string address_postfix;
-          if (type->is_address()) {
-            address_postfix = "()";
-          }
           if (altstep_main_def) {
             str = mputstr(str, "if (first_alt_run) {\n");
           }
-          str = body->generate_code_init(str, (t_genname + address_postfix).c_str());
+          str = body->generate_code_init(str, t_genname.c_str());
           if (altstep_main_def) {
             str = mputstr(str, "}\n");
           }
@@ -6199,13 +6164,9 @@ namespace Ttcn {
       // non-parameterized template
       // use the default constructor for initialization
       string type_name = type->get_genname_template(my_scope);
-      string address_postfix;
       if (type->is_address()) {
         type_name = string("ADDRESS_TEMPLATE< ") + type_name + string(", ") +
           type->get_genname_value(my_scope) + string(" >");
-        if (!body->has_single_expr()) {
-          address_postfix = "()";
-        }
       }
       def = mputprintf(def, "%s %s;\n", type_name.c_str(), genname_str);
       if (base_template) {
@@ -6214,7 +6175,7 @@ namespace Ttcn {
           base_template->get_genname_from_scope(my_scope).c_str());
       }
       // finally assign the body
-      init = body->generate_code_init(init, (t_genname + address_postfix).c_str());
+      init = body->generate_code_init(init, t_genname.c_str());
       if (template_restriction!=TR_NONE && gen_restriction_check)
         init = Template::generate_restriction_check_code(init, genname_str,
                 template_restriction);
@@ -6434,9 +6395,6 @@ namespace Ttcn {
       if (in_class) {
         lhs = string("this->") + lhs;
       }
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        lhs += string("()");
-      }
       init = initial_value->generate_code_init(init, lhs.c_str());
     } else if (clean_up) {  // No initial value.
       target->functions.init_comp = mputprintf(target->functions.init_comp,
@@ -6502,10 +6460,6 @@ namespace Ttcn {
       str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
       if (initial_value) {
         // the initial value is assigned using subsequent statements
-        string address_postfix;
-        if (type->is_address() && !initial_value->has_single_expr()) {
-          address_postfix = "()";
-        }
         string init_name = t_genname;
         if (altstep_main_def) {
           init_name += "_init";
@@ -6514,7 +6468,7 @@ namespace Ttcn {
             "if (first_alt_run) {\n",
             type_name.c_str(), init_name.c_str());
         }
-        str = initial_value->generate_code_init(str, (init_name + address_postfix).c_str());
+        str = initial_value->generate_code_init(str, init_name.c_str());
         if (altstep_main_def) {
           str = mputprintf(str,
             "}\n"
@@ -6540,23 +6494,15 @@ namespace Ttcn {
     }
     def = mputprintf(def, "%s %s;\n", type_name.c_str(), genname_str);
     if (initial_value) {
-      string address_postfix;
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        address_postfix = "()";
-      }
-      init = initial_value->generate_code_init(init, (t_genname + address_postfix).c_str());
+      init = initial_value->generate_code_init(init, t_genname.c_str());
     }
   }
 
   char *Def_Var::generate_code_init_comp(char *str, Definition *base_defn)
   {
     if (initial_value) {
-      string address_postfix;
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        address_postfix = "()";
-      }
       str = initial_value->generate_code_init(str,
-        (base_defn->get_genname_from_scope(my_scope) + address_postfix).c_str());
+        (base_defn->get_genname_from_scope(my_scope)).c_str());
     }
     return str;
   }
@@ -6865,11 +6811,8 @@ namespace Ttcn {
       if (in_class) {
         lhs = string("this->") + lhs;
       }
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        lhs += "()";
-      }
-      if (Common::Type::T_SEQOF == initial_value->get_my_governor()->get_typetype() ||
-          Common::Type::T_ARRAY == initial_value->get_my_governor()->get_typetype()) {
+      if (Common::Type::T_SEQOF == initial_value->get_my_governor()->get_type_refd_last()->get_typetype() ||
+          Common::Type::T_ARRAY == initial_value->get_my_governor()->get_type_refd_last()->get_typetype()) {
         init = mputprintf(init, "%s.remove_all_permutations();\n", lhs.c_str());
       }
       init = initial_value->generate_code_init(init, lhs.c_str());
@@ -6940,10 +6883,6 @@ namespace Ttcn {
       str = mputprintf(str, "%s %s;\n", type_name.c_str(), genname_str);
       if (initial_value) {
         // The initial value is assigned using subsequent statements.
-        string address_postfix;
-        if (type->is_address() && !initial_value->has_single_expr()) {
-          address_postfix = "()";
-        }
         string init_name = t_genname;
         if (altstep_main_def) {
           init_name += "_init";
@@ -6954,7 +6893,7 @@ namespace Ttcn {
         }
         if (use_runtime_2 && TypeConv::needs_conv_refd(initial_value))
           str = TypeConv::gen_conv_code_refd(str, init_name.c_str(), initial_value);
-        else str = initial_value->generate_code_init(str, (init_name.c_str() + address_postfix).c_str());
+        else str = initial_value->generate_code_init(str, init_name.c_str());
         if (altstep_main_def) {
           str = mputprintf(str,
             "}\n"
@@ -6985,11 +6924,7 @@ namespace Ttcn {
     def = mputprintf(def, "%s %s;\n", type_name.c_str(), genname_str);
     if (initial_value) {
       char*& init=ilt->get_out_branches();
-      string address_postfix;
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        address_postfix = "()";
-      }
-      init = initial_value->generate_code_init(init, (t_genname + address_postfix).c_str());
+      init = initial_value->generate_code_init(init, t_genname.c_str());
       if (template_restriction!=TR_NONE && gen_restriction_check)
         init = Template::generate_restriction_check_code(init, genname_str,
                  template_restriction);
@@ -7000,15 +6935,11 @@ namespace Ttcn {
     Definition *base_defn)
   {
     if (initial_value) {
-      string address_postfix;
-      if (type->is_address() && !initial_value->has_single_expr()) {
-        address_postfix = "()";
-      }
       str = initial_value->generate_code_init(str,
-        (base_defn->get_genname_from_scope(my_scope) + address_postfix).c_str());
+        base_defn->get_genname_from_scope(my_scope).c_str());
       if (template_restriction != TR_NONE && gen_restriction_check)
         str = Template::generate_restriction_check_code(str,
-                (base_defn->get_genname_from_scope(my_scope) + address_postfix).c_str(),
+                base_defn->get_genname_from_scope(my_scope).c_str(),
                 template_restriction);
     }
     return str;
@@ -11715,11 +11646,7 @@ namespace Ttcn {
         if (use_runtime_2 && TypeConv::needs_conv_refd(val)) {
           str = TypeConv::gen_conv_code_refd(str, val_name.c_str(), val);
         } else {
-          string address_postfix;
-          if (type != NULL && type->is_address() && !val->has_single_expr()) {
-            address_postfix = "()";
-          }
-          str = val->generate_code_init(str, (val_name + address_postfix).c_str());
+          str = val->generate_code_init(str, val_name.c_str());
         }
       }
       if (defpar_wrapper) {
@@ -11760,11 +11687,7 @@ namespace Ttcn {
           str = mputprintf(str, "%s = %s;\n", temp_name.c_str(), expr.expr);
           Code::free_expr(&expr);
         } else {
-          string address_postfix;
-          if (type != NULL && type->is_address() && !ti->has_single_expr()) {
-            address_postfix = "()";
-          }
-          str = generate_code_defval_template(str, ti, temp_name + address_postfix,
+          str = generate_code_defval_template(str, ti, temp_name,
             defval.ap->get_gen_restriction_check());
         }
         if (defpar_wrapper) {
@@ -13297,11 +13220,11 @@ namespace Ttcn {
               "{\n"
               "%s ret_val;\n",
               get_actual_type()->get_genname_value(my_scope).c_str(),
-              tmp_id_str, get_actual_type()->get_genname_value(my_scope).c_str());
+              tmp_id_str, get_actual_type()->get_genname_value(my_scope, my_formalpar->get_Type()->is_address()).c_str());
           }
           else {
             ap_expr.preamble = mputprintf(ap_expr.preamble, "%s %s;\n",
-              get_actual_type()->get_genname_value(my_scope).c_str(),
+              get_actual_type()->get_genname_value(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
               tmp_id_str);
           }
           ap_expr.preamble = TypeConv::gen_conv_code_refd(ap_expr.preamble,
@@ -13326,7 +13249,7 @@ namespace Ttcn {
                 "%s"
                 "return %s;\n"
                 "}\n\n",
-                get_actual_type()->get_genname_value(my_scope).c_str(),
+                get_actual_type()->get_genname_value(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
                 tmp_id_str, val_expr.preamble, val_expr.expr);
               Free(val_expr.expr);
               val_expr.expr = mprintf("%s()", tmp_id_str);
@@ -13339,7 +13262,8 @@ namespace Ttcn {
             if (my_formalpar->has_defpar_wrapper() ||
                 (my_formalpar->get_Type() != NULL && my_formalpar->get_Type()->is_address())) {
               expr_expr = mputprintf(expr_expr, "%s(%s)",
-                get_actual_type()->get_genname_value(my_scope).c_str(), val_expr.expr);
+                get_actual_type()->get_genname_value(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
+                val_expr.expr);
             }
             else {
               expr_expr = mputstr(expr_expr, val_expr.expr);
@@ -13351,7 +13275,7 @@ namespace Ttcn {
             // with lazy or fuzzy parameters)
             const string& tmp_id = val->get_temporary_id();
             ap_expr.preamble = mputprintf(ap_expr.preamble, "%s %s(%s);\n",
-              get_actual_type()->get_genname_value(my_scope).c_str(),
+              get_actual_type()->get_genname_value(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
               tmp_id.c_str(), val_expr.expr);
             ap_expr.preamble = mputstr(ap_expr.preamble, val_expr.postamble);
             expr_expr = mputstr(expr_expr, tmp_id.c_str());
@@ -13408,14 +13332,14 @@ namespace Ttcn {
               "%s %s()\n"
               "{\n"
               "%s ret_val;\n",
-	      temp->get_Template()->get_my_governor()->get_genname_template(my_scope).c_str(),
+	      temp->get_Template()->get_my_governor()->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
 	      tmp_id_str, temp->get_Template()->get_my_governor()
 	        ->get_genname_template(my_scope).c_str());
           }
           else {
 	    ap_expr.preamble = mputprintf(ap_expr.preamble, "%s %s;\n",
 	      temp->get_Template()->get_my_governor()
-		->get_genname_template(my_scope).c_str(), tmp_id_str);
+		->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str(), tmp_id_str);
           }
           ap_expr.preamble = TypeConv::gen_conv_code_refd(ap_expr.preamble,
             tmp_id_str, temp->get_Template());
@@ -13443,7 +13367,7 @@ namespace Ttcn {
 		"%s"
 		"return %s;\n"
 		"}\n\n",
-		temp->get_Template()->get_my_governor()->get_genname_template(my_scope).c_str(),
+		temp->get_Template()->get_my_governor()->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
 		tmp_id_str, temp_expr.preamble, temp_expr.expr);
 	      Free(temp_expr.expr);
 	      temp_expr.expr = mprintf("%s()", tmp_id_str);
@@ -13461,7 +13385,7 @@ namespace Ttcn {
             // with lazy or fuzzy parameters)
             const string& tmp_id = temp->get_Template()->get_temporary_id();
             ap_expr.preamble = mputprintf(ap_expr.preamble, "%s %s(%s);\n",
-              temp->get_Template()->get_my_governor()->get_genname_template(my_scope).c_str(),
+              temp->get_Template()->get_my_governor()->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str(),
               tmp_id.c_str(), temp_expr.expr);
             ap_expr.preamble = mputstr(ap_expr.preamble, temp_expr.postamble);
             expr_expr = mputstr(expr_expr, tmp_id.c_str());
@@ -13471,7 +13395,7 @@ namespace Ttcn {
         }
         if (copy_needed && !any_type_par)
           ap_expr.expr = mputprintf(ap_expr.expr, "%s(", temp->get_Template()
-            ->get_my_governor()->get_genname_template(my_scope).c_str());
+            ->get_my_governor()->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str());
         ap_expr.expr = mputstr(ap_expr.expr, expr_expr);
         Free(expr_expr);
         if (copy_needed && !any_type_par) ap_expr.expr = mputc(ap_expr.expr, ')');
@@ -13488,7 +13412,7 @@ namespace Ttcn {
           "%s %s = %s;\n"
           "%s.data = &%s;\n",
           tmp_id_any.c_str(), tmp_id_any.c_str(), temp->get_Template()->get_my_governor()->get_typename().c_str(),
-          temp->get_Template()->get_my_governor()->get_genname_template(my_scope).c_str(), tmp_id_temp.c_str(), ap_expr.expr,
+          temp->get_Template()->get_my_governor()->get_genname_template(my_scope, my_formalpar->get_Type()->is_address()).c_str(), tmp_id_temp.c_str(), ap_expr.expr,
           tmp_id_any.c_str(), tmp_id_temp.c_str());
         expr->expr = mputstr(expr->expr, tmp_id_any.c_str());
       }
@@ -13664,7 +13588,7 @@ namespace Ttcn {
             // may change the order of function calls in the default templates)
             string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
             expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-              temp_->get_my_governor()->get_genname_template(my_scope).c_str(),
+              temp_->get_my_governor()->get_genname_template(my_scope, temp_->get_my_governor()->is_address()).c_str(),
               tmp_id.c_str());
             expr->preamble = FormalPar::generate_code_defval_template(expr->preamble,
               act->temp, tmp_id, act->get_gen_restriction_check());

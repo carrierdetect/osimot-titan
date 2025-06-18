@@ -1548,7 +1548,7 @@ void Type::generate_code_Choice(output_struct *target)
     CompField *cf = get_comp_byIndex(i);
     const Identifier& id = cf->get_name();
     Type *cftype = cf->get_type();
-    string type_name = cftype->get_genname_value(my_scope);
+    string type_name = cftype->get_genname_value(my_scope, cftype->is_address());
     if (T_ANYTYPE != typetype &&
         cftype->get_my_scope()->get_scope_mod_gen() == my_scope->get_scope_mod_gen()) {
       for (size_t j = 0; j < sdef.nElements; ++j) {
@@ -1563,7 +1563,7 @@ void Type::generate_code_Choice(output_struct *target)
       }
     }
     sdef.elements[i].type = pool.add(type_name);
-    sdef.elements[i].type_temp = pool.add(cftype->get_genname_template(my_scope));
+    sdef.elements[i].type_temp = pool.add(cftype->get_genname_template(my_scope, cftype->is_address()));
     sdef.elements[i].typedescrname =
       pool.add(cftype->get_genname_typedescriptor(my_scope));
     sdef.elements[i].typegen = pool.add(cftype->get_genname_xerdescriptor());
@@ -2029,7 +2029,7 @@ void Type::generate_code_Se(output_struct *target)
     CompField *cf = se_comps[i];
     const Identifier& id = cf->get_name();
     Type *type = cf->get_type();
-    string type_name = type->get_genname_value(my_scope);
+    string type_name = type->get_genname_value(my_scope, type->is_address());
     if (type->get_my_scope()->get_scope_mod_gen() == my_scope->get_scope_mod_gen()) {
       for (size_t j = 0; j < sdef.nElements; ++j) {
         if (se_comps[j]->get_name().get_name() == type_name) {
@@ -2043,7 +2043,7 @@ void Type::generate_code_Se(output_struct *target)
       }
     }
     cur.type    = pool.add(type_name);
-    cur.type_temp = pool.add(type->get_genname_template(my_scope));
+    cur.type_temp = pool.add(type->get_genname_template(my_scope, type->is_address()));
     cur.typegen = pool.add(type->get_genname_own());
     cur.of_type = type->get_type_refd_last()->is_seof();
     cur.typedescrname =
@@ -2166,7 +2166,7 @@ void Type::generate_code_Se(output_struct *target)
     CompField *cf = last_field_type->get_comp_byIndex(i - sdef.nElements);
     const Identifier& id = cf->get_name();
     Type *type = cf->get_type();
-    cur.type    = pool.add(type->get_genname_value(my_scope));
+    cur.type    = pool.add(type->get_genname_value(my_scope, type->is_address()));
     cur.typegen = pool.add(type->get_genname_own());
     cur.of_type = type->get_type_refd_last()->is_seof();
     cur.typedescrname =
@@ -2487,7 +2487,8 @@ bool Type::is_untagged() const { return xerattrib && xerattrib->untagged_; }
 void Type::generate_code_SeOf(output_struct *target)
 {
   const Type *oftypelast = u.seof.ofType->get_type_refd_last();
-  const string& oftypename = u.seof.ofType->get_genname_value(my_scope);
+  const string& oftypename = u.seof.ofType->get_genname_value(my_scope, 
+    u.seof.ofType->is_address());
   
   if (is_pregenerated()) {
     switch(oftypelast->typetype) {
@@ -2547,7 +2548,7 @@ void Type::generate_code_SeOf(output_struct *target)
   sofdef.xerAnyAttrElem = oftypelast->typetype == T_USTR
   ||                      oftypelast->typetype == T_UTF8STRING;
   sofdef.type = oftypename.c_str();
-  sofdef.type_temp = pool.add(u.seof.ofType->get_genname_template(my_scope));
+  sofdef.type_temp = pool.add(u.seof.ofType->get_genname_template(my_scope, u.seof.ofType->is_address()));
   sofdef.has_opentypes = get_has_opentypes();
   const string& oftypedescrname =
     u.seof.ofType->get_genname_typedescriptor(my_scope);
@@ -3238,6 +3239,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
   char *tmp_generalid_str = mcopystr(external_id.c_str());
   expstring_t closing_brackets = memptystr(); //The closing parts collected
   for (size_t i = 0; i < nof_refs; i++) {
+    bool t_is_address = t->is_address();
     t = t->get_type_refd_last();
     // stop immediately if current type t is erroneous
     // (e.g. because of circular reference)
@@ -3309,7 +3311,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         expr->expr = mputprintf(expr->expr,
           "%s = %s.ischosen(%s::ALT_%s);\n", global_id.c_str(),
           tmp_generalid_str,
-          t->get_genname_value(module).c_str(),
+          t->get_genname_value(module, t_is_address).c_str(),
           id.get_name().c_str());
         expr->expr = mputstr(expr->expr, "}\n");
       // intentionally missing break
@@ -3324,10 +3326,10 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         FATAL_ERROR("Type::generate_code_ispresentboundchosen()");
       }
 
-      const string& next_t_str = is_template ? next_t->get_genname_template(module) :
-        next_t->get_genname_value(module);
-      const string& t_str = is_template ? t->get_genname_template(module) :
-        t->get_genname_value(module);
+      const string& next_t_str = is_template ? next_t->get_genname_template(module, next_t->is_address()) :
+        next_t->get_genname_value(module, next_t->is_address());
+      const string& t_str = is_template ? t->get_genname_template(module, t_is_address) :
+        t->get_genname_value(module, t_is_address);
       if (next_o) {
         expr->expr = mputprintf(expr->expr, "if(%s) {\n",global_id.c_str());
         expstring_t closing_brackets2 = mprintf("}\n%s", closing_brackets);
@@ -3337,8 +3339,9 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         const string& tmp_id = module->get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->expr = mputprintf(expr->expr,
-          "const OPTIONAL< %s >& %s = %s.%s();\n",
-          next_t_str.c_str(), tmp_id_str, tmp_generalid_str, id.get_name().c_str());
+          "const OPTIONAL< %s >& %s = %s%s.%s();\n",
+          next_t_str.c_str(), tmp_id_str, tmp_generalid_str,
+          t_is_address ? "()" : "", id.get_name().c_str());
 
         if (i==(nof_refs-1)) {
           // we are at the end of the reference chain
@@ -3433,9 +3436,9 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
         const char *tmp_id2_str = tmp_id2.c_str();
         
         if (t->typetype == T_CLASS) {
-          expr->expr = mputprintf(expr->expr, "%s%s %s = %s->%s;\n",
+          expr->expr = mputprintf(expr->expr, "%s%s %s = %s%s->%s;\n",
             next_is_class ? "" : "const ", next_t_str.c_str(), tmp_id2_str,
-            tmp_generalid_str, id.get_name().c_str());
+            tmp_generalid_str, t_is_address ? "()" : "", id.get_name().c_str());
         }
         else {
           // Own const ref to the temp value
@@ -3446,9 +3449,9 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
           // If we would get the const ref of the field immediately then the
           // value in the const ref would be free-d instantly.
           expr->expr = mputprintf(expr->expr,
-            "%s%s%s %s = %s.%s%s();\n",
+            "%s%s%s %s = %s%s.%s%s();\n",
             next_is_class ? "" : "const ", next_t_str.c_str(),
-            next_is_class ? "" : "&", tmp_id2_str, tmp_id_str,
+            next_is_class ? "" : "&", tmp_id2_str, tmp_id_str, t_is_address ? "()" : "",
             t->typetype == T_ANYTYPE ? "AT_" : "", id.get_name().c_str());
         }
 
@@ -3509,11 +3512,11 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       const char *tmp_id_str = tmp_id.c_str();
       
       next_is_class = next_t->get_type_refd_last()->typetype == T_CLASS;
-      const string& next_t_str = is_template ? next_t->get_genname_template(module) :
-        next_t->get_genname_value(module);
-      expr->expr = mputprintf(expr->expr, "%s%s %s = %s->%s(",
+      const string& next_t_str = is_template ? next_t->get_genname_template(module, next_t->is_address()) :
+        next_t->get_genname_value(module, next_t->is_address());
+      expr->expr = mputprintf(expr->expr, "%s%s %s = %s%s->%s(",
         next_is_class ? "" : "const ", next_t_str.c_str(), tmp_id_str,
-        tmp_generalid_str, id.get_name().c_str());
+        tmp_generalid_str, t_is_address ? "()" : "", id.get_name().c_str());
       ref->get_actual_par_list()->generate_code_noalias(expr);
       expr->expr = mputstr(expr->expr, ");\n");
 
@@ -3616,8 +3619,8 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       expr->expr = mputprintf(expr->expr, "const int %s = ", tmp_index_id_str);
       v_last->generate_code_expr_mandatory(expr);
       expr->expr = mputstr(expr->expr, ";\n");
-      expr->expr = mputprintf(expr->expr, "%s = (%s >= 0) && (%s.%s > %s);\n",
-          global_id.c_str(), tmp_index_id_str, tmp_generalid_str,
+      expr->expr = mputprintf(expr->expr, "%s = (%s >= 0) && (%s%s.%s > %s);\n",
+          global_id.c_str(), tmp_index_id_str, tmp_generalid_str, t_is_address ? "()" : "",
           is_string ? "lengthof()": ( is_template ? "n_elem()" : "size_of()" ),
           tmp_index_id_str);
       expr->expr = mputprintf(expr->expr, "if(%s) {\n",global_id.c_str());
@@ -3632,23 +3635,23 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       if (is_string_element) {
         if (optype != ISCHOSEN) {
           expr->expr = mputprintf(expr->expr,
-            "%s = %s[%s].%s(%s);\n", global_id.c_str(),
-            tmp_generalid_str, tmp_index_id_str,
+            "%s = %s%s[%s].%s(%s);\n", global_id.c_str(),
+            tmp_generalid_str, t_is_address ? "()" : "", tmp_index_id_str,
             optype==ISBOUND||(i!=(nof_refs-1)) ? "is_bound" : optype == ISVALUE ? "is_value" : "is_present",
             ((optype==ISPRESENT&&(i==(nof_refs-1))) && is_template && omit_in_value_list) ? "TRUE" : "");
         }
       } else {
         if (is_template) {
             expr->expr = mputprintf(expr->expr,
-            "%s%s%s %s = %s[%s];\n",
-            next_is_class ? "" : "const ", next_t->get_genname_template(module).c_str(),
-            next_is_class ? "" : "&", tmp_id_str, tmp_generalid_str,
+            "%s%s%s %s = %s%s[%s];\n",
+            next_is_class ? "" : "const ", next_t->get_genname_template(module, next_t->is_address()).c_str(),
+            next_is_class ? "" : "&", tmp_id_str, tmp_generalid_str, t_is_address ? "()" : "",
             tmp_index_id_str);
         } else {
             expr->expr = mputprintf(expr->expr,
-            "%s%s%s%s %s = %s[%s];\n",
-            next_is_class ? "" : "const ", next_t->get_genname_value(module).c_str(),
-            is_template?"_template":"", next_is_class ? "" : "&", tmp_id_str, tmp_generalid_str,
+            "%s%s%s%s %s = %s%s[%s];\n",
+            next_is_class ? "" : "const ", next_t->get_genname_value(module, next_t->is_address()).c_str(),
+            is_template?"_template":"", next_is_class ? "" : "&", tmp_id_str, tmp_generalid_str, t_is_address ? "()" : "",
             tmp_index_id_str);
         }
         

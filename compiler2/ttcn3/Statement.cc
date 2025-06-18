@@ -10641,9 +10641,6 @@ error:
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
           }
-          if (refd_ass->get_Type()->is_address() && ref->get_gen_func_call_operator()) {
-            rhs_name += string("()");
-          }
           if (val->can_use_increment(ref)) {
             switch (val->get_optype()) {
             case Value::OPTYPE_ADD:
@@ -10735,8 +10732,8 @@ error:
           if (needs_conv)
             str = TypeConv::gen_conv_code_refd(str, tmp_id_str, templ);
           else {
-            if (Common::Type::T_SEQOF == templ->get_my_governor()->get_typetype() ||
-                Common::Type::T_ARRAY == templ->get_my_governor()->get_typetype()) {
+            if (Common::Type::T_SEQOF == templ->get_my_governor()->get_type_refd_last()->get_typetype() ||
+                Common::Type::T_ARRAY == templ->get_my_governor()->get_type_refd_last()->get_typetype()) {
               str = mputprintf(str, "%s.remove_all_permutations();\n", tmp_id_str);
             }
             str = templ->generate_code_init(str, tmp_id_str);
@@ -10785,11 +10782,8 @@ error:
           else if (ref->get_reftype() == Ref_simple::REF_THIS) {
             rhs_name = string("this->") + rhs_name;
           }
-          if (refd_ass->get_Type()->is_address() && ref->get_gen_func_call_operator()) {
-            rhs_name += string("()");
-          }
-          if (Common::Type::T_SEQOF == templ->get_my_governor()->get_typetype() ||
-              Common::Type::T_ARRAY == templ->get_my_governor()->get_typetype()) {
+          if (Common::Type::T_SEQOF == templ->get_my_governor()->get_type_refd_last()->get_typetype() ||
+              Common::Type::T_ARRAY == templ->get_my_governor()->get_type_refd_last()->get_typetype()) {
             str = mputprintf(str, "%s.remove_all_permutations();\n", (rhs_copied ? rhs_copy : rhs_name).c_str());
           }
           str = templ->generate_code_init(str,

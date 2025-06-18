@@ -607,7 +607,7 @@ void log_address_ptr(T* p_ptr) {
 }
 
 template <typename T>
-class ADDRESS_TYPE
+class ADDRESS_TYPE : public Base_Type
 {
   template <typename T2>
   friend boolean operator==(null_type, const ADDRESS_TYPE<T2>& right_val);
@@ -667,11 +667,12 @@ public:
   }
   
   boolean operator==(const ADDRESS_TYPE<T>& p_other) const { // equality operator (with another address value)
-    return ptr != NULL && p_other.ptr != NULL && *ptr == *p_other.ptr;
+    return (ptr != NULL) ? (p_other.ptr != NULL && *ptr == *p_other.ptr) : 
+                           (p_other.ptr == NULL); // both are NULL or both are bound to the same value
   }
 
   boolean operator!=(const ADDRESS_TYPE<T>& p_other) const { // inequality operator (with another address value)
-    return ptr == NULL || p_other.ptr == NULL || *ptr != *p_other.ptr;
+    return *this == p_other ? FALSE : TRUE; // if they are equal, return FALSE, otherwise TRUE
   }
   
   boolean operator==(const T& p_val) const { // equality operator (with actual value)
@@ -775,6 +776,257 @@ public:
       ptr->decode_text(text_buf);
     }
   }
+
+  void set_implicit_omit()
+  {
+    if (ptr != NULL) {
+      ptr->set_implicit_omit();
+    }
+  }
+
+  void encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) const {
+    if (ptr == NULL) {
+      TTCN_error("Encoding a null address");
+    }
+    va_list pvar;
+    va_start(pvar, p_coding);
+    ptr->encode(p_td, p_buf, p_coding, pvar);
+    va_end(pvar);
+  }
+
+  void decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_coding, ...) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    va_list pvar;
+    va_start(pvar, p_coding);
+    ptr->decode(p_td, p_buf, p_coding, pvar);
+    va_end(pvar);
+  }
+
+  ASN_BER_TLV_t* BER_encode_TLV(const TTCN_Typedescriptor_t& p_td, unsigned p_coding) const {
+    if (ptr == NULL) {
+      TTCN_error("BER encoding a null address");
+    }
+    return ptr->BER_encode_TLV(p_td, p_coding);
+  }
+
+  boolean BER_decode_isMyMsg(const TTCN_Typedescriptor_t& p_td, const ASN_BER_TLV_t& p_tlv) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->BER_decode_isMyMsg(p_td, p_tlv);
+  }
+
+  boolean BER_decode_TLV(const TTCN_Typedescriptor_t& p_td, const ASN_BER_TLV_t& p_tlv, unsigned L_form) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->BER_decode_TLV(p_td, p_tlv, L_form);
+  }
+
+  void BER_decode_opentypes(TTCN_Type_list& p_typelist, unsigned L_form) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    ptr->BER_decode_opentypes(p_typelist, L_form);
+  }
+
+  int RAW_encode(const TTCN_Typedescriptor_t& p_td, RAW_enc_tree& myleaf) const {
+    if (ptr == NULL) {
+      TTCN_error("RAW encoding a null address");
+    }
+    return ptr->RAW_encode(p_td, myleaf);
+  }
+
+  int RAW_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int limit,
+                 raw_order_t top_bit_ord, boolean no_err = FALSE, int sel_field = -1,
+                 boolean first_call = TRUE, const RAW_Force_Omit* force_omit = NULL) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->RAW_decode(p_td, p_buf, limit, top_bit_ord, no_err, sel_field, first_call, force_omit);
+  }
+
+  int TEXT_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
+    if (ptr == NULL) {
+      TTCN_error("TEXT encoding a null address");
+    }
+    return ptr->TEXT_encode(p_td, p_buf);
+  }
+
+  int TEXT_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, Limit_Token_List& limit,
+                  boolean no_err = FALSE, boolean first_call = TRUE) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->TEXT_decode(p_td, p_buf, limit, no_err, first_call);
+  }
+
+  int XER_encode(const XERdescriptor_t& p_td, TTCN_Buffer& p_buf, unsigned int flavor,
+                 unsigned int flavor2, int indent, embed_values_enc_struct_t* emb_val) const {
+    if (ptr == NULL) {
+      TTCN_error("XER encoding a null address");
+    }
+    return ptr->XER_encode(p_td, p_buf, flavor, flavor2, indent, emb_val);
+  }
+
+  int XER_decode(const XERdescriptor_t& p_td, XmlReaderWrap& reader, unsigned int flavor,
+                 unsigned int flavor2, embed_values_dec_struct_t* emb_val) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->XER_decode(p_td, reader, flavor, flavor2, emb_val);
+  }
+
+  char ** collect_ns(const XERdescriptor_t& p_td, size_t& num,
+                     bool& def_ns, unsigned int flavor = 0) const {
+    if (ptr == NULL) {
+      def_ns = FALSE;
+      num = 0;
+      return NULL;
+    }
+    return ptr->collect_ns(p_td, num, def_ns, flavor);
+  }
+
+  static boolean can_start(const char *name, const char *uri,
+                           XERdescriptor_t const& xd, unsigned int flavor, unsigned int flavor2) {
+    return T::can_start(name, uri, xd, flavor, flavor2);
+  }
+
+  int JSON_encode(const TTCN_Typedescriptor_t& p_td, JSON_Tokenizer& p_tok, boolean p_parent_is_map) const {
+    if (ptr == NULL) {
+      TTCN_error("JSON encoding a null address");
+    }
+    return ptr->JSON_encode(p_td, p_tok, p_parent_is_map);
+  }
+
+  int JSON_decode(const TTCN_Typedescriptor_t& p_td, JSON_Tokenizer& p_tok, boolean p_silent,
+                  boolean p_parent_is_map, int p_chosen_field = CHOSEN_FIELD_UNSET) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->JSON_decode(p_td, p_tok, p_silent, p_parent_is_map, p_chosen_field);
+  }
+
+  int OER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf) const {
+    if (ptr == NULL) {
+      TTCN_error("OER encoding a null address");
+    }
+    return ptr->OER_encode(p_td, p_buf);
+  }
+
+  int OER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, OER_struct& p_oer) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    return ptr->OER_decode(p_td, p_buf, p_oer);
+  }
+
+  void OER_decode_opentypes(TTCN_Type_list& p_typelist, TTCN_Buffer& p_buf, OER_struct& p_oer) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    ptr->OER_decode_opentypes(p_typelist, p_buf, p_oer);
+  }
+
+  void PER_encode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) const {
+    if (ptr == NULL) {
+      TTCN_error("PER encoding a null address");
+    }
+    ptr->PER_encode(p_td, p_buf, p_options);
+  }
+
+  void PER_decode(const TTCN_Typedescriptor_t& p_td, TTCN_Buffer& p_buf, int p_options) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    ptr->PER_decode(p_td, p_buf, p_options);
+  }
+
+  void PER_decode_opentypes(TTCN_Type_list& p_typelist, int p_options) {
+    if (ptr == NULL) {
+      ptr = new T;
+    }
+    ptr->PER_decode_opentypes(p_typelist, p_options);
+  }
+
+  #ifdef TITAN_RUNTIME_2
+  ASN_BER_TLV_t* BER_encode_TLV_negtest(const Erroneous_descriptor_t* p_err_descr,
+                                        const TTCN_Typedescriptor_t& p_td, unsigned p_coding) const {
+    if (ptr == NULL) {
+      TTCN_error("BER encoding a null address");
+    }
+    return ptr->BER_encode_TLV_negtest(p_err_descr, p_td, p_coding);
+  }
+
+  int RAW_encode_negtest(const Erroneous_descriptor_t *p_err_descr,
+                         const TTCN_Typedescriptor_t& p_td, RAW_enc_tree& myleaf) const {
+    if (ptr == NULL) {
+      TTCN_error("RAW encoding a null address");
+    }
+    return ptr->RAW_encode_negtest(p_err_descr, p_td, myleaf);
+  }
+
+  int TEXT_encode_negtest(const Erroneous_descriptor_t* p_err_descr, const TTCN_Typedescriptor_t& p_td,
+                          TTCN_Buffer& p_buf) const {
+    if (ptr == NULL) {
+      TTCN_error("TEXT encoding a null address");
+    }
+    return ptr->TEXT_encode_negtest(p_err_descr, p_td, p_buf);
+  }
+
+  int XER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, const XERdescriptor_t& p_td, TTCN_Buffer& p_buf,
+                         unsigned int flavor, unsigned int flavor2, int indent, embed_values_enc_struct_t* emb_val) const {
+    if (ptr == NULL) {
+      TTCN_error("XER encoding a null address");
+    }
+    return ptr->XER_encode_negtest(p_err_descr, p_td, p_buf, flavor, flavor2, indent, emb_val);
+  }
+
+  int JSON_encode_negtest(const Erroneous_descriptor_t* p_err_descr, const TTCN_Typedescriptor_t& p_td,
+                          JSON_Tokenizer& p_tok, boolean p_parent_is_map) const {
+    if (ptr == NULL) {
+      TTCN_error("JSON encoding a null address");
+    }
+    return ptr->JSON_encode_negtest(p_err_descr, p_td, p_tok, p_parent_is_map);
+  }
+
+  int OER_encode_negtest(const Erroneous_descriptor_t* p_err_descr, const TTCN_Typedescriptor_t& p_td,
+                         TTCN_Buffer& p_buf) const {
+    if (ptr == NULL) {
+      TTCN_error("OER encoding a null address");
+    }
+    return ptr->OER_encode_negtest(p_err_descr, p_td, p_buf);
+  }
+
+  boolean is_equal(const Base_Type* other_value) const {
+    if (ptr == NULL) {
+      return FALSE; // null address value is not equal to any other value
+    }
+    return ptr->is_equal(other_value);
+  }
+
+  void set_value(const Base_Type* other_value) {
+    if (ptr == NULL) {
+      ptr = new T; // create a new address value if it was null
+    }
+    ptr->set_value(other_value);
+  }
+
+  Base_Type* clone() const {
+    return new ADDRESS_TYPE<T>(*this);
+  }
+
+  const TTCN_Typedescriptor_t* get_descriptor() const {
+    if (ptr == NULL) {
+      TTCN_error("Accessing the type descriptor of a null address value.");
+    }
+    return ptr->get_descriptor();
+  }
+  #endif
+
+  inline boolean is_component() { return FALSE; }
 };
 
 template<typename T>
@@ -798,7 +1050,7 @@ boolean operator!=(const T& left_val, const ADDRESS_TYPE<T>& right_val) { // ine
 }
 
 template<typename T_template, typename T_value>
-class ADDRESS_TEMPLATE
+class ADDRESS_TEMPLATE : public Base_Template
 {
 private:
   T_template* ptr; // NULL if it's a null address value
@@ -881,8 +1133,15 @@ public:
     return ptr == NULL || ptr->is_value();
   }
 
-  boolean is_present() const {
-    return ptr != NULL && ptr->is_present();
+  boolean is_present(boolean legacy = FALSE) const {
+    return ptr != NULL && ptr->is_present(legacy);
+  }
+
+  template_sel get_selection() const {
+    if (ptr == NULL) {
+      return NULL_ADDRESS;
+    }
+    return ptr->get_selection();
   }
 
   ADDRESS_TYPE<T_value> valueof() const {
@@ -903,6 +1162,10 @@ public:
     return this->ptr->match(*p_ptr, legacy);
   }
 
+  boolean match(const ADDRESS_TYPE<T_value>& other_value, boolean legacy = FALSE) const {
+    return match_address(other_value.get_address(), legacy);
+  }
+
   void log_match_address(const T_value* p_ptr, boolean legacy = FALSE) const {
     if (TTCN_Logger::VERBOSITY_COMPACT == TTCN_Logger::get_matching_verbosity() &&
         TTCN_Logger::get_logmatch_buffer_len() != 0) {
@@ -913,6 +1176,38 @@ public:
     TTCN_Logger::log_event_str(" with ");
     this->log();
     TTCN_Logger::log_event_str(match_address(p_ptr, legacy) ? " matched" : " unmatched");
+  }
+
+  void log_match(const ADDRESS_TYPE<T_value>& match_value, boolean legacy) const {
+    log_match_address(match_value.get_address(), legacy);
+  }
+
+  boolean match_omit(boolean legacy = FALSE) const {
+    if (ptr == NULL) {
+      return FALSE;
+    }
+    return ptr->match_omit(legacy);
+  }
+
+  boolean is_omit() const {
+    if (ptr == NULL) {
+      return FALSE;
+    }
+    return ptr->is_omit();
+  }
+
+  void check_restriction(template_res t_res, const char* t_name = NULL, boolean legacy = FALSE) const {
+    if (ptr == NULL) {
+      TTCN_error("Checking restriction on a null address template."); 
+    }
+    ptr->check_restriction(t_res, t_name, legacy);
+  }
+  
+  boolean is_any_or_omit() const {
+    if (ptr == NULL) {
+      return FALSE;
+    }
+    return ptr->is_any_or_omit();
   }
 
   void set_param(Module_Param& param) {
@@ -947,6 +1242,37 @@ public:
     }
     return ptr->set_err_descr(p_err_descr);
   }
+
+  void valueofv(Base_Type* value) const {
+    *(static_cast< ADDRESS_TYPE<T_value>* >(value)) = valueof();
+  }
+
+  void set_value(template_sel other_value) {
+    *this = other_value;
+  }
+
+  void copy_value(const Base_Type* other_value) {
+    *this = *(static_cast< const ADDRESS_TYPE<T_value>* >(other_value));
+  }
+
+  Base_Template* clone() const {
+    return new ADDRESS_TEMPLATE<T_template, T_value>(*this);
+  }
+
+  const TTCN_Typedescriptor_t* get_descriptor() const {
+    if (ptr == NULL) {
+      TTCN_error("Accessing the type descriptor of a null address template.");
+    }
+    return ptr->get_descriptor();
+  }
+
+  boolean matchv(const Base_Type* other_value, boolean legacy) const {
+    return match(*(static_cast< const ADDRESS_TYPE<T_value>* >(other_value)), legacy);
+  }
+
+  void log_matchv(const Base_Type* match_value, boolean legacy) const {
+    log_match(*(static_cast< const ADDRESS_TYPE<T_value>* >(match_value)), legacy);
+  }
 #endif
 
   void encode_text(Text_Buf& text_buf) const {
@@ -964,6 +1290,13 @@ public:
     if (text_buf.pull_int().get_val() != 0) {
       ptr = new T_template;
       ptr->decode_text(text_buf);
+    }
+  }
+
+  void set_implicit_omit()
+  {
+    if (ptr != NULL) {
+      ptr->set_implicit_omit();
     }
   }
 };

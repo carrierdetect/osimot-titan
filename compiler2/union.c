@@ -3060,9 +3060,9 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "switch (single_value.union_selection) {\n", name, name);
     for (i = 0; i<sdef->nElements; i++) {
       src = mputprintf(src, "case %s_%s:\n"
-        "single_value.field_%s = new %s_template(other_value.%s%s());\n"
+        "single_value.field_%s = new %s(other_value.%s%s());\n"
         "break;\n", selection_prefix, sdef->elements[i].name,
-        sdef->elements[i].name, sdef->elements[i].type,
+        sdef->elements[i].name, sdef->elements[i].type_temp,
         at_field, sdef->elements[i].name);
     }
     src = mputprintf(src, "default:\n"
@@ -3748,10 +3748,10 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       selection_type);
     for (i = 0; i < sdef->nElements; i++) {
       src = mputprintf(src, "case %s_%s:\n"
-        "single_value.field_%s = new %s_template;\n"
+        "single_value.field_%s = new %s;\n"
         "single_value.field_%s->decode_text(text_buf);\n"
         "break;\n", selection_prefix, sdef->elements[i].name,
-        sdef->elements[i].name, sdef->elements[i].type, sdef->elements[i].name);
+        sdef->elements[i].name, sdef->elements[i].type_temp, sdef->elements[i].name);
     }
     src = mputprintf(src, "default:\n"
       "TTCN_error(\"Text decoder: Unrecognized union selector was received for "

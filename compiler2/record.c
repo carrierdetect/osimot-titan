@@ -8746,10 +8746,10 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
         (unsigned long)sdef->nElements);
       for (i = 0; i < sdef->nElements; i++) {
       src = mputprintf(src,
-        "single_value.value_elements[%d] = was_any ? new %s_template(%s) : new %s_template;\n",
-        i, sdef->elements[i].type,
+        "single_value.value_elements[%d] = was_any ? new %s(%s) : new %s;\n",
+        i, sdef->elements[i].type_temp,
         sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE",
-        sdef->elements[i].type);
+        sdef->elements[i].type_temp);
       }
       src = mputstr(src,
       "}\n"
@@ -8915,15 +8915,15 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
       /* template field access functions (non-const & const) */
       for (i = 0; i < sdef->nElements; i++) {
         def = mputprintf(def,
-          "%s_template& %s();\n"
-          "const %s_template& %s() const;\n",
-          sdef->elements[i].type, sdef->elements[i].name,
-          sdef->elements[i].type, sdef->elements[i].name);
+          "%s& %s();\n"
+          "const %s& %s() const;\n",
+          sdef->elements[i].type_temp, sdef->elements[i].name,
+          sdef->elements[i].type_temp, sdef->elements[i].name);
         src = mputprintf(src,
-          "%s_template& %s_template::%s() { return *(static_cast<%s_template*>(get_at(%d))); }\n"
-          "const %s_template& %s_template::%s() const { return *(static_cast<const %s_template*>(get_at(%d))); }\n",
-          sdef->elements[i].type, name, sdef->elements[i].name, sdef->elements[i].type, i,
-          sdef->elements[i].type, name, sdef->elements[i].name, sdef->elements[i].type, i);
+          "%s& %s_template::%s() { return *(static_cast<%s*>(get_at(%d))); }\n"
+          "const %s& %s_template::%s() const { return *(static_cast<const %s*>(get_at(%d))); }\n",
+          sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i,
+          sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i);
       }
     }
 

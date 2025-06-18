@@ -4412,10 +4412,8 @@ namespace Common {
       	Type *tmp_type = u.expr.ti1->get_expr_governor(exp_val ==
           Type::EXPECTED_DYNAMIC_VALUE ? Type::EXPECTED_TEMPLATE : exp_val);
         if (u.expr.v_optype == OPTYPE_VALUEOF && tmp_type != NULL) {
-          tmp_type = tmp_type->get_type_refd_last()->
-            get_field_type(u.expr.subrefs2, exp_val);
+          tmp_type = tmp_type->get_field_type(u.expr.subrefs2, exp_val);
         }
-        if(tmp_type) tmp_type = tmp_type->get_type_refd_last();
         return tmp_type;
       }
       case OPTYPE_ROTL:
@@ -14956,7 +14954,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         const string& tmp_id = get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-          my_governor->get_genname_value(my_scope).c_str(), tmp_id_str);
+          my_governor->get_genname_value(my_scope, my_governor->is_address()).c_str(), tmp_id_str);
         set_genname_recursive(tmp_id);
         if (valuetype != V_NOTUSED) {
           expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
@@ -14976,7 +14974,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         const string& tmp_id = get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
         expr->preamble = mputprintf(expr->preamble, "%s %s;\n",
-          my_governor->get_genname_template(my_scope).c_str(), tmp_id_str);
+          my_governor->get_genname_template(my_scope, my_governor->is_address()).c_str(), tmp_id_str);
         set_genname_recursive(tmp_id);
         expr->preamble = generate_code_init(expr->preamble, tmp_id_str);
         expr->expr = mputstr(expr->expr, tmp_id_str);
@@ -14999,7 +14997,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             expr->preamble = mputprintf(expr->preamble,
               "%s %s = %s;\n"
               "%s",
-              my_gov->get_genname_value(my_scope).c_str(), tmp_id.c_str(), ref_expr.expr,
+              my_gov->get_genname_value(my_scope, my_gov->is_address()).c_str(), tmp_id.c_str(), ref_expr.expr,
               ref_expr.postamble != NULL ? ref_expr.postamble : "");
             expr->expr = mputstr(expr->expr, tmp_id.c_str());
           }
@@ -15024,7 +15022,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           const string& tmp_id2 = get_temporary_id();
           const char *tmp_id_str2 = tmp_id2.c_str();
           expr->preamble = mputprintf(expr->preamble,
-            "%s %s;\n", refd_gov->get_genname_value(my_scope).c_str(),
+            "%s %s;\n", refd_gov->get_genname_value(my_scope, refd_gov->is_address()).c_str(),
             tmp_id_str1);
           expr_tmp.expr = mputprintf(expr_tmp.expr, "%s = ", tmp_id_str1);
           u.ref.ref->generate_code_const_ref(&expr_tmp);
@@ -15033,7 +15031,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             "%s %s;\n"
             "if (!%s(%s, %s)) TTCN_error(\"Values or templates of types `%s' "
             "and `%s' are not compatible at run-time\");\n",
-            my_gov->get_genname_value(my_scope).c_str(), tmp_id_str2,
+            my_gov->get_genname_value(my_scope, my_gov->is_address()).c_str(), tmp_id_str2,
             TypeConv::get_conv_func(refd_gov, my_gov, get_my_scope()
             ->get_scope_mod()).c_str(), tmp_id_str2, tmp_id_str1, my_gov
             ->get_typename().c_str(), refd_gov->get_typename().c_str());
@@ -15083,6 +15081,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   char *Value::generate_code_init(char *str, const char *name, string err_descr_prefix)
   {
     if (get_code_generated()) return str;
+    string name_addr(name);
+    if (my_governor != NULL && my_governor->is_address()) {
+      name_addr += string("()");
+    }
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
       str = err_descrs->generate_code_init_str(NULL, str, err_descr_prefix + name);
     }
@@ -15108,40 +15110,40 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_ALTSTEP:
     case V_TESTCASE:
       // These values have a single string equivalent.
-      str = mputprintf(str, "%s = %s;\n", name, get_single_expr().c_str());
+      str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), get_single_expr().c_str());
       break;
     case V_INT:
       if (u.val_Int->is_native_fit())
-        str = mputprintf(str, "%s = %s;\n", name, get_single_expr().c_str());
+        str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), get_single_expr().c_str());
       else
         // It's always an INTEGER.
         str = mputprintf(str, "{ INTEGER INTEGER_tmp(%s);\n%s = INTEGER_tmp; "
-          "}\n", get_single_expr().c_str(), name);
+          "}\n", get_single_expr().c_str(), name_addr.c_str());
       break;
     case V_EXPR:
     case V_INVOKE: {
       expression_struct expr;
       Code::init_expr(&expr);
-      expr.expr = mputprintf(expr.expr, "%s = ", name);
+      expr.expr = mputprintf(expr.expr, "%s = ", name_addr.c_str());
       generate_code_expr(&expr);
       str = Code::merge_free_expr(str, &expr);
       break; }
     case V_CHOICE:
-      str = generate_code_init_choice(str, name);
+      str = generate_code_init_choice(str, name_addr.c_str());
       break;
     case V_SEQOF:
     case V_SETOF:
-      str = generate_code_init_seof(str, name);
+      str = generate_code_init_seof(str, name_addr.c_str());
       break;
     case V_ARRAY:
-      str = generate_code_init_array(str, name);
+      str = generate_code_init_array(str, name_addr.c_str());
       break;
     case V_SEQ:
     case V_SET:
-      str = generate_code_init_se(str, name);
+      str = generate_code_init_se(str, name_addr.c_str());
       break;
     case V_ENUM:
-      str = generate_code_init_enum(str, name);
+      str = generate_code_init_enum(str, name_addr.c_str());
       break;
     case V_REFD:
       str = generate_code_init_refd(str, name);
@@ -15149,7 +15151,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case V_MACRO:
       switch (u.macro) {
       case MACRO_TESTCASEID:
-        str = mputprintf(str, "%s = TTCN_Runtime::get_testcase_id_macro();\n", name);
+        str = mputprintf(str, "%s = TTCN_Runtime::get_testcase_id_macro();\n", name_addr.c_str());
         break;
       default:
         // all others must already be evaluated away
@@ -15166,7 +15168,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       FATAL_ERROR("Value::generate_code_init()");
     }
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
-      str = mputprintf(str, "%s.set_err_descr(&%s%s_%lu_err_descr);\n", name,
+      str = mputprintf(str, "%s.set_err_descr(&%s%s_%lu_err_descr);\n", name_addr.c_str(),
         err_descr_prefix.c_str(), name, (unsigned long) err_descrs->get_descr_index(NULL));
     }
     set_code_generated();
@@ -17134,10 +17136,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (u.choice.alt_value->needs_temp_ref()) {
       const string& tmp_id = get_temporary_id();
       const char *tmp_id_str = tmp_id.c_str();
+      Type* alt_type = my_governor->get_comp_byName(*u.choice.alt_name)->get_type();
       str = mputprintf(str, "{\n"
-	"%s& %s = %s.%s%s();\n", my_governor->get_comp_byName(*u.choice.alt_name)
-	  ->get_type()->get_genname_value(my_scope).c_str(), tmp_id_str, name,
-	alt_prefix, alt_name);
+        "%s& %s = %s.%s%s();\n", alt_type->get_genname_value(my_scope, alt_type->is_address()).c_str(),
+        tmp_id_str, name, alt_prefix, alt_name);
       str = u.choice.alt_value->generate_code_init(str, tmp_id_str);
       str = mputstr(str, "}\n");
     } else {
@@ -17156,7 +17158,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if (nof_vs > 0) {
         str = mputprintf(str, "%s.set_size(%lu);\n", name, (unsigned long) nof_comps);
         Type *t_last = my_governor->get_type_refd_last();
-        const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope);
+        const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope,
+          t_last->get_ofType()->is_address());
         const char *embedded_type_str = embedded_type.c_str();
 
         for (size_t i = 0; i < nof_vs; i++) {
@@ -17203,7 +17206,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       // templates.
       Type *t_last = my_governor->get_type_refd_last();
       const string& oftype_name =
-        t_last->get_ofType()->get_genname_value(my_scope);
+        t_last->get_ofType()->get_genname_value(my_scope, t_last->get_ofType()->is_address());
       const char *oftype_name_str = oftype_name.c_str();
       for (size_t i = 0; i < nof_ivs; i++)  {
         IndexedValue *iv = u.seof.ivs->get_iv_byIndex(i);
@@ -17236,7 +17239,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     size_t nof_vs = u.seof.vs->get_nof_vs();
     Type *t_last = my_governor->get_type_refd_last();
     Int index_offset = t_last->get_dimension()->get_offset();
-    const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope);
+    const string& embedded_type = t_last->get_ofType()->get_genname_value(my_scope,
+      t_last->get_ofType()->is_address());
     const char *embedded_type_str = embedded_type.c_str();
     for (size_t i = 0; i < nof_vs; i++) {
       Value *comp_v = u.seof.vs->get_v_byIndex(i);
@@ -17303,10 +17307,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	  if (field_v->needs_temp_ref()) {
 	    const string& tmp_id = get_temporary_id();
 	    const char *tmp_id_str = tmp_id.c_str();
+      Type* field_type = type->get_comp_byName(field_id)->get_type();
 	    str = mputprintf(str, "{\n"
-	      "%s& %s = %s.%s();\n", type->get_comp_byName(field_id)->get_type()
-		->get_genname_value(my_scope).c_str(), tmp_id_str, name,
-	      field_name);
+        "%s& %s = %s.%s();\n",
+        field_type->get_genname_value(my_scope, field_type->is_address()).c_str(),
+        tmp_id_str, name, field_name);
 	    str = field_v->generate_code_init(str, tmp_id_str);
 	    str = mputstr(str, "}\n");
 	  } else {
@@ -17403,14 +17408,19 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   char *Value::generate_code_init_refd(char *str, const char *name)
   {
     Value *v = get_value_refd_last();
+    bool rhs_is_address = u.ref.ref->get_refd_assignment_last()->get_Type()->is_address();
     if (v == this) {
       if (get_code_section() == CS_INIT_CLASS) {
         str = rearrange_init_code_refd(str);
       }
+      string name_addr(name);
+      if (my_governor != NULL && my_governor->is_address() && !rhs_is_address) {
+        name_addr += string("()");
+      }
       // the referred value is not available at compile time
       // the code generation is based on the reference
       if (use_runtime_2 && TypeConv::needs_conv_refd(v)) {
-        str = TypeConv::gen_conv_code_refd(str, name, v);
+        str = TypeConv::gen_conv_code_refd(str, name_addr.c_str(), v);
       } else {
         expression_struct expr;
         Code::init_expr(&expr);
@@ -17424,14 +17434,14 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
             "%s %s = %s;\n"
             "%s"
             "%s = %s;\n",
-            get_expr_governor_last()->get_genname_value(my_scope).c_str(),
+            get_expr_governor_last()->get_genname_value(my_scope, rhs_is_address).c_str(),
             tmp_id.c_str(), expr.expr, expr.postamble != NULL ? expr.postamble : "",
-            name, tmp_id.c_str());
+            name_addr.c_str(), tmp_id.c_str());
         }
         else {
           str = mputprintf(str,
             "%s = %s;\n"
-            "%s", name, expr.expr, expr.postamble != NULL ? expr.postamble : "");
+            "%s", name_addr.c_str(), expr.expr, expr.postamble != NULL ? expr.postamble : "");
         }
         Code::free_expr(&expr);
       }
@@ -17453,7 +17463,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 	    const char *tmp_id_str = tmp_id.c_str();
 	    str = mputprintf(str, "{\n"
 	      "%s& %s = %s;\n",
-	      v->get_my_governor()->get_genname_value(my_scope).c_str(),
+	      v->get_my_governor()->get_genname_value(my_scope, rhs_is_address).c_str(),
 	      tmp_id_str, v->get_lhs_name().c_str());
 	    str = v->generate_code_init(str, tmp_id_str);
 	    str = mputstr(str, "}\n");

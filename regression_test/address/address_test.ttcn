@@ -340,6 +340,92 @@ testcase tc_address_match_null() runs on CT system CT {
   setverdict(pass);
 }
 
+type record AddressRec {
+  PT2.address a1,
+  address a2 optional
+}
+
+type set of PT2.address AddressList;
+
+type union AddressUni {
+  address a1,
+  PT2.address a2
+}
+
+testcase tc_address_in_struct() runs on CT {
+  var AddressRec v_rec := { null, omit };
+  if (v_rec.a1 != null) {
+    setverdict(fail, "#1: ", v_rec.a1);
+  }
+  if (ispresent(v_rec.a2)) {
+    setverdict(fail, "#2: ", v_rec.a2);
+  }
+  v_rec.a1.num := 1;
+  v_rec.a1.str := "ab";
+  if (v_rec.a1.num != 1) {
+    setverdict(fail, "#3: ", v_rec.a1.num);
+  }
+  if (v_rec.a1.str != "ab") {
+    setverdict(fail, "#4: ", v_rec.a1.str);
+  }
+  
+  var template AddressRec vt_rec;
+  vt_rec.a1 := v_rec.a1;
+  vt_rec.a2 := *;
+  if (valueof(vt_rec.a1.num) != 1) {
+    setverdict(fail, "#5: ", v_rec.a1.num);
+  }
+  if (valueof(vt_rec.a1.str) != "ab") {
+    setverdict(fail, "#6: ", v_rec.a1.str);
+  }
+  if (not match(v_rec, vt_rec)) {
+    setverdict(fail, "#7: ", match(v_rec, vt_rec));
+  }
+  
+  var AddressList v_list := { { 1, "x" }, { 2, "y" }, null };
+  if (sizeof(v_list) != 3) {
+    setverdict(fail, "#8: ", sizeof(v_list));
+  }
+  if (v_list[1].str != "y") {
+    setverdict(fail, "#9: ", v_list[1].str);
+  }
+  if (v_list[2] != null) {
+    setverdict(fail, "#10: ", v_list[2]);
+  }
+  
+  var template AddressList vt_list := subset(null, { 1, "x" }, { 2, "y" }, { 3, "z" });
+  if (not match(v_list, vt_list)) {
+    setverdict(fail, "#11: ", match(v_list, vt_list));
+  }
+  
+  var address v_addr := null;
+  var AddressUni v_uni;
+  v_uni.a1 := v_addr;
+  if (v_uni != { a1 := null }) {
+    setverdict(fail, "#12: ", v_uni);
+  }
+  v_uni.a2.num := 3;
+  if (not ischosen(v_uni.a2)) {
+    setverdict(fail, "#13: ", v_uni);
+  }
+  if (isbound(v_uni.a2.str)) {
+    setverdict(fail, "#14: ", v_uni.a2.str);
+  }
+  if (v_uni.a2.num != 3) {
+    setverdict(fail, "#15: ", v_uni.a2.num);
+  }
+  v_uni.a2.str := "z";
+  
+  var template AddressUni vt_uni := { a2 := null };
+  if (valueof(vt_uni.a2) != null) {
+    setverdict(fail, "#16: ", vt_uni.a2);
+  }
+  if (match(v_uni, vt_uni)) {
+    setverdict(fail, "#17: ", match(v_uni, vt_uni));
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_address_send_receive());
   execute(tc_address_call_getcall());
@@ -355,6 +441,7 @@ control {
   execute(tc_sender_not_address_null());
   execute(tc_sender_not_address_unbound());
   execute(tc_address_match_null());
+  execute(tc_address_in_struct());
 }
 
 }

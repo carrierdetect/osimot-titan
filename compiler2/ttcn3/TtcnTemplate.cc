@@ -1013,7 +1013,7 @@ namespace Ttcn {
         // what is required, because implicit omit may take care of it.
         // If it's a signature template, be precise.
         bool allow_fewer = false;
-        switch (my_governor->get_typetype()) {
+        switch (t->get_typetype()) {
         case Type::T_SEQ_T: case Type::T_SET_T:
         case Type::T_SEQ_A: case Type::T_SET_A:
           allow_fewer = true;
@@ -4692,6 +4692,10 @@ end:
     if (has_out_par()) {
       set_force_gen_temp();
     }
+    string name_addr(name);
+    if (my_governor != NULL && my_governor->is_address()) {
+      name_addr += string("()");
+    }
     switch (templatetype) {
     case OMIT_VALUE:
     case ANY_VALUE:
@@ -4699,13 +4703,13 @@ end:
     case BSTR_PATTERN:
     case HSTR_PATTERN:
     case OSTR_PATTERN:
-      str = mputprintf(str, "%s = %s;\n", name, get_single_expr(false).c_str());
+      str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), get_single_expr(false).c_str());
       break;  
     case CSTR_PATTERN:
     case USTR_PATTERN: {
       string preamble;
       string expr = generate_code_str_pattern(false, preamble);
-      str = mputprintf(str, "%s%s = %s;\n", preamble.c_str(), name, expr.c_str());
+      str = mputprintf(str, "%s%s = %s;\n", preamble.c_str(), name_addr.c_str(), expr.c_str());
       break; }
     case SPECIFIC_VALUE:
       if (get_code_section() == CS_POST_INIT || get_code_section() == CS_INIT_CLASS)
@@ -4718,52 +4722,52 @@ end:
     case TEMPLATE_INVOKE:
       if (get_code_section() == CS_POST_INIT)
         str = rearrange_init_code_invoke(str, my_scope->get_scope_mod_gen());
-      str = generate_code_init_invoke(str, name);
+      str = generate_code_init_invoke(str, name_addr.c_str());
       break;
     case TEMPLATE_LIST:
     case INDEXED_TEMPLATE_LIST:
-      str = generate_code_init_seof(str, name);
+      str = generate_code_init_seof(str, name_addr.c_str());
       break;
     case NAMED_TEMPLATE_LIST:
-      str = generate_code_init_se(str, name);
+      str = generate_code_init_se(str, name_addr.c_str());
       break;
     case ALL_FROM:
-      str = generate_code_init_all_from(str, name);
+      str = generate_code_init_all_from(str, name_addr.c_str());
       break;
     case VALUE_LIST:
     case COMPLEMENTED_LIST:
     case CONJUNCTION_MATCH:
-      str = generate_code_init_list(str, name);
+      str = generate_code_init_list(str, name_addr.c_str());
       break;
     case VALUE_RANGE:
       if (get_code_section() == CS_POST_INIT)
         str = u.value_range->rearrange_init_code(str, my_scope->get_scope_mod_gen());
-      str = u.value_range->generate_code_init(str, name);
+      str = u.value_range->generate_code_init(str, name_addr.c_str());
       break;
     case SUPERSET_MATCH:
-      str = generate_code_init_set(str, name, true);
+      str = generate_code_init_set(str, name_addr.c_str(), true);
       break;
     case SUBSET_MATCH:
-      str = generate_code_init_set(str, name, false);
+      str = generate_code_init_set(str, name_addr.c_str(), false);
       break;
     case PERMUTATION_MATCH:
       warning("Don't know how to init PERMUT");
       str = mputprintf(str, "/* FIXME: PERMUT goes here, name=%s*/\n", name);
       break;
     case DECODE_MATCH:
-      str = generate_code_init_dec_match(str, name);
+      str = generate_code_init_dec_match(str, name_addr.c_str());
       break;
     case TEMPLATE_CONCAT:
       if (!use_runtime_2) {
         FATAL_ERROR("Template::generate_code_init()");
       }
-      str = generate_code_init_concat(str, name);
+      str = generate_code_init_concat(str, name_addr.c_str());
       break;
     case IMPLICATION_MATCH:
-      str = generate_code_init_implication(str, name);
+      str = generate_code_init_implication(str, name_addr.c_str());
       break;
     case DYNAMIC_MATCH:
-      str = generate_code_init_dynamic(str, name);
+      str = generate_code_init_dynamic(str, name_addr.c_str());
       break;
     case TEMPLATE_NOTUSED:
       break;
@@ -4774,9 +4778,9 @@ end:
     if (length_restriction) {
       if (get_code_section() == CS_POST_INIT)
         str = length_restriction->rearrange_init_code(str, my_scope->get_scope_mod_gen());
-      str = length_restriction->generate_code_init(str, name);
+      str = length_restriction->generate_code_init(str, name_addr.c_str());
     }
-    if (is_ifpresent) str = mputprintf(str, "%s.set_ifpresent();\n", name);
+    if (is_ifpresent) str = mputprintf(str, "%s.set_ifpresent();\n", name_addr.c_str());
     return str;
   }
 
@@ -4874,8 +4878,13 @@ end:
 
   char *Template::generate_code_init_refd(char *str, const char *name)
   {
+    bool rhs_is_address = u.ref.ref->get_refd_assignment_last()->get_Type()->is_address();
+    string name_addr(name);
+    if (my_governor->is_address() && !rhs_is_address) {
+      name_addr += string("()");
+    }
     if (use_single_expr_for_init() && has_single_expr()) {
-      str = mputprintf(str, "%s = %s;\n", name,
+      str = mputprintf(str, "%s = %s;\n", name_addr.c_str(),
                        get_single_expr(false).c_str());
     } else {
       expression_struct expr;
@@ -4922,12 +4931,12 @@ end:
             "%s %s;\n"
             "if (!%s(%s, %s)) TTCN_error(\"Values or templates of types `%s' "
             "and `%s' are not compatible at run-time\");\n",
-            my_gov->get_genname_template(my_scope).c_str(), tmp_id_str,
+            my_gov->get_genname_template(my_scope, rhs_is_address).c_str(), tmp_id_str,
             TypeConv::get_conv_func(refd_gov, my_gov, get_my_scope()
             ->get_scope_mod()).c_str(), tmp_id_str, expr.expr, my_gov
             ->get_typename().c_str(), refd_gov->get_typename().c_str());
           if (!force_gen_temp) {
-            str = mputprintf(str, "%s = %s;\n", name, tmp_id_str);
+            str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), tmp_id_str);
           }
         } else {
           if (force_gen_temp) {
@@ -4936,12 +4945,12 @@ end:
               my_gov->get_genname_template(my_scope).c_str(), tmp_id.c_str(), expr.expr);
           }
           else {
-            str = mputprintf(str, "%s = %s;\n", name, expr.expr);
+            str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), expr.expr);
           }
         }
         str = mputstr(str, expr.postamble);
         if (force_gen_temp) {
-          str = mputprintf(str, "%s = %s;\n", name, tmp_id.c_str());
+          str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), tmp_id.c_str());
         }
         str = mputstr(str, "}\n");
       } else {
@@ -4958,13 +4967,13 @@ end:
             "%s %s;\n"
             "if (!%s(%s, %s)) TTCN_error(\"Values or templates of types `%s' "
             "and `%s' are not compatible at run-time\");\n",
-            my_gov->get_genname_template(my_scope).c_str(), tmp_id_str,
+            my_gov->get_genname_template(my_scope, rhs_is_address).c_str(), tmp_id_str,
             TypeConv::get_conv_func(refd_gov, my_gov, get_my_scope()
             ->get_scope_mod()).c_str(), tmp_id_str, expr.expr, my_gov
             ->get_typename().c_str(), refd_gov->get_typename().c_str());
-          str = mputprintf(str, "%s = %s;\n", name, tmp_id_str);
+          str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), tmp_id_str);
         } else {
-          str = mputprintf(str, "%s = %s;\n", name, expr.expr);
+          str = mputprintf(str, "%s = %s;\n", name_addr.c_str(), expr.expr);
         }
       }
       Code::free_expr(&expr);
@@ -5937,7 +5946,7 @@ compile_time:
   {
     size_t nof_ts = u.templates->get_nof_ts();
     const string& oftype_name =
-      my_governor->get_ofType()->get_genname_template(my_scope);
+      my_governor->get_ofType()->get_genname_template(my_scope, my_governor->get_ofType()->is_address());
     const char *oftype_name_str = oftype_name.c_str();
 
     dynamic_array<size_t> variables;
