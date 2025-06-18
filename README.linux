@@ -94,6 +94,7 @@ Note: For each scenario below on Raspberry Pi "-fsigned-char" needs to be added 
 
 COMPILERFLAGS := -Wall -fsigned-char
 
+NOTE: JNI is now obsolete and will be disabled during the build.
 
 a) JNI  disabled, gcc compiler (default)
 

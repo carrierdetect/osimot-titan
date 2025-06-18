@@ -44,7 +44,7 @@ endif
 # JNI not supported on Cygwin or Mingw
 ifneq ($(PLATFORM), WIN32)
 	ifeq ($(JNI), yes)
-		ALLDIRS += JNI
+# ALLDIRS += JNI
 	endif
 endif
 
@@ -63,11 +63,25 @@ INSTALLDIRS += etc help hello
 ###########################################################
 
 all run clean distclean:
+ifeq ($(JNI), yes)
+	@echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+	@echo "JNI is now obsolete. It will be disabled."
+	@echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+	@sleep 5
+	JNI := no
+endif
 	@for dir in $(ALLDIRS); do \
 	  $(MAKE) -C $$dir $@ || exit; \
 	done
 
 dep tags:
+ifeq ($(JNI), yes)
+	@echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+	@echo "JNI is now obsolete. It will be disabled."
+	@echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+	@sleep 5
+	JNI := no
+endif
 	@for dir in $(DEPDIRS); do \
 	  $(MAKE) -C $$dir $@ || exit; \
 	done
