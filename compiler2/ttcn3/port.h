@@ -98,6 +98,7 @@ typedef struct port_msg_provider {
   const char *name; // provider type's name
   size_t n_out_msg_type_names;
   const char **out_msg_type_names; // provider's out message list
+  boolean has_address;
   boolean realtime;
 } port_msg_prov;
 

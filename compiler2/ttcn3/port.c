@@ -183,7 +183,8 @@ static char *generate_send_mapping(char *src, const port_def *pdef,
       target->sensitive_data ? "TTCN_Logger::end_sensitive_data(), " : "");
     if (has_address) {
       src = mputprintf(src,
-        "outgoing_send(mapped_par, destination_address.get_address()%s);\n",
+        "outgoing_%ssend(mapped_par, destination_address.get_address()%s);\n",
+        pdef->port_type == USER && !pdef->legacy ? "mapped_" : "",
         pdef->realtime ? ", timestamp_redirect" : "");
     } else {
       if (pdef->testport_type != INTERNAL || !pdef->legacy) {
@@ -2630,18 +2631,18 @@ void defPortClass(const port_def* pdef, output_struct* output)
         // This is for the types that are present in the out message list of the port
         if (pdef->port_type == USER && !pdef->legacy) {
           def = mputprintf(def, "void outgoing_mapped_send("
-          "const %s& send_par%s);\n", pdef->msg_out.elements[i].name,
-            pdef->realtime ? ", FLOAT* timestamp_redirect" : "");
-        
+            "const %s& send_par", pdef->msg_out.elements[i].name);
           src = mputprintf(src, "void %s::outgoing_mapped_send("
             "const %s& send_par", class_name, pdef->msg_out.elements[i].name);
           if (pdef->testport_type == ADDRESS) {
-            src = mputprintf(src, ", const %s *destination_address",
-              pdef->address_name); // TODO: add parameter to function declaration and usage
+            def = mputprintf(def, ", const %s *destination_address", pdef->address_name);
+            src = mputprintf(src, ", const %s *destination_address", pdef->address_name);
           }
           if (pdef->realtime) {
+            def = mputstr(def, ", FLOAT* timestamp_redirect");
             src = mputstr(src, ", FLOAT* timestamp_redirect");
           }
+          def = mputstr(def, ");\n");
           src = mputstr(src, ") {\n");
           for (size_t j = 0; j < pdef->provider_msg_outlist.nElements; j++) {
             found = FALSE;
@@ -2657,9 +2658,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
               src = mputprintf(src,
                 "for (size_t i = 0; i < n_%i; i++) {\n"
                 "if (p_%i[i] != NULL) {\n"
-                "p_%i[i]->outgoing_public_send(send_par%s);\n"
+                "p_%i[i]->outgoing_public_send(send_par%s%s);\n"
                 "return;\n}\n"
                 "}\n", (int)j, (int)j, (int)j,
+                pdef->provider_msg_outlist.elements[j].has_address ?
+                  (pdef->testport_type == ADDRESS ? ", destination_address" : ", NULL") : "",
                 pdef->provider_msg_outlist.elements[j].realtime ?
                   (pdef->realtime ? ", timestamp_redirect" : ", NULL") : "");
             }
@@ -2672,7 +2675,9 @@ void defPortClass(const port_def* pdef, output_struct* output)
             }
           }
           if (found && (pdef->testport_type != INTERNAL || pdef->legacy)) {
-            src = mputprintf(src, "outgoing_send(send_par%s);\n", pdef->realtime ? ", timestamp_redirect" : "");
+            src = mputprintf(src, "outgoing_send(send_par%s%s);\n",
+            pdef->testport_type == ADDRESS ? ", destination_address" : "",
+            pdef->realtime ? ", timestamp_redirect" : "");
           } else if (pdef->testport_type == INTERNAL && !pdef->legacy) {
             src = mputprintf(src, "TTCN_error(\"Cannot send message without successful mapping on a internal port with translation capability.\");\n");
           } else {
@@ -2703,18 +2708,19 @@ void defPortClass(const port_def* pdef, output_struct* output)
             // functions, or its own outgoing_send function.
             // This is for the mapping target types.
             def = mputprintf(def, "void outgoing_mapped_send("
-            "const %s& send_par%s);\n", pdef->msg_out.elements[i].targets[j].target_name,
-            pdef->realtime ? ", FLOAT* timestamp_redirect" : "");
+              "const %s& send_par", pdef->msg_out.elements[i].targets[j].target_name);
 
             src = mputprintf(src, "void %s::outgoing_mapped_send("
               "const %s& send_par", class_name, pdef->msg_out.elements[i].targets[j].target_name);
             if (pdef->testport_type == ADDRESS) {
-              src = mputprintf(src, ", const %s *destination_address",
-                pdef->address_name); // TODO: add parameter to function declaration and usage
+              def = mputprintf(def, ", const %s *destination_address", pdef->address_name);
+              src = mputprintf(src, ", const %s *destination_address", pdef->address_name);
             }
             if (pdef->realtime) {
+              def = mputstr(def, ", FLOAT* timestamp_redirect");
               src = mputstr(src, ", FLOAT* timestamp_redirect");
             }
+            def = mputstr(def, ");\n");
             src = mputstr(src, ") {\n");
             for (size_t k = 0; k < pdef->provider_msg_outlist.nElements; k++) {
               found = FALSE;
@@ -2730,9 +2736,11 @@ void defPortClass(const port_def* pdef, output_struct* output)
                 src = mputprintf(src,
                   "for (size_t i = 0; i < n_%i; i++) {\n"
                   "if (p_%i[i] != NULL) {\n"
-                  "p_%i[i]->outgoing_public_send(send_par%s);\n"
+                  "p_%i[i]->outgoing_public_send(send_par%s%s);\n"
                   "return;\n}\n"
                   "}\n", (int)k, (int)k, (int)k,
+                  pdef->provider_msg_outlist.elements[k].has_address ?
+                    (pdef->testport_type == ADDRESS ? ", destination_address" : ", NULL") : "",
                   pdef->provider_msg_outlist.elements[k].realtime ?
                     (pdef->realtime ? ", timestamp_redirect" : ", NULL") : "");
               }
@@ -2811,13 +2819,22 @@ void defPortClass(const port_def* pdef, output_struct* output)
   if (pdef->port_type == PROVIDER) {
     for (i = 0; i < pdef->msg_out.nElements; i++) {
       def = mputprintf(def, "void outgoing_public_send("
-        "const %s& send_par%s);\n", pdef->msg_out.elements[i].name,
-        pdef->realtime ? ", FLOAT* timestamp_redirect" : "");
-      src = mputprintf(src,
-        "void %s::outgoing_public_send(const %s& send_par%s) {\n"
-        "outgoing_send(send_par%s);\n"
-        "}\n\n", class_name, pdef->msg_out.elements[i].name,
-        pdef->realtime ? ", FLOAT* timestamp_redirect" : "",
+        "const %s& send_par", pdef->msg_out.elements[i].name);
+      src = mputprintf(src, "void %s::outgoing_public_send("
+        "const %s& send_par", class_name, pdef->msg_out.elements[i].name);
+      if (pdef->testport_type == ADDRESS) {
+        def = mputprintf(def, ", const %s *destination_address", pdef->address_name);
+        src = mputprintf(src, ", const %s *destination_address", pdef->address_name);
+      }
+      if (pdef->realtime) {
+        def = mputstr(def, ", FLOAT* timestamp_redirect");
+        src = mputstr(src, ", FLOAT* timestamp_redirect");
+      }
+      def = mputstr(def, ");\n");
+      src = mputprintf(src, ") {\n"
+        "outgoing_send(send_par%s%s);\n"
+        "}\n\n",
+        pdef->testport_type == ADDRESS ? ", destination_address" : "",
         pdef->realtime ? ", timestamp_redirect" : "");
     }
   }
@@ -3079,15 +3096,17 @@ void defPortClass(const port_def* pdef, output_struct* output)
     if (!pdef->legacy && pdef->provider_msg_in.nElements) {
       /* virtual incoming_message_handler function */
       def = mputprintf(def,
+        "public:\n"
         "boolean incoming_message_handler(const void* message_ptr, "
         "const char* message_type, component sender_component, "
-        "const FLOAT& timestamp);\n"); /* TODO: address? */
+        "const void* sender_address, const FLOAT& timestamp);\n");
 
       src = mputprintf(src,
         "boolean %s::incoming_message_handler(const void* message_ptr, "
         "const char* message_type, component sender_component, "
-        "const FLOAT&%s)\n"
-        "{\n", class_name, pdef->realtime ? " timestamp" : "");
+        "const void*%s, const FLOAT&%s)\n"
+        "{\n", class_name, pdef->testport_type == ADDRESS ? " sender_address" : "",
+        pdef->realtime ? " timestamp" : "");
       for (i = 0; i < pdef->provider_msg_in.nElements; i++) {
         const port_msg_mapped_type* mapped_type = 
           pdef->provider_msg_in.elements + i;
@@ -3101,10 +3120,16 @@ void defPortClass(const port_def* pdef, output_struct* output)
           "TTCN_error(\"Internal error: Type of message in incoming message "
           "handler function is not the indicated `%s'\");\n"
           "}\n"
-          "incoming_message(*typed_ptr, sender_component%s);\n"
+          "incoming_message(*typed_ptr, sender_component",
+          mapped_type->dispname, mapped_type->name, mapped_type->name,
+          mapped_type->dispname);
+        if (pdef->testport_type == ADDRESS) {
+          src = mputprintf(src, ", (const %s*) sender_address", pdef->address_name);
+        }
+        src = mputprintf(src,
+          "%s);\n"
           "return TRUE;\n"
-          "}\n", mapped_type->dispname, mapped_type->name, mapped_type->name,
-          mapped_type->dispname, pdef->realtime ? ", timestamp" : "");
+          "}\n", pdef->realtime ? ", timestamp" : "");
       }
       src = mputstr(src,
         "return FALSE;\n"
@@ -3141,11 +3166,12 @@ void defPortClass(const port_def* pdef, output_struct* output)
         src = mputprintf(src,
           "for (size_t i = 0; i < n_mapped_ports; i++) {\n"
           "if (mapped_ports[i] != NULL && mapped_ports[i]->"
-          "incoming_message_handler(&incoming_par, \"%s\", sender_component, %s)) {\n"
+          "incoming_message_handler(&incoming_par, \"%s\", sender_component, %s, %s)) {\n"
           "return;\n"
           "}\n"
           "}\n",
           pdef->msg_in.elements[i].dispname,
+          pdef->testport_type == ADDRESS ? "sender_address" : "NULL",
           pdef->realtime ? "timestamp" : "FLOAT()");
       }
       src = mputstr(src,

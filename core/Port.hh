@@ -196,7 +196,7 @@ public:
   virtual PORT* get_provider_port();
   
   virtual boolean incoming_message_handler(const void* message_ptr, const char* message_type,
-    component sender_component, const FLOAT& timestamp);
+    component sender_component, const void* sender_address, const FLOAT& timestamp);
   
   boolean check_port_state(const CHARSTRING& type) const;
   static boolean any_check_port_state(const CHARSTRING& type);

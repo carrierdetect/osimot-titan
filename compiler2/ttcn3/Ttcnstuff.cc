@@ -1850,9 +1850,10 @@ namespace Ttcn {
     else if (testport_type == TP_ADDRESS) {
       Error_Context cntxt(this, "In extension attribute `address'");
       Common::Module *my_mod = my_type->get_my_scope()->get_scope_mod();
-      if (!my_mod->get_address_type())
+      if (!my_mod->get_address_type() && address_type == NULL) {
         error("Type `address' is not defined in module `%s'",
           my_mod->get_modid().get_dispname().c_str());
+      }
     }
   }
 
@@ -2320,6 +2321,7 @@ namespace Ttcn {
         pdef.provider_msg_outlist.elements[0].n_out_msg_type_names = 0;
         pdef.provider_msg_outlist.elements[0].out_msg_type_names = NULL;
         PortTypeBody *provider_body = provider_types[0]->get_PortBody();
+        pdef.provider_msg_outlist.elements[0].has_address = provider_body->testport_type == TP_ADDRESS;
         pdef.provider_msg_outlist.elements[0].realtime = provider_body->realtime;
         if (provider_body->in_msgs) {
           if (!in_mappings) // !this->in_msgs OK for an all-discard mapping
@@ -2371,6 +2373,7 @@ namespace Ttcn {
           port_msg_prov * msg_prov = pdef.provider_msg_outlist.elements + i;
           msg_prov->name = pool.add(provider_types[i]->get_genname_value(my_scope));
           PortTypeBody * ptb = provider_types[i]->get_PortBody();
+          msg_prov->has_address = ptb->testport_type == TP_ADDRESS;
           msg_prov->realtime = ptb->realtime;
           if (ptb->out_msgs) {
             // Collect out message list type names

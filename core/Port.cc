@@ -584,7 +584,7 @@ PORT* PORT::get_provider_port() {
 }
 
 boolean PORT::incoming_message_handler(const void* message_ptr, const char* message_type,
-                                       component sender_component, const FLOAT& timestamp)
+                                       component sender_component, const void* sender_address, const FLOAT& timestamp)
 {
   return FALSE;
 }

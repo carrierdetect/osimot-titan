@@ -9020,7 +9020,6 @@ Limitations of implementation in TITAN:
 
 * The `connect to` port clause is unsupported
 * Translation of `address` types is unsupported
-* `address`, `map param` and `unmap param` clauses are unsupported
 * The elements of the list of `form` and `to` clauses of the `in` and `out` messages are separated with a colon (:) instead of a comma (,)
 
 Restrictions:
@@ -9028,7 +9027,6 @@ Restrictions:
 * It is not possible to chain ports using the `map to` clause.
 * The ports that are referenced in the `map to` clause shall have the `provider` extension. A port with `provider` extension cannot have a `map to` clause.
 * Port variables can only be constants, variables, templates and var templates.
-* When a port is working in translation mode the `to address` clause is not supported in send operations.
 * Translation functions shall have the `prototype(fast)` extension.
 * Test port parameters from the config file cannot be given with wildcard in the place of the component for ports with translation capability. For example `\*.*.param_name:="param_value"` will not be passed to the port but with the following line the port parameter will be passed: `system.*.param_name:="param_value"`
 * A difference from the dual faced test ports is that the ports with translation capability can work in two modes. In normal mode and in translation mode. In normal mode, the port behaves as a standard messaging port, while in translation mode it works as it is defined in the ES 202 781 standard clause 5.2 (<<13-references.adoc#_21, [21]>>). A test port skeleton must be generated or a real test port implementation should be available for the port type with the translation capability, to ensure that the port can work in both modes. The test port skeleton is not needed when the port with translation capability is marked as `internal` port. In this case the port can only work in translation mode.

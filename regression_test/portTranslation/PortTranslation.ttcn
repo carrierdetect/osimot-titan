@@ -13,931 +13,996 @@ module PortTranslation {
 
 /* Converter functions */
 
-	function MyRec_to_oct(in MyRec i, out octetstring j) {
-		if (i.types == Oct) {
-			j := i.val;
-			port.setstate(0, "Translated"); // translated
-		} else {
-			port.setstate(1, "Not translated"); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function MyRec_to_oct(in MyRec i, out octetstring j) {
+    if (i.types == Oct) {
+      j := i.val;
+      port.setstate(0, "Translated"); // translated
+    } else {
+      port.setstate(1, "Not translated"); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function MyRec_to_int(in MyRec i, out integer j) {
-		if (i.types == Int) {
-			j := oct2int(i.val);
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function MyRec_to_int(in MyRec i, out integer j) {
+    if (i.types == Int) {
+      j := oct2int(i.val);
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function MyRec_to_MyRec(in MyRec i, out MyRec j) {
-		if (i.types == MyRec) {
-			j := i;
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function MyRec_to_MyRec(in MyRec i, out MyRec j) {
+    if (i.types == MyRec) {
+      j := i;
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function MyRec_to_char(in MyRec i, out charstring j) {
-		if (i.types == Char) {
-			j := oct2str(i.val);
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function MyRec_to_char(in MyRec i, out charstring j) {
+    if (i.types == Char) {
+      j := oct2str(i.val);
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function char_to_hex(in charstring i, out hexstring j) {
-		if (i == "0001") {
-			j := str2hex(i);
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function char_to_hex(in charstring i, out hexstring j) {
+    if (i == "0001") {
+      j := str2hex(i);
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function char_to_hex2(in charstring i, out hexstring j) {
-		if (i == "0002") {
-			j := str2hex(i);
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function char_to_hex2(in charstring i, out hexstring j) {
+    if (i == "0002") {
+      j := str2hex(i);
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function char_to_char(in charstring i, out charstring j) {
-		if (i == oct2char('010203'O)) {
-			j := "";
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function char_to_char(in charstring i, out charstring j) {
+    if (i == oct2char('010203'O)) {
+      j := "";
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function MyRec_to_hex(in MyRec i, out hexstring j) {
-		if (i.types == Hex) {
-			j := oct2hex(i.val);
-			port.setstate(0); // translated
-		} else {
-			port.setstate(1); // not translated
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function MyRec_to_hex(in MyRec i, out hexstring j) {
+    if (i.types == Hex) {
+      j := oct2hex(i.val);
+      port.setstate(0); // translated
+    } else {
+      port.setstate(1); // not translated
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function hex_to_hex(in hexstring i, out hexstring j) port PT2 {
-		log("asdf");
-		if (lengthof(i) != 14) {
-			port.setstate(1, "hex_to_hex");
-		} else {
-			if (lengthof(i) > index + 4) {
-				j := substr(i, index, 4);
-				index := index + 4;
-				port.setstate(3, "hex_to_hex"); // partially translated, more messages to decode
-			} else {
-				j := substr(i, index, lengthof(i) - index);
-				port.setstate(0); // translated
-			}
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function hex_to_hex(in hexstring i, out hexstring j) port PT2 {
+    log("asdf");
+    if (lengthof(i) != 14) {
+      port.setstate(1, "hex_to_hex");
+    } else {
+      if (lengthof(i) > index + 4) {
+        j := substr(i, index, 4);
+        index := index + 4;
+        port.setstate(3, "hex_to_hex"); // partially translated, more messages to decode
+      } else {
+        j := substr(i, index, lengthof(i) - index);
+        port.setstate(0); // translated
+      }
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function hex_to_bit_buffer(in hexstring i, out bitstring j) port PT2 {
-		log("asdf2");
-		if (lengthof(i) == 12 or lengthof(i) == 10) {
-			port.setstate(1);
-		} else {
-			if (lengthof(buffer) != 14) {
-				buffer := buffer & i;
-				port.setstate(2, "hex_to_bit_buffer");
-			}
-			if (lengthof(buffer) == 14) {
-				j := hex2bit(buffer);
-				port.setstate(0, "hex_to_bit_buffer");
-				buffer := ''H;
-			}
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function hex_to_bit_buffer(in hexstring i, out bitstring j) port PT2 {
+    log("asdf2");
+    if (lengthof(i) == 12 or lengthof(i) == 10) {
+      port.setstate(1);
+    } else {
+      if (lengthof(buffer) != 14) {
+        buffer := buffer & i;
+        port.setstate(2, "hex_to_bit_buffer");
+      }
+      if (lengthof(buffer) == 14) {
+        j := hex2bit(buffer);
+        port.setstate(0, "hex_to_bit_buffer");
+        buffer := ''H;
+      }
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function hex_to_bit2(in hexstring i, out bitstring j) {
-		log("ff");
-		j := hex2bit(i);
-		port.setstate(0, "hex_to_bit2");
-	} with {
-		extension "prototype(fast)";
-	}
+  function hex_to_bit2(in hexstring i, out bitstring j) {
+    log("ff");
+    j := hex2bit(i);
+    port.setstate(0, "hex_to_bit2");
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function bit_to_bit_buffer(in bitstring i, out bitstring j) port PT2 {
-		if (lengthof(i) != 1) {
-			port.setstate(1);
-		} else {
-			if (lengthof(bit_buffer) != 48) {
-				bit_buffer := bit_buffer & i;
-				port.setstate(2);
-			}
-			if (lengthof(bit_buffer) == 48) {
-				j := bit_buffer;
-				port.setstate(0);
-				bit_buffer := ''B;
-			}
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function bit_to_bit_buffer(in bitstring i, out bitstring j) port PT2 {
+    if (lengthof(i) != 1) {
+      port.setstate(1);
+    } else {
+      if (lengthof(bit_buffer) != 48) {
+        bit_buffer := bit_buffer & i;
+        port.setstate(2);
+      }
+      if (lengthof(bit_buffer) == 48) {
+        j := bit_buffer;
+        port.setstate(0);
+        bit_buffer := ''B;
+      }
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function bit_to_bit_fragmented(in bitstring i, out bitstring j) port PT2 {
-		log("a");
-		if (lengthof(i) != 40) {
-			port.setstate(1);
-		} else {
-			if (lengthof(i) > index2 + 16) {
-				j := substr(i, index2, 16);
-				index2 := index2 + 16;
-				port.setstate(3); // partially translated, more messages to decode
-			} else {
-				j := substr(i, index2, lengthof(i) - index2);
-				port.setstate(0, "bit_to_bit_fragmented"); // translated
-			}
-		}
-	} with {
-		extension "prototype(fast)";
-	}
+  function bit_to_bit_fragmented(in bitstring i, out bitstring j) port PT2 {
+    log("a");
+    if (lengthof(i) != 40) {
+      port.setstate(1);
+    } else {
+      if (lengthof(i) > index2 + 16) {
+        j := substr(i, index2, 16);
+        index2 := index2 + 16;
+        port.setstate(3); // partially translated, more messages to decode
+      } else {
+        j := substr(i, index2, lengthof(i) - index2);
+        port.setstate(0, "bit_to_bit_fragmented"); // translated
+      }
+    }
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function bit_to_bit(in bitstring i, out bitstring j) port PT2 {
-		j := i;
-		port.setstate(0, "bit_to_bit");
-	} with {
-		extension "prototype(fast)";
-	}
+  function bit_to_bit(in bitstring i, out bitstring j) port PT2 {
+    j := i;
+    port.setstate(0, "bit_to_bit");
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function hex_to_char(in hexstring i, out charstring j) {
-		// dummy
-	} with {
-		extension "prototype(fast)";
-	}
+  function hex_to_char(in hexstring i, out charstring j) {
+    // dummy
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function int_to_bit_bad(in integer i, out bitstring j) {
-		// do nothing.
-		// Will generate error because the state of the port stays unset.
-	} with {
-		extension "prototype(fast)";
-	}
-	
-	function int_to_float_discard(in integer i, out float j) {
-		port.setstate(4); // discarded
-	} with {
-		extension "prototype(fast)";
-	}
-	
-	function f_port_ref_test(PT3 p1, inout PT3 p2)
-	{
-	  if (log2str(p1) != "port p3") {
-	    setverdict(fail, "First port argument is invalid. Expected port p3, got: ", p1);
-	  }
-	  if (log2str(p2) != "port p3") {
-	    setverdict(fail, "First port argument is invalid. Expected port p3, got: ", p1);
-	  }
-	}
-	
-	function char_to_hex3(in charstring i, out hexstring j) port PT3 {
-	  j := oct2hex(char2oct(i));
-	  f_port_ref_test(port.getref(), port.getref());
-	  port.setstate(0); // translated
-	} with {
-		extension "prototype(fast)";
-	}
-	
-	function bool_to_bool_discard(in boolean i, out boolean j) {
-		port.setstate(4); // discarded
-	} with {
-		extension "prototype(fast)";
-	}
-	
-	function int_to_int(in integer i, out integer j) port PT4 {
-		j := i;
-		port.setstate(0);
-	} with {
-		extension "prototype(fast)";
-	}
+  function int_to_bit_bad(in integer i, out bitstring j) {
+    // do nothing.
+    // Will generate error because the state of the port stays unset.
+  } with {
+    extension "prototype(fast)";
+  }
+  
+  function int_to_float_discard(in integer i, out float j) {
+    port.setstate(4); // discarded
+  } with {
+    extension "prototype(fast)";
+  }
+  
+  function f_port_ref_test(PT3 p1, inout PT3 p2)
+  {
+    if (log2str(p1) != "port p3") {
+      setverdict(fail, "First port argument is invalid. Expected port p3, got: ", p1);
+    }
+    if (log2str(p2) != "port p3") {
+      setverdict(fail, "First port argument is invalid. Expected port p3, got: ", p1);
+    }
+  }
+  
+  function char_to_hex3(in charstring i, out hexstring j) port PT3 {
+    j := oct2hex(char2oct(i));
+    f_port_ref_test(port.getref(), port.getref());
+    port.setstate(0); // translated
+  } with {
+    extension "prototype(fast)";
+  }
+  
+  function bool_to_bool_discard(in boolean i, out boolean j) {
+    port.setstate(4); // discarded
+  } with {
+    extension "prototype(fast)";
+  }
+  
+  function int_to_int(in integer i, out integer j) port PT4 {
+    j := i;
+    port.setstate(0);
+  } with {
+    extension "prototype(fast)";
+  }
 
-	function char_to_char2(in charstring i, out charstring j) port PT4 {
-		j := i;
-		if (i == "abc") {
-			setverdict(pass);
-		}
-		else {
-			setverdict(fail, "Sending invalid message: ", i);
-		}
-		port.setstate(0);
-	} with {
-		extension "prototype(fast)";
-	}
+  function char_to_char2(in charstring i, out charstring j) port PT4 {
+    j := i;
+    if (i == "abc") {
+      setverdict(pass);
+    }
+    else {
+      setverdict(fail, "Sending invalid message: ", i);
+    }
+    port.setstate(0);
+  } with {
+    extension "prototype(fast)";
+  }
+  
+  function int_to_oct(in integer i, out octetstring o) {
+    o := int2oct(i, 2);
+    port.setstate(0, "Translated");
+  }
+  with {
+    extension "prototype(fast)";
+  }
 
-///////////////////////////////////////////////////////////////////////////////
-
-	/* Types */
-
-	type enumerated Types {
-		Int, Char, Oct, Hex, Bit, MyRec, None
-	}
-
-	type record MyRec {
-		octetstring val,
-		Types types
-	}
-
-	type port P1 message {
-		in bitstring, octetstring, charstring, hexstring
-		out MyRec, octetstring, bitstring, charstring, hexstring
-		inout integer
-	} with {
-		extension "provider"
-	}
-
-	type port P2 message {
-		in integer, bitstring, octetstring, charstring
-		out octetstring, MyRec, bitstring, charstring, integer
-	} with {
-		extension "provider"
-	}
-
-	type port P3 message {
-		out MyRec
-		out bitstring, hexstring, integer
-		inout octetstring
-	}
-	
-	type port P4 message {
-	  inout integer, charstring
-	  out boolean
-	} with {
-	  extension "provider"
-	}
-	
-	type port P5 message {
-		in integer
-		out charstring
-	} with {
-		extension "provider"
-	}
-
-	type port PT2 message map to P1, P2 {
-		in charstring from charstring with char_to_char()
-		in integer, octetstring, hexstring from charstring with char_to_hex() : charstring with char_to_hex2()
-		out MyRec to octetstring with MyRec_to_oct() : integer with MyRec_to_int() : MyRec with MyRec_to_MyRec() : charstring with MyRec_to_char() : hexstring with MyRec_to_hex()
-		out octetstring
-		out bitstring
-		in bitstring from bitstring with bit_to_bit_buffer() : bitstring with bit_to_bit_fragmented() : bitstring with bit_to_bit()
-		out hexstring to hexstring with hex_to_hex() : bitstring with hex_to_bit_buffer() : bitstring with hex_to_bit2() : charstring with hex_to_char()
-
-		var integer index := 0;
-		var integer index2 := 0;
-		var hexstring buffer := ''H;
-		var bitstring bit_buffer := ''B;
-	}
-	
-	type port PT3 message map to P4 {
-	  in hexstring from charstring with char_to_hex3()
-	  in float from integer with int_to_float_discard()
-	  out integer, charstring
-	  out boolean to boolean with bool_to_bool_discard()
-	}
-	
-	type port PT4 message map to P5 {
-		in integer from integer with int_to_int()
-		out charstring to charstring with char_to_char2()
-	}
-
-
-	type component MyComp {
-		port PT2 p;
-		port PT3 p3;
-		port PT4 p4;
-
-		// Extra port types to check if multiple map/unmaps does not make things go bad
-		port PT2 p11;
-		port PT2 p12;
-		port PT2 p13;
-	}
-	
-	type component MyComp2 {}
-
-	type component System {
-		port P1 p1
-		port P2 p2
-		port P3 p3
-		port P4 p4
-		port P5 p5
-
-		// Extra port types to check if multiple map/unmaps does not make things go bad
-		port P1 p11
-		port P1 p12
-		port P1 p13
-		port P1 p14
-	}
+  function char_to_int(in charstring i, out integer o) {
+    o := str2int(i);
+    port.setstate(0, "Translated");
+  }
+  with {
+    extension "prototype(fast)";
+  }
 
 ///////////////////////////////////////////////////////////////////////////////
 
+  /* Types */
 
-	testcase tc_send() runs on MyComp system System {
+  type enumerated Types {
+    Int, Char, Oct, Hex, Bit, MyRec, None
+  }
+
+  type record MyRec {
+    octetstring val,
+    Types types
+  }
+
+  type port P1 message {
+    in bitstring, octetstring, charstring, hexstring
+    out MyRec, octetstring, bitstring, charstring, hexstring
+    inout integer
+  } with {
+    extension "provider"
+  }
+
+  type port P2 message {
+    in integer, bitstring, octetstring, charstring
+    out octetstring, MyRec, bitstring, charstring, integer
+  } with {
+    extension "provider"
+  }
+
+  type port P3 message {
+    out MyRec
+    out bitstring, hexstring, integer
+    inout octetstring
+  }
+  
+  type port P4 message {
+    inout integer, charstring
+    out boolean
+  } with {
+    extension "provider"
+  }
+  
+  type port P5 message {
+    in integer
+    out charstring
+  } with {
+    extension "provider"
+  }
+  
+  type port P6 message {
+    inout integer
+    address boolean
+    map param (hexstring x)
+  }
+  with {
+    extension "provider"
+    extension "address"
+  }
+
+  type port PT2 message map to P1, P2 {
+    in charstring from charstring with char_to_char()
+    in integer, octetstring, hexstring from charstring with char_to_hex() : charstring with char_to_hex2()
+    out MyRec to octetstring with MyRec_to_oct() : integer with MyRec_to_int() : MyRec with MyRec_to_MyRec() : charstring with MyRec_to_char() : hexstring with MyRec_to_hex()
+    out octetstring
+    out bitstring
+    in bitstring from bitstring with bit_to_bit_buffer() : bitstring with bit_to_bit_fragmented() : bitstring with bit_to_bit()
+    out hexstring to hexstring with hex_to_hex() : bitstring with hex_to_bit_buffer() : bitstring with hex_to_bit2() : charstring with hex_to_char()
+
+    var integer index := 0;
+    var integer index2 := 0;
+    var hexstring buffer := ''H;
+    var bitstring bit_buffer := ''B;
+  }
+  
+  type port PT3 message map to P4 {
+    in hexstring from charstring with char_to_hex3()
+    in float from integer with int_to_float_discard()
+    out integer, charstring
+    out boolean to boolean with bool_to_bool_discard()
+  }
+  
+  type port PT4 message map to P5 {
+    in integer from integer with int_to_int()
+    out charstring to charstring with char_to_char2()
+  }
+  
+  type port PT5 message map to P6 {
+    in octetstring from integer with int_to_oct()
+    out charstring to integer with char_to_int()
+  }
+  with {
+    extension "address"
+  }
 
 
-		// Several maps/unmaps but in the end only self:p and system:p1 will be mapped
-		map(self:p, system:p1);
-		map(self:p, system:p11);
-		map(self:p11, system:p1);
-		map(self:p, system:p11);
-		map(self:p, system:p12);
-		map(self:p, system:p13);
-		map(self:p, system:p14);
-		map(self:p, system:p13);
-		map(self:p, system:p12);
-		map(self:p, system:p11);
+  type component MyComp {
+    port PT2 p;
+    port PT3 p3;
+    port PT4 p4;
+    port PT5 p5;
 
-		unmap(self:p, system:p11);
-		unmap(self:p, system:p11);
-		unmap(self:p11, system:p1);
-		unmap(self:p, system:p12);
-		unmap(self:p, system:p13);
-		unmap(self:p, system:p14);
-		unmap(self:p, system:p13);
-		unmap(self:p, system:p12);
-		unmap(self:p, system:p11);
+    // Extra port types to check if multiple map/unmaps does not make things go bad
+    port PT2 p11;
+    port PT2 p12;
+    port PT2 p13;
+  }
+  
+  type component MyComp2 {}
+
+  type component System {
+    port P1 p1
+    port P2 p2
+    port P3 p3
+    port P4 p4
+    port P5 p5
+    port P6 p6
+
+    // Extra port types to check if multiple map/unmaps does not make things go bad
+    port P1 p11
+    port P1 p12
+    port P1 p13
+    port P1 p14
+  }
+
+///////////////////////////////////////////////////////////////////////////////
 
 
-		map(self:p, system:p11);
-		map(self:p11, system:p1);
-		map(self:p11, system:p11);
-		map(self:p12, system:p11);
-		map(self:p13, system:p12);
-		map(self:p13, system:p12);
+  testcase tc_send() runs on MyComp system System {
 
-		unmap(self:p, system:p11);
-		unmap(self:p11, system:p1);
-		unmap(self:p11, system:p11);
-		unmap(self:p12, system:p11);
-		unmap(self:p13, system:p12);
-		unmap(self:p13, system:p12);
 
-		var MyRec v_rec := { 'ABCDEF'O, Oct };
+    // Several maps/unmaps but in the end only self:p and system:p1 will be mapped
+    map(self:p, system:p1);
+    map(self:p, system:p11);
+    map(self:p11, system:p1);
+    map(self:p, system:p11);
+    map(self:p, system:p12);
+    map(self:p, system:p13);
+    map(self:p, system:p14);
+    map(self:p, system:p13);
+    map(self:p, system:p12);
+    map(self:p, system:p11);
 
-		// Send octetstring with Oct, so the first mapping function will be successful
-		p.send(v_rec);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive(3) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    unmap(self:p, system:p11);
+    unmap(self:p, system:p11);
+    unmap(self:p11, system:p1);
+    unmap(self:p, system:p12);
+    unmap(self:p, system:p13);
+    unmap(self:p, system:p14);
+    unmap(self:p, system:p13);
+    unmap(self:p, system:p12);
+    unmap(self:p, system:p11);
 
-		// Send octetstring with Int so the second mapping function will be successfull
-		v_rec := { '12'O, Int };
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(18) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
 
-		// Send octetstring with MyRec so the second mapping function will be successfull
-		v_rec := { '123456'O, MyRec };
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive('123456'O) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    map(self:p, system:p11);
+    map(self:p11, system:p1);
+    map(self:p11, system:p11);
+    map(self:p12, system:p11);
+    map(self:p13, system:p12);
+    map(self:p13, system:p12);
 
-		// Send octetstring with None so it will be generate an error because no mapping can handle the message
-		v_rec := { '123456'O, None };
-		@try{
-			p.send(v_rec);
-			setverdict(fail, "DTE was expected");
-		} @catch (e) {
-			if (match(e, "Dynamic test case error: Outgoing message of type @PortTranslation.MyRec could not be handled by the type mapping rules on port p.")) {
-				setverdict(pass);
-			} else {
-				setverdict(fail);
-			}
-		}
+    unmap(self:p, system:p11);
+    unmap(self:p11, system:p1);
+    unmap(self:p11, system:p11);
+    unmap(self:p12, system:p11);
+    unmap(self:p13, system:p12);
+    unmap(self:p13, system:p12);
 
-		// This should be sent too and the implementation of PT2 will send back the length of it.
-		var octetstring os := '12345678'O;
-		p.send(os);
-		t.start;
-		alt {
-			[] p.receive(4) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    var MyRec v_rec := { 'ABCDEF'O, Oct };
 
-		// Send back the bitstring
-		var bitstring bs := '010101'B;
-		p.send(bs);
-		t.start;
-		alt {
-			[] p.receive(bs) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Oct, so the first mapping function will be successful
+    p.send(v_rec);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive(3) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		unmap(self:p, system:p1);
+    // Send octetstring with Int so the second mapping function will be successfull
+    v_rec := { '12'O, Int };
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(18) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		// Map a lot of things to check if the next testcase runs independently
+    // Send octetstring with MyRec so the second mapping function will be successfull
+    v_rec := { '123456'O, MyRec };
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive('123456'O) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		map(self:p, system:p1);
-		map(self:p, system:p11);
-		map(self:p, system:p11);
-		map(self:p, system:p12);
-		map(self:p, system:p13);
-		map(self:p, system:p14);
-		map(self:p, system:p13);
-		map(self:p, system:p12);
-		map(self:p, system:p11);
+    // Send octetstring with None so it will be generate an error because no mapping can handle the message
+    v_rec := { '123456'O, None };
+    @try{
+      p.send(v_rec);
+      setverdict(fail, "DTE was expected");
+    } @catch (e) {
+      if (match(e, "Dynamic test case error: Outgoing message of type @PortTranslation.MyRec could not be handled by the type mapping rules on port p.")) {
+        setverdict(pass);
+      } else {
+        setverdict(fail);
+      }
+    }
 
-		map(self:p, system:p11);
-		map(self:p11, system:p1);
-		map(self:p11, system:p11);
-		map(self:p12, system:p11);
-		map(self:p13, system:p12);
-		map(self:p13, system:p12);
-	}
+    // This should be sent too and the implementation of PT2 will send back the length of it.
+    var octetstring os := '12345678'O;
+    p.send(os);
+    t.start;
+    alt {
+      [] p.receive(4) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+
+    // Send back the bitstring
+    var bitstring bs := '010101'B;
+    p.send(bs);
+    t.start;
+    alt {
+      [] p.receive(bs) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+
+    unmap(self:p, system:p1);
+
+    // Map a lot of things to check if the next testcase runs independently
+
+    map(self:p, system:p1);
+    map(self:p, system:p11);
+    map(self:p, system:p11);
+    map(self:p, system:p12);
+    map(self:p, system:p13);
+    map(self:p, system:p14);
+    map(self:p, system:p13);
+    map(self:p, system:p12);
+    map(self:p, system:p11);
+
+    map(self:p, system:p11);
+    map(self:p11, system:p1);
+    map(self:p11, system:p11);
+    map(self:p12, system:p11);
+    map(self:p13, system:p12);
+    map(self:p13, system:p12);
+  }
 
 ///////////////////////////////////////////////////////////////////////////////
 
     testcase tc_receive() runs on MyComp system System {
-		map(self:p, system:p1);
-		var MyRec v_rec := { str2oct("0001"), Char };
+    map(self:p, system:p1);
+    var MyRec v_rec := { str2oct("0001"), Char };
 
-		// Send octetstring with Char, so the it will receive the str2hex("0001") hexstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex
-		p.send(v_rec);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive(str2hex("0001")) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Char, so the it will receive the str2hex("0001") hexstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex
+    p.send(v_rec);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive(str2hex("0001")) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		v_rec := { str2oct("0002"), Char };
+    v_rec := { str2oct("0002"), Char };
 
-		// Send octetstring with Char, so the it will receive the str2hex("0002") hexstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex2
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(str2hex("0002")) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Char, so the it will receive the str2hex("0002") hexstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex2
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(str2hex("0002")) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		v_rec := { str2oct("0003"), Char };
+    v_rec := { str2oct("0003"), Char };
 
-		// Send octetstring with Char, so the it will receive the "0003" charstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will not be mapped
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(charstring:"0003") { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Char, so the it will receive the "0003" charstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will not be mapped
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(charstring:"0003") { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-	}
+  }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-	testcase tc_send2() runs on MyComp system System {
-		map(self:p, system:p2);
-		var MyRec v_rec := { 'ABCDEF'O, Oct };
+  testcase tc_send2() runs on MyComp system System {
+    map(self:p, system:p2);
+    var MyRec v_rec := { 'ABCDEF'O, Oct };
 
-		// Send octetstring with Oct, so the first mapping function will be successful
-		p.send(v_rec);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive(3) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Oct, so the first mapping function will be successful
+    p.send(v_rec);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive(3) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		// Send octetstring with Int so the second mapping function will be successfull
-		v_rec := { '12'O, Int };
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(18) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Int so the second mapping function will be successfull
+    v_rec := { '12'O, Int };
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(18) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		// Send octetstring with MyRec so the second mapping function will be successfull
-		v_rec := { '123456'O, MyRec };
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive('123456'O) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with MyRec so the second mapping function will be successfull
+    v_rec := { '123456'O, MyRec };
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive('123456'O) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		// Send octetstring with None so it will be generate an error because no mapping can handle the message
-		v_rec := { '123456'O, None };
-		@try{
-			p.send(v_rec);
-		} @catch (e) {
-			if (match(e, "Dynamic test case error: Outgoing message of type @PortTranslation.MyRec could not be handled by the type mapping rules on port p.")) {
-				setverdict(pass);
-			} else {
-				setverdict(fail);
-			}
-		}
+    // Send octetstring with None so it will be generate an error because no mapping can handle the message
+    v_rec := { '123456'O, None };
+    @try{
+      p.send(v_rec);
+    } @catch (e) {
+      if (match(e, "Dynamic test case error: Outgoing message of type @PortTranslation.MyRec could not be handled by the type mapping rules on port p.")) {
+        setverdict(pass);
+      } else {
+        setverdict(fail);
+      }
+    }
 
-		// This should be sent too and the implementation of PT2 will send back the length of it.
-		var octetstring os := '12345678'O;
-		p.send(os);
-		t.start;
-		alt {
-			[] p.receive(4) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // This should be sent too and the implementation of PT2 will send back the length of it.
+    var octetstring os := '12345678'O;
+    p.send(os);
+    t.start;
+    alt {
+      [] p.receive(4) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		var bitstring bs := '010101'B;
-		p.send(bs);
-		t.start;
-		alt {
-			[] p.receive(bs) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    var bitstring bs := '010101'B;
+    p.send(bs);
+    t.start;
+    alt {
+      [] p.receive(bs) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		unmap(self:p, system:p2);
-	}
-
-	testcase tc_receive2() runs on MyComp system System {
-		map(self:p, system:p2);
-		var MyRec v_rec := { str2oct("0001"), Char };
-
-		// Send octetstring with Char, so the it will receive the str2hex("0001") hexstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex
-		p.send(v_rec);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive(str2hex("0001")) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-		v_rec := { str2oct("0002"), Char };
-
-		// Send octetstring with Char, so the it will receive the str2hex("0002") hexstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex2
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(str2hex("0002")) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-		v_rec := { str2oct("0003"), Char };
-
-		// Send octetstring with Char, so the it will receive the "0003" charstring because first it it will be mapped to
-		// charstring with the sending mapping, and it will send back to the port and the charstring will not be mapped
-		p.send(v_rec);
-		t.start;
-		alt {
-			[] p.receive(charstring:"0003") { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-	}
-
-
-	testcase tc_send_and_receive_without_mapping() runs on MyComp system System {
-		map(self:p, system:p3);
-		var MyRec v_rec := { '010203'O, Oct };
-
-		// Send octetstring with Oct, the PT2 port will send it back as charstring without going through char_to_char().
-		p.send(v_rec);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive(oct2char('010203'O)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-	}
-
-	testcase tc_send_partially_translated() runs on MyComp system System {
-		map(self:p, system:p1);
-		var hexstring hs := '12345678ABCDEF'H;
-		p.send(hs);
-		timer t := 1.0;
-		t.start;
-		alt {
-			[] p.receive('1234'H) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-		t.start;
-		alt {
-			[] p.receive('5678'H) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-		t.start;
-		alt {
-			[] p.receive('ABCD'H) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-
-		t.start;
-		alt {
-			[] p.receive('EF'H) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-	}
-
-	testcase tc_send_fragmented() runs on MyComp system System {
-		map(self:p, system:p1);
-
-		p.send('1234'H);
-		timer t := 0.5;
-		t.start;
-		alt {
-			[] p.receive(bitstring:?) { setverdict(fail); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(pass); }
-		}
-		t.stop;
-
-		p.send('5678'H);
-		t.start;
-		alt {
-			[] p.receive(bitstring:?) { setverdict(fail); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(pass); }
-		}
-		t.stop;
-
-		p.send('ABCD'H);
-		t.start;
-		alt {
-			[] p.receive(bitstring:?) { setverdict(fail); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(pass); }
-		}
-		t.stop;
-
-		p.send('EF'H);
-		t.start;
-		alt {
-			[] p.receive(hex2bit('12345678ABCDEF'H)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-	}
-	
-	// This tests the 'discard' option in the 'setstate' operation when sending
-	testcase tc_send_discarded() runs on MyComp system System {
-	  map(self:p3, system:p4);
-	  
-	  p3.send(true);
-		// a boolean (true) is sent on the main port, but the translation function discards it,
-		// so nothing is sent to the provider port (this is tested in the provider port implementation).
-		setverdict(pass);
+    unmap(self:p, system:p2);
   }
 
-	testcase tc_receive_fragmented() runs on MyComp system System {
-		map(self:p, system:p1);
+  testcase tc_receive2() runs on MyComp system System {
+    map(self:p, system:p2);
+    var MyRec v_rec := { str2oct("0001"), Char };
 
-		p.send('12345678ABCD'H);
-		timer t := 0.5;
-		t.start;
-		alt {
-			[] p.receive(hex2bit('12345678ABCD'H)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-	}
+    // Send octetstring with Char, so the it will receive the str2hex("0001") hexstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex
+    p.send(v_rec);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive(str2hex("0001")) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-	testcase tc_receive_partially_translated() runs on MyComp system System {
-		map(self:p, system:p1);
+    v_rec := { str2oct("0002"), Char };
 
-		p.send('12345678AB'H);
-		timer t := 0.5;
-		t.start;
-		alt {
-			[] p.receive(hex2bit('1234'H)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    // Send octetstring with Char, so the it will receive the str2hex("0002") hexstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will be mapped to hexstring using: char_to_hex2
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(str2hex("0002")) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		t.start;
-		alt {
-			[] p.receive(hex2bit('5678'H)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
+    v_rec := { str2oct("0003"), Char };
 
-		t.start;
-		alt {
-			[] p.receive(hex2bit('AB'H)) { setverdict(pass); }
-			[] p.receive(integer:?) { setverdict(fail); }
-			[] p.receive(octetstring:?) { setverdict(fail); }
-			[] t.timeout    { setverdict(fail); }
-		}
-		t.stop;
-	}
-	
-	// This tests the 'discard' option in the 'setstate' operation when receiving
-	// It also tests the operation 'port.getref()'
-	testcase tc_receive_discarded_plus_port_ref() runs on MyComp system System {
-	  map(self:p3, system:p4);
-	  
-	  p3.send(123);
-		timer t := 0.5;
-		t.start;
-		// an integer (123) is received on the provider port, but the translation function discards it,
-		// so it does not reach the main port
-		alt {
-			[] p3.receive(float: ?) { setverdict(fail, "Test #1 failed. Received float value."); }
-			[] p3.receive(hexstring: ?) { setverdict(fail, "Test #1 failed. Received hexstring value."); }
-			[] t.timeout { setverdict(pass); }
-		}
-		t.stop;
-		
-		p3.send(-10);
-		p3.send("abc");
-		var hexstring bad;
-		t.start;
-		// an integer (-10) and a charstring ("abc") are received on the provider port,
-		// the translation functions discard the integer and convert the charstring into a hexstring,
-		// so only the hexstring is received on the main port
-		// (the charstring-to-hexstring translation function also contains tests for operation 'port.getref()')
-		alt {
-		  [] p3.receive(hexstring: '616263'H) { setverdict(pass); }
-		  [] p3.receive(hexstring: ?) -> value bad { setverdict(fail, "Test #2 failed. Received invalid hexstring: ", bad); }
-		  [] p3.receive(float: ?) { setverdict(fail, "Test #2 failed. Received float value."); }
-		  [] t.timeout { setverdict(fail, "Test #2 timed out."); }
-		}
-		t.stop;
-	}
-	
-	// Test function for remote mappings (is executed on the same PTC where the mappings take place)
-	function f_behavior_mapping_test(boolean mapping_required) runs on MyComp system System {
-		var boolean is_mapped := p4.checkstate("Mapped");
-		if (is_mapped and mapping_required) {
-			// it's mapped and it should be
-			// the translation function will set the verdict
-			p4.send("abc");
-		}
-		else if (not is_mapped and not mapping_required) {
-			// it's correctly not mapped
-			setverdict(pass);
-		}
-		else {
-			var charstring mapped_state;
-			if (is_mapped) {
-				mapped_state := "mapped";
-			}
-			else {
-				mapped_state := "unmapped";
-			}
-			setverdict(fail, "Invalid port state (port is ", mapped_state, ").");
-		}
-	}
+    // Send octetstring with Char, so the it will receive the "0003" charstring because first it it will be mapped to
+    // charstring with the sending mapping, and it will send back to the port and the charstring will not be mapped
+    p.send(v_rec);
+    t.start;
+    alt {
+      [] p.receive(charstring:"0003") { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-	// Remote mapping function
-	// Maps and unmaps ports (in translation mode) on a different PTC, and runs the test function.
-	function f_behavior_map_and_unmap() runs on MyComp2 system System {
-		var MyComp ct := MyComp.create alive;
-		map(ct:p4, system:p5);
-		ct.start(f_behavior_mapping_test(true));
-		ct.done;
-		
-		unmap(ct:p4, system:p5);
-		ct.start(f_behavior_mapping_test(false));
-		ct.done;
-	}
+  }
 
-	// Tests remote mapping and unmapping (initiated from a PTC).
-	testcase tc_remote_mapping_from_ptc() runs on MyComp2 system System {
-		var MyComp2 ct := MyComp2.create;
-		ct.start(f_behavior_map_and_unmap());
-		ct.done;
-	}
 
-	// Tests remote mapping and unmapping (initiated from the MTC).
-	testcase tc_remote_mapping_from_mtc() runs on MyComp2 system System {
-		f_behavior_map_and_unmap();
-	}
+  testcase tc_send_and_receive_without_mapping() runs on MyComp system System {
+    map(self:p, system:p3);
+    var MyRec v_rec := { '010203'O, Oct };
 
-	control {
-		execute(tc_send())
-		execute(tc_receive())
+    // Send octetstring with Oct, the PT2 port will send it back as charstring without going through char_to_char().
+    p.send(v_rec);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive(oct2char('010203'O)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+  }
 
-		execute(tc_send2());
-		execute(tc_receive2());
+  testcase tc_send_partially_translated() runs on MyComp system System {
+    map(self:p, system:p1);
+    var hexstring hs := '12345678ABCDEF'H;
+    p.send(hs);
+    timer t := 1.0;
+    t.start;
+    alt {
+      [] p.receive('1234'H) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		execute(tc_send_and_receive_without_mapping());
+    t.start;
+    alt {
+      [] p.receive('5678'H) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		execute(tc_send_partially_translated());
-		execute(tc_send_fragmented());
-		
-		execute(tc_send_discarded());
+    t.start;
+    alt {
+      [] p.receive('ABCD'H) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
 
-		execute(tc_receive_partially_translated());
-		execute(tc_receive_fragmented());
-		
-		execute(tc_receive_discarded_plus_port_ref());
-		
-		execute(tc_remote_mapping_from_ptc());
-		execute(tc_remote_mapping_from_mtc());
-	}
+    t.start;
+    alt {
+      [] p.receive('EF'H) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+  }
+
+  testcase tc_send_fragmented() runs on MyComp system System {
+    map(self:p, system:p1);
+
+    p.send('1234'H);
+    timer t := 0.5;
+    t.start;
+    alt {
+      [] p.receive(bitstring:?) { setverdict(fail); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(pass); }
+    }
+    t.stop;
+
+    p.send('5678'H);
+    t.start;
+    alt {
+      [] p.receive(bitstring:?) { setverdict(fail); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(pass); }
+    }
+    t.stop;
+
+    p.send('ABCD'H);
+    t.start;
+    alt {
+      [] p.receive(bitstring:?) { setverdict(fail); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(pass); }
+    }
+    t.stop;
+
+    p.send('EF'H);
+    t.start;
+    alt {
+      [] p.receive(hex2bit('12345678ABCDEF'H)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+  }
+  
+  // This tests the 'discard' option in the 'setstate' operation when sending
+  testcase tc_send_discarded() runs on MyComp system System {
+    map(self:p3, system:p4);
+    
+    p3.send(true);
+    // a boolean (true) is sent on the main port, but the translation function discards it,
+    // so nothing is sent to the provider port (this is tested in the provider port implementation).
+    setverdict(pass);
+  }
+
+  testcase tc_receive_fragmented() runs on MyComp system System {
+    map(self:p, system:p1);
+
+    p.send('12345678ABCD'H);
+    timer t := 0.5;
+    t.start;
+    alt {
+      [] p.receive(hex2bit('12345678ABCD'H)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+  }
+
+  testcase tc_receive_partially_translated() runs on MyComp system System {
+    map(self:p, system:p1);
+
+    p.send('12345678AB'H);
+    timer t := 0.5;
+    t.start;
+    alt {
+      [] p.receive(hex2bit('1234'H)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+
+    t.start;
+    alt {
+      [] p.receive(hex2bit('5678'H)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+
+    t.start;
+    alt {
+      [] p.receive(hex2bit('AB'H)) { setverdict(pass); }
+      [] p.receive(integer:?) { setverdict(fail); }
+      [] p.receive(octetstring:?) { setverdict(fail); }
+      [] t.timeout    { setverdict(fail); }
+    }
+    t.stop;
+  }
+  
+  // This tests the 'discard' option in the 'setstate' operation when receiving
+  // It also tests the operation 'port.getref()'
+  testcase tc_receive_discarded_plus_port_ref() runs on MyComp system System {
+    map(self:p3, system:p4);
+    
+    p3.send(123);
+    timer t := 0.5;
+    t.start;
+    // an integer (123) is received on the provider port, but the translation function discards it,
+    // so it does not reach the main port
+    alt {
+      [] p3.receive(float: ?) { setverdict(fail, "Test #1 failed. Received float value."); }
+      [] p3.receive(hexstring: ?) { setverdict(fail, "Test #1 failed. Received hexstring value."); }
+      [] t.timeout { setverdict(pass); }
+    }
+    t.stop;
+    
+    p3.send(-10);
+    p3.send("abc");
+    var hexstring bad;
+    t.start;
+    // an integer (-10) and a charstring ("abc") are received on the provider port,
+    // the translation functions discard the integer and convert the charstring into a hexstring,
+    // so only the hexstring is received on the main port
+    // (the charstring-to-hexstring translation function also contains tests for operation 'port.getref()')
+    alt {
+      [] p3.receive(hexstring: '616263'H) { setverdict(pass); }
+      [] p3.receive(hexstring: ?) -> value bad { setverdict(fail, "Test #2 failed. Received invalid hexstring: ", bad); }
+      [] p3.receive(float: ?) { setverdict(fail, "Test #2 failed. Received float value."); }
+      [] t.timeout { setverdict(fail, "Test #2 timed out."); }
+    }
+    t.stop;
+  }
+  
+  // Test function for remote mappings (is executed on the same PTC where the mappings take place)
+  function f_behavior_mapping_test(boolean mapping_required) runs on MyComp system System {
+    var boolean is_mapped := p4.checkstate("Mapped");
+    if (is_mapped and mapping_required) {
+      // it's mapped and it should be
+      // the translation function will set the verdict
+      p4.send("abc");
+    }
+    else if (not is_mapped and not mapping_required) {
+      // it's correctly not mapped
+      setverdict(pass);
+    }
+    else {
+      var charstring mapped_state;
+      if (is_mapped) {
+        mapped_state := "mapped";
+      }
+      else {
+        mapped_state := "unmapped";
+      }
+      setverdict(fail, "Invalid port state (port is ", mapped_state, ").");
+    }
+  }
+
+  // Remote mapping function
+  // Maps and unmaps ports (in translation mode) on a different PTC, and runs the test function.
+  function f_behavior_map_and_unmap() runs on MyComp2 system System {
+    var MyComp ct := MyComp.create alive;
+    map(ct:p4, system:p5);
+    ct.start(f_behavior_mapping_test(true));
+    ct.done;
+    
+    unmap(ct:p4, system:p5);
+    ct.start(f_behavior_mapping_test(false));
+    ct.done;
+  }
+
+  // Tests remote mapping and unmapping (initiated from a PTC).
+  testcase tc_remote_mapping_from_ptc() runs on MyComp2 system System {
+    var MyComp2 ct := MyComp2.create;
+    ct.start(f_behavior_map_and_unmap());
+    ct.done;
+  }
+
+  // Tests remote mapping and unmapping (initiated from the MTC).
+  testcase tc_remote_mapping_from_mtc() runs on MyComp2 system System {
+    f_behavior_map_and_unmap();
+  }
+  
+  const hexstring c_map_param := '1D'H;
+  const charstring c_map_param_log := log2str(c_map_param);
+  
+  testcase tc_address_and_map_param() runs on MyComp system System {
+    map(mtc:p5, system:p6) param (c_map_param);
+    
+    p5.send("28") to true;
+    timer t := 0.3;
+    t.start;
+    var octetstring x;
+    var PT5.address a;
+    alt {
+      [] p5.receive(octetstring: ?) -> value x sender a {
+        if (x != '001C'O) {
+          setverdict(fail, "Incorrect message received: ", x);
+        }
+        if (a != true) {
+          setverdict(fail, "Incorrect sender address: ", a);
+        }
+      }
+      [] t.timeout {
+        setverdict(fail, "Receive operation timed out");
+      }
+    }
+    setverdict(pass);
+  }
+
+  control {
+    execute(tc_send())
+    execute(tc_receive())
+
+    execute(tc_send2());
+    execute(tc_receive2());
+
+    execute(tc_send_and_receive_without_mapping());
+
+    execute(tc_send_partially_translated());
+    execute(tc_send_fragmented());
+    
+    execute(tc_send_discarded());
+
+    execute(tc_receive_partially_translated());
+    execute(tc_receive_fragmented());
+    
+    execute(tc_receive_discarded_plus_port_ref());
+    
+    execute(tc_remote_mapping_from_ptc());
+    execute(tc_remote_mapping_from_mtc());
+    
+    execute(tc_address_and_map_param());
+  }
 
 }
