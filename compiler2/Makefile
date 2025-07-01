@@ -128,7 +128,7 @@ ifeq ($(USAGE_STATS), yes)
 COMPILER_COMMON_OBJECTS += ../common/usage_stats.o
 endif
 
-MFGEN_COMMON_OBJECTS := $(COMMON_OBJECTS) ../common/new.o
+MFGEN_COMMON_OBJECTS := $(COMMON_OBJECTS) ../common/new.o ../common/git_version.o
 
 DEPFILES := $(patsubst %.cc,%.d,$(patsubst %.c,%.d,$(COMPILER_SOURCES) \
 $(MFGEN_SOURCES)))
