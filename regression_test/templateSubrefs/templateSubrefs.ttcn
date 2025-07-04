@@ -1,0 +1,288 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module templateSubrefs {
+
+type record Rec {
+  integer f1,
+  integer f2 optional,
+  integer f3
+}
+
+type record BigRec {
+  Rec rec,
+  charstring str
+}
+
+type record of integer IntList;
+
+type record of IntList BigList;
+
+type union Uni {
+  integer i,
+  octetstring o
+}
+
+type union BigUni {
+  Uni u,
+  charstring cs
+}
+
+type component CT {}
+
+testcase tc_template_subrefs_rec_lhs() runs on CT {
+  var template Rec vt1 := omit;
+  vt1.f3 := 1;
+  var charstring vt1_exp_str := "{ f1 := <uninitialized template>, f2 := <uninitialized template>, f3 := 1 }";
+  if (log2str(vt1) != vt1_exp_str) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp_str);
+  }
+  
+  vt1 := *;
+  vt1.f3 := 1;
+  var template Rec vt1_exp := { f1 := ?, f2 := *, f3 := 1 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#2, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  vt1 := ?;
+  vt1.f3 := 1;
+  vt1_exp := { f1 := ?, f2 := *, f3 := 1 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#3, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  var template BigRec vt2 := ?;
+  vt2.rec.f3 := 1;
+  var template BigRec vt2_exp := { rec := { f1 := ?, f2 := *, f3 := 1 }, str := ? };
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#4, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_rec_rhs() runs on CT {
+  var template Rec vt1 := omit;
+  @try {
+    var template integer vt_bad := vt1.f3;
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing field f3 of a non-specific template of type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#1: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := *;
+  @try {
+    var template integer vt_bad := vt1.f3;
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing field f3 of a non-specific template of type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#2: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := ?;
+  var template integer vt_int := vt1.f1;
+  var template integer vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#3, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  vt_int := vt1.f2;
+  vt_int_exp := *;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#4, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  
+  var template BigRec vt2 := ?;
+  vt_int := vt2.rec.f3;
+  vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#5, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_recof_lhs() runs on CT {
+  var template IntList vt1 := omit;
+  vt1[2] := 3;
+  var template IntList vt1_exp := { [2] := 3 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  vt1 := *;
+  vt1[2] := 3;
+  vt1_exp := { ?, ?, 3, * };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#2, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  vt1 := ?;
+  vt1[1] := 3;
+  vt1_exp := { ?, 3, * };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#3, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  var template BigList vt2 := ? length (2..5);
+  vt2[2][3] := 3;
+  var template BigList vt2_exp := { ?, ?, { ?, ?, ?, 3, * }, * } length (2..5);
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#4, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  
+  vt2 := ? length (2..5);
+  vt2[5][2] := 3;
+  var charstring vt2_exp_str := "{ ?, ?, ?, ?, ?, { ?, ?, 3, * }, * } length (2 .. 5)";
+  if (log2str(vt2) != vt2_exp_str) {
+    setverdict(fail, "#5, got: ", vt2, ", expected: ", vt2_exp_str);
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_recof_rhs() runs on CT {
+  var template IntList vt1 := omit;
+  @try {
+    var template integer vt_bad := vt1[1];
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing an element of a non-specific template for type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#1: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := *;
+  @try {
+    var template integer vt_bad := vt1[2];
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing an element of a non-specific template for type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#2: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := ?;
+  var template integer vt_int := vt1[121421341];
+  var template integer vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#3, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  
+  var template BigList vt2 := ? length (2..5);
+  vt_int := vt2[3][7];
+  vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#4, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  
+  @try {
+    var template integer vt_bad := vt2[5][2];
+    setverdict(fail, "#5: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Index 5 violates the length restriction, length \(2 .. 5\), in a template of type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#5: caught invalid error: ", msg);
+    }
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_uni_lhs() runs on CT {
+  var template Uni vt1 := omit;
+  vt1.i := 1;
+  var template Uni vt1_exp := { i := 1 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  vt1 := *;
+  vt1.i := 1;
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#2, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  vt1 := ?;
+  vt1.i := 1;
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#3, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  
+  var template BigUni vt2 := ?;
+  vt2.u.i := 1;
+  var template BigUni vt2_exp := { u := { i := 1 } };
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#4, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  setverdict(pass);
+}
+
+
+testcase tc_template_subrefs_uni_rhs() runs on CT {
+  var template Uni vt1 := omit;
+  @try {
+    var template integer vt_bad := vt1.i;
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing field i in a non-specific template of union type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#1: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := *;
+  @try {
+    var template integer vt_bad := vt1.i;
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing field i in a non-specific template of union type *";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#2: caught invalid error: ", msg);
+    }
+  }
+  
+  vt1 := ?;
+  var template integer vt_int := vt1.i;
+  var template integer vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#3, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  
+  var template BigUni vt2 := ?;
+  vt_int := vt2.u.i;
+  vt_int_exp := ?;
+  if (log2str(vt_int) != log2str(vt_int_exp)) {
+    setverdict(fail, "#4, got: ", vt_int, ", expected: ", vt_int_exp);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_template_subrefs_rec_lhs());
+  execute(tc_template_subrefs_rec_rhs());
+  execute(tc_template_subrefs_recof_lhs());
+  execute(tc_template_subrefs_recof_rhs());
+  execute(tc_template_subrefs_uni_lhs());
+  execute(tc_template_subrefs_uni_rhs());
+}
+
+}

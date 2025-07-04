@@ -3869,6 +3869,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   }
   def = mputstr(def, "};\n");
 
+  /* static any value member for operator[] */
+  def = mputprintf(def, "static %s any_value_elem;\n", type_temp);
+  src = mputprintf(src, "%s %s_template::any_value_elem(ANY_VALUE);\n", type_temp, name);
+
   if (use_runtime_2 && sdef->containsClass) {
     /* friend method declaration */
     def = mputprintf(def,
@@ -4414,10 +4418,16 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "    if(index_value < single_value.n_elements) break;\n"
       "    // no break\n"
       "  case OMIT_VALUE:\n"
-      "  case ANY_VALUE:\n"
-      "  case ANY_OR_OMIT:\n"
       "  case UNINITIALIZED_TEMPLATE:\n"
       "    set_size(index_value + 1);\n"
+      "    break;\n"
+      "  case ANY_VALUE:\n"
+      "  case ANY_OR_OMIT:\n"
+      /* A '?' or '*' record of template is transformed into { ?, ?, ... ?, <indexed_element>, * }
+       * (it also keeps its previous length restriction, even if the result is an empty set) */
+      "    set_size(index_value + 2, TRUE);\n"
+      "    for (int i = 0; i < index_value; ++i) *single_value.value_elements[i] = ANY_VALUE;\n"
+      "    *single_value.value_elements[index_value + 1] = ANY_OR_OMIT;\n"
       "    break;\n"
       "  default:\n"
       "    TTCN_error(\"Accessing an "
@@ -4445,6 +4455,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "{\n"
     "if (index_value < 0) TTCN_error(\"Accessing an element of a template "
       "for type %s using a negative index: %%d.\", index_value);\n"
+    "if (template_selection == ANY_VALUE) {\n"
+    "check_index_length_restriction(index_value, \"%s\");\n"
+    "return any_value_elem;\n"
+    "}\n"
     "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing an "
       "element of a non-specific template for type %s.\");\n"
     "if (index_value >= single_value.n_elements) "
@@ -4452,7 +4466,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "The index is %%d, but the template has only %%d elements.\", "
       "index_value, single_value.n_elements);\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type_temp, name, dispname, dispname, dispname);
+    "}\n\n", type_temp, name, dispname, dispname, dispname, dispname);
 
   def = mputprintf(def, "const %s& operator[](const INTEGER& "
                    "index_value) const;\n\n", type_temp);
@@ -4466,15 +4480,15 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}\n\n", type_temp, name, dispname);
 
   /* set_size function */
-  def = mputstr(def, "void set_size(int new_size);\n");
-  src = mputprintf(src, "void %s_template::set_size(int new_size)\n"
+  def = mputstr(def, "void set_size(int new_size, boolean keep_length_restriction = FALSE);\n");
+  src = mputprintf(src, "void %s_template::set_size(int new_size, boolean keep_length_restriction)\n"
     "{\n"
     "if (new_size < 0) TTCN_error(\"Internal error: Setting a negative size "
       "for a template of type %s.\");\n"
     "template_sel old_selection = template_selection;\n"
     "if (old_selection != SPECIFIC_VALUE) {\n"
     "clean_up();\n"
-    "set_selection(SPECIFIC_VALUE);\n"
+    "set_selection(SPECIFIC_VALUE, keep_length_restriction);\n"
     "single_value.n_elements = 0;\n"
     "single_value.value_elements = NULL;\n"
     "}\n"

@@ -201,13 +201,15 @@ protected:
   Restricted_Length_Template(template_sel other_value);
   // Compiler-generated copy constructor and assignment are acceptable
 
-  void set_selection(template_sel new_selection);
+  void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
   void set_selection(const Restricted_Length_Template& other_value);
 
 public:
   boolean match_length(int value_length) const;
 
 protected:
+  void check_index_length_restriction(int index_value, const char* type_name) const;
+
   int check_section_is_single(int min_size, boolean has_any_or_none,
     const char* operation_name,
     const char* type_name_prefix,
@@ -250,7 +252,7 @@ protected:
   
   void clean_up_intervals();
 
-  void set_selection(template_sel new_selection);
+  void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
   void set_selection(const Base_Record_Of_Template& other_value);
 
   void encode_text_permutation(Text_Buf& text_buf) const;
@@ -420,7 +422,7 @@ protected:
   
   void clean_up_intervals();
 
-  void set_selection(template_sel new_selection);
+  void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
   void set_selection(const Record_Of_Template& other_value);
 
   void encode_text_permutation(Text_Buf& text_buf) const;

@@ -3051,6 +3051,14 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "Erroneous_descriptor_t* err_descr;\n");
   }
 
+  /* static any value members for field accessor functions */
+  for (i = 0; i < sdef->nElements; i++) {
+    def = mputprintf(def, "static %s any_value_field_%s;\n",
+      sdef->elements[i].type_temp, sdef->elements[i].name);
+    src = mputprintf(src, "%s %s_template::any_value_field_%s(ANY_VALUE);\n",
+      sdef->elements[i].type_temp, name, sdef->elements[i].name);
+  }
+
   if (!sdef->containsClass) {
     /* copy_value function */
     def = mputprintf(def, "void copy_value(const %s& other_value);\n\n", name);
@@ -3485,6 +3493,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       sdef->elements[i].type_temp, at_field, sdef->elements[i].name);
     src = mputprintf(src, "const %s& %s_template::%s%s() const\n"
       "{\n"
+      "if (template_selection == ANY_VALUE) return any_value_field_%s;\n"
       "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing field "
 	"%s in a non-specific template of union type %s.\");\n"
       "if (single_value.union_selection != %s_%s) "
@@ -3492,7 +3501,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
 	  "type %s.\");\n"
       "return *single_value.field_%s;\n"
       "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
-      sdef->elements[i].dispname, dispname, selection_prefix,
+      sdef->elements[i].name, sdef->elements[i].dispname, dispname, selection_prefix,
       sdef->elements[i].name, sdef->elements[i].dispname, dispname,
       sdef->elements[i].name);
   }

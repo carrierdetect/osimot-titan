@@ -6234,6 +6234,18 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
     }
     src = mputstr(src, "};\n\n");
 
+    /* static any value members for field accessor functions */
+    for (i = 0; i < sdef->nElements; i++) {
+      def = mputprintf(def, "static %s any_value_field_%s;\n",
+        sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
+        sdef->elements[i].type_temp, name, sdef->elements[i].name,
+        sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
+    }
+    if (sdef->nElements > 0) {
+      src = mputstr(src, "\n");
+    }
+
     /* set_specific function (used in field access members) */
     def = mputstr(def, "void set_specific();\n");
     src = mputprintf(src, "void %s_template::set_specific()\n"
@@ -6703,12 +6715,13 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
 	    sdef->elements[i].type_temp, sdef->elements[i].name);
 	src = mputprintf(src, "const %s& %s_template::%s() const\n"
 	    "{\n"
+      "if (template_selection == ANY_VALUE) return any_value_field_%s;\n"
 	    "if (template_selection != SPECIFIC_VALUE)\n"
 	    "TTCN_error(\"Accessing field %s of a non-specific "
 		"template of type %s.\");\n"
 	    "return single_value->field_%s;\n"
 	    "}\n\n",
-	    sdef->elements[i].type_temp, name, sdef->elements[i].name,
+	    sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].name,
 	    sdef->elements[i].dispname, dispname, sdef->elements[i].name);
     }
 

@@ -25,6 +25,7 @@
 #include "Logger.hh"
 #include "Textbuf.hh"
 #include "Param_Types.hh"
+#include "Charstring.hh"
 
 #ifdef TITAN_RUNTIME_2
 #include "Integer.hh"
@@ -205,11 +206,13 @@ Restricted_Length_Template::Restricted_Length_Template(template_sel other_value)
   length_restriction_type = NO_LENGTH_RESTRICTION;
 }
 
-void Restricted_Length_Template::set_selection(template_sel other_value)
+void Restricted_Length_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
 {
   template_selection = other_value;
   is_ifpresent = FALSE;
-  length_restriction_type = NO_LENGTH_RESTRICTION;
+  if (!keep_length_restriction) {
+    length_restriction_type = NO_LENGTH_RESTRICTION;
+  }
 }
 
 void Restricted_Length_Template::set_selection
@@ -237,6 +240,31 @@ boolean Restricted_Length_Template::match_length(int value_length) const
       "length restriction type.");
   }
   return FALSE;
+}
+
+void Restricted_Length_Template::check_index_length_restriction(int index_value, const char* type_name) const
+{
+  bool error_flag = false;
+  switch (length_restriction_type) {
+  case NO_LENGTH_RESTRICTION:
+    return;
+  case SINGLE_LENGTH_RESTRICTION:
+    error_flag = index_value >= length_restriction.single_length;
+    break;
+  case RANGE_LENGTH_RESTRICTION:
+    error_flag = length_restriction.range_length.max_length_set &&
+      index_value >= length_restriction.range_length.max_length;
+    break;
+  default:
+    TTCN_error("Internal error: Indexing a template that has invalid length restriction type.");
+  }
+  if (error_flag) {
+    TTCN_Logger::begin_event_log2str();
+    log_restricted();
+    CHARSTRING log_str(TTCN_Logger::end_event_log2str());
+    TTCN_error("Index %d violates the length restriction,%s, in a template of type %s.",
+      index_value, (const char*) log_str, type_name);
+  }
 }
 
 int Restricted_Length_Template::check_section_is_single(int min_size,
@@ -542,9 +570,9 @@ void Base_Record_Of_Template::clean_up_intervals()
   permutation_intervals = NULL;
 }
 
-void Base_Record_Of_Template::set_selection(template_sel other_value)
+void Base_Record_Of_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
 {
-  Restricted_Length_Template::set_selection(other_value);
+  Restricted_Length_Template::set_selection(other_value, keep_length_restriction);
   clean_up_intervals();
 }
 
@@ -690,9 +718,9 @@ void Record_Of_Template::clean_up_intervals()
   permutation_intervals = NULL;
 }
 
-void Record_Of_Template::set_selection(template_sel other_value)
+void Record_Of_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
 {
-  Restricted_Length_Template::set_selection(other_value);
+  Restricted_Length_Template::set_selection(other_value, keep_length_restriction);
   clean_up_intervals();
 }
 
