@@ -24,7 +24,7 @@ type record BigRec {
 
 type record of integer IntList;
 
-type record of IntList BigList;
+type set of IntList BigList;
 
 type union Uni {
   integer i,

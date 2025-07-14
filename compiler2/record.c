@@ -8986,6 +8986,31 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
         "{ return optional_fields[field_index]; }\n\n", name);
     }
 
+    /* static any value members for the 'get_at' function */
+    for (i = 0; i < sdef->nElements; i++) {
+      def = mputprintf(def, "static %s any_value_field_%s;\n",
+        sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
+        sdef->elements[i].type_temp, name, sdef->elements[i].name,
+        sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
+    }
+    
+    if (sdef->nElements > 0) {
+      src = mputstr(src, "\n");
+    }
+
+    def = mputstr(def, "Base_Template* get_any_value_field(int field_index) const;\n");
+    src = mputprintf(src,
+      "Base_Template* %s_template::get_any_value_field(int field_index) const\n"
+      "{\n", name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src, "if (field_index == %d) return &any_value_field_%s;\n",
+        i, sdef->elements[i].name);
+    }
+    src = mputstr(src,
+      "return NULL;\n"
+      "}\n\n");
+
     def = mputstr(def, "};\n\n");
 
     output->header.class_defs = mputstr(output->header.class_defs, def);

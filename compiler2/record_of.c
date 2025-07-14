@@ -5682,6 +5682,16 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     def = mputstr(def, "boolean is_elem_sensitive() const { return TRUE; };\n");
   }
 
+  /* static any value member for operator[] */
+  def = mputprintf(def,
+    "static %s any_value_elem;\n\n"
+    "Base_Template* get_any_value_elem() const;\n\n",
+    sdef->type_temp);
+  src = mputprintf(src,
+    "%s %s_template::any_value_elem(ANY_VALUE);\n\n"
+    "Base_Template* %s_template::get_any_value_elem() const { return &any_value_elem; }\n\n",
+    sdef->type_temp, name, name);
+
   /* end of class */
   def = mputstr(def, "};\n\n");
 

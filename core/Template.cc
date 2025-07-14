@@ -1034,10 +1034,16 @@ Base_Template* Record_Of_Template::get_at(int index_value)
     if(index_value < single_value.n_elements) break;
     // no break
   case OMIT_VALUE:
-  case ANY_VALUE:
-  case ANY_OR_OMIT:
   case UNINITIALIZED_TEMPLATE:
     set_size(index_value + 1);
+    break;
+  case ANY_VALUE:
+  case ANY_OR_OMIT:
+    set_size(index_value + 2, TRUE);
+    for (int i = 0; i < index_value; ++i) {
+      single_value.value_elements[i]->set_value(ANY_VALUE);
+    }
+    single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
     break;
   default:
     TTCN_error("Accessing an element of a non-specific template for type %s.",
@@ -1060,6 +1066,10 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using "
                "a negative index: %d.", get_descriptor()->name, index_value);
+  if (template_selection == ANY_VALUE) {
+    check_index_length_restriction(index_value, get_descriptor()->name);
+    return get_any_value_elem();
+  }
   if (template_selection != SPECIFIC_VALUE)
     TTCN_error("Accessing an element of a non-specific template for type %s.",
                get_descriptor()->name);
@@ -1202,7 +1212,7 @@ void Record_Of_Template::concat(int& pos)
   ++pos;
 }
 
-void Record_Of_Template::set_size(int new_size)
+void Record_Of_Template::set_size(int new_size, boolean keep_length_restriction)
 {
   if (new_size < 0)
     TTCN_error("Internal error: Setting a negative size for a template of "
@@ -1210,7 +1220,7 @@ void Record_Of_Template::set_size(int new_size)
   template_sel old_selection = template_selection;
   if (old_selection != SPECIFIC_VALUE) {
     clean_up();
-    set_selection(SPECIFIC_VALUE);
+    set_selection(SPECIFIC_VALUE, keep_length_restriction);
     single_value.n_elements = 0;
     single_value.value_elements = NULL;
   }
@@ -2039,8 +2049,27 @@ Base_Template* Set_Of_Template::get_at(int index_value)
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using a "
       "negative index: %d.", get_descriptor()->name, index_value);
-  if (template_selection != SPECIFIC_VALUE ||
-      index_value >= single_value.n_elements) set_size(index_value + 1);
+  switch (template_selection) {
+  case SPECIFIC_VALUE:
+    if(index_value < single_value.n_elements) break;
+    // no break
+  case OMIT_VALUE:
+  case UNINITIALIZED_TEMPLATE:
+    set_size(index_value + 1);
+    break;
+  case ANY_VALUE:
+  case ANY_OR_OMIT:
+    set_size(index_value + 2, TRUE);
+    for (int i = 0; i < index_value; ++i) {
+      single_value.value_elements[i]->set_value(ANY_VALUE);
+    }
+    single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+    break;
+  default:
+    TTCN_error("Accessing an element of a non-specific template for type %s.",
+      get_descriptor()->name);
+    break;
+  }
   return single_value.value_elements[index_value];
 }
 
@@ -2057,6 +2086,10 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using "
                "a negative index: %d.", get_descriptor()->name, index_value);
+  if (template_selection == ANY_VALUE) {
+    check_index_length_restriction(index_value, get_descriptor()->name);
+    return get_any_value_elem();
+  }
   if (template_selection != SPECIFIC_VALUE)
     TTCN_error("Accessing an element of a non-specific template for type %s.",
                get_descriptor()->name);
@@ -2198,7 +2231,7 @@ void Set_Of_Template::concat(int& pos)
   ++pos;
 }
 
-void Set_Of_Template::set_size(int new_size)
+void Set_Of_Template::set_size(int new_size, boolean keep_length_restriction)
 {
   if (new_size < 0)
     TTCN_error("Internal error: Setting a negative size for a template of "
@@ -2206,7 +2239,7 @@ void Set_Of_Template::set_size(int new_size)
   template_sel old_selection = template_selection;
   if (old_selection != SPECIFIC_VALUE) {
     clean_up();
-    set_selection(SPECIFIC_VALUE);
+    set_selection(SPECIFIC_VALUE, keep_length_restriction);
     single_value.n_elements = 0;
     single_value.value_elements = NULL;
   }
@@ -3257,6 +3290,9 @@ Base_Template* Record_Template::get_at(int index_value)
 
 const Base_Template* Record_Template::get_at(int index_value) const
 {
+  if (template_selection == ANY_VALUE) {
+    return get_any_value_field(index_value);
+  }
   if (template_selection != SPECIFIC_VALUE)
     TTCN_error("Accessing field %s of a non-specific template of type %s.",
                fld_name(index_value), get_descriptor()->name);

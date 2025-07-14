@@ -311,6 +311,8 @@ protected:
 
   virtual boolean match_dynamic(const Base_Type* match_value) const = 0;
 
+  virtual Base_Template* get_any_value_elem() const = 0;
+
 public:
   Base_Template* clone() const;
   void copy_value(const Base_Type* other_value);
@@ -319,7 +321,7 @@ public:
   int size_of() const { return size_of(TRUE); }
   int lengthof() const { return size_of(FALSE); }
   int n_elem() const;
-  void set_size(int new_size);
+  void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);
   boolean is_value() const;
   void valueofv(Base_Type* value) const;
@@ -431,6 +433,8 @@ protected:
   void copy_template(const Record_Of_Template& other_value);
   void copy_optional(const Base_Type* other_value);
 
+  virtual Base_Template* get_any_value_elem() const = 0;
+
 public:
   Base_Template* clone() const;
   void copy_value(const Base_Type* other_value);
@@ -449,7 +453,7 @@ public:
   boolean permutation_starts_at(unsigned int index_value) const;
   boolean permutation_ends_at(unsigned int index_value) const;
 
-  void set_size(int new_size);
+  void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);
   boolean is_value() const;
   void valueofv(Base_Type* value) const;
@@ -571,6 +575,8 @@ protected:
   virtual boolean fld_sensitive(int /*field_index*/) const { return FALSE; }
 
   virtual boolean fld_optional(int /*field_index*/) const { return FALSE; }
+
+  virtual Base_Template* get_any_value_field(int /*field_index*/) const = 0;
 
 public:
   Base_Template* clone() const;
