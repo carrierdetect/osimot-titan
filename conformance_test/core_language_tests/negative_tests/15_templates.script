@@ -1568,7 +1568,7 @@ module NegSem_150603_ReferencingRecordOfAndSetElements_010 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Index overflow in a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER: The index is 3, but the template has only 3 elements.
+Overall verdict: pass
 <END_RESULT>
 
 <END_TC>

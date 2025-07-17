@@ -13,3 +13,4 @@ build.properties
 .cproject
 .settings/
 *.pdf
+.vscode
