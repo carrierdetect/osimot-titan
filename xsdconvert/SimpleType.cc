@@ -423,19 +423,21 @@ void SimpleType::addToTypeSubstitutions() {
     head_element->addTypeSubstitution(this);
     bool found = false;
     //Check to find if there was already an element reference with this type
-    for(List<typeNameDepList>::iterator str = module->getElementTypes().begin(); str; str = str->Next){
-      Mstring prefix = str->Data.type.getPrefix(':');
-      Mstring value_ = str->Data.type.getValueWithoutPrefix(':');
+    for (List<TTCN3Module*>::iterator mod = TTCN3ModuleInventory::getInstance().getModules().begin(); mod; mod = mod->Next) {
+      for(List<typeNameDepList>::iterator str = mod->Data->getElementTypes().begin(); str; str = str->Next){
+        Mstring prefix = str->Data.type.getPrefix(':');
+        Mstring value_ = str->Data.type.getValueWithoutPrefix(':');
 
-      if((value_ == st->getName().convertedValue.getValueWithoutPrefix(':') && prefix == module->getTargetNamespaceConnector()) ||
-         (isBuiltInType(value_) && !isBuiltInType(st->getType().convertedValue) && value_ == st->getType().convertedValue && prefix == module->getTargetNamespaceConnector())){
-        //Push the namedeplist
-        for(List<SimpleType*>::iterator simpletype = str->Data.nameDepList.begin(); simpletype; simpletype = simpletype->Next){
-          head_element->getNameDepList().push_back(simpletype->Data);
+        if((value_ == st->getName().convertedValue.getValueWithoutPrefix(':') && prefix == mod->Data->getTargetNamespaceConnector()) ||
+          (isBuiltInType(value_) && !isBuiltInType(st->getType().convertedValue) && value_ == st->getType().convertedValue && prefix == mod->Data->getTargetNamespaceConnector())){
+          //Push the namedeplist
+          for(List<SimpleType*>::iterator simpletype = str->Data.nameDepList.begin(); simpletype; simpletype = simpletype->Next){
+            head_element->getNameDepList().push_back(simpletype->Data);
+          }
+          found = true;
+          str->Data.typeSubsGroup = head_element;
+          break;
         }
-        found = true;
-        str->Data.typeSubsGroup = head_element;
-        break;
       }
     }
     if(!found){

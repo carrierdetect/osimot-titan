@@ -1,0 +1,23 @@
+<!--
+ Copyright (c) 2000-2025 Ericsson Telecom AB
+ All rights reserved. This program and the accompanying materials
+ are made available under the terms of the Eclipse Public License v2.0
+ which accompanies this distribution, and is available at
+ https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+
+ Contributors:
+  Baranyi, Botond
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://www.somewhere.com/typeSubs1" targetNamespace="http://www.somewhere.com/typeSubs1" elementFormDefault="qualified">
+  <xs:import namespace="http://www.somewhere.com/typeSubs2" schemaLocation="XmlTest_typeSubs2.xsd"/>
+  <xs:complexType name="BaseType" abstract="true">
+    <xs:sequence>
+      <xs:element name="baseField" type="xs:integer"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="UsageType">
+    <xs:sequence>
+      <xs:element name="usage" type="BaseType"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

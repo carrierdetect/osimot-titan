@@ -2669,6 +2669,19 @@ group Elements{
         "NoTargetNamespace.ttcn", c_numOfDiff);
     }
   }
+  
+  testcase tc_typeSubstitution_with_import() runs on xmlTest_CT { // issue #779
+    f_shellCommandWithVerdict(xsd2ttcn_command & " -h XmlTest_typeSubs1.xsd XmlTest_typeSubs2.xsd", "", c_shell_successWithoutWarningAndError);
+
+    if (getverdict == pass) {
+      f_compareFiles(
+        "http_www_somewhere_com_typeSubs1_e.ttcn",
+        "http_www_somewhere_com_typeSubs1.ttcn", c_numOfDiff);
+      f_compareFiles(
+        "http_www_somewhere_com_typeSubs2_e.ttcn",
+        "http_www_somewhere_com_typeSubs2.ttcn", c_numOfDiff);
+    }
+  }
 
 }//Element
 
@@ -2951,6 +2964,7 @@ control {
   
   execute(tc_noTargetNamespace_separate());
   execute(tc_noTargetNamespace_merged());
+  execute(tc_typeSubstitution_with_import());
 }
 
 } with {

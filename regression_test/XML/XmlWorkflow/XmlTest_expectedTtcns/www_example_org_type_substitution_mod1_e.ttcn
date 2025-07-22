@@ -152,7 +152,9 @@ with {
   variant "useType";
   variant (parentType) "name as capitalized";
   variant (parentType) "abstract";
+  variant (extendedType) "namespace as 'www.example.org/type/substitution/mod2'";
   variant (extendedType) "block";
+  variant (restrictedExtendedType) "namespace as 'www.example.org/type/substitution/mod2'";
   variant (restrictedType2_1) "name as 'restrictedType2.1'";
 };
 

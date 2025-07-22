@@ -2171,6 +2171,10 @@ void ComplexType::resolveComplexTypeExtension() {
         for (List<ComplexType*>::iterator f = ct->complexfields.end(); f; f = f->Prev) {
           if (f->Data != this) { //not a self recursive field
             ComplexType * newField = new ComplexType(*f->Data);
+            if (ct->getModule()->getTargetNamespace() != module->getTargetNamespace() &&
+                ct->getModule()->getTargetNamespace() != "NoTargetNamespace") {
+              newField->addVariant(V_namespaceAs, ct->getModule()->getTargetNamespace());
+            }
             complexfields.push_front(newField);
             setParent(this, newField);
           } else {
@@ -2444,6 +2448,19 @@ void ComplexType::addTypeSubstitution(SimpleType * st){
   complexfields.push_back(element);
   element->setTypeValue(st->getName().convertedValue);
   element->setNameValue(st->getName().convertedValue.getValueWithoutPrefix(':'));
+  if (st->getModule()->getTargetNamespace() != module->getTargetNamespace() &&
+      st->getModule()->getTargetNamespace() != "NoTargetNamespace") {
+    element->addVariant(V_namespaceAs, st->getModule()->getTargetNamespace());
+    if (module != st->getModule() && module->getImportedModules().find(st->getModule()) == NULL) {
+      printWarning(st->getModule()->getSchemaname(), st->getName().convertedValue,
+        Mstring("Type `") + st->getName().convertedValue + Mstring("' is used "
+        "in a type substitution group in module `") + module->getModulename() +
+        Mstring("', which does not import the type's module. This may lead to "
+        "errors in the generated code. For a safe solution, please use the "
+        "single module command line option (-o)."));
+      TTCN3ModuleInventory::incrNumWarnings();
+    }
+  }
 }
 
 Mstring ComplexType::findRoot(const BlockValue block_value, SimpleType* elem, const Mstring& head_type, const bool first){

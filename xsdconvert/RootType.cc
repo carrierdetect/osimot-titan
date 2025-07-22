@@ -139,10 +139,14 @@ void RootType::addVariant(const VariantMode var, const Mstring& var_value, const
           break;
         }
       }
-      if (prefix.empty() || uri.empty()) {
+      if (uri.empty()) {
         break;
       }
-      variantstring = "\"namespace as \'" + uri + "\' prefix \'" + prefix + "\'\"";
+      variantstring = "\"namespace as \'" + uri;
+      if (!prefix.empty()) {
+        variantstring += "\' prefix \'" + prefix;
+      }
+      variantstring += "\'\"";
       break;
     }
     case V_onlyValue:

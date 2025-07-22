@@ -66,6 +66,8 @@ with {
   variant (attr1) "attribute";
   variant (foo_list) "untagged";
   variant (foo_list[-]) "name as 'foo'";
+  variant (foo_list[-]) "namespace as 'www.example.org/type/substitution/mod1' prefix 'tys'";
+  variant (bar) "namespace as 'www.example.org/type/substitution/mod1' prefix 'tys'";
 };
 
 

@@ -88,6 +88,7 @@ with {
   variant (attrfixedIntegerExt2) "attribute";
   variant (myStringFixed) "defaultForEmpty as www_example_org_defaultforempty_mod1.c_defaultForEmpty_1";
   variant (myStringFixed) "name as capitalized";
+  variant (myStringFixed) "namespace as 'www.example.org/defaultforempty/mod1' prefix 'dfe1'";
   variant (myStringFixedExt2) "defaultForEmpty as c_defaultForEmpty_7";
   variant (myStringFixedExt2) "name as capitalized";
 };

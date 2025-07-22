@@ -1,0 +1,61 @@
+/*******************************************************************************
+* Copyright (c) 2000-2025 Ericsson Telecom AB
+*
+* XSD to TTCN-3 Translator version: 11.1.0                                  
+*
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*******************************************************************************/
+//
+//  File:          http_www_somewhere_com_typeSubs2.ttcn
+//  Description:
+//  References:
+//  Rev:
+//  Prodnr:
+//  Updated:       Fri Jul 18 17:36:21 2025
+//  Contact:       http://ttcn.ericsson.se
+//
+////////////////////////////////////////////////////////////////////////////////
+//	Generated from file(s):
+//	- XmlTest_typeSubs2.xsd
+//			/* xml version = "1.0" */
+//			/* targetnamespace = "http://www.somewhere.com/typeSubs2" */
+////////////////////////////////////////////////////////////////////////////////
+//     Modification header(s):
+//-----------------------------------------------------------------------------
+//  Modified by:
+//  Modification date:
+//  Description:
+//  Modification contact:
+//------------------------------------------------------------------------------
+////////////////////////////////////////////////////////////////////////////////
+
+
+module http_www_somewhere_com_typeSubs2 {
+
+
+import from XSD all;
+
+
+import from http_www_somewhere_com_typeSubs1 all;
+
+
+type record DerivedType
+{
+	XSD.Integer baseField,
+	XSD.String extraField optional
+}
+with {
+  variant (baseField) "namespace as 'http://www.somewhere.com/typeSubs1'";
+};
+
+
+}
+with {
+  encode "XML";
+  variant "namespace as 'http://www.somewhere.com/typeSubs2'";
+  variant "controlNamespace 'http://www.w3.org/2001/XMLSchema-instance' prefix 'xsi'";
+  variant "elementFormQualified";
+}
