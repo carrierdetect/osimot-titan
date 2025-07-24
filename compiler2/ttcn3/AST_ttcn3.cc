@@ -5857,6 +5857,30 @@ namespace Ttcn {
     }
     // Set the pointer to the body of base template.
     body->set_base_template(base_template->get_Template());
+
+    if (template_restriction != TR_NONE) {
+      template_restriction_t base_restriction = base_template->get_template_restriction();
+      // the modified template's restriction must be the same or less strict than the base template's restriction 
+      bool invalid_restriction = base_restriction == TR_NONE; // only allowed if the modified template also has no restriction
+      if ((base_restriction == TR_OMIT || base_restriction == TR_PRESENT) &&
+          base_restriction != template_restriction) {
+          // (omit) and (present) are only allowed if the modified template has no restriction or the same restriction
+        invalid_restriction = true;
+      }
+      // everything is less strict than (value)
+      if (invalid_restriction) {
+        if (base_restriction == TR_NONE) {
+          warning("The modified template has a restriction `%s', while the base template does not. "
+            "This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+            Template::get_restriction_name(template_restriction));
+        }
+        else {
+          warning("The modified template's restriction `%s' is not equal or less strict than the base template's restriction `%s'. "
+            "This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+            Template::get_restriction_name(template_restriction), Template::get_restriction_name(base_restriction));
+        }
+      }
+    }
   }
 
   void Def_Template::chk_recursive_derivation()

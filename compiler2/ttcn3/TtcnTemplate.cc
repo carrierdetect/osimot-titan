@@ -3650,7 +3650,7 @@ end:
     case TR_VALUE:
       if (template_restriction == TR_VALUE && my_governor != NULL &&
           my_governor->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
-        usage_loc->error("Restriction (%s) cannot be used on templates of class type `%s'",
+        usage_loc->error("Restriction `%s' cannot be used on templates of class type `%s'",
           get_restriction_name(template_restriction), my_governor->get_typename().c_str());
         return false;
       }

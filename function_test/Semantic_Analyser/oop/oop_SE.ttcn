@@ -1058,7 +1058,7 @@ template C76 t3 := { //^In template definition//
   f(3) := ?
 }
 
-template (value) C76 t4 := ?; //^In template definition// //^While checking template restriction// //Restriction \(value\) cannot be used on templates of class type `@oop_SE.C76'//
+template (value) C76 t4 := ?; //^In template definition// //^While checking template restriction// //Restriction `value' cannot be used on templates of class type `@oop_SE.C76'//
 
 type record Rec76 {
   C76 c
