@@ -1,0 +1,65 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Szabo, Bence Janos
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module TempRes_SW { //^In TTCN-3 module//
+
+  template integer MyIntTemplate := 5;
+
+  template integer MyIntTemplate2 modifies MyIntTemplate := 5;
+
+  template (value) integer MyIntTemplate3 modifies MyIntTemplate := 5; //^In template definition// //The modified template has a restriction `value', while the base template does not. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+  template (omit) integer MyIntTemplate4 modifies MyIntTemplate := 5; //^In template definition// //The modified template has a restriction `omit', while the base template does not. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+  template (present) integer MyIntTemplate5 modifies MyIntTemplate := 5; //^In template definition// //The modified template has a restriction `present', while the base template does not. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+
+
+
+  template (value) integer MyValueIntTemplate := 5;
+
+  template (value) integer MyValueIntTemplate2 modifies MyValueIntTemplate := 5;
+
+  template integer MyValueIntTemplate3 modifies MyValueIntTemplate := 5;
+
+  template (omit) integer MyValueIntTemplate4 modifies MyValueIntTemplate := 5;
+
+  template (present) integer MyValueIntTemplate5 modifies MyValueIntTemplate := 5;
+
+
+
+
+  template (omit) integer MyOmitIntTemplate := 5;
+
+  template (omit) integer MyOmitIntTemplate2 modifies MyOmitIntTemplate := 5;
+
+  template (value) integer MyOmitIntTemplate3 modifies MyOmitIntTemplate := 5; //^In template definition// //The modified template's restriction `value' is not equal or less strict than the base template's restriction `omit'. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+  template integer MyOmitIntTemplate4 modifies MyOmitIntTemplate := 5;
+
+  template (present) integer MyOmitIntTemplate5 modifies MyOmitIntTemplate := 5; //^In template definition// //The modified template's restriction `present' is not equal or less strict than the base template's restriction `omit'. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+
+
+
+  template (present) integer MyPresentIntTemplate := 5;
+
+  template (present) integer MyPresentIntTemplate2 modifies MyPresentIntTemplate := 5;
+
+  template (omit) integer MyPresentIntTemplate3 modifies MyPresentIntTemplate := 5; //^In template definition// //The modified template's restriction `omit' is not equal or less strict than the base template's restriction `present'. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+  template (value) integer MyPresentIntTemplate4 modifies MyPresentIntTemplate := 5; //^In template definition// //The modified template's restriction `value' is not equal or less strict than the base template's restriction `present'. This is not allowed according to the TTCN-3 standard, but is allowed in TITAN for backward compatibility//
+
+  template integer MyPresentIntTemplate5 modifies MyPresentIntTemplate := 5;
+
+
+}
