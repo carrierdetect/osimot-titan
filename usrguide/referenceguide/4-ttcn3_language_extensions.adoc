@@ -3113,9 +3113,9 @@ variant (len) "LENGTHTO(field) - 2"
 }
 
 // { len := 0, field := '12345678'O } would be encoded into '0212345678'O
-// (1 is added to the length of `field')
+// (2 is subtracted from the length of `field')
 // and '0212345678'O would be decoded into { len := 4, field := '12345678'O }
-// (1 is subtracted from the decoded value of `len')
+// (2 is added to the decoded value of `len')
 
 //Example number 7): octetstring
 type record Rec7 {
