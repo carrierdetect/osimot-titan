@@ -4434,8 +4434,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
            "element of a non-specific template for type %s.\");\n"
       "    break;\n"
       "}\n"
+      "if (is_ifpresent) TTCN_warning(\"Accessing an element of a template of type %s with the ifpresent modifier. "
+        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type_temp, name, dispname, dispname);
+    "}\n\n", type_temp, name, dispname, dispname, dispname);
 
   def = mputprintf(def, "%s& operator[](const INTEGER& "
                    "index_value);\n", type_temp);
@@ -4465,8 +4467,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "TTCN_error(\"Index overflow in a template of type %s: "
       "The index is %%d, but the template has only %%d elements.\", "
       "index_value, single_value.n_elements);\n"
+    "if (is_ifpresent) TTCN_warning(\"Accessing an element of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type_temp, name, dispname, dispname, dispname, dispname);
+    "}\n\n", type_temp, name, dispname, dispname, dispname, dispname, dispname);
 
   def = mputprintf(def, "const %s& operator[](const INTEGER& "
                    "index_value) const;\n\n", type_temp);

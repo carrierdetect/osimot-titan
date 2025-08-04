@@ -17,7 +17,7 @@
 #
 ##############################################################################
 # Makefile to run the non-interactive tests
-DIRS := Semantic_Analyser Semantic_Analyser_Csaba Config_Parser OOP
+DIRS := Semantic_Analyser Semantic_Analyser_Csaba Config_Parser OOP Runtime
 
 SCRIPTFLAGS :=
 
@@ -95,6 +95,9 @@ Config_Parser:
 	cd $@; if [ ! -f perl ] ; then ln -s `which perl` perl; fi; ./run_test $(SCRIPTFLAGS)
 	
 OOP:
+	cd $@; if [ ! -f perl ] ; then ln -s `which perl` perl; fi; ./run_test $(SCRIPTFLAGS)
+	
+Runtime:
 	cd $@; if [ ! -f perl ] ; then ln -s `which perl` perl; fi; ./run_test $(SCRIPTFLAGS)
 
 profile: $(DIRS)

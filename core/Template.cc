@@ -1050,6 +1050,11 @@ Base_Template* Record_Of_Template::get_at(int index_value)
       get_descriptor()->name);
     break;
   }
+  if (is_ifpresent) {
+    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      get_descriptor()->name);
+  }
   return single_value.value_elements[index_value];
 }
 
@@ -1077,6 +1082,11 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
     TTCN_error("Index overflow in a template of type %s: The index is %d, but "
                "the template has only %d elements.", get_descriptor()->name, index_value,
                single_value.n_elements);
+  if (is_ifpresent) {
+    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      get_descriptor()->name);
+  }
   return single_value.value_elements[index_value];
 }
 
@@ -2070,6 +2080,11 @@ Base_Template* Set_Of_Template::get_at(int index_value)
       get_descriptor()->name);
     break;
   }
+  if (is_ifpresent) {
+    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      get_descriptor()->name);
+  }
   return single_value.value_elements[index_value];
 }
 
@@ -2097,6 +2112,11 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
     TTCN_error("Index overflow in a template of type %s: The index is %d, but "
                "the template has only %d elements.", get_descriptor()->name,
                index_value, single_value.n_elements);
+  if (is_ifpresent) {
+    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      get_descriptor()->name);
+  }
   return single_value.value_elements[index_value];
 }
 
@@ -3281,6 +3301,12 @@ void Record_Template::set_value(template_sel other_value)
 
 Base_Template* Record_Template::get_at(int index_value)
 {
+  if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST ||
+      template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent) {
+    TTCN_warning("Accessing field %s of a list, implication or ifpresent template of type %s. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      fld_name(index_value), get_descriptor()->name);
+  }
   set_specific();
   if (index_value < 0 || index_value >= single_value.n_elements)
     TTCN_error("Internal error: accessing an element of a template of type %s using an "
@@ -3299,6 +3325,11 @@ const Base_Template* Record_Template::get_at(int index_value) const
   if (index_value < 0 || index_value >= single_value.n_elements)
     TTCN_error("Internal error: accessing an element of a template of type %s using an "
       "invalid index: %d.", get_descriptor()->name, index_value);
+  if (is_ifpresent) {
+    TTCN_warning("Accessing field %s of a template of type %s with the ifpresent modifier. "
+      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+      fld_name(index_value), get_descriptor()->name);
+  }
   return single_value.value_elements[index_value];
 }
 

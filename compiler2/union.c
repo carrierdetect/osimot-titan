@@ -3473,6 +3473,10 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       at_field, sdef->elements[i].name);
     src = mputprintf(src, "%s& %s_template::%s%s()\n"
       "{\n"
+      "if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST || "
+        "template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)\n"
+      "TTCN_warning(\"Accessing field %s of a list, implication or ifpresent template of type %s. "
+        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
       "if (template_selection != SPECIFIC_VALUE || "
 	"single_value.union_selection != %s_%s) {\n"
       "template_sel old_selection = template_selection;\n"
@@ -3485,7 +3489,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "}\n"
       "return *single_value.field_%s;\n"
       "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
-      selection_prefix, sdef->elements[i].name, sdef->elements[i].name,
+      sdef->elements[i].dispname, dispname, selection_prefix, sdef->elements[i].name, sdef->elements[i].name,
       sdef->elements[i].type_temp, sdef->elements[i].name, sdef->elements[i].type_temp,
       selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
 
@@ -3499,11 +3503,13 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "if (single_value.union_selection != %s_%s) "
 	"TTCN_error(\"Accessing non-selected field %s in a template of union "
 	  "type %s.\");\n"
+      "if (is_ifpresent) TTCN_warning(\"Accessing field %s of a template of type %s with the ifpresent modifier. "
+        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
       "return *single_value.field_%s;\n"
       "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
       sdef->elements[i].name, sdef->elements[i].dispname, dispname, selection_prefix,
       sdef->elements[i].name, sdef->elements[i].dispname, dispname,
-      sdef->elements[i].name);
+      sdef->elements[i].dispname, dispname, sdef->elements[i].name);
   }
 
   /* ischosen function */
