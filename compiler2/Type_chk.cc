@@ -5007,7 +5007,7 @@ void Type::chk_this_value_Enum(Value *value, expected_value_t expected_value)
         value->set_valuetype(Value::V_ERROR);
         break;
       }
-      if (enum_ti->get_Type() != NULL || enum_ti->get_DerivedRef() != NULL) {
+      if (enum_ti->get_Type() != NULL || enum_ti->get_Template()->get_derived_reference() != NULL) {
         enum_ti->error("Explicit type specifications and in-line modified templates are not allowed in an "
           "enumerated item's value list");
         value->set_valuetype(Value::V_ERROR);
@@ -7080,6 +7080,20 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
   }
 
   Ttcn::Template::templatetype_t temptype = t->get_templatetype();
+  
+  if (temptype == Ttcn::Template::IMPLICATION_MATCH && t->get_derived_reference() != NULL) {
+    // HACK: in case of an implication match template the derived reference is
+    // meant for the precondition (i.e. first argument) of the implication match,
+    // and not for the resulting template (due to parser limitations)
+    t->get_precondition()->get_Template()->set_derived_reference(t->get_derived_reference());
+    t->get_precondition()->join_location(*t->get_derived_reference());
+    t->set_derived_reference(NULL);
+  }
+  t->chk_derived_ref(this);
+  if (t->get_derived_reference() != NULL) {
+    incomplete_allowed = INCOMPLETE_ALLOWED;
+  }
+
   switch(temptype) {
   case Ttcn::Template::TEMPLATE_ERROR:
     break;
@@ -7626,7 +7640,7 @@ bool Type::chk_this_template_Str(Template *t, namedbool out_inout_par_allowed, n
       }
       target->get_Template()->set_my_governor(target_type);
       self_ref = target_type->chk_this_template_generic(
-        target->get_Template(), (target->get_DerivedRef() != NULL) ?
+        target->get_Template(), (target->get_Template()->get_derived_reference() != NULL) ?
         INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED,
         OMIT_NOT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, out_inout_par_allowed, implicit_omit,
         class_member_init, OBJECT_NOT_ALLOWED, lhs);

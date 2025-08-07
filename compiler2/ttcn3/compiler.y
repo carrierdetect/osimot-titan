@@ -1101,7 +1101,7 @@ static const string anyname("anytype");
 %type <subtypeparse> ValueOrRange
 %type <templ> MatchingSymbol SingleValueOrAttrib SimpleSpec TemplateBody
   ArrayElementSpec ArrayValueOrAttrib FieldSpecList ArraySpecList
-  AllElementsFrom TemplateListElem
+  AllElementsFrom TemplateListElem BaseTemplateBody DerivedTemplateBody
 %type <templinst> AddressRef FromClause FunctionActualPar InLineTemplate
   ReceiveParameter SendParameter TemplateActualPar TemplateInstance
   /* TestcaseActualPar */ ValueMatchSpec optFromClause optParDefaultValue
@@ -1282,6 +1282,7 @@ ArrayValueOrAttrib
 Assignment
 AssignmentList
 AttribSpec
+BaseTemplateBody
 BasicStatementBlock
 BasicStatements
 BehaviourStatements
@@ -1330,6 +1331,7 @@ DefOrFieldRefList
 DereferOp
 DerivedDef
 DerivedRefWithParList
+DerivedTemplateBody
 DisconnectStatement
 DoWhileStatement
 DoneStatement
@@ -2048,12 +2050,12 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 104
+%expect 103
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (104 S/R):
+XXX Source of conflicts (103 S/R):
 
 1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
@@ -2147,7 +2149,7 @@ ex.: 'a(1)' is treated as the objid component with name 'a' and number '1' (shif
 instead of the component with the number returned by function 'a' with '1' as
 its parameter (reduce).
 
-14.) 13 conflicts in 9 states
+14.) 12 conflicts in 8 states
 These are caused by the implication matching template rule (i.e. ImplicationMatch),
 specifically because the rule ends in a TemplateInstance, and the rule itself can be
 embedded inside another TemplateInstance.
@@ -2155,7 +2157,7 @@ embedded inside another TemplateInstance.
 be interpreted as attributes of the implied template (i.e. the 2nd operand)
 in the implication match template (shift), or as attributes of the entire implication
 match template (reduce). This causes 2 conflicts (one for each keyword) in 4 states
-(the first 4 options of the TemplateBody rule).
+(the first 4 options of the BaseTemplateBody rule).
  - Similarly, if there is an 'ifpresent' after a length restriction at the end of an
 implication match template, then it can be considered as an attribute of the implied
 template (shift), or as an attribute of the entire implication match template (reduce). 
@@ -4067,7 +4069,7 @@ TestcaseTypeDef:
 
 TemplateDef: // 93
   TemplateKeyword optTemplateRestriction optLazyOrFuzzyModifier BaseTemplate
-  optDerivedDef AssignmentChar TemplateBody
+  optDerivedDef AssignmentChar BaseTemplateBody
   {
     $$ = new Def_Template($2, $4.name, $4.type, $4.fp_list, $5, $7);
     $$->set_location(infile, @$);
@@ -4137,7 +4139,12 @@ TemplateFormalPar: // 100
 | FormalTemplatePar { $$ = $1; }
 ;
 
-TemplateBody: // 101 is a Template*
+TemplateBody:
+  BaseTemplateBody { $$ = $1; }
+| DerivedTemplateBody { $$ = $1; }
+;
+
+BaseTemplateBody: // 101 is a Template*
   SimpleSpec optExtraMatchingAttributes
   {
     $$ = $1;
@@ -4165,6 +4172,15 @@ TemplateBody: // 101 is a Template*
 | DecodedContentMatch
   {
     $$ = new Template($1.string_encoding, $1.target_template);
+    $$->set_location(infile, @$);
+  }
+;
+
+DerivedTemplateBody:
+  DerivedRefWithParList AssignmentChar TemplateBody
+  {
+    $$ = $3;
+    $$->set_derived_reference($1);
     $$->set_location(infile, @$);
   }
 ;
@@ -4601,7 +4617,7 @@ DynamicMatch:
     // the parameter 'value' is already added to the function call reference here
     $$.is_ref = true;
     TemplateInstances* tis = new TemplateInstances;
-    tis->add_ti(new TemplateInstance(NULL, NULL, new Template(
+    tis->add_ti(new TemplateInstance(NULL, new Template(
       new Value(Value::V_REFD, new Ttcn::Reference(Ref_simple::REF_VALUE)))));
     $$.ref = new Ttcn::Reference($2.modid, $2.id, new ParsedActualParameters(tis));
     $$.ref->set_location(infile, @2);
@@ -4750,27 +4766,15 @@ TemplateRef: // 154
 InLineTemplate: // 155
   TemplateBody
   {
-    $$ = new TemplateInstance(0, 0, $1);
+    $$ = new TemplateInstance(NULL, $1);
     $$->set_location(infile, @$);
   }
 | Type ':' TemplateBody
   {
-    $$ = new TemplateInstance($1, 0, $3);
+    $$ = new TemplateInstance($1, $3);
     $$->set_location(infile, @$);
   }
 /* | Signature ':' TemplateBody -- covered by the previous rule */
-| DerivedRefWithParList AssignmentChar TemplateBody
-  {
-    $$ = new TemplateInstance(0, $1, $3);
-    $$->set_location(infile, @$);
-  }
-| Type ':' DerivedRefWithParList AssignmentChar TemplateBody
-  {
-    $$ = new TemplateInstance($1, $3, $5);
-    $$->set_location(infile, @$);
-  }
-/* | Signature ':' DerivedRefWithParList AssignmentChar TemplateBody
- -- covered by the previous rule */
 ;
 
 DerivedRefWithParList: // 156
@@ -4811,7 +4815,7 @@ TemplateActualPar: // 158
   {
     Template *t = new Template(Template::TEMPLATE_NOTUSED);
     t->set_location(infile, @$);
-    $$ = new TemplateInstance(0, 0, t);
+    $$ = new TemplateInstance(0, t);
     $$->set_location(infile, @$);
   }
 ;
@@ -4834,7 +4838,7 @@ MatchOp: // 160
     v->set_location(infile, @3);
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @3);
-    TemplateInstance *ti = new TemplateInstance(0, 0, t);
+    TemplateInstance *ti = new TemplateInstance(0, t);
     ti->set_location(infile, @3);
     $$ = new Value(Value::OPTYPE_MATCH, v, ti);
     $$->set_location(infile, @$);
@@ -4862,7 +4866,7 @@ ValueofOp: // 162
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @3);
-    TemplateInstance *ti = new TemplateInstance(0, 0, t);
+    TemplateInstance *ti = new TemplateInstance(0, t);
     ti->set_location(infile, @3);
     $$ = new Value(Value::OPTYPE_VALUEOF, ti);
     $$->set_location(infile, @$);
@@ -5215,7 +5219,7 @@ NamedPart: /* parsedpar */
     const size_t n1 = $1->get_nof_nts();
     for (size_t i = 0; i < n1; ++i) {
 	NamedTemplate *pnt = $1->get_nt_byIndex(i);
-	TemplateInstance *pti = new TemplateInstance(0,0,pnt->extract_template());
+	TemplateInstance *pti = new TemplateInstance(0,pnt->extract_template());
 	NamedParam *pnp = new NamedParam(pnt->get_name().clone(), pti);
 	pnp->set_location(*pnt);
 	$$->add_np(pnp);
@@ -5236,7 +5240,7 @@ FunctionActualPar: /* templinst */ // 185
   {
     Template *t = new Template(Template::TEMPLATE_NOTUSED);
     t->set_location(infile, @$);
-    $$ = new TemplateInstance(0, 0, t);
+    $$ = new TemplateInstance(0, t);
     $$->set_location(infile, @$);
   }
 /* | Port
@@ -5555,7 +5559,7 @@ TestcaseActualPar:
   {
     Template *t = new Template(Template::TEMPLATE_NOTUSED);
     t->set_location(infile, @$);
-    $$ = new TemplateInstance(0, 0, t);
+    $$ = new TemplateInstance(0, t);
     $$->set_location(infile, @$);
   }
 ;
@@ -7203,7 +7207,7 @@ PortSendOp: // 355
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @2);
-    $$.templ_inst = new TemplateInstance(0, 0, t);
+    $$.templ_inst = new TemplateInstance(0, t);
     $$.templ_inst->set_location(infile, @2);
     $$.val = $4;
   }
@@ -7228,7 +7232,7 @@ optToClause: // [3583]
     Template *templ = $2->get_Template();
     bool error_flag = false;
     $$ = new ToClause(false);
-    if (!$2->get_Type() && !$2->get_DerivedRef()) {
+    if (!$2->get_Type() && !$2->get_Template()->get_derived_reference()) {
       if (templ->is_Value()) {
         $$->add(templ->get_Value());
       }
@@ -7306,7 +7310,7 @@ PortCallOp: // 363
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @2);
-    $$.templ_inst = new TemplateInstance(0, 0, t);
+    $$.templ_inst = new TemplateInstance(0, t);
     $$.templ_inst->set_location(infile, @2);
     $$.calltimerval = 0;
     $$.nowait = false;
@@ -7399,7 +7403,7 @@ PortReplyOp: // 374
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @2);
-    $$.templ_inst = new TemplateInstance(0, 0, t);
+    $$.templ_inst = new TemplateInstance(0, t);
     $$.templ_inst->set_location(infile, @2);
     $$.replyval = 0;
     $$.toclause = $4;
@@ -7488,7 +7492,7 @@ optReceiveParameter: // [384]
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @2);
-    $$ = new TemplateInstance(0, 0, t);
+    $$ = new TemplateInstance(0, t);
     $$->set_location(infile, @$);
   }
 ;
@@ -8286,7 +8290,7 @@ optGetReplyParameter:
   {
     Template *t = new Template(Template::TEMPLATE_ERROR);
     t->set_location(infile, @2);
-    $$.templ_inst = new TemplateInstance(0, 0, t);
+    $$.templ_inst = new TemplateInstance(0, t);
     $$.templ_inst->set_location(infile, @2);
     $$.valuematch = 0;
   }
@@ -9536,7 +9540,7 @@ optParDefaultValue:
   {
     Template *t = new Template(Template::TEMPLATE_NOTUSED);
     t->set_location(infile, @$);
-    $$ = new TemplateInstance(0, 0, t);
+    $$ = new TemplateInstance(0, t);
     $$->set_location(infile, @$);
   }
 ;
@@ -11003,11 +11007,11 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @3);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @3);
     Template *t2 = new Template(Template::TEMPLATE_ERROR);
     t2->set_location(infile, @3);
-    TemplateInstance *ti2 = new TemplateInstance(0, 0, t2);
+    TemplateInstance *ti2 = new TemplateInstance(0, t2);
     ti2->set_location(infile, @3);
     Value *v3 = new Value(Value::V_ERROR);
     v3->set_location(infile, @3);
@@ -11018,11 +11022,11 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @4);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @4);
     Template *t2 = new Template(Template::TEMPLATE_ERROR);
     t2->set_location(infile, @4);
-    TemplateInstance *ti2 = new TemplateInstance(0, 0, t2);
+    TemplateInstance *ti2 = new TemplateInstance(0, t2);
     ti2->set_location(infile, @4);
     Value *v3 = new Value(Value::V_ERROR);
     v3->set_location(infile, @4);
@@ -11050,7 +11054,7 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @3);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @3);
     $$ = new Value(Value::OPTYPE_ENCODE, ti1);
     $$->set_location(infile, @$);
@@ -11065,7 +11069,7 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @3);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @3);
     Value *v2 = new Value(Value::V_ERROR);
     v2->set_location(infile, @3);
@@ -11085,7 +11089,7 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @3);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @3);
     Value *v2 = new Value(Value::V_ERROR);
     v2->set_location(infile, @3);
@@ -11093,7 +11097,7 @@ PredefinedOps:
     v3->set_location(infile, @3);
     Template *t4 = new Template(Template::TEMPLATE_ERROR);
     t4->set_location(infile, @3);
-    TemplateInstance *ti4 = new TemplateInstance(0, 0, t4);
+    TemplateInstance *ti4 = new TemplateInstance(0, t4);
     ti4->set_location(infile, @3);
     $$ = new Value(Value::OPTYPE_REPLACE, ti1, v2, v3, ti4);
     $$->set_location(infile, @$);
@@ -11284,7 +11288,7 @@ PredefinedOps:
   {
     Template *t1 = new Template(Template::TEMPLATE_ERROR);
     t1->set_location(infile, @3);
-    TemplateInstance *ti1 = new TemplateInstance(0, 0, t1);
+    TemplateInstance *ti1 = new TemplateInstance(0, t1);
     ti1->set_location(infile, @3);
     $$ = new Value(Value::OPTYPE_ENCVALUE_UNICHAR, ti1);
     $$->set_location(infile, @$);

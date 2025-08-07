@@ -4058,7 +4058,7 @@ namespace Ttcn {
               base_fp_list->get_fp_byIndex(i)->get_id().clone());
             Common::Value* val = new Value(Common::Value::V_REFD, ref);
             Template* temp = new Template(val);
-            TemplateInstance* ti = new TemplateInstance(NULL, NULL, temp);
+            TemplateInstance* ti = new TemplateInstance(NULL, temp);
             parsed_ap_list->add_ti(ti);
 
             // since the base constructor's formal parameters have already been checked
@@ -4133,7 +4133,7 @@ namespace Ttcn {
             if (var_member == NULL) {
               FATAL_ERROR("ClassTypeBody::chk - Def_Var cast");
             }
-            def_val = new TemplateInstance(NULL, NULL, new Template(var_member->steal_Value()));
+            def_val = new TemplateInstance(NULL, new Template(var_member->steal_Value()));
             if (automatic_property_formalpar != NULL) {
               // if an automatic property with an initial value inherits another
               // automatic property, then use the stolen initial value as the
@@ -4173,7 +4173,7 @@ namespace Ttcn {
             if (var_temp_member == NULL) {
               FATAL_ERROR("ClassTypeBody::chk - Def_Var_Template cast");
             }
-            def_val = new TemplateInstance(NULL, NULL, var_temp_member->steal_Template());
+            def_val = new TemplateInstance(NULL, var_temp_member->steal_Template());
             if (automatic_property_formalpar != NULL) {
               // if an automatic property with an initial value inherits another
               // automatic property, then use the stolen initial value as the

@@ -10927,7 +10927,7 @@ namespace Ttcn {
     TemplateInstance *reversed_ti = 0;
     switch (defpar->get_selection()) {
     case ActualPar::AP_VALUE:
-      reversed_ti = new TemplateInstance(type->clone(), 0, new Template
+      reversed_ti = new TemplateInstance(type->clone(), new Template
         (defpar->get_Value()->clone()));  // Trust the clone().
       break;
     case ActualPar::AP_TEMPLATE:
@@ -11016,11 +11016,10 @@ namespace Ttcn {
       }
     }
     actual_par->chk_Type(actual_type);
-    Reference *derived_ref = actual_par->get_DerivedRef();
-    if (derived_ref) {
-      derived_ref->error("An in-line modified template cannot be used as %s",
-          get_assname());
-      actual_par->chk_DerivedRef(actual_type);
+    Reference* derived_ref = actual_par->get_Template()->get_derived_reference();
+    if (derived_ref != NULL) {
+      derived_ref->error("An in-line modified template cannot be used as %s", get_assname());
+      actual_par->get_Template()->chk_derived_ref(actual_type);
     }
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Value()) {
@@ -11255,8 +11254,7 @@ namespace Ttcn {
     // (which may come from a function invocation or the definition
     // of the default value) and give it to the new ActualPar.
     ActualPar *ret_val = new ActualPar(
-      new TemplateInstance(actual_par->get_Type(),
-        actual_par->get_DerivedRef(), actual_par->get_Template()));
+      new TemplateInstance(actual_par->get_Type(), actual_par->get_Template()));
     // Zero out these members because the caller will soon call delete
     // on actual_par, but they now belong to ret_val.
     // FIXME: should this really be in here, or outside in the caller before the delete ?
@@ -11283,11 +11281,10 @@ namespace Ttcn {
         get_assname());
       actual_par->chk_Type(type);
     }
-    Reference *derived_ref = actual_par->get_DerivedRef();
-    if (derived_ref) {
-      derived_ref->error("An in-line modified template cannot be used as %s",
-        get_assname());
-      actual_par->chk_DerivedRef(type);
+    Reference* derived_ref = actual_par->get_Template()->get_derived_reference();
+    if (derived_ref != NULL) {
+      derived_ref->error("An in-line modified template cannot be used as %s", get_assname());
+      actual_par->get_Template()->chk_derived_ref(type);
     }
     // needed for the error messages
     const char *expected_string = is_template ?
@@ -11450,11 +11447,10 @@ namespace Ttcn {
         "timer parameter");
       actual_par->chk_Type(0);
     }
-    Reference *derived_ref = actual_par->get_DerivedRef();
-    if (derived_ref) {
-      derived_ref->error("An in-line modified template cannot be used as "
-        "timer parameter");
-      actual_par->chk_DerivedRef(0);
+    Reference* derived_ref = actual_par->get_Template()->get_derived_reference();
+    if (derived_ref != NULL) {
+      derived_ref->error("An in-line modified template cannot be used as timer parameter");
+      actual_par->get_Template()->chk_derived_ref(NULL);
     }
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Ref()) {
@@ -11503,11 +11499,10 @@ namespace Ttcn {
         "parameter");
       actual_par->chk_Type(type);
     }
-    Reference *derived_ref = actual_par->get_DerivedRef();
-    if (derived_ref) {
-      derived_ref->error("An in-line modified template cannot be used as "
-        "port parameter");
-      actual_par->chk_DerivedRef(type);
+    Reference* derived_ref = actual_par->get_Template()->get_derived_reference();
+    if (derived_ref != NULL) {
+      derived_ref->error("An in-line modified template cannot be used as port parameter");
+      actual_par->get_Template()->chk_derived_ref(type);
     }
     Template *ap_template = actual_par->get_Template();
     if (ap_template->is_Ref()) {
@@ -11597,7 +11592,7 @@ namespace Ttcn {
                                                  template_restriction_t temp_res)
   {
     Template *temp = ti->get_Template();
-    Reference *dref = ti->get_DerivedRef();
+    Reference *dref = ti->get_Template()->get_derived_reference();
     if (dref != NULL) {
       expression_struct expr;
       Code::init_expr(&expr);
@@ -12513,7 +12508,7 @@ namespace Ttcn {
             else { // cannot use '-' if no default value
               not_used = new Template(Template::TEMPLATE_ERROR);
             }
-            TemplateInstance *new_ti = new TemplateInstance(0, 0, not_used);
+            TemplateInstance *new_ti = new TemplateInstance(0, not_used);
             // Conjure a location info at the beginning of the unnamed part
             // (that is, the beginning of the actual parameter list)
             new_ti->set_location(p_paps->get_tis()->get_filename(),
@@ -12529,7 +12524,7 @@ namespace Ttcn {
           TemplateInstance * ti = p_paps->get_tis()->get_ti_byIndex(is_at);
           Template::templatetype_t tt = ti->get_Template()->get_templatetype();
 
-          if (is_at >= num_unnamed && !ti->get_Type() && !ti->get_DerivedRef()
+          if (is_at >= num_unnamed && !ti->get_Type() && !ti->get_Template()->get_derived_reference()
             && (tt == Template::TEMPLATE_NOTUSED || tt == Template::TEMPLATE_ERROR)) {
             // NotUsed in the named part => padding
             np->error("Named parameter `%s' out of order",
@@ -12626,7 +12621,7 @@ namespace Ttcn {
       FormalPar *fp = pars_v[i];
       Error_Context cntxt(ti, "In parameter #%lu for `%s'",
         static_cast<unsigned long> (i + 1), fp->get_id().get_dispname().c_str());
-      if (!ti->get_Type() && !ti->get_DerivedRef() && ti->get_Template()
+      if (!ti->get_Type() && !ti->get_Template()->get_derived_reference() && ti->get_Template()
           ->get_templatetype() == Template::TEMPLATE_NOTUSED &&
           fp->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
           fp->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) {
@@ -12643,7 +12638,7 @@ namespace Ttcn {
         }
         def_actualpar->set_my_formalpar(fp);
         p_aplist->add(def_actualpar);
-      } else if (!ti->get_Type() && !ti->get_DerivedRef() && ti->get_Template()
+      } else if (!ti->get_Type() && !ti->get_Template()->get_derived_reference() && ti->get_Template()
           ->get_templatetype() == Template::TEMPLATE_ERROR) {
         ti->error("Parameter not specified");
       } else {
@@ -13003,7 +12998,7 @@ namespace Ttcn {
       refch.prev_state();
       break;
     case AP_TEMPLATE: {
-      Reference *derived_ref = temp->get_DerivedRef();
+      Reference *derived_ref = temp->get_Template()->get_derived_reference();
       if (derived_ref) {
         ActualParList *parlist = derived_ref->get_parlist();
         if (parlist) {
@@ -13674,7 +13669,7 @@ namespace Ttcn {
       str = temp->rearrange_init_code(str, usage_mod);
       Template *t = temp->get_Template();
       if (t->get_my_scope()->get_scope_mod_gen() == usage_mod) {
-        Reference *dref = temp->get_DerivedRef();
+        Reference *dref = temp->get_Template()->get_derived_reference();
         if (dref) {
           expression_struct expr;
           Code::init_expr(&expr);
@@ -14078,7 +14073,7 @@ namespace Ttcn {
           break; }
         case ActualPar::AP_TEMPLATE: {
           TemplateInstance *ti = par->get_TemplateInstance();
-          if (!ti->get_DerivedRef()) {
+          if (!ti->get_Template()->get_derived_reference()) {
             Template *t = ti->get_Template();
             if (t->get_templatetype() == Template::TEMPLATE_REFD) {
               Common::Assignment *t_ass =

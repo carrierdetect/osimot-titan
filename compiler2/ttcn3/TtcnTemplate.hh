@@ -180,6 +180,9 @@ namespace Ttcn {
      *  It starts out as true. TODO find a better name */
     bool flattened;
 
+    // base template, may be null
+    Reference* derived_reference; 
+
     /** Pointer to the base template (or template field) that this
      *  template is derived from. It is set in modified templates
      *  (including in-line modified templates) and only if the
@@ -305,6 +308,9 @@ namespace Ttcn {
 
     void set_ifpresent(bool p_ifpr) { is_ifpresent = p_ifpr; }
     bool get_ifpresent() const { return is_ifpresent; }
+
+    void set_derived_reference(Reference* p_ref) { derived_reference = p_ref; }
+    Reference* get_derived_reference() const { return derived_reference; }
 
     void set_base_template(Template *p_base) { base_template = p_base; }
     Template *get_base_template() const { return base_template; }
@@ -463,6 +469,11 @@ namespace Ttcn {
     bool chk_restriction_refd(const char* definition_name,
       template_restriction_t template_restriction, const Location* usage_loc);
   public:
+    /** Checks the derived reference against \a governor.
+     *  If \a governor is NULL it is checked against the \a type member.
+     *  Returns the type that shall be considered when checking
+     *  \a template_body. */
+    Type* chk_derived_ref(Type* governor);
     /** Checks if this template conforms to the restriction, return value:
      *  false = always satisfies restriction -> no runtime check needed or
      *          never satisfies restriction -> compiler error(s)
@@ -611,7 +622,6 @@ namespace Ttcn {
   class TemplateInstance : public Node, public Location {
   private: // all pointers owned
     Type      *type; // type before the colon, may be null
-    Reference *derived_reference; // base template, may be null
     Template  *template_body; // must not be null
     char* last_gen_expr; // last expression generated from this template instance
     // (used if this template needs to be used multiple times)
@@ -627,7 +637,7 @@ namespace Ttcn {
      * @param p_ref  reference to the base template (for a modified template)
      * @param p_body template body (must not be NULL)
      */
-    TemplateInstance(Type *p_type, Reference *p_ref, Template *p_body);
+    TemplateInstance(Type *p_type, Template *p_body);
     ~TemplateInstance();
 
     virtual TemplateInstance *clone() const;
@@ -635,7 +645,6 @@ namespace Ttcn {
     virtual void set_my_scope(Scope *p_scope);
 
     Type*      get_Type()       const { return type; }
-    Reference* get_DerivedRef() const { return derived_reference; }
     Template*  get_Template()   const { return template_body; }
     char* get_last_gen_expr()  const { return last_gen_expr; }
     // it can return null pointer
@@ -661,11 +670,6 @@ namespace Ttcn {
     /** Checks the member \a type (if present) against \a governor.
      *  Returns the type that shall be considered in further checks. */
     Type *chk_Type(Type *governor);
-    /** Checks the derived reference against \a governor.
-     *  If \a governor is NULL it is checked against the \a type member.
-     *  Returns the type that shall be considered when checking
-     *  \a template_body. */
-    Type *chk_DerivedRef(Type *governor);
     /** Checks for circular references. */
     void chk_recursions(ReferenceChain& refch);
 
@@ -710,7 +714,7 @@ namespace Ttcn {
     Value* get_specific_value() const;
 
     bool is_only_specific_value() const {
-      return (derived_reference==NULL &&
+      return (template_body->get_derived_reference()==NULL &&
         template_body->get_templatetype()==Template::SPECIFIC_VALUE &&
         !template_body->is_length_restricted() &&
         !template_body->get_ifpresent());

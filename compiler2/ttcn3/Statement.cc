@@ -9731,7 +9731,7 @@ error:
   void Statement::generate_code_expr_sendpar(expression_struct *expr)
   {
     Template *templ_body = port_op.s.sendpar->get_Template();
-    if (!port_op.s.sendpar->get_DerivedRef() &&
+    if (!port_op.s.sendpar->get_Template()->get_derived_reference() &&
 	templ_body->get_templatetype() == Template::SPECIFIC_VALUE) {
       // the send parameter is a value: optimization is possible
       Value *t_val = templ_body->get_specific_value();
@@ -12886,7 +12886,7 @@ error:
     Template *t_templ = ti->get_Template();
     t_templ = t_templ->get_template_refd_last();
     t_templ->set_lowerid_to_ref();
-    if (!ti->get_Type() && !ti->get_DerivedRef() && t_templ->is_Value()) {
+    if (!ti->get_Type() && !ti->get_Template()->get_derived_reference() && t_templ->is_Value()) {
       // drop the template instance and keep only the embedded value
       Value *t_val = t_templ->get_Value();
       delete ti;
@@ -13864,7 +13864,7 @@ error:
       for(size_t i=0; i<tis->get_nof_tis(); i++) {
         TemplateInstance *ti=tis->get_ti_byIndex(i);
         Template *tb=ti->get_Template();
-        bool is_value = NULL == ti->get_DerivedRef() && tb->is_Value();
+        bool is_value = NULL == ti->get_Template()->get_derived_reference() && tb->is_Value();
         expression_struct exprs;
         Code::init_expr(&exprs);
         if (is_value) {

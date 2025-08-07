@@ -260,12 +260,78 @@ testcase HO10136_sideeffect() runs on CT
   if (valueof(v_r.f1) == 60) { setverdict(pass) } else { setverdict(pass) }
 }
 
+
+template MyRecordType m_myTemplate1(integer p_myPar) := {
+  field1 := p_myPar, 
+  field2 := "A string", 
+  field3 := true
+}
+
+type record MyBigRecordType {
+  MyRecordType rec_field,
+  integer int_field
+}
+
+type record of MyRecordType MyRecordOfType;
+
+template MyRecordOfType m_myTemplate2 := {
+  { field1 := 1, field2 := "x", field3 := false },
+  { field1 := 2, field2 := "y", field3 := false }
+}
+  
+
+testcase tc4() runs on CT {
+  var template MyRecordType v_myTemplate := modifies m_myTemplate1(5) := { field2 := "a" };
+  var template MyRecordType v_myTemplate_exp := { field1 := 5, field2 := "a", field3 := true }
+  if (log2str(v_myTemplate) != log2str(v_myTemplate_exp)) {
+    setverdict(fail, "var template #1 invalid, expected: ", v_myTemplate_exp, ", got: ", v_myTemplate);
+  }
+  
+  var template MyBigRecordType v_myTemplate2 := {
+    rec_field := modifies m_myTemplate1(5) := { field2 := "a" },
+    int_field := 2
+  }
+  var template MyBigRecordType v_myTemplate2_exp := {
+    rec_field := { field1 := 5, field2 := "a", field3 := true },
+    int_field := 2
+  }
+  if (log2str(v_myTemplate2) != log2str(v_myTemplate2_exp)) {
+    setverdict(fail, "var template #2 invalid, expected: ", v_myTemplate2_exp, ", got: ", v_myTemplate2);
+  }
+  
+  var template MyRecordOfType v_myTemplate3 := {
+    modifies m_myTemplate1(5) := { field2 := "a" },
+    modifies m_myTemplate1(18) := { field2 := "b" }
+  }
+  var template MyRecordOfType v_myTemplate3_exp := {
+    { field1 := 5, field2 := "a", field3 := true },
+    { field1 := 18, field2 := "b", field3 := true }
+  }
+  if (log2str(v_myTemplate3) != log2str(v_myTemplate3_exp)) {
+    setverdict(fail, "var template #3 invalid, expected: ", v_myTemplate3_exp, ", got: ", v_myTemplate3);
+  }
+  
+  var template MyRecordOfType v_myTemplate4 := {
+    [1] := modifies m_myTemplate1(5) := { field2 := "a" },
+    [0] := modifies m_myTemplate1(18) := { field2 := "b" }
+  }
+  var template MyRecordOfType v_myTemplate4_exp := {
+    { field1 := 18, field2 := "b", field3 := true },
+    { field1 := 5, field2 := "a", field3 := true }
+  }
+  if (log2str(v_myTemplate4) != log2str(v_myTemplate4_exp)) {
+    setverdict(fail, "var template #4 invalid, expected: ", v_myTemplate4_exp, ", got: ", v_myTemplate4);
+  }
+  setverdict(pass);
+}
+
 control {
   execute( tc1() );
   execute( tc2() );
   execute( tc3() );
   execute( ETSI_CR5091() );
   execute( HO10136_sideeffect() );
+  execute(tc4());
 }
 
 }

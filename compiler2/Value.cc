@@ -3213,7 +3213,7 @@ namespace Common {
           Ttcn::Templates* ts = new Ttcn::Templates;
           for (size_t i = 0; i < ap_list->get_nof_tis(); ++i) {
             Ttcn::TemplateInstance* ti_i = ap_list->get_tis()->steal_ti_byIndex(i);
-            if (ti_i->get_Type() != NULL || ti_i->get_DerivedRef() != NULL) {
+            if (ti_i->get_Type() != NULL || ti_i->get_Template()->get_derived_reference() != NULL) {
               error("Explicit type specifications and in-line modified templates are not allowed in an "
                 "enumerated item's value list");
               delete ti_i;
@@ -3224,8 +3224,7 @@ namespace Common {
             ti_i->release();
             delete ti_i;
           }
-          ti_main = new Ttcn::TemplateInstance(NULL, NULL,
-            new Ttcn::Template(Ttcn::Template::VALUE_LIST, ts));
+          ti_main = new Ttcn::TemplateInstance(NULL, new Ttcn::Template(Ttcn::Template::VALUE_LIST, ts));
           ti_main->set_my_scope(get_my_scope());
           ti_main->set_fullname(get_fullname());
           ti_main->set_location(*ap_list);
@@ -3742,7 +3741,7 @@ namespace Common {
       return true;
     case V_EXPR:
       if (u.expr.v_optype == OPTYPE_VALUEOF && !u.expr.ti1->get_Type() &&
-         !u.expr.ti1->get_DerivedRef()) {
+         !u.expr.ti1->get_Template()->get_derived_reference()) {
 	return u.expr.ti1->get_Template()->is_undef_lowerid();
       }
       // no break
@@ -3804,14 +3803,14 @@ namespace Common {
       case OPTYPE_REPLACE:
       case OPTYPE_TTCN2STRING:
       case OPTYPE_ISTEMPLATEKIND:
-        if (!u.expr.ti1->get_Type() && !u.expr.ti1->get_DerivedRef()) {
+        if (!u.expr.ti1->get_Type() && !u.expr.ti1->get_Template()->get_derived_reference()) {
           Error_Context cntxt(u.expr.ti1->get_Template(),
                               "In the operand of operation `%s'",
                               get_opname());
           u.expr.ti1->get_Template()->set_lowerid_to_ref();
         }
         if (u.expr.v_optype==OPTYPE_REGEXP) {
-          if (!u.expr.t2->get_Type() && !u.expr.t2->get_DerivedRef()) {
+          if (!u.expr.t2->get_Type() && !u.expr.t2->get_Template()->get_derived_reference()) {
             Error_Context cntxt(u.expr.t2->get_Template(),
                                "In the operand of operation `%s'",
                                get_opname());
@@ -3819,7 +3818,7 @@ namespace Common {
           }
         }
         if (u.expr.v_optype==OPTYPE_REPLACE) {
-          if (!u.expr.ti4->get_Type() && !u.expr.ti4->get_DerivedRef()) {
+          if (!u.expr.ti4->get_Type() && !u.expr.ti4->get_Template()->get_derived_reference()) {
             Error_Context cntxt(u.expr.ti4->get_Template(),
                                 "In the operand of operation `%s'",
                                 get_opname());
@@ -5860,7 +5859,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     bool self_ref = false;
     ti->chk(type, object_instance_allowed ? OBJECT_ALLOWED : OBJECT_NOT_ALLOWED,
       OUT_INOUT_PAR_ALLOWED, NOT_CLASS_MEMBER_INIT, port_allowed);
-    if (exp_val != Type::EXPECTED_TEMPLATE && ti->get_DerivedRef()) {
+    if (exp_val != Type::EXPECTED_TEMPLATE && ti->get_Template()->get_derived_reference()) {
       ti->error("Reference to a %s value was expected instead of an in-line "
 	"modified template",
         exp_val == Type::EXPECTED_CONSTANT ? "constant" : "static");
@@ -10308,7 +10307,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;}
     case OPTYPE_ISVALUE: {
       if(is_unfoldable()) break;
-      bool is_singleval = !u.expr.ti1->get_DerivedRef()
+      bool is_singleval = !u.expr.ti1->get_Template()->get_derived_reference()
       	&& u.expr.ti1->get_Template()->is_Value();
       if (is_singleval) {
         Value * other_val = u.expr.ti1->get_Template()->get_Value();
@@ -10329,7 +10328,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       u.val_bool = b;
       break; }
     case OPTYPE_VALUEOF: // ti1 [subrefs2]
-      if (!u.expr.ti1->get_DerivedRef() &&
+      if (!u.expr.ti1->get_Template()->get_derived_reference() &&
           u.expr.ti1->get_Template()->is_Value() &&
           !u.expr.ti1->get_Type()) {
         // FIXME actually if the template instance has a type
@@ -10944,7 +10943,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         return u.expr.v1->is_unfoldable(refch, exp_val);
       case OPTYPE_ISBOUND: /*{
         //TODO once we have the time for it make isbound foldable.
-        if (u.expr.ti1->get_DerivedRef() != 0) return true;
+        if (u.expr.ti1->get_Template()->get_derived_reference() != 0) return true;
         Template* temp = u.expr.ti1->get_Template();
         if (temp->get_templatetype() == Template::SPECIFIC_VALUE) {
           Value* specificValue = temp->get_specific_value();
@@ -10964,7 +10963,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       case OPTYPE_ISVALUE:  // ti1
 	// fallthrough
       case OPTYPE_LENGTHOF: // ti1
-        return u.expr.ti1->get_DerivedRef() != 0
+        return u.expr.ti1->get_Template()->get_derived_reference() != 0
 	  || u.expr.ti1->get_Template()->get_templatetype()
 	     != Template::SPECIFIC_VALUE
 	  || u.expr.ti1->get_Template()->get_specific_value()
@@ -16028,7 +16027,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if (param_governor==NULL) FATAL_ERROR("Value::generate_code_expr_expr()");
       param_governor = param_governor->get_type_refd_last();
       expr->expr = mputstr(expr->expr, "ttcn_to_string(");
-      if (!u.expr.ti1->get_DerivedRef() && !u.expr.ti1->get_Type() &&
+      if (!u.expr.ti1->get_Template()->get_derived_reference() && !u.expr.ti1->get_Type() &&
           u.expr.ti1->get_Template()->is_Value()) {
         Value* v = u.expr.ti1->get_Template()->get_Value();
         delete u.expr.ti1;

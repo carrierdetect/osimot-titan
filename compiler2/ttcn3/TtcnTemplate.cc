@@ -124,6 +124,7 @@ namespace Ttcn {
 //    default:
 //      FATAL_ERROR("Template::Template()");
     }
+    derived_reference = p.derived_reference ? p.derived_reference->clone() : 0;
     length_restriction =
       p.length_restriction ? p.length_restriction->clone() : 0; // FATAL_ERR
   }
@@ -202,11 +203,17 @@ namespace Ttcn {
 //    default:
 //      FATAL_ERROR("Template::clean_up()");
     }
+    delete derived_reference;
   }
 
   string Template::create_stringRepr()
   {
     string ret_val;
+    if (derived_reference != NULL) {
+      ret_val += "modifies ";
+      ret_val += derived_reference->get_dispname();
+      ret_val += " := ";
+    }
     switch (templatetype) {
     case TEMPLATE_ERROR:
       ret_val += "<erroneous template>";
@@ -401,7 +408,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     switch (tt) {
@@ -420,7 +427,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(TEMPLATE_ERROR), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (!v) FATAL_ERROR("Template::Template()");
@@ -461,7 +468,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if(!p_ref) FATAL_ERROR("Template::Template()");
@@ -491,7 +498,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     switch (tt) {
@@ -523,7 +530,7 @@ namespace Ttcn {
   : GovernedSimple(S_TEMPLATE)
   , templatetype(ALL_FROM), my_governor(0), length_restriction(0)
   , is_ifpresent(false), specific_value_checked(false)
-  , has_permutation(false), flattened(true), base_template(0), fp_list(0),
+  , has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     u.all_from = t;
@@ -536,7 +543,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(NAMED_TEMPLATE_LIST), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (!nts) FATAL_ERROR("Template::Template()");
@@ -548,7 +555,7 @@ namespace Ttcn {
       templatetype(INDEXED_TEMPLATE_LIST), my_governor(0),
       length_restriction(0), is_ifpresent(false),
       specific_value_checked(false), has_permutation(false), flattened(true),
-      base_template(0), fp_list(0), force_gen_temp(false)
+      derived_reference(NULL), base_template(0), fp_list(0), force_gen_temp(false)
   {
     if (!its) FATAL_ERROR("Template::Template()");
     u.indexed_templates = its;
@@ -566,7 +573,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(VALUE_RANGE), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (!vr) FATAL_ERROR("Template::Template()");
@@ -577,7 +584,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(tt), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     switch (tt) {
@@ -596,7 +603,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(CSTR_PATTERN), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (!p_ps) FATAL_ERROR("Template::Template()");
@@ -607,7 +614,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(DECODE_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (ti == NULL) {
@@ -621,7 +628,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(IMPLICATION_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (prec == NULL || imp_t == NULL) {
@@ -630,7 +637,7 @@ namespace Ttcn {
     // Creating a TemplateInstance with just a template body for now.
     // The parser adds the precondition's type indicator and derived reference (if it has either)
     // to the TemplateInstance containing this template. They will be moved during semantic analysis.
-    u.implication.precondition = new TemplateInstance(NULL, NULL, prec);
+    u.implication.precondition = new TemplateInstance(NULL, prec);
     u.implication.precondition->set_location(*prec);
     u.implication.implied_template = imp_t;
   }
@@ -639,7 +646,7 @@ namespace Ttcn {
     : GovernedSimple(S_TEMPLATE),
       templatetype(DYNAMIC_MATCH), my_governor(0), length_restriction(0),
       is_ifpresent(false), specific_value_checked(false),
-      has_permutation(false), flattened(true), base_template(0), fp_list(0),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
       force_gen_temp(false)
   {
     if (block == NULL) {
@@ -748,6 +755,9 @@ namespace Ttcn {
 //    default:
 //      FATAL_ERROR("Template::set_fullname()");
     }
+    if (derived_reference != NULL) {
+      derived_reference->set_fullname(p_fullname + ".<derived_reference>");
+    }
     if (length_restriction)
       length_restriction->set_fullname(p_fullname + ".<length_restriction>");
   }
@@ -823,6 +833,9 @@ namespace Ttcn {
       break;
 //    default:
 //      FATAL_ERROR("Template::set_my_scope()");
+    }
+    if (derived_reference != NULL) {
+      derived_reference->set_my_scope(p_scope);
     }
     if (length_restriction) length_restriction->set_my_scope(p_scope);
   }
@@ -956,6 +969,9 @@ namespace Ttcn {
       break;
     default:
       break;
+    }
+    if (derived_reference != NULL) {
+      derived_reference->set_code_section(p_code_section);
     }
     if (length_restriction)
       length_restriction->set_code_section(p_code_section);
@@ -1295,6 +1311,12 @@ namespace Ttcn {
   Type *Template::get_expr_governor(Type::expected_value_t exp_val)
   {
     if (my_governor) return my_governor;
+    if (derived_reference != NULL) {
+      Type* ret_val = chk_derived_ref(NULL);
+      if (ret_val != NULL) {
+        return ret_val;
+      }
+    }
     switch (templatetype) {
     case SPECIFIC_VALUE:
       return u.specific_value->get_expr_governor(exp_val);
@@ -2752,6 +2774,57 @@ end:
 
   void Template::chk_immutability()
   {
+    if (derived_reference != NULL) {
+      int asstype = derived_reference->get_refd_assignment()->get_asstype();
+      switch (asstype) {
+        case Common::Assignment::A_TYPE:           /**< type */
+        case Common::Assignment::A_CONST:          /**< value (const) */
+        case Common::Assignment::A_UNDEF:          /**< undefined/undecided (ASN.1) */
+        case Common::Assignment::A_ERROR:          /**< erroneous; the kind cannot be deduced (ASN.1) */
+        case Common::Assignment::A_OC:             /**< information object class (ASN.1) */
+        case Common::Assignment::A_OBJECT:         /**< information object (ASN.1) */
+        case Common::Assignment::A_OS:             /**< information object set (ASN.1) */
+        case Common::Assignment::A_VS:             /**< value set (ASN.1) */
+        case Common::Assignment::A_EXT_CONST:      /**< external constant (TTCN-3) */
+        case Common::Assignment::A_MODULEPAR:      /**< module parameter (TTCN-3) */
+        case Common::Assignment::A_MODULEPAR_TEMP: /**< template module parameter */
+        case Common::Assignment::A_VAR:            /**< variable (TTCN-3) */
+        case Common::Assignment::A_EXCEPTION:      /**< exception (TTCN-3) */
+        case Common::Assignment::A_VAR_TEMPLATE:   /**< template variable: dynamic template (TTCN-3) */
+        case Common::Assignment::A_TIMER:          /**< timer (TTCN-3) */
+        case Common::Assignment::A_PORT:           /**< port (TTCN-3) */
+        case Common::Assignment::A_ALTSTEP:        /**< altstep (TTCN-3) */
+        case Common::Assignment::A_TESTCASE:       /**< testcase Common::Assignment::(TTCN-3) */
+        case Common::Assignment::A_PAR_TIMER:      /**< formal parameter (timer) (TTCN-3) */
+        case Common::Assignment::A_PAR_PORT:        /**< formal parameter (port) (TTCN-3) */
+        case Common::Assignment::A_FUNCTION:       /**< function without return type (TTCN-3) */
+        case Common::Assignment::A_FUNCTION_RVAL:  /**< function that returns a value (TTCN-3) */
+        case Common::Assignment::A_FUNCTION_RTEMP: /**< function that returns a template (TTCN-3) */
+        case Common::Assignment::A_EXT_FUNCTION:   /**< external function without return type (TTCN-3) */
+        case Common::Assignment::A_EXT_FUNCTION_RVAL:  /**< ext. func that returns a value (TTCN-3) */
+        case Common::Assignment::A_EXT_FUNCTION_RTEMP: /**< ext. func that returns a template (TTCN-3) */
+          break;
+        case Common::Assignment::A_TEMPLATE:       /**< template (TTCN-3) */
+          if (derived_reference->get_parlist() != NULL) {
+            derived_reference->get_parlist()->chk_immutability();
+          }
+          break;
+        case Common::Assignment::A_PAR_VAL:        /**< formal parameter (value) (TTCN-3) */
+        case Common::Assignment::A_PAR_VAL_IN:     /**< formal parameter (in value) (TTCN-3) */
+        case Common::Assignment::A_PAR_VAL_OUT:    /**< formal parameter (out value) (TTCN-3) */
+        case Common::Assignment::A_PAR_VAL_INOUT:  /**< formal parameter (inout value) (TTCN-3) */
+        case Common::Assignment::A_PAR_TEMPL_IN:   /**< formal parameter ([in] template) (TTCN-3) */
+        case Common::Assignment::A_PAR_TEMPL_OUT:  /**< formal parameter (out template) (TTCN-3) */
+        case Common::Assignment::A_PAR_TEMPL_INOUT:/**< formal parameter (inout template) (TTCN-3) */
+          if (derived_reference->get_refd_assignment()->get_eval_type() == FUZZY_EVAL) {
+            warning("Fuzzy parameter '%s' may change (during) the actual snapshot.",
+              derived_reference->get_dispname().c_str());
+          }
+          break;
+        default:
+          FATAL_ERROR("Template::chk_expr_immutability()");
+      }
+    }
     switch (templatetype) {
       case TEMPLATE_ERROR:   /**< erroneous template */
       case TEMPLATE_NOTUSED: /**< not used symbol (-) */
@@ -3637,6 +3710,83 @@ end:
     return needs_runtime_check;
   }
 
+  Type* Template::chk_derived_ref(Type* governor)
+  {
+    if (derived_reference == NULL) {
+      return governor;
+    }
+    Error_Context cntxt(derived_reference, "In derived reference");
+    Common::Assignment *ass = derived_reference->get_refd_assignment();
+    // the base template reference must not have sub-references
+    if (derived_reference->get_subrefs() != NULL) {
+      FATAL_ERROR("Template::chk_derived_ref()");
+    }
+    bool set_bt = false;
+    if (ass == NULL) {
+      goto error;
+    }
+    switch (ass->get_asstype()) {
+    case Common::Assignment::A_TEMPLATE:
+      set_bt = true;
+      // no break
+    case Common::Assignment::A_MODULEPAR_TEMP:
+    case Common::Assignment::A_VAR_TEMPLATE:
+    case Common::Assignment::A_PAR_TEMPL_IN:
+    case Common::Assignment::A_PAR_TEMPL_OUT:
+    case Common::Assignment::A_PAR_TEMPL_INOUT:
+    case Common::Assignment::A_FUNCTION_RTEMP:
+    case Common::Assignment::A_EXT_FUNCTION_RTEMP:
+    case Common::Assignment::A_CONTROL_RTEMP: {
+      if (governor == NULL) {
+        governor = my_governor;
+      }
+      Type* base_template_type = ass->get_Type();
+      if (governor != NULL) {
+        TypeCompatInfo info(get_template_refd_last()->get_my_scope()->get_scope_mod(),
+          governor, my_governor, true, false);
+        TypeChain l_chain;
+        TypeChain r_chain;
+        if (!governor->is_compatible(base_template_type, &info, this, &l_chain, &r_chain)) {
+          if (info.is_subtype_error()) {
+            derived_reference->error("%s", info.get_subtype_error().c_str());
+          }
+          else if (!info.is_erroneous()) {
+            derived_reference->error("Base template `%s' has incompatible type: `%s' was expected instead of `%s'",
+              ass->get_fullname().c_str(), governor->get_typename().c_str(), base_template_type->get_typename().c_str());
+          }
+          else {
+            derived_reference->error("%s", info.get_error_str_str().c_str());
+          }
+          // if explicit type specification is omitted
+          // check the template body against the type of the base template
+          if (my_governor == NULL) {
+            governor = base_template_type;
+          }
+          set_bt = false;
+        }
+        else {
+          if (info.needs_conversion()) {
+            set_needs_conversion();
+          }
+        }
+      }
+      else {
+        governor = base_template_type;
+      }
+      break; }
+    default:
+      derived_reference->error("Reference to a template was expected instead of %s", ass->get_description().c_str());
+      goto error;
+    }
+    if (set_bt) set_base_template(ass->get_Template());
+    return governor;
+  error:
+    // drop the erroneous derived_reference to avoid further errors
+    delete derived_reference;
+    derived_reference = NULL;
+    return governor;
+  }
+
   bool Template::chk_restriction(const char* definition_name,
                                  template_restriction_t template_restriction,
                                  const Location* usage_loc)
@@ -3825,6 +3975,9 @@ end:
   
   void Template::chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method)
   {
+    if (derived_reference != NULL) {
+      derived_reference->chk_defpar_in_class(default_ctor, in_base_call, in_method);
+    }
     switch (templatetype) {
     case SPECIFIC_VALUE:
       u.specific_value->chk_defpar_in_class(default_ctor, in_base_call, in_method);
@@ -3913,6 +4066,9 @@ end:
 
   void Template::chk_class_member(ClassTypeBody* p_class)
   {
+    if (derived_reference != NULL) {
+      derived_reference->chk_class_member(p_class);
+    }
     switch (templatetype) {
     case SPECIFIC_VALUE:
       u.specific_value->chk_class_member(p_class);
@@ -4001,6 +4157,9 @@ end:
 
   bool Template::contains_compvar()
   {
+    if (derived_reference != NULL && derived_reference->contains_compvar()) {
+      return true;
+    }
     if (length_restriction != NULL) {
       if (length_restriction->get_is_range()) {
         if (length_restriction->get_lower_value()->contains_compvar() ||
@@ -4081,6 +4240,9 @@ end:
 
   bool Template::has_out_par()
   {
+    if (derived_reference != NULL && derived_reference->has_out_par()) {
+      return true;
+    }
     if (length_restriction != NULL) {
       if (length_restriction->get_is_range()) {
         if (length_restriction->get_lower_value()->has_out_par() ||
@@ -4326,6 +4488,9 @@ end:
 
   void Template::set_gen_class_defpar_prefix()
   {
+    if (derived_reference != NULL) {
+      derived_reference->set_gen_class_defpar_prefix();
+    }
     switch (templatetype) {
     case SPECIFIC_VALUE:
       u.specific_value->set_gen_class_defpar_prefix();
@@ -4414,6 +4579,9 @@ end:
 
   void Template::set_gen_class_base_call_postfix()
   {
+    if (derived_reference != NULL) {
+      derived_reference->set_gen_class_base_call_postfix();
+    }
     switch (templatetype) {
     case SPECIFIC_VALUE:
       u.specific_value->set_gen_class_base_call_postfix();
@@ -4571,7 +4739,7 @@ end:
   {
     // Only templates without extra matching attributes can be directly
     // represented in a C++ expression.
-    if (!length_restriction && !is_ifpresent
+    if (derived_reference == NULL && length_restriction == NULL && !is_ifpresent
         && template_restriction == TR_NONE) {
       if (has_out_par()) {
         set_force_gen_temp();
@@ -4693,6 +4861,13 @@ end:
     if (my_governor != NULL && my_governor->is_address()) {
       name_addr += string("()");
     }
+    if (derived_reference != NULL) {
+      expression_struct_t expr;
+      Code::init_expr(&expr);
+      expr.expr = mprintf("%s = ", name_addr.c_str());
+      derived_reference->generate_code(&expr);
+      str = Code::merge_free_expr(str, &expr);
+    }
     switch (templatetype) {
     case OMIT_VALUE:
     case ANY_VALUE:
@@ -4788,6 +4963,37 @@ end:
       return str;
     }
     RecursionTracker tracker(this);
+
+    if (derived_reference) {
+      ActualParList* actual_parlist = derived_reference->get_parlist();
+      Common::Assignment* ass = derived_reference->get_refd_assignment();
+      if (ass == NULL) {
+        FATAL_ERROR("Template::rearrange_init_code()");
+      }
+      if (actual_parlist != NULL) {
+        str = actual_parlist->rearrange_init_code(str, usage_mod);
+      }
+      if (ass->get_asstype() == Common::Assignment::A_TEMPLATE) {
+        Template* t = ass->get_Template();
+        FormalParList* formal_parlist = ass->get_FormalParList();
+        if (formal_parlist != NULL) {
+          // the referred template is parameterized
+          // the embedded referenced templates shall be visited
+          str = t->rearrange_init_code(str, usage_mod);
+          // the constants used for default values have to be initialized now
+          if (ass->get_my_scope()->get_scope_mod_gen() == usage_mod) {
+            str = formal_parlist->generate_code_defval(str);
+          }
+        }
+        else {
+          // the referred template is not parameterized
+          // its entire body has to be initialized now
+          if (ass->get_my_scope()->get_scope_mod_gen() == usage_mod) {
+            str = t->generate_code_init(str, t->get_lhs_name().c_str());
+          }
+        }
+      }
+    }
 
     switch (templatetype) {
     case SPECIFIC_VALUE:
@@ -6270,12 +6476,12 @@ compile_time:
     
     // generate the decoding target into a temporary
     string target_tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
-    if (u.dec_match.target->get_DerivedRef() != NULL) {
+    if (u.dec_match.target->get_Template()->get_derived_reference() != NULL) {
       // it's a derived reference: initialize the decoding target with the
       // base template first
       expression_struct ref_expr;
       Code::init_expr(&ref_expr);
-      u.dec_match.target->get_DerivedRef()->generate_code(&ref_expr);
+      u.dec_match.target->get_Template()->get_derived_reference()->generate_code(&ref_expr);
       if (ref_expr.preamble != NULL) {
         str = mputstr(str, ref_expr.preamble);
       }
@@ -6607,8 +6813,9 @@ compile_time:
 
   bool Template::has_single_expr()
   {
-    if (length_restriction || is_ifpresent || get_needs_conversion())
+    if (derived_reference != NULL || length_restriction != NULL || is_ifpresent || get_needs_conversion()) {
       return false;
+    }
     switch (templatetype) {
     case OMIT_VALUE:
     case ANY_VALUE:
@@ -6784,6 +6991,10 @@ compile_time:
 
   void Template::dump(unsigned level) const
   {
+    if (derived_reference != NULL) {
+      DEBUG(level, "modifies:");
+      derived_reference->dump(level + 1);
+    }
     DEBUG(level, "%s", get_templatetype_str());
     switch (templatetype) {
     case TEMPLATE_ERROR:
@@ -6891,14 +7102,12 @@ compile_time:
     : Node(p), Location(p)
   {
     type = p.type ? p.type->clone() : 0;
-    derived_reference = p.derived_reference ? p.derived_reference->clone() : 0;
     template_body = p.template_body->clone();
     last_gen_expr = p.last_gen_expr ? mcopystr(p.last_gen_expr) : NULL;
   }
 
-  TemplateInstance::TemplateInstance(Type *p_type, Reference *p_ref,
-    Template *p_body) : Node(), Location(), type(p_type),
-    derived_reference(p_ref), template_body(p_body), last_gen_expr(NULL)
+  TemplateInstance::TemplateInstance(Type *p_type, Template *p_body)
+   : Node(), Location(), type(p_type), template_body(p_body), last_gen_expr(NULL)
   {
     if (!p_body) FATAL_ERROR("TemplateInstance::TemplateInstance()");
     if (type) type->set_ownertype(Type::OT_TEMPLATE_INST, this);
@@ -6907,7 +7116,6 @@ compile_time:
    TemplateInstance::~TemplateInstance()
    {
      delete type;
-     delete derived_reference;
      delete template_body;
      Free(last_gen_expr);
    }
@@ -6915,7 +7123,6 @@ compile_time:
    void TemplateInstance::release()
    {
      type = 0;
-     derived_reference = 0;
      template_body = 0;
    }
 
@@ -6938,15 +7145,12 @@ compile_time:
   {
     Node::set_fullname(p_fullname);
     if (type) type->set_fullname(p_fullname + ".<type>");
-    if (derived_reference)
-      derived_reference->set_fullname(p_fullname + ".<derived_reference>");
     template_body->set_fullname(p_fullname);
   }
 
   void TemplateInstance::set_my_scope(Scope *p_scope)
   {
     if (type) type->set_my_scope(p_scope);
-    if (derived_reference) derived_reference->set_my_scope(p_scope);
     template_body->set_my_scope(p_scope);
   }
 
@@ -6961,10 +7165,6 @@ compile_time:
   Type *TemplateInstance::get_expr_governor(Type::expected_value_t exp_val)
   {
     if (type) return type;
-    if (derived_reference) {
-      Type *ret_val = chk_DerivedRef(0);
-      if (ret_val) return ret_val;
-    }
     return template_body->get_expr_governor(exp_val);
   }
 
@@ -6974,15 +7174,9 @@ compile_time:
   {
     if (!governor) FATAL_ERROR("TemplateInstance::chk()");
     if (template_body->get_templatetype() == Template::IMPLICATION_MATCH) {
-      // HACK: in case of an implication match template the type indicator and
-      // derived reference are meant for the precondition (i.e. first argument) of
-      // the implication match, and not for the resulting template
-      // (due to parser limitations)
-      if (derived_reference != NULL) {
-        template_body->get_precondition()->derived_reference = derived_reference;
-        template_body->get_precondition()->join_location(*derived_reference);
-        derived_reference = NULL;
-      }
+      // HACK: in case of an implication match template the type indicator is
+      // meant for the precondition (i.e. first argument) of the implication match,
+      // and not for the resulting template (due to parser limitations)
       if (type != NULL) {
         template_body->get_precondition()->type = type;
         template_body->get_precondition()->join_location(*type);
@@ -6990,12 +7184,10 @@ compile_time:
       }
     }
     governor = chk_Type(governor);
-    governor = chk_DerivedRef(governor);
     template_body->set_my_governor(governor);
     governor->chk_this_template_ref(template_body);
     governor->chk_this_template_generic(template_body,
-      (derived_reference != 0 ? INCOMPLETE_ALLOWED : INCOMPLETE_NOT_ALLOWED),
-      OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT,
+      INCOMPLETE_NOT_ALLOWED, OMIT_ALLOWED, ANY_OR_OMIT_ALLOWED, SUB_CHK, out_inout_par_allowed, NOT_IMPLICIT_OMIT,
       class_member_init, allow_object_instance, 0, port_allowed);
   }
 
@@ -7030,74 +7222,6 @@ compile_time:
     }
   }
 
-  Type *TemplateInstance::chk_DerivedRef(Type *governor)
-  {
-    if (!derived_reference) return governor;
-    Error_Context cntxt(derived_reference, "In derived reference");
-    Common::Assignment *ass = derived_reference->get_refd_assignment();
-    // the base template reference must not have sub-references
-    if (derived_reference->get_subrefs())
-      FATAL_ERROR("TemplateInstance::chk_DerivedRef()");
-    bool set_bt = false;
-    if (!ass) goto error;
-    switch (ass->get_asstype()) {
-    case Common::Assignment::A_TEMPLATE:
-      set_bt = true;
-      // no break
-    case Common::Assignment::A_MODULEPAR_TEMP:
-    case Common::Assignment::A_VAR_TEMPLATE:
-    case Common::Assignment::A_PAR_TEMPL_IN:
-    case Common::Assignment::A_PAR_TEMPL_OUT:
-    case Common::Assignment::A_PAR_TEMPL_INOUT:
-    case Common::Assignment::A_FUNCTION_RTEMP:
-    case Common::Assignment::A_EXT_FUNCTION_RTEMP:
-    case Common::Assignment::A_CONTROL_RTEMP: {
-      if (!governor) governor = type;
-      Type *base_template_type = ass->get_Type();
-      if (governor) {
-        TypeCompatInfo info(template_body->get_template_refd_last()
-                            ->get_my_scope()->get_scope_mod(), governor, type,
-                            true, false);
-        TypeChain l_chain;
-        TypeChain r_chain;
-        if (!governor->is_compatible(base_template_type, &info, this, &l_chain,
-                                     &r_chain)) {
-          if (info.is_subtype_error()) {
-            derived_reference->error("%s", info.get_subtype_error().c_str());
-          } else
-          if (!info.is_erroneous()) {
-            derived_reference->error("Base template `%s' has incompatible "
-                                     "type: `%s' was expected instead of `%s'",
-                                     ass->get_fullname().c_str(),
-                                     governor->get_typename().c_str(),
-                                     base_template_type->get_typename().c_str());
-          } else {
-            derived_reference->error("%s", info.get_error_str_str().c_str());
-          }
-          // if explicit type specification is omitted
-          // check the template body against the type of the base template
-          if (!type) governor = base_template_type;
-          set_bt = false;
-        } else {
-          if (info.needs_conversion())
-            template_body->set_needs_conversion();
-        }
-      } else governor = base_template_type;
-      break; }
-    default:
-      derived_reference->error("Reference to a template was expected instead "
-                               "of %s", ass->get_description().c_str());
-      goto error;
-    }
-    if (set_bt) template_body->set_base_template(ass->get_Template());
-    return governor;
-  error:
-    // drop the erroneous derived_reference to avoid further errors
-    delete derived_reference;
-    derived_reference = 0;
-    return governor;
-  }
-
   void TemplateInstance::chk_recursions(ReferenceChain& refch)
   {
     template_body->chk_recursions(refch);
@@ -7120,123 +7244,31 @@ compile_time:
   bool TemplateInstance::chk_restriction(const char* definition_name,
     template_restriction_t template_restriction, const Location* usage_loc)
   {
-    bool needs_runtime_check = false;
-    if (derived_reference) // if modified
-    {
-      Common::Assignment *ass = derived_reference->get_refd_assignment();
-      switch (ass->get_asstype()) {
-      case Common::Assignment::A_TEMPLATE:
-        // already added to template_body as base template by chk_DerivedRef()
-        needs_runtime_check = template_body->chk_restriction(
-          definition_name, template_restriction, usage_loc);
-        break;
-      case Common::Assignment::A_MODULEPAR_TEMP:
-      case Common::Assignment::A_VAR_TEMPLATE:
-      case Common::Assignment::A_EXT_FUNCTION_RTEMP:
-      case Common::Assignment::A_FUNCTION_RTEMP:
-      case Common::Assignment::A_CONTROL_RTEMP:
-      case Common::Assignment::A_PAR_TEMPL_IN:
-      case Common::Assignment::A_PAR_TEMPL_OUT:
-      case Common::Assignment::A_PAR_TEMPL_INOUT: {
-        // create a temporary Template to be added as the base template and
-        // check, remove and delete after checked
-        if (template_body->get_base_template())
-          FATAL_ERROR("TemplateInstance::chk_restriction()");
-        template_body->set_base_template(new Template(Template::TEMPLATE_REFD, derived_reference));
-        needs_runtime_check = template_body->chk_restriction(
-          definition_name, template_restriction, usage_loc);
-        delete template_body->get_base_template();
-        template_body->set_base_template(0);
-      } break;
-      default:
-        break;
-      }
-    } else { // simple
-      needs_runtime_check = template_body->chk_restriction(definition_name,
-                              template_restriction, usage_loc);
-    }
-    return needs_runtime_check;
+    return template_body->chk_restriction(definition_name, template_restriction, usage_loc);
   }
 
   void TemplateInstance::chk_immutability() const {
-      if (derived_reference) {
-        int asstype = ((Reference*)derived_reference)->get_refd_assignment()->get_asstype();
-        switch (asstype) {
-          case Common::Assignment::A_TYPE:           /**< type */
-          case Common::Assignment::A_CONST:          /**< value (const) */
-          case Common::Assignment::A_UNDEF:          /**< undefined/undecided (ASN.1) */
-          case Common::Assignment::A_ERROR:          /**< erroneous; the kind cannot be deduced (ASN.1) */
-          case Common::Assignment::A_OC:             /**< information object class (ASN.1) */
-          case Common::Assignment::A_OBJECT:         /**< information object (ASN.1) */
-          case Common::Assignment::A_OS:             /**< information object set (ASN.1) */
-          case Common::Assignment::A_VS:             /**< value set (ASN.1) */
-          case Common::Assignment::A_EXT_CONST:      /**< external constant (TTCN-3) */
-          case Common::Assignment::A_MODULEPAR:      /**< module parameter (TTCN-3) */
-          case Common::Assignment::A_MODULEPAR_TEMP: /**< template module parameter */
-          case Common::Assignment::A_VAR:            /**< variable (TTCN-3) */
-          case Common::Assignment::A_EXCEPTION:      /**< exception (TTCN-3) */
-          case Common::Assignment::A_VAR_TEMPLATE:   /**< template variable: dynamic template (TTCN-3) */
-          case Common::Assignment::A_TIMER:          /**< timer (TTCN-3) */
-          case Common::Assignment::A_PORT:           /**< port (TTCN-3) */
-          case Common::Assignment::A_ALTSTEP:        /**< altstep (TTCN-3) */
-          case Common::Assignment::A_TESTCASE:       /**< testcase Common::Assignment::(TTCN-3) */
-          case Common::Assignment::A_PAR_TIMER:      /**< formal parameter (timer) (TTCN-3) */
-          case Common::Assignment::A_PAR_PORT:        /**< formal parameter (port) (TTCN-3) */
-          case Common::Assignment::A_FUNCTION:       /**< function without return type (TTCN-3) */
-          case Common::Assignment::A_FUNCTION_RVAL:  /**< function that returns a value (TTCN-3) */
-          case Common::Assignment::A_FUNCTION_RTEMP: /**< function that returns a template (TTCN-3) */
-          case Common::Assignment::A_EXT_FUNCTION:   /**< external function without return type (TTCN-3) */
-          case Common::Assignment::A_EXT_FUNCTION_RVAL:  /**< ext. func that returns a value (TTCN-3) */
-          case Common::Assignment::A_EXT_FUNCTION_RTEMP: /**< ext. func that returns a template (TTCN-3) */
-            break;
-          case Common::Assignment::A_TEMPLATE:       /**< template (TTCN-3) */
-            if(((Reference*)derived_reference)->get_parlist())
-              ((Reference*)derived_reference)->get_parlist()->chk_immutability();
-            break;
-          case Common::Assignment::A_PAR_VAL:        /**< formal parameter (value) (TTCN-3) */
-          case Common::Assignment::A_PAR_VAL_IN:     /**< formal parameter (in value) (TTCN-3) */
-          case Common::Assignment::A_PAR_VAL_OUT:    /**< formal parameter (out value) (TTCN-3) */
-          case Common::Assignment::A_PAR_VAL_INOUT:  /**< formal parameter (inout value) (TTCN-3) */
-          case Common::Assignment::A_PAR_TEMPL_IN:   /**< formal parameter ([in] template) (TTCN-3) */
-          case Common::Assignment::A_PAR_TEMPL_OUT:  /**< formal parameter (out template) (TTCN-3) */
-          case Common::Assignment::A_PAR_TEMPL_INOUT:/**< formal parameter (inout template) (TTCN-3) */
-            if (((Reference*)derived_reference)->get_refd_assignment()->get_eval_type() == FUZZY_EVAL)
-              warning("Fuzzy parameter '%s' may change (during) the actual snapshot.",
-                ((Reference*)derived_reference)->get_dispname().c_str());
-            break;
-          default:
-            FATAL_ERROR("Value::chk_expr_immutability()");
-        }
-      }
-      template_body->chk_immutability();
-    }
+    template_body->chk_immutability();
+  }
 
   void TemplateInstance::chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method)
   {
-    if (derived_reference != NULL) {
-      derived_reference->chk_defpar_in_class(default_ctor, in_base_call, in_method);
-    }
     template_body->chk_defpar_in_class(default_ctor, in_base_call, in_method);
   }
 
   void TemplateInstance::chk_class_member(ClassTypeBody* p_class)
   {
-    if (derived_reference != NULL) {
-      derived_reference->chk_class_member(p_class);
-    }
     template_body->chk_class_member(p_class);
   }
 
   bool TemplateInstance::contains_compvar()
   {
-    return template_body->contains_compvar() ||
-      (derived_reference != NULL && derived_reference->contains_compvar());
+    return template_body->contains_compvar();
   }
 
   bool TemplateInstance::has_out_par()
   {
-    return template_body->has_out_par() ||
-      (derived_reference != NULL && derived_reference->has_out_par());
+    return template_body->has_out_par();
   }
   
   void TemplateInstance::set_force_gen_temp()
@@ -7251,31 +7283,23 @@ compile_time:
 
   void TemplateInstance::set_gen_class_defpar_prefix()
   {
-    if (derived_reference != NULL) {
-      derived_reference->set_gen_class_defpar_prefix();
-    }
     template_body->set_gen_class_defpar_prefix();
   }
 
   void TemplateInstance::set_gen_class_base_call_postfix()
   {
-    if (derived_reference != NULL) {
-      derived_reference->set_gen_class_base_call_postfix();
-    }
     template_body->set_gen_class_base_call_postfix();
   }
 
   bool TemplateInstance::has_single_expr()
   {
-    if (derived_reference) return false;
-    else if (type) return false;
+    if (type) return false;
     else return template_body->has_single_expr();
   }
 
   void TemplateInstance::set_code_section(
     GovernedSimple::code_section_t p_code_section)
   {
-    if (derived_reference) derived_reference->set_code_section(p_code_section);
     template_body->set_code_section(p_code_section);
   }
 
@@ -7304,54 +7328,26 @@ compile_time:
     template_restriction_t template_restriction, bool has_decoded_redirect)
   {
     size_t start_pos = mstrlen(expr->expr);
-    if (derived_reference) {
+    char *expr_backup;
+    if (has_decoded_redirect) {
       // preserve the target expression
-      char *expr_backup = expr->expr;
+      expr_backup = expr->expr;
       // reset the space for the target expression
       expr->expr = NULL;
-      derived_reference->generate_code(expr);
-      // now the C++ equivalent of the base template reference is in expr->expr
+    }
+    template_body->generate_code_expr(expr, template_restriction);
+    if (has_decoded_redirect) {
+      // create a temporary variable and move the template's initialization code
+      // after it
       const string& tmp_id = template_body->get_temporary_id();
       const char *tmp_id_str = tmp_id.c_str();
-      // create a temporary variable and copy the contents of base template
-      // into it
-      expr->preamble = mputprintf(expr->preamble, "%s %s(%s);\n",
+      expr->preamble = mputprintf(expr->preamble, "%s %s = %s;\n",
         template_body->get_my_governor()->get_genname_template(
         template_body->get_my_scope()).c_str(), tmp_id_str, expr->expr);
-      // perform the modifications on the temporary variable
-      expr->preamble = template_body->generate_code_init(expr->preamble,
-        tmp_id_str);
-      // runtime template restriction check
-      if (template_restriction!=TR_NONE)
-        expr->preamble = Template::generate_restriction_check_code(
-          expr->preamble, tmp_id_str, template_restriction);
-      // the base template reference is no longer needed
       Free(expr->expr);
-      // restore the target expression append the name of the temporary
+      // restore the target expression and append the name of the temporary
       // variable to it
       expr->expr = mputstr(expr_backup, tmp_id_str);
-    } else {
-      char *expr_backup;
-      if (has_decoded_redirect) {
-        // preserve the target expression
-        expr_backup = expr->expr;
-        // reset the space for the target expression
-        expr->expr = NULL;
-      }
-      template_body->generate_code_expr(expr, template_restriction);
-      if (has_decoded_redirect) {
-        // create a temporary variable and move the template's initialization code
-        // after it
-        const string& tmp_id = template_body->get_temporary_id();
-        const char *tmp_id_str = tmp_id.c_str();
-        expr->preamble = mputprintf(expr->preamble, "%s %s = %s;\n",
-          template_body->get_my_governor()->get_genname_template(
-          template_body->get_my_scope()).c_str(), tmp_id_str, expr->expr);
-        Free(expr->expr);
-        // restore the target expression and append the name of the temporary
-        // variable to it
-        expr->expr = mputstr(expr_backup, tmp_id_str);
-      }
     }
     size_t end_pos = mstrlen(expr->expr);
     Free(last_gen_expr);
@@ -7360,33 +7356,7 @@ compile_time:
 
   char *TemplateInstance::rearrange_init_code(char *str, Common::Module* usage_mod)
   {
-    if (derived_reference) {
-      ActualParList *actual_parlist = derived_reference->get_parlist();
-      Common::Assignment *ass = derived_reference->get_refd_assignment();
-      if (!ass) FATAL_ERROR("TemplateInstance::rearrange_init_code()");
-      if (actual_parlist) str = actual_parlist->rearrange_init_code(str, usage_mod);
-      if (ass->get_asstype() == Common::Assignment::A_TEMPLATE) {
-        Template *t = ass->get_Template();
-        FormalParList *formal_parlist = ass->get_FormalParList();
-        if (formal_parlist) {
-          // the referred template is parameterized
-          // the embedded referenced templates shall be visited
-          str = t->rearrange_init_code(str, usage_mod);
-          // the constants used for default values have to be initialized now
-          if (ass->get_my_scope()->get_scope_mod_gen() == usage_mod) {
-            str = formal_parlist->generate_code_defval(str);
-          }
-        } else {
-          // the referred template is not parameterized
-          // its entire body has to be initialized now
-          if (ass->get_my_scope()->get_scope_mod_gen() == usage_mod) {
-            str = t->generate_code_init(str, t->get_lhs_name().c_str());
-          }
-        }
-      }
-    }
-    str = template_body->rearrange_init_code(str, usage_mod);
-    return str;
+    return template_body->rearrange_init_code(str, usage_mod);
   }
 
   void TemplateInstance::append_stringRepr(string& str) const
@@ -7394,11 +7364,6 @@ compile_time:
     if (type) {
       str += type->get_typename();
       str += " : ";
-    }
-    if (derived_reference) {
-      str += "modifies ";
-      str += derived_reference->get_dispname();
-      str += " := ";
     }
     str += template_body->get_stringRepr();
   }
@@ -7409,17 +7374,13 @@ compile_time:
       DEBUG(level, "type:");
       type->dump(level + 1);
     }
-    if (derived_reference) {
-      DEBUG(level, "modifies:");
-      derived_reference->dump(level + 1);
-    }
     template_body->dump(level);
   }
 
   Value* TemplateInstance::get_specific_value() const
   {
     if (type) return NULL;
-    if (derived_reference) return NULL;
+    if (template_body->get_derived_reference()) return NULL;
     if (template_body->is_length_restricted() || template_body->get_ifpresent())
       return NULL;
     if (template_body->get_templatetype()!=Template::SPECIFIC_VALUE) return NULL;

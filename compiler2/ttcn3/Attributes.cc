@@ -279,7 +279,7 @@ namespace Ttcn {
       }
     }
 
-    if (tmpl_inst->get_DerivedRef()) {
+    if (tmpl_inst->get_Template()->get_derived_reference()) {
       tmpl_inst->error("Reference to a constant value was expected instead of an in-line modified template");
       type = 0;
       return;
