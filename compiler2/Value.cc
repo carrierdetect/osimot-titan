@@ -9888,9 +9888,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
       break;}
     case OPTYPE_CONCAT: {
-      if(is_unfoldable()) break;
       v1=u.expr.v1->get_value_refd_last();
       v2=u.expr.v2->get_value_refd_last();
+      if(is_unfoldable()) break;
       valuetype_t vt = v1->valuetype;
       if (vt == V_USTR || v2->valuetype == V_USTR) { // V_USTR wins
         const ustring& s1 = v1->get_val_ustr();
@@ -10773,6 +10773,19 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       else set_valuetype(V_ERROR);
       if(destroy_refch) delete refch;
       else refch->prev_state();
+      return this; }
+    case V_USTR: {
+      bool is_cstr = true;
+      for (size_t i = 0; i < u.ustr.val_ustr->size(); ++i) {
+        const ustring::universal_char& uchar = (*u.ustr.val_ustr)[i];
+        if (uchar.group != 0 || uchar.plane != 0 || uchar.row != 0 || uchar.cell > 127) {
+          is_cstr = false;
+          break;
+        }
+      }
+      if (is_cstr) {
+        set_valuetype(V_CSTR);
+      }
       return this; }
     case V_MACRO:
       evaluate_macro(exp_val);

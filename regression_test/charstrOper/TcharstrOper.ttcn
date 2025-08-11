@@ -693,6 +693,29 @@ testcase tc_element_rotate() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_convert_ustr_to_cstr_in_concat() runs on CT {
+  var charstring v := "a" & char(0, 0, 0, 66) & "b";
+  if (v != "aBb") {
+    setverdict(fail, "#1: ", v);
+  }
+   
+  v := v & "c" & " " & char(0, 0, 0, 66);
+  if (v != "aBbc B") {
+    setverdict(fail, "#2: ", v);
+  }
+   
+  v := char(0, 0, 0, 66);
+  if (v != "B") {
+    setverdict(fail, "#3: ", v);
+  }
+   
+  v := char(0, 0, 0, 66) & v;
+  if (v != "BB") {
+    setverdict(fail, "#4: ", v);
+  }
+  setverdict(pass);
+}
+
 
 
 control {
@@ -735,6 +758,7 @@ control {
   execute(tc__value_list_cs());
   execute(tc__match_cs_idx());
   execute(tc_element_rotate());
+  execute(tc_convert_ustr_to_cstr_in_concat());
 }
 
 }
