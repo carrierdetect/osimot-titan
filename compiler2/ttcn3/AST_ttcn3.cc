@@ -13855,11 +13855,17 @@ namespace Ttcn {
     size_t nof_pars = params.size();
     for (size_t i = 0; i < nof_pars; ++i) {
       ActualPar* ap1 = params[i];
+      if (ap1->get_selection() == ActualPar::AP_ERROR) {
+        continue; // already reported
+      }
       FormalPar* fp1 = ap1->get_my_formalpar();
       if (fp1->get_asstype() == FormalPar::A_PAR_VAL_INOUT ||
           fp1->get_asstype() == FormalPar::A_PAR_TEMPL_INOUT) {
         for (size_t j = i + 1; j < nof_pars; ++j) {
           ActualPar* ap2 = params[j];
+          if (ap2->get_selection() == ActualPar::AP_ERROR) {
+            continue; // already reported
+          }
           FormalPar* fp2 = ap2->get_my_formalpar();
           if (fp2->get_asstype() == FormalPar::A_PAR_VAL_INOUT ||
               fp2->get_asstype() == FormalPar::A_PAR_TEMPL_INOUT) {
