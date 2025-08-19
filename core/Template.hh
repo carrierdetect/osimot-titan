@@ -99,6 +99,7 @@ public:
   inline template_sel get_selection() const { return template_selection; }
 
   void set_ifpresent();
+  boolean get_ifpresent() const { return is_ifpresent; }
 
   VIRTUAL_IF_RUNTIME_2 boolean is_omit() const;
   VIRTUAL_IF_RUNTIME_2 boolean is_any_or_omit() const;

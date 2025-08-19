@@ -3779,6 +3779,78 @@ void Type::generate_code_object(const_def *cdef, GovernedSimple *p_setting,
     is_template, use_runtime_2, class_id != NULL, custom_type_name, init_str);
 }
 
+char* Type::generate_code_derived_template(char* str, string orig_name, string mod_name,
+                                           Scope* usage_scope)
+{
+  Type* t = get_type_refd_last();
+  bool is_choice = false;
+  switch (t->typetype) {
+  case T_CHOICE_T:
+  case T_CHOICE_A:
+  case T_OPENTYPE:
+  case T_ANYTYPE:
+    is_choice = true;
+    // fall through
+  case T_SEQ_T:
+  case T_SET_T:
+  case T_SEQ_A:
+  case T_SET_A:
+  case T_CLASS:
+    if (t->get_nof_comps() > 0) {
+      str = mputprintf(str, 
+        "if (%s.get_selection() == SPECIFIC_VALUE && %s.get_selection() == SPECIFIC_VALUE && "
+          "!%s.get_ifpresent() && !%s.get_ifpresent()) {\n",
+        orig_name.c_str(), mod_name.c_str(), orig_name.c_str(), mod_name.c_str());
+      for (size_t i = 0; i < t->get_nof_comps(); i++) {
+        CompField* cf = t->get_comp_byIndex(i);
+        string field_suffix = (t->typetype == T_ANYTYPE ? string(".AT_") : string(".")) +
+          cf->get_name().get_name() + "()";
+        if (is_choice) {
+          str = mputprintf(str, "if (%s.ischosen(%s::ALT_%s)) {\n",
+            mod_name.c_str(), t->get_genname_value(usage_scope).c_str(),
+            cf->get_name().get_name().c_str());
+        }
+        else {
+          str = mputprintf(str, "if (%s%s.is_bound()) {\n", mod_name.c_str(), field_suffix.c_str());
+        }
+        str = cf->get_type()->generate_code_derived_template(str, orig_name + field_suffix,
+          mod_name + field_suffix, usage_scope);
+        str = mputstr(str, "}\n");
+      }
+      str = mputstr(str,
+        "}\n"
+        "else ");
+    }
+    break;
+  case T_SEQOF:
+  case T_SETOF:
+  case T_ARRAY: {
+    string orig_elem_name = usage_scope->get_scope_mod_gen()->get_temporary_id();
+    string mod_elem_name = usage_scope->get_scope_mod_gen()->get_temporary_id();
+    string elem_type = t->get_ofType()->get_genname_template(usage_scope);
+    str = mputprintf(str,
+      "if (%s.get_selection() == SPECIFIC_VALUE && %s.get_selection() == SPECIFIC_VALUE && "
+        "!%s.get_ifpresent() && !%s.get_ifpresent()) {\n"
+      "for (int i = 0; i < %s.lengthof(); i++) {\n"
+      "%s& %s = %s[i];\n"
+      "%s& %s = %s[i];\n"
+      "if (%s.is_bound()) {\n",
+      orig_name.c_str(), mod_name.c_str(), orig_name.c_str(), mod_name.c_str(), mod_name.c_str(),
+      elem_type.c_str(), orig_elem_name.c_str(), orig_name.c_str(),
+      elem_type.c_str(), mod_elem_name.c_str(), mod_name.c_str(), mod_elem_name.c_str());
+      str = t->get_ofType()->generate_code_derived_template(str, orig_elem_name, mod_elem_name, usage_scope);
+      str = mputstr(str,
+        "}\n" // if is bound
+        "}\n" // for
+        "}\n" // if specific value
+        "else ");
+    break; }
+  default:
+    break;
+  }
+  return mputprintf(str, "%s = %s;\n", orig_name.c_str(), mod_name.c_str());
+}
+
 void Type::generate_json_schema(JSON_Tokenizer& json, bool embedded, bool as_value)
 {
   // add a new property for the type if it has its own definition

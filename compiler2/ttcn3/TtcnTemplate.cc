@@ -4886,7 +4886,17 @@ end:
     case SPECIFIC_VALUE:
       if (get_code_section() == CS_POST_INIT || get_code_section() == CS_INIT_CLASS)
         str = u.specific_value->rearrange_init_code(str, my_scope->get_scope_mod_gen());
-      str = u.specific_value->generate_code_init(str, name);
+      if (derived_reference != NULL && u.specific_value->is_ref()) {
+        bool rhs_is_address = u.specific_value->get_reference()->get_refd_assignment_last()->get_Type()->is_address();
+        string rhs_name = my_scope->get_scope_mod_gen()->get_temporary_id();
+        str = mputprintf(str, "%s %s;\n",
+          my_governor->get_genname_template(my_scope, rhs_is_address).c_str(), rhs_name.c_str());
+        str = u.specific_value->generate_code_init(str, rhs_name.c_str());
+        str = my_governor->generate_code_derived_template(str, string(name), rhs_name, my_scope);
+      }
+      else {
+        str = u.specific_value->generate_code_init(str, name);
+      }
       break;
     case TEMPLATE_REFD:
       str = generate_code_init_refd(str, name);
@@ -5086,6 +5096,16 @@ end:
     if (my_governor->is_address() && !rhs_is_address) {
       name_addr += string("()");
     }
+    string name_backup;
+    if (derived_reference != NULL) {
+      name_backup = name_addr;
+      name_addr = my_scope->get_scope_mod_gen()->get_temporary_id();
+      str = mputprintf(str, "%s %s;\n",
+        my_governor->get_genname_template(my_scope, rhs_is_address).c_str(), name_addr.c_str());
+      if (my_governor->is_address() && !rhs_is_address) {
+        name_addr += string("()");
+      }
+    }
     if (use_single_expr_for_init() && has_single_expr()) {
       str = mputprintf(str, "%s = %s;\n", name_addr.c_str(),
                        get_single_expr(false).c_str());
@@ -5180,6 +5200,9 @@ end:
         }
       }
       Code::free_expr(&expr);
+    }
+    if (derived_reference != NULL) {
+      str = my_governor->generate_code_derived_template(str, name_backup, name_addr, my_scope);
     }
     return str;
   }

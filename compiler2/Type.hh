@@ -1450,6 +1450,9 @@ namespace Common {
     void generate_code_object(const_def *cdef, GovernedSimple *p_setting,
       Identifier* class_id, const char* custom_type_name = NULL,
       const char* init_str = "");
+    
+    char* generate_code_derived_template(char* str, string orig_name, string mod_name,
+      Scope* usage_scope);
   private:
     virtual string create_stringRepr();
   public:

@@ -278,6 +278,11 @@ template MyRecordOfType m_myTemplate2 := {
   { field1 := 1, field2 := "x", field3 := false },
   { field1 := 2, field2 := "y", field3 := false }
 }
+
+type union MyUnionType {
+  MyRecordOfType field1,
+  integer field2
+}
   
 
 testcase tc4() runs on CT {
@@ -325,6 +330,67 @@ testcase tc4() runs on CT {
   setverdict(pass);
 }
 
+
+testcase modified_by_reference() runs on CT {
+  var template MyRecordType vt1_mod := { field2 := "x", field3 := ? };
+  var template MyRecordType vt1_orig := { field1 := 5, field2 := "a", field3 := true };
+  var template MyRecordType vt1_res := modifies vt1_orig := vt1_mod;
+  var template MyRecordType vt1_exp := modifies vt1_orig := { field2 := "x", field3 := ? };
+  if (log2str(vt1_res) != log2str(vt1_exp)) {
+    setverdict(fail, "#1: ", vt1_res, ", exp: ", vt1_exp);
+  }
+  
+  var template MyRecordOfType vt2_mod := { [1] := { field1 := 4 } };
+  var template MyRecordOfType vt2_orig := {
+    { field1 := 1, field2 := "a", field3 := true },
+    { field1 := 2, field2 := "b", field3 := false }
+  };
+  var template MyRecordOfType vt2_res := modifies vt2_orig := vt2_mod;
+  var template MyRecordOfType vt2_exp := modifies vt2_orig := { [1] := { field1 := 4 } };
+  if (log2str(vt2_res) != log2str(vt2_exp)) {
+    setverdict(fail, "#2: ", vt2_res, ", exp: ", vt2_exp);
+  }
+  
+  var template MyBigRecordType vt3_mod := { { field2 := "x" }, 8 };
+  var template MyBigRecordType vt3_orig := { { field1 := 5, field2 := "a", field3 := true }, (1..10) };
+  var template MyBigRecordType vt3_res := modifies vt3_orig := vt3_mod;
+  var template MyBigRecordType vt3_exp := modifies vt3_orig := { { field2 := "x" }, 8 };
+  if (log2str(vt3_res) != log2str(vt3_exp)) {
+    setverdict(fail, "#3: ", vt3_res, ", exp: ", vt3_exp);
+  }
+  
+  var template MyUnionType vt4_mod := { field1 := { { field1 := 4 }, -, ? } };
+  var template MyUnionType vt4_orig := { field1 := {
+    { field1 := 1, field2 := "a", field3 := true },
+    { field1 := 2, field2 := "b", field3 := false }
+  } };
+  var template MyUnionType vt4_res := modifies vt4_orig := vt4_mod;
+  var template MyUnionType vt4_exp := modifies vt4_orig := { field1 := { { field1 := 4 }, -, ? } };
+  if (log2str(vt4_res) != log2str(vt4_exp)) {
+    setverdict(fail, "#4: ", vt4_res, ", exp: ", vt4_exp);
+  }
+  
+  var template anytype vt5_mod := { MyRecordOfType := { { field1 := 4 }, -, ? } };
+  var template anytype vt5_orig := { MyRecordOfType := {
+    { field1 := 1, field2 := "a", field3 := true },
+    { field1 := 2, field2 := "b", field3 := false }
+  } };
+  var template anytype vt5_res := modifies vt5_orig := vt5_mod;
+  var template anytype vt5_exp := modifies vt5_orig := { MyRecordOfType := { { field1 := 4 }, -, ? } };
+  if (log2str(vt5_res) != log2str(vt5_exp)) {
+    setverdict(fail, "#5: ", vt5_res, ", exp: ", vt5_exp);
+  }
+  
+  var MyRecordType v6_mod := { field1 := 22 };
+  var template MyRecordType vt6_orig := { field1 := 5, field2 := "a", field3 := true };
+  var template MyRecordType vt6_res := modifies vt6_orig := v6_mod;
+  var template MyRecordType vt6_exp := modifies vt6_orig := { field1 := 22 };
+  if (log2str(vt6_res) != log2str(vt6_exp)) {
+    setverdict(fail, "#6: ", vt6_res, ", exp: ", vt6_exp);
+  }
+  setverdict(pass);
+}
+
 control {
   execute( tc1() );
   execute( tc2() );
@@ -332,6 +398,10 @@ control {
   execute( ETSI_CR5091() );
   execute( HO10136_sideeffect() );
   execute(tc4());
+  execute(modified_by_reference());
 }
 
+}
+with {
+  extension "anytype MyRecordOfType, integer"
 }
