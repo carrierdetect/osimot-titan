@@ -6235,12 +6235,14 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
     src = mputstr(src, "};\n\n");
 
     /* static any value members for field accessor functions */
-    for (i = 0; i < sdef->nElements; i++) {
-      def = mputprintf(def, "static %s any_value_field_%s;\n",
-        sdef->elements[i].type_temp, sdef->elements[i].name);
-      src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
-        sdef->elements[i].type_temp, name, sdef->elements[i].name,
-        sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
+    if (!legacy_template_subrefs) {
+      for (i = 0; i < sdef->nElements; i++) {
+        def = mputprintf(def, "static %s any_value_field_%s;\n",
+          sdef->elements[i].type_temp, sdef->elements[i].name);
+        src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
+          sdef->elements[i].type_temp, name, sdef->elements[i].name,
+          sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
+      }
     }
     if (sdef->nElements > 0) {
       src = mputstr(src, "\n");
@@ -6311,10 +6313,10 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
         "single_value = new single_value_struct;\n");
     for (i = 0; i < sdef->nElements; i++) {
         src = mputprintf(src,
-          "if (UNINITIALIZED_TEMPLATE != other_value.%s().get_selection()) {\n",
+          "if (UNINITIALIZED_TEMPLATE != other_value.single_value->field_%s.get_selection()) {\n",
           sdef->elements[i].name);
         src = mputprintf(src,
-          "single_value->field_%s = other_value.%s();\n",
+          "single_value->field_%s = other_value.single_value->field_%s;\n",
           sdef->elements[i].name, sdef->elements[i].name);
         src = mputprintf(src, "} else {\n"
           "single_value->field_%s.clean_up();\n"
@@ -6702,32 +6704,51 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
 
     /* template field access functions (non-const & const) */
     for (i = 0; i < sdef->nElements; i++) {
-	def = mputprintf(def, "%s& %s();\n",
-	    sdef->elements[i].type_temp, sdef->elements[i].name);
-	src = mputprintf(src, "%s& %s_template::%s()\n"
-	    "{\n"
-      "if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST || "
-        "template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)\n"
-      "TTCN_warning(\"Accessing field %s of a list, implication or ifpresent template of type %s. "
-        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
-	    "set_specific();\n"
-	    "return single_value->field_%s;\n"
-	    "}\n\n",
-	    sdef->elements[i].type_temp, name, sdef->elements[i].name,
-	    sdef->elements[i].dispname, dispname, sdef->elements[i].name);
-	def = mputprintf(def, "const %s& %s() const;\n",
-	    sdef->elements[i].type_temp, sdef->elements[i].name);
-	src = mputprintf(src, "const %s& %s_template::%s() const\n"
-	    "{\n"
-      "if (template_selection == ANY_VALUE) return any_value_field_%s;\n"
-	    "if (template_selection != SPECIFIC_VALUE)\n"
-	    "TTCN_error(\"Accessing field %s of a non-specific template of type %s.\");\n"
-      "if (is_ifpresent) TTCN_warning(\"Accessing field %s of a template of type %s with the ifpresent modifier. "
-        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
-	    "return single_value->field_%s;\n"
-	    "}\n\n",
-	    sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].name,
-	    sdef->elements[i].dispname, dispname, sdef->elements[i].dispname, dispname, sdef->elements[i].name);
+      def = mputprintf(def, "%s& %s();\n",
+        sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "%s& %s_template::%s()\n"
+        "{\n", sdef->elements[i].type_temp, name, sdef->elements[i].name);
+      if (!legacy_template_subrefs) {
+        src = mputprintf(src,
+          "if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST || "
+            "template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)\n"
+          "TTCN_error(\"Accessing field %s of a list, implication or ifpresent template of type %s.\");\n",
+          sdef->elements[i].dispname, dispname);
+      }
+      src = mputprintf(src,
+        "set_specific();\n"
+        "return single_value->field_%s;\n"
+        "}\n\n", sdef->elements[i].name);
+      def = mputprintf(def, "const %s& %s() const;\n",
+        sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "const %s& %s_template::%s() const\n"
+        "{\n", sdef->elements[i].type_temp, name, sdef->elements[i].name);
+      if (!legacy_template_subrefs) {
+        src = mputprintf(src,
+          "if (template_selection == ANY_VALUE) return any_value_field_%s;\n",
+          sdef->elements[i].name);
+      }
+      src = mputprintf(src,
+        "if (template_selection != SPECIFIC_VALUE)\n"
+        "TTCN_error(\"Accessing field %s of a non-specific template of type %s.\");\n",
+        sdef->elements[i].dispname, dispname);
+      if (!legacy_template_subrefs) {
+        src = mputprintf(src,
+          "if (is_ifpresent) TTCN_error(\"Accessing field %s of a template of type %s with the ifpresent modifier.\");\n",
+          sdef->elements[i].dispname, dispname);
+      }
+      src = mputprintf(src,
+        "return single_value->field_%s;\n"
+        "}\n\n",
+        sdef->elements[i].name);
+      
+      def = mputprintf(def, "%s& init_%s();\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "%s& %s_template::init_%s()\n"
+        "{\n"
+        "is_ifpresent = FALSE;\n"
+        "set_specific();\n"
+        "return single_value->field_%s;\n"
+        "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].name);
     }
 
     /* sizeof operation */
@@ -6983,14 +7004,14 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
     for (i = 0; i < sdef->nElements; i++) {
       if (sdef->elements[i].isOptional || (asn1_enc_only && sdef->elements[i].isDefault)) {
         src = mputprintf(src,
-          "if (!%s().is_bound()) %s() = %s;\n"
-          "else %s().set_implicit_omit();\n",
+          "if (!single_value->field_%s.is_bound()) single_value->field_%s = %s;\n"
+          "else single_value->field_%s.set_implicit_omit();\n",
           sdef->elements[i].name, sdef->elements[i].name,
           (asn1_enc_only && sdef->elements[i].isDefault) ? sdef->elements[i].defvalname : "OMIT_VALUE",
           sdef->elements[i].name);
       } else {
         src = mputprintf(src,
-          "if (%s().is_bound()) %s().set_implicit_omit();\n",
+          "if (single_value->field_%s.is_bound()) single_value->field_%s.set_implicit_omit();\n",
           sdef->elements[i].name, sdef->elements[i].name);
       }
     }
@@ -7095,7 +7116,10 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
       name, kind_str, name, (unsigned long)sdef->nElements, kind_str, dispname, (unsigned long)sdef->nElements);
     for (i = 0; i < sdef->nElements; ++i) {
       src = mputprintf(src,
-        "    if (param.get_size()>%lu && param.get_elem(%lu)->get_type()!=Module_Param::MP_NotUsed) %s().set_param(*param.get_elem(%lu));\n",
+        "    if (param.get_size()>%lu && param.get_elem(%lu)->get_type()!=Module_Param::MP_NotUsed) {\n"
+        "      set_specific();\n"
+        "      single_value->field_%s.set_param(*param.get_elem(%lu));\n"
+        "    }\n",
         (unsigned long)i, (unsigned long)i, sdef->elements[i].name, (unsigned long)i);
     }
     src = mputstr(src,
@@ -7109,7 +7133,8 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
         "      Module_Param* const curr_param = param.get_elem(val_idx);\n"
         "      if (!strcmp(curr_param->get_id()->get_name(), \"%s\")) {\n"
         "        if (curr_param->get_type()!=Module_Param::MP_NotUsed) {\n"
-        "          %s().set_param(*curr_param);\n"
+        "          set_specific();\n"
+        "          single_value->field_%s.set_param(*curr_param);\n"
         "        }\n"
         "        value_used[val_idx]=TRUE;\n"
         "      }\n"
@@ -8942,6 +8967,14 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
           "const %s& %s_template::%s() const { return *(static_cast<const %s*>(get_at(%d))); }\n",
           sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i,
           sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i);
+
+        def = mputprintf(def, "%s& init_%s();\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+        src = mputprintf(src, "%s& %s_template::init_%s()\n"
+          "{\n"
+          "is_ifpresent = FALSE;\n"
+          "set_specific();\n"
+          "return *(static_cast<%s*>(single_value.value_elements[%d]));\n"
+          "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i);
       }
     }
 
@@ -8991,30 +9024,44 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
         "{ return optional_fields[field_index]; }\n\n", name);
     }
 
-    /* static any value members for the 'get_at' function */
-    for (i = 0; i < sdef->nElements; i++) {
-      def = mputprintf(def, "static %s any_value_field_%s;\n",
-        sdef->elements[i].type_temp, sdef->elements[i].name);
-      src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
-        sdef->elements[i].type_temp, name, sdef->elements[i].name,
-        sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
-    }
-    
-    if (sdef->nElements > 0) {
-      src = mputstr(src, "\n");
+    /* indicator for the legacy non-specific template subreference setting */
+    def = mputprintf(def, "boolean get_legacy_subref_setting() const { return %s; }\n",
+      legacy_template_subrefs ? "TRUE" : "FALSE");
+
+    if (!legacy_template_subrefs) {
+      /* static any value members for the 'get_at' function */
+      for (i = 0; i < sdef->nElements; i++) {
+        def = mputprintf(def, "static %s any_value_field_%s;\n",
+          sdef->elements[i].type_temp, sdef->elements[i].name);
+        src = mputprintf(src, "%s %s_template::any_value_field_%s(%s);\n",
+          sdef->elements[i].type_temp, name, sdef->elements[i].name,
+          sdef->elements[i].isOptional ? "ANY_OR_OMIT" : "ANY_VALUE");
+      }
+      
+      if (sdef->nElements > 0) {
+        src = mputstr(src, "\n");
+      }
     }
 
     def = mputstr(def, "Base_Template* get_any_value_field(int field_index) const;\n");
     src = mputprintf(src,
       "Base_Template* %s_template::get_any_value_field(int field_index) const\n"
       "{\n", name);
-    for (i = 0; i < sdef->nElements; i++) {
-      src = mputprintf(src, "if (field_index == %d) return &any_value_field_%s;\n",
-        i, sdef->elements[i].name);
+    
+    if (!legacy_template_subrefs) {
+      for (i = 0; i < sdef->nElements; i++) {
+        src = mputprintf(src, "if (field_index == %d) return &any_value_field_%s;\n",
+          i, sdef->elements[i].name);
+      }
+      src = mputstr(src,
+        "return NULL;\n"
+        "}\n\n");
     }
-    src = mputstr(src,
-      "return NULL;\n"
-      "}\n\n");
+    else {
+      src = mputprintf(src,
+        "TTCN_error(\"Internal error: %s_template::get_any_value_field() called\");\n"
+        "}\n\n", name);
+    }
 
     def = mputstr(def, "};\n\n");
 

@@ -27,7 +27,7 @@
 extern "C" {
 #endif
 
-enum LONG_OPTIONS { LO_HELP = 1000, LO_GENERATE_JSON = 1001, LO_ASN1_ONLY = 1002 };
+enum LONG_OPTIONS { LO_HELP = 1000, LO_GENERATE_JSON = 1001, LO_ASN1_ONLY = 1002, LO_LEGACY_TEMPLATE_SUBREFS = 1003 };
 
 #include "datatypes.h"
 #include "../common/memory.h"
@@ -56,7 +56,7 @@ extern boolean generate_skeleton, force_overwrite, include_line_info,
   omit_in_value_list, warnings_for_bad_variants, debugger_active,
   legacy_unbound_union_fields, split_to_slices, legacy_untagged_union,
   disable_user_info, legacy_codec_handling, realtime_features, oop_features,
-  charstring_compat, legacy_per, asn1_enc_only;
+  charstring_compat, legacy_per, asn1_enc_only, legacy_template_subrefs;
 
 extern const char *expected_platform;
 

@@ -52,7 +52,8 @@ testcase notOK() runs on CT { // TYPE 1: template change type
   }
 }
 
-testcase permut() runs on CT { // no error
+testcase permut() runs on CT {
+  // it is no longer allowed to access an element inside a permutation, for standard compliance
   var template integer a := *;
   var template RI aa := { permutation (1,2) }
   aa := { 1, aa[0], 2 };
@@ -371,7 +372,7 @@ testcase recoff() runs on CT {
 control
 {
   execute(notOK());
-  execute(permut());
+  //execute(permut());
   execute(choice());
   execute(choice_template());
   execute(loop());

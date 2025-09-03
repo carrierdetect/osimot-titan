@@ -273,6 +273,7 @@ public:
   unsigned int get_permutation_size(unsigned int index_value) const;
   boolean permutation_starts_at(unsigned int index_value) const;
   boolean permutation_ends_at(unsigned int index_value) const;
+  boolean is_element_in_permutation(unsigned int index_value) const;
 };
 
 #ifdef TITAN_RUNTIME_2
@@ -297,6 +298,9 @@ protected:
     dynmatch_dummy_struct* dyn_match;
   };
   Erroneous_descriptor_t* err_descr;
+
+  /** indicator for the legacy non-specific template subreference setting */
+  virtual boolean get_legacy_subref_setting() const = 0;
 
   Set_Of_Template();
   Set_Of_Template(template_sel new_selection);
@@ -408,6 +412,9 @@ protected:
   };
   Erroneous_descriptor_t* err_descr;
 
+  /** indicator for the legacy non-specific template subreference setting */
+  virtual boolean get_legacy_subref_setting() const = 0;
+
   struct Pair_of_elements;
   Pair_of_elements *permutation_intervals;
   unsigned int number_of_permutations;
@@ -452,6 +459,7 @@ public:
   unsigned int get_permutation_size(unsigned int index_value) const;
   boolean permutation_starts_at(unsigned int index_value) const;
   boolean permutation_ends_at(unsigned int index_value) const;
+  boolean is_element_in_permutation(unsigned int index_value) const;
 
   void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);
@@ -533,6 +541,9 @@ protected:
     dynmatch_dummy_struct* dyn_match;
   };
   Erroneous_descriptor_t* err_descr;
+
+  /** indicator for the legacy non-specific template subreference setting */
+  virtual boolean get_legacy_subref_setting() const = 0;
 
   /** create value elements by calling their constructor */
   virtual void set_specific() = 0;

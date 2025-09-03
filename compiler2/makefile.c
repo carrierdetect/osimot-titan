@@ -54,7 +54,7 @@
 
 #include "xpather.h"
 
-enum LONG_OPTIONS { LO_HELP = 1000, LO_LEGACY_PER = 1001 };
+enum LONG_OPTIONS { LO_HELP = 1000, LO_LEGACY_PER = 1001, LO_LEGACY_TEMPLATE_SUBREFS = 1002 };
 
 static const char *program_name = NULL;
 static unsigned int error_count = 0;
@@ -286,6 +286,7 @@ struct makefile_struct {
   boolean oop_features;
   boolean charstring_compat;
   boolean legacy_per;
+  boolean legacy_template_subrefs;
   struct string_list* solspeclibraries; /* not owned */
   struct string_list* sol8speclibraries; /* not owned */
   struct string_list* linuxspeclibraries; /* not owned */
@@ -361,6 +362,7 @@ static void init_makefile_struct(struct makefile_struct *makefile)
   makefile->oop_features = FALSE;
   makefile->charstring_compat = FALSE;
   makefile->legacy_per = FALSE;
+  makefile->legacy_template_subrefs = FALSE;
   makefile->solspeclibraries = NULL;
   makefile->sol8speclibraries = NULL;
   makefile->linuxspeclibraries = NULL;
@@ -2308,7 +2310,7 @@ static void print_makefile(struct makefile_struct *makefile)
           "AR = ar\n"
           "ARFLAGS = \n\n"
           "# Flags for the TTCN-3 and ASN.1 compiler:\n"
-          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
+          "COMPILER_FLAGS =%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n\n"
           "# Execution mode: (either ttcn3 or ttcn3-parallel)\n"
           "TTCN3_LIB = ttcn3%s%s%s\n\n"
 #ifdef LICENSE
@@ -2361,6 +2363,7 @@ static void print_makefile(struct makefile_struct *makefile)
           (makefile->oop_features ? " -k" : ""),
           (makefile->charstring_compat ? " -h" : ""),
           (makefile->legacy_per ? " -H" : ""),
+          (makefile->legacy_template_subrefs ? " --legacy-template-subrefs" : ""),
           /* end of COMPILER FLAGS */
           (makefile->use_runtime_2 ? "-rt2"    : ""), /* TTCN3_LIB */
           (makefile->single_mode   ? ""        : "-parallel"),
@@ -4563,7 +4566,8 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
   boolean linenumbersonlymsg, boolean includesourceinfo, boolean addsourcelineinfo, boolean suppresswarnings,
   boolean outparamboundness, boolean omit_in_value_list, boolean warnings_for_bad_variants, boolean activate_debugger,
   boolean ignore_untagged_on_top_union, boolean disable_predef_ext_folder, boolean enable_legacy_encoding, boolean disable_userinfo,
-  boolean realtime_features, boolean oop_features, boolean charstring_compat, boolean legacy_per, struct string_list* solspeclibraries, struct string_list* sol8speclibraries,
+  boolean realtime_features, boolean oop_features, boolean charstring_compat, boolean legacy_per, boolean legacy_template_subrefs,
+  struct string_list* solspeclibraries, struct string_list* sol8speclibraries,
   struct string_list* linuxspeclibraries, struct string_list* freebsdspeclibraries,
   struct string_list* win32speclibraries, const char* ttcn3preprocessor, struct string_list* linkerlibraries,
   struct string_list* additionalObjects, struct string_list* linkerlibsearchpath, char* generatorCommandOutput,
@@ -4628,6 +4632,7 @@ static void generate_makefile(size_t n_arguments, char *arguments[],
   makefile.oop_features = oop_features;
   makefile.charstring_compat = charstring_compat;
   makefile.legacy_per = legacy_per;
+  makefile.legacy_template_subrefs = legacy_template_subrefs;
   makefile.solspeclibraries = solspeclibraries;
   makefile.sol8speclibraries = sol8speclibraries;
   makefile.linuxspeclibraries = linuxspeclibraries;
@@ -4819,6 +4824,8 @@ static void usage(void)
     "	-Y:		Enforces legacy behaviour of the \"out\" function parameters (see refguide)\n"
     "	-z file:	enable profiling and code coverage for the TTCN-3 files in the argument\n"
     "	--legacy-per:   disable the new PER encoder\n"
+    "	--legacy-template-subrefs\n"
+    "	   		enable legacy handling of non-specific template subreferences\n"
     "Options for processing the Titan Project Descriptor file(s):\n"
     "	-t tpd:		read project descriptor file\n"
     "	-b buildconfig:	use the specified build config instead of the default\n"
@@ -4861,7 +4868,7 @@ int main(int argc, char *argv[])
     diflag = FALSE, zflag = FALSE, Eflag = FALSE, nflag = FALSE,
     Nflag = FALSE, Gflag = FALSE, duflag = FALSE, iflag = FALSE, kflag = FALSE,
     hflag = FALSE, xflag = FALSE,
-    legacy_perflag = FALSE;
+    legacy_perflag = FALSE, legacy_template_subrefs_flag = FALSE;
   boolean error_flag = FALSE;
   char *output_file = NULL;
   char *ets_name = NULL;
@@ -4934,6 +4941,7 @@ int main(int argc, char *argv[])
     { "suppress-warnings", no_argument, NULL, 'S' },
     { "suppress-compiler-warnings", no_argument, NULL, 'w' },
     { "legacy-per", no_argument, NULL, LO_LEGACY_PER },
+    { "legacy-template-subrefs", no_argument, NULL, LO_LEGACY_TEMPLATE_SUBREFS },
     { NULL, 0, NULL, 0 }
   };
 
@@ -5152,6 +5160,9 @@ int main(int argc, char *argv[])
     case LO_LEGACY_PER:
       SET_FLAG(legacy_per);
       break;
+    case LO_LEGACY_TEMPLATE_SUBREFS:
+      SET_FLAG(legacy_template_subrefs_);
+      break;
     default:
       error_flag = TRUE;
       break;
@@ -5165,7 +5176,7 @@ int main(int argc, char *argv[])
       || mflag || oflag || lflag || pflag || Pflag || rflag || Rflag || sflag || Gflag
       || tflag || Tflag || Vflag || wflag || Xflag || Kflag || Dflag || Wflag || Yflag
       || Zflag || Hflag || Mflag || zflag || Eflag || nflag || iflag || kflag || hflag
-      || legacy_perflag
+      || legacy_perflag || legacy_template_subrefs_flag
       || n_other_files > 0 || n_search_paths > 0)
       error_flag = TRUE;
   }
@@ -5373,7 +5384,7 @@ int main(int argc, char *argv[])
       create_symlink_list, ttcn3_prep_includes, ttcn3_prep_defines, ttcn3_prep_undefines, prep_includes, prep_defines, prep_undefines, &csmode,
       &first_module_req_split, &quflag, &dsflag, &cxxcompiler, &optlevel, &optflags, &linkerOptions, &xsd2ttcnFlags, &semantic_check_only, &disable_attibute_validation,
       &dbflag, &drflag, &dtflag, &dxflag, &djflag, &doerflag, &fxflag, &doflag, &gfflag, &lnflag, &isflag,
-      &asflag, &temp_wflag, &Yflag, &Mflag, &Eflag, &nflag, &Nflag, &diflag, &Gflag, &duflag, &iflag, &kflag, &hflag, &legacy_perflag,
+      &asflag, &temp_wflag, &Yflag, &Mflag, &Eflag, &nflag, &Nflag, &diflag, &Gflag, &duflag, &iflag, &kflag, &hflag, &legacy_perflag, &legacy_template_subrefs_flag,
       solspeclibraries, sol8speclibraries, linuxspeclibraries, freebsdspeclibraries, win32speclibraries, &ttcn3prep,
       linkerlibraries, additionalObjects, linkerlibsearchpath, Vflag, Dflag, &Zflag, &Hflag,
       &generatorCommandOutput, target_placement_list, Wflag, run_command_list, required_configs, &profiled_file_list, search_paths, n_search_paths, &makefileScript);
@@ -5425,7 +5436,8 @@ int main(int argc, char *argv[])
       cxxcompiler, optlevel, optflags, linkerOptions, xsd2ttcnFlags,
       semantic_check_only, disable_attibute_validation, dbflag, drflag, dtflag, dxflag, djflag, doerflag,
       fxflag, doflag, gfflag, lnflag, isflag, asflag, wflag, Yflag, Mflag, Eflag, nflag, Nflag, diflag,
-      Gflag, duflag, iflag, kflag, hflag, legacy_perflag, solspeclibraries, sol8speclibraries, linuxspeclibraries,
+      Gflag, duflag, iflag, kflag, hflag, legacy_perflag, legacy_template_subrefs_flag,
+      solspeclibraries, sol8speclibraries, linuxspeclibraries,
       freebsdspeclibraries, win32speclibraries, ttcn3prep, linkerlibraries, additionalObjects,
       linkerlibsearchpath, generatorCommandOutput, target_placement_list);
     if (makefileScript != NULL) {

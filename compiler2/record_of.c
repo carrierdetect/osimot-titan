@@ -3870,8 +3870,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   def = mputstr(def, "};\n");
 
   /* static any value member for operator[] */
-  def = mputprintf(def, "static %s any_value_elem;\n", type_temp);
-  src = mputprintf(src, "%s %s_template::any_value_elem(ANY_VALUE);\n", type_temp, name);
+  if (!legacy_template_subrefs) {
+    def = mputprintf(def, "static %s any_value_elem;\n", type_temp);
+    src = mputprintf(src, "%s %s_template::any_value_elem(ANY_VALUE);\n", type_temp, name);
+  }
 
   if (use_runtime_2 && sdef->containsClass) {
     /* friend method declaration */
@@ -4411,16 +4413,62 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "%s& %s_template::operator[](int index_value)\n"
     "{\n"
     "if (index_value < 0) TTCN_error(\"Accessing an element of a template "
-      "for type %s using a negative index: %%d.\", index_value);\n"
-      "switch (template_selection)\n"
-      "{\n"
+      "for type %s using a negative index: %%d.\", index_value);\n",
+    type_temp, name, dispname);
+  if (!legacy_template_subrefs) {
+    if (sdef->kind == RECORD_OF) {
+      src = mputprintf(src,
+        "if (is_element_in_permutation(index_value)) \n"
+          "TTCN_error(\"Accessing an element inside a permutation in a template of type %s.\");\n",
+        dispname);
+    }
+    src = mputprintf(src,
+      "if (is_ifpresent) TTCN_error(\"Accessing an element of a template of type %s with the ifpresent modifier.\");\n",
+      dispname);
+  }
+  src = mputstr(src,
+    "switch (template_selection)\n"
+    "{\n"
+    );
+  if (!legacy_template_subrefs) {
+    src = mputprintf(src,
+      "  case SPECIFIC_VALUE: {\n"
+      "    boolean transformed = FALSE;\n"
+      "    for (int i = 0; i <= index_value && i < single_value.n_elements; ++i) {\n"
+      "      if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {\n"
+      /* Produce an error if there's anything after the '*' */
+      "        if (i < single_value.n_elements - 1) TTCN_error(\"Accessing an element of a template of type %s "
+                 "at or after an AnyElementsOrNone (*), which is not the last element in the template.\");\n"
+      /* If the '*' is the last element, then transform the record of template
+       * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+      "        set_size(index_value + 2);\n"
+      "        for (int j = i; j < index_value; ++j) *single_value.value_elements[j] = ANY_VALUE;\n"
+      "        *single_value.value_elements[index_value + 1] = ANY_OR_OMIT;\n"
+      "        transformed = TRUE;\n"
+      "        break;\n"
+      "      }\n"
+      "    }\n"
+      "    if (!transformed && index_value >= single_value.n_elements) set_size(index_value + 1);\n"
+      "    break; }\n", dispname);
+  }
+  else {
+    src = mputstr(src,
       "  case SPECIFIC_VALUE:\n"
       "    if(index_value < single_value.n_elements) break;\n"
-      "    // no break\n"
-      "  case OMIT_VALUE:\n"
-      "  case UNINITIALIZED_TEMPLATE:\n"
-      "    set_size(index_value + 1);\n"
-      "    break;\n"
+      "    // no break\n");
+  }
+  if (legacy_template_subrefs) {
+    src = mputstr(src,
+      "  case ANY_VALUE:\n"
+      "  case ANY_OR_OMIT:\n");
+  }
+  src = mputstr(src,
+    "  case OMIT_VALUE:\n"
+    "  case UNINITIALIZED_TEMPLATE:\n"
+    "    set_size(index_value + 1);\n"
+    "    break;\n");
+  if (!legacy_template_subrefs) {
+    src = mputstr(src,
       "  case ANY_VALUE:\n"
       "  case ANY_OR_OMIT:\n"
       /* A '?' or '*' record of template is transformed into { ?, ?, ... ?, <indexed_element>, * }
@@ -4428,16 +4476,16 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "    set_size(index_value + 2, TRUE);\n"
       "    for (int i = 0; i < index_value; ++i) *single_value.value_elements[i] = ANY_VALUE;\n"
       "    *single_value.value_elements[index_value + 1] = ANY_OR_OMIT;\n"
-      "    break;\n"
-      "  default:\n"
-      "    TTCN_error(\"Accessing an "
-           "element of a non-specific template for type %s.\");\n"
-      "    break;\n"
-      "}\n"
-      "if (is_ifpresent) TTCN_warning(\"Accessing an element of a template of type %s with the ifpresent modifier. "
-        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
+      "    break;\n");
+  }
+  src = mputprintf(src,
+    "  default:\n"
+    "    TTCN_error(\"Accessing an "
+          "element of a non-specific template for type %s.\");\n"
+    "    break;\n"
+    "}\n"
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type_temp, name, dispname, dispname, dispname);
+    "}\n\n", dispname);
 
   def = mputprintf(def, "%s& operator[](const INTEGER& "
                    "index_value);\n", type_temp);
@@ -4456,21 +4504,41 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "const %s& %s_template::operator[](int index_value) const\n"
     "{\n"
     "if (index_value < 0) TTCN_error(\"Accessing an element of a template "
-      "for type %s using a negative index: %%d.\", index_value);\n"
-    "if (template_selection == ANY_VALUE) {\n"
-    "check_index_length_restriction(index_value, \"%s\");\n"
-    "return any_value_elem;\n"
-    "}\n"
+      "for type %s using a negative index: %%d.\", index_value);\n",
+    type_temp, name, dispname);
+  if (!legacy_template_subrefs) {
+    src = mputprintf(src,
+      "if (template_selection == ANY_VALUE) {\n"
+      "check_index_length_restriction(index_value, \"%s\");\n"
+      "return any_value_elem;\n"
+      "}\n", dispname);
+  }
+  src = mputprintf(src,
     "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing an "
       "element of a non-specific template for type %s.\");\n"
     "if (index_value >= single_value.n_elements) "
       "TTCN_error(\"Index overflow in a template of type %s: "
       "The index is %%d, but the template has only %%d elements.\", "
-      "index_value, single_value.n_elements);\n"
-    "if (is_ifpresent) TTCN_warning(\"Accessing an element of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
+      "index_value, single_value.n_elements);\n",
+    dispname, dispname);
+  if (!legacy_template_subrefs) {
+    if (sdef->kind == RECORD_OF) {
+      src = mputprintf(src,
+        "if (is_element_in_permutation(index_value)) \n"
+          "TTCN_error(\"Accessing an element inside a permutation in a template of type %s.\");\n",
+        dispname);
+    }
+    src = mputprintf(src,
+      "if (is_ifpresent) TTCN_error(\"Accessing an element of a template of type %s with the ifpresent modifier.\");\n"
+      "for (int i = 0; i <= index_value; ++i) {\n"
+      "if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT)\n"
+        "TTCN_error(\"Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).\");\n"
+      "}\n",
+      dispname, dispname);
+  }
+  src = mputstr(src,
     "return *single_value.value_elements[index_value];\n"
-    "}\n\n", type_temp, name, dispname, dispname, dispname, dispname, dispname);
+    "}\n\n");
 
   def = mputprintf(def, "const %s& operator[](const INTEGER& "
                    "index_value) const;\n\n", type_temp);
@@ -4481,6 +4549,25 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "index_value.must_bound(\"Using an unbound integer value for indexing "
       "a template of type %s.\");\n"
     "return (*this)[(int)index_value];\n"
+    "}\n\n", type_temp, name, dispname);
+  
+  def = mputprintf(def, "%s& init_elem(int index_value);\n\n", type_temp);
+  src = mputprintf(src,
+    "%s& %s_template::init_elem(int index_value)\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements) "
+      "TTCN_error(\"Internal error: invalid initialization of an element in a template of type %s\");\n"
+    "is_ifpresent = FALSE;\n"
+    "return *single_value.value_elements[index_value];\n"
+    "}\n\n", type_temp, name, dispname);
+  
+  def = mputprintf(def, "const %s& get_elem(int index_value) const;\n\n", type_temp);
+  src = mputprintf(src,
+    "const %s& %s_template::get_elem(int index_value) const\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements) "
+      "TTCN_error(\"Internal error: invalid access of an element in a template of type %s\");\n"
+    "return *single_value.value_elements[index_value];\n"
     "}\n\n", type_temp, name, dispname);
 
   /* set_size function */
@@ -5225,15 +5312,16 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "      case Module_Param::MP_Permutation_Template: {\n"
       "        int perm_start_idx = curr_idx;\n"
       "        Module_Param* param_i = param.get_elem(p_i);\n"
+      "        set_size(single_value.n_elements + param_i->get_size() - 1);\n"
       "        for (size_t perm_i=0; perm_i<param_i->get_size(); perm_i++) {\n"
-      "          (*this)[curr_idx].set_param(*(param_i->get_elem(perm_i)));\n"
+      "          init_elem(curr_idx).set_param(*(param_i->get_elem(perm_i)));\n"
       "          curr_idx++;\n"
       "        }\n"
       "        int perm_end_idx = curr_idx - 1;\n"
       "        add_permutation(perm_start_idx, perm_end_idx);\n"
       "      } break;\n"
       "      default:\n"
-      "        (*this)[curr_idx].set_param(*param.get_elem(p_i));\n"
+      "        init_elem(curr_idx).set_param(*param.get_elem(p_i));\n"
       "        curr_idx++;\n"
       "      }\n"
       "    }\n"
@@ -5244,7 +5332,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "    set_size(param.get_size());\n"
       "    for (size_t p_i=0; p_i<param.get_size(); ++p_i) {\n"
       "      if (param.get_elem(p_i)->get_type()!=Module_Param::MP_NotUsed) {\n"
-      "        (*this)[p_i].set_param(*param.get_elem(p_i));\n"
+      "        init_elem(p_i).set_param(*param.get_elem(p_i));\n"
       "      }\n"
       "    }\n"
       "    break;\n"
@@ -5604,6 +5692,25 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     sdef->type_temp, name, sdef->type_temp,
     sdef->type_temp, name, sdef->type_temp,
     sdef->type_temp, name, sdef->type_temp);
+  
+  def = mputprintf(def, "%s& init_elem(int index_value);\n\n", sdef->type_temp);
+  src = mputprintf(src,
+    "%s& %s_template::init_elem(int index_value)\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements) "
+      "TTCN_error(\"Internal error: invalid initialization of an element of type %s\");\n"
+    "is_ifpresent = FALSE;\n"
+    "return *(static_cast<%s*>(single_value.value_elements[index_value]));\n"
+    "}\n\n", sdef->type_temp, name, sdef->dispname, sdef->type_temp);
+  
+  def = mputprintf(def, "const %s& get_elem(int index_value) const;\n\n", sdef->type_temp);
+  src = mputprintf(src,
+    "const %s& %s_template::get_elem(int index_value) const\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements) "
+      "TTCN_error(\"Internal error: invalid access of an element of type %s\");\n"
+    "return *(static_cast<const %s*>(single_value.value_elements[index_value]));\n"
+    "}\n\n", sdef->type_temp, name, sdef->dispname, sdef->type_temp);
 
   /* match operation */
   def = mputprintf(def, "inline boolean match(const %s& match_value, "
@@ -5686,15 +5793,30 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     def = mputstr(def, "boolean is_elem_sensitive() const { return TRUE; };\n");
   }
 
-  /* static any value member for operator[] */
-  def = mputprintf(def,
-    "static %s any_value_elem;\n\n"
-    "Base_Template* get_any_value_elem() const;\n\n",
-    sdef->type_temp);
+  /* indicator for the legacy non-specific template subreference setting */
+  def = mputprintf(def, "boolean get_legacy_subref_setting() const { return %s; }\n",
+    legacy_template_subrefs ? "TRUE" : "FALSE");
+
+  if (!legacy_template_subrefs) {
+    /* static any value member for operator[] */
+    def = mputprintf(def,
+      "static %s any_value_elem;\n\n",
+      sdef->type_temp);
+    src = mputprintf(src,
+      "%s %s_template::any_value_elem(ANY_VALUE);\n\n",
+      sdef->type_temp, name);
+  }
+  def = mputstr(def, "Base_Template* get_any_value_elem() const;\n\n");
   src = mputprintf(src,
-    "%s %s_template::any_value_elem(ANY_VALUE);\n\n"
-    "Base_Template* %s_template::get_any_value_elem() const { return &any_value_elem; }\n\n",
-    sdef->type_temp, name, name);
+    "Base_Template* %s_template::get_any_value_elem() const { ", name);
+  if (!legacy_template_subrefs) {
+    src = mputstr(src, "return &any_value_elem;");
+  }
+  else {
+    src = mputprintf(src,
+      "TTCN_error(\"Internal error: %s_template::get_any_value_elem() called\");", name);
+  }
+  src = mputstr(src, " }\n\n");
 
   /* end of class */
   def = mputstr(def, "};\n\n");

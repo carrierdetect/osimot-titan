@@ -5738,12 +5738,12 @@ compile_time:
     if (needs_temp_ref()) {
       const string& tmp_id = get_temporary_id();
       str = mputprintf(str, "{\n"
-        "%s& %s = %s[%s];\n",
+        "%s& %s = %s.init_elem(%s);\n",
         element_type_genname, tmp_id.c_str(), name, index);
       str = generate_code_init(str, tmp_id.c_str());
       str = mputstr(str, "}\n");
     } else {
-      char *embedded_name = mprintf("%s[%s]", name, index);
+      char *embedded_name = mprintf("%s.init_elem(%s)", name, index);
       str = generate_code_init(str, embedded_name);
       Free(embedded_name);
     }
@@ -5784,13 +5784,13 @@ compile_time:
           if (ass->get_Type()->field_is_optional(ref->get_subrefs())) {
             expr.expr = mputstrn(expr.expr, "()", 2);
           }
+          str = mputprintf(str, "%s = %s[i_i];\n", name, expr.expr);
           break;
         default:
+          str = mputprintf(str, "%s = %s.get_elem(i_i);\n", name, expr.expr);
           break;
         }
-        
-        str = mputprintf(str, "%s = %s[i_i];\n", name, expr.expr);
-        // The caller will have to provide the for cycle with this variable
+        // The caller will have to provide the for cycle with variable 'i_i'
         Code::free_expr(&expr);
         break; }
       default:
@@ -5880,7 +5880,9 @@ compile_time:
           NamedTemplate *nt = u.named_templates->get_nt_byIndex(i);
           const Identifier& fieldname = nt->get_name();
           char *fieldname_str = mprintf("%s%s",
-                type->get_typetype()==Type::T_ANYTYPE ? "AT_" : "", fieldname.get_name().c_str());
+            type->get_typetype() == Type::T_ANYTYPE ? "AT_" : 
+             (type->get_typetype() == Type::T_SIGNATURE ? "" : "init_"),
+            fieldname.get_name().c_str());
           Template *t = nt->get_template();
           if (t->needs_temp_ref()) {
             Type *field_type;

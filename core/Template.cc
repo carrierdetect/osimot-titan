@@ -689,6 +689,18 @@ boolean Base_Record_Of_Template::permutation_ends_at(unsigned int index_value) c
   return FALSE;
 }
 
+boolean Base_Record_Of_Template::is_element_in_permutation(unsigned int index_value) const
+{
+  for (unsigned int i = 0; i < number_of_permutations; i++) {
+    if (index_value >= permutation_intervals[i].start_index &&
+        index_value <= permutation_intervals[i].end_index) {
+      // The index is within the range of the permutation interval
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef TITAN_RUNTIME_2
@@ -986,6 +998,18 @@ boolean Record_Of_Template::permutation_ends_at(unsigned int index_value) const
   return FALSE;
 }
 
+boolean Record_Of_Template::is_element_in_permutation(unsigned int index_value) const
+{
+  for (unsigned int i = 0; i < number_of_permutations; i++) {
+    if (index_value >= permutation_intervals[i].start_index &&
+        index_value <= permutation_intervals[i].end_index) {
+      // The index is within the range of the permutation interval
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 void Record_Of_Template::substr_(int index, int returncount, Record_Of_Type* rec_of) const
 {
   if (!is_value()) TTCN_error("The first argument of function substr() is a template of type %s with non-specific value.", get_descriptor()->name);
@@ -1029,31 +1053,63 @@ Base_Template* Record_Of_Template::get_at(int index_value)
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using a "
       "negative index: %d.", get_descriptor()->name, index_value);
+  if (!get_legacy_subref_setting()) {
+    if (is_element_in_permutation(index_value)) {
+      TTCN_error("Accessing an element inside a permutation in a template of type %s.",
+        get_descriptor()->name);
+    }
+    if (is_ifpresent) {
+      TTCN_error("Accessing an element of a template of type %s with the ifpresent modifier.",
+        get_descriptor()->name);
+    }
+  }
   switch (template_selection) {
   case SPECIFIC_VALUE:
-    if(index_value < single_value.n_elements) break;
+    if (!get_legacy_subref_setting()) {
+      boolean transformed = FALSE;
+      for (int i = 0; i <= index_value && i < single_value.n_elements; ++i) {
+        if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+          /* Produce an error if there's anything after the '*' */
+          if (i < single_value.n_elements - 1) {
+            TTCN_error("Accessing an element of a template of type %s at or after "
+              "an AnyElementsOrNone (*), which is not the last element in the template.",
+              get_descriptor()->name);
+          }
+          /** If the '*' is the last element, then transform the record of template
+            * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+          set_size(index_value + 2);
+          for (int j = i; j < index_value; ++j) {
+            single_value.value_elements[j]->set_value(ANY_VALUE);
+          }
+          single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+          transformed = TRUE;
+          break;
+        }
+      }
+      if (!transformed && index_value >= single_value.n_elements) set_size(index_value + 1);
+      break;
+    }
+    else if(index_value < single_value.n_elements) break;
     // no break
+  case ANY_VALUE:
+  case ANY_OR_OMIT:
+    if (!get_legacy_subref_setting()) {
+      set_size(index_value + 2, TRUE);
+      for (int i = 0; i < index_value; ++i) {
+        single_value.value_elements[i]->set_value(ANY_VALUE);
+      }
+      single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+      break;
+    }
+    // else fall through
   case OMIT_VALUE:
   case UNINITIALIZED_TEMPLATE:
     set_size(index_value + 1);
-    break;
-  case ANY_VALUE:
-  case ANY_OR_OMIT:
-    set_size(index_value + 2, TRUE);
-    for (int i = 0; i < index_value; ++i) {
-      single_value.value_elements[i]->set_value(ANY_VALUE);
-    }
-    single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
     break;
   default:
     TTCN_error("Accessing an element of a non-specific template for type %s.",
       get_descriptor()->name);
     break;
-  }
-  if (is_ifpresent) {
-    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
-      get_descriptor()->name);
   }
   return single_value.value_elements[index_value];
 }
@@ -1071,7 +1127,7 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using "
                "a negative index: %d.", get_descriptor()->name, index_value);
-  if (template_selection == ANY_VALUE) {
+  if (template_selection == ANY_VALUE && !get_legacy_subref_setting()) {
     check_index_length_restriction(index_value, get_descriptor()->name);
     return get_any_value_elem();
   }
@@ -1082,10 +1138,21 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
     TTCN_error("Index overflow in a template of type %s: The index is %d, but "
                "the template has only %d elements.", get_descriptor()->name, index_value,
                single_value.n_elements);
-  if (is_ifpresent) {
-    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
-      get_descriptor()->name);
+  if (!get_legacy_subref_setting()) {
+    if (is_element_in_permutation(index_value)) {
+      TTCN_error("Accessing an element inside a permutation in a template of type %s.",
+        get_descriptor()->name);
+    }
+    if (is_ifpresent) {
+      TTCN_error("Accessing an element of a template of type %s with the ifpresent modifier.",
+        get_descriptor()->name);
+    }
+    for (int i = 0; i <= index_value; ++i) {
+      if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+        TTCN_error("Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).",
+        get_descriptor()->name);
+      }
+    }
   }
   return single_value.value_elements[index_value];
 }
@@ -2059,31 +2126,57 @@ Base_Template* Set_Of_Template::get_at(int index_value)
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using a "
       "negative index: %d.", get_descriptor()->name, index_value);
+  if (is_ifpresent && !get_legacy_subref_setting()) {
+    TTCN_error("Accessing an element of a template of type %s with the ifpresent modifier.",
+      get_descriptor()->name);
+  }
   switch (template_selection) {
   case SPECIFIC_VALUE:
-    if(index_value < single_value.n_elements) break;
+    if (!get_legacy_subref_setting()) {
+      boolean transformed = FALSE;
+      for (int i = 0; i <= index_value && i < single_value.n_elements; ++i) {
+        if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+          /* Produce an error if there's anything after the '*' */
+          if (i < single_value.n_elements - 1) {
+            TTCN_error("Accessing an element of a template of type %s at or after "
+              "an AnyElementsOrNone (*), which is not the last element in the template.",
+              get_descriptor()->name);
+          }
+          /** If the '*' is the last element, then transform the record of template
+            * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+          set_size(index_value + 2);
+          for (int j = i; j < index_value; ++j) {
+            single_value.value_elements[j]->set_value(ANY_VALUE);
+          }
+          single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+          transformed = TRUE;
+          break;
+        }
+      }
+      if (!transformed && index_value >= single_value.n_elements) set_size(index_value + 1);
+      break;
+    }
+    else if(index_value < single_value.n_elements) break;
     // no break
+  case ANY_VALUE:
+  case ANY_OR_OMIT:
+    if (!get_legacy_subref_setting()) {
+      set_size(index_value + 2, TRUE);
+      for (int i = 0; i < index_value; ++i) {
+        single_value.value_elements[i]->set_value(ANY_VALUE);
+      }
+      single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+      break;
+    }
+    // else fall through
   case OMIT_VALUE:
   case UNINITIALIZED_TEMPLATE:
     set_size(index_value + 1);
-    break;
-  case ANY_VALUE:
-  case ANY_OR_OMIT:
-    set_size(index_value + 2, TRUE);
-    for (int i = 0; i < index_value; ++i) {
-      single_value.value_elements[i]->set_value(ANY_VALUE);
-    }
-    single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
     break;
   default:
     TTCN_error("Accessing an element of a non-specific template for type %s.",
       get_descriptor()->name);
     break;
-  }
-  if (is_ifpresent) {
-    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
-      get_descriptor()->name);
   }
   return single_value.value_elements[index_value];
 }
@@ -2101,7 +2194,7 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
   if (index_value < 0)
     TTCN_error("Accessing an element of a template for type %s using "
                "a negative index: %d.", get_descriptor()->name, index_value);
-  if (template_selection == ANY_VALUE) {
+  if (template_selection == ANY_VALUE && !get_legacy_subref_setting()) {
     check_index_length_restriction(index_value, get_descriptor()->name);
     return get_any_value_elem();
   }
@@ -2112,10 +2205,17 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
     TTCN_error("Index overflow in a template of type %s: The index is %d, but "
                "the template has only %d elements.", get_descriptor()->name,
                index_value, single_value.n_elements);
-  if (is_ifpresent) {
-    TTCN_warning("Accessing an element of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
-      get_descriptor()->name);
+  if (!get_legacy_subref_setting()) {
+    if (is_ifpresent) {
+      TTCN_error("Accessing an element of a template of type %s with the ifpresent modifier.",
+        get_descriptor()->name);
+    }
+    for (int i = 0; i <= index_value; ++i) {
+      if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+        TTCN_error("Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).",
+        get_descriptor()->name);
+      }
+    }
   }
   return single_value.value_elements[index_value];
 }
@@ -3301,10 +3401,10 @@ void Record_Template::set_value(template_sel other_value)
 
 Base_Template* Record_Template::get_at(int index_value)
 {
-  if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST ||
-      template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent) {
-    TTCN_warning("Accessing field %s of a list, implication or ifpresent template of type %s. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+  if (!get_legacy_subref_setting() &&
+      (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST ||
+       template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)) {
+    TTCN_error("Accessing field %s of a list, implication or ifpresent template of type %s.",
       fld_name(index_value), get_descriptor()->name);
   }
   set_specific();
@@ -3316,7 +3416,7 @@ Base_Template* Record_Template::get_at(int index_value)
 
 const Base_Template* Record_Template::get_at(int index_value) const
 {
-  if (template_selection == ANY_VALUE) {
+  if (template_selection == ANY_VALUE && !get_legacy_subref_setting()) {
     return get_any_value_field(index_value);
   }
   if (template_selection != SPECIFIC_VALUE)
@@ -3325,9 +3425,8 @@ const Base_Template* Record_Template::get_at(int index_value) const
   if (index_value < 0 || index_value >= single_value.n_elements)
     TTCN_error("Internal error: accessing an element of a template of type %s using an "
       "invalid index: %d.", get_descriptor()->name, index_value);
-  if (is_ifpresent) {
-    TTCN_warning("Accessing field %s of a template of type %s with the ifpresent modifier. "
-      "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility",
+  if (is_ifpresent && !get_legacy_subref_setting()) {
+    TTCN_error("Accessing field %s of a template of type %s with the ifpresent modifier.",
       fld_name(index_value), get_descriptor()->name);
   }
   return single_value.value_elements[index_value];

@@ -150,6 +150,13 @@ testcase tc_template_subrefs_recof_lhs() runs on CT {
   if (log2str(vt2) != vt2_exp_str) {
     setverdict(fail, "#5, got: ", vt2, ", expected: ", vt2_exp_str);
   }
+  
+  vt1 := { 1, 2, * };
+  vt1[4] := 4;
+  vt1_exp := { 1, 2, ?, ?, 4, * };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#6, got: ", vt1, ", expected: ", vt1_exp);
+  }
   setverdict(pass);
 }
 
@@ -276,6 +283,54 @@ testcase tc_template_subrefs_uni_rhs() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_template_subrefs_rec_reinit() runs on CT {
+  var template Rec vt1 := ({ 1, 2, 3 }, { 2, 4, 6 });
+  vt1 := { 8, 16, 24 };
+  var template Rec vt1_exp := { 8, 16, 24 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  var template Rec vt2 := { 1, 3, 5 } ifpresent;
+  vt2 := { f1 := 8, f2 := 16, f3 := 24 };
+  var template Rec vt2_exp := { f1 := 8, f2 := 16, f3 := 24 };
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#2, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_recof_reinit() runs on CT {
+  var template IntList vt1 := { 1, 2, *, 4 };
+  vt1 := { 3, 4, 5, 6, 7 };
+  var template IntList vt1_exp := { 3, 4, 5, 6, 7 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  var template Rec vt2 := { 1, 2 } ifpresent;
+  vt2 := { 3, 4 };
+  var template Rec vt2_exp := { 3, 4 };
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#2, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_template_subrefs_uni_reinit() runs on CT {
+  var template Uni vt1 := ({ i := 2 }, { o := 'AB'O });
+  vt1 := { i := 4 };
+  var template Uni vt1_exp := { i := 4 };
+  if (log2str(vt1) != log2str(vt1_exp)) {
+    setverdict(fail, "#1, got: ", vt1, ", expected: ", vt1_exp);
+  }
+  var template Uni vt2 := { i := 3 } ifpresent;
+  vt2 := { i := 4 };
+  var template Uni vt2_exp := { i := 4 };
+  if (log2str(vt2) != log2str(vt2_exp)) {
+    setverdict(fail, "#2, got: ", vt2, ", expected: ", vt2_exp);
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_template_subrefs_rec_lhs());
   execute(tc_template_subrefs_rec_rhs());
@@ -283,6 +338,9 @@ control {
   execute(tc_template_subrefs_recof_rhs());
   execute(tc_template_subrefs_uni_lhs());
   execute(tc_template_subrefs_uni_rhs());
+  execute(tc_template_subrefs_rec_reinit());
+  execute(tc_template_subrefs_recof_reinit());
+  execute(tc_template_subrefs_uni_reinit());
 }
 
 }

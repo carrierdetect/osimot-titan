@@ -1578,6 +1578,8 @@ public:
   T_template_type& operator[](const INTEGER& index_value);
   const T_template_type& operator[](int index_value) const;
   const T_template_type& operator[](const INTEGER& index_value) const;
+  T_template_type& init_elem(int index_value);
+  const T_template_type& get_elem(int index_value) const;
 
   void set_size(int new_size);
 
@@ -2077,6 +2079,31 @@ TEMPLATE_ARRAY<T_value_type,T_template_type,array_size,index_offset>::operator[]
   index_value.must_bound(
     "Using an unbound integer value for indexing an array template.");
   return (*this)[(int)index_value];
+}
+
+template <typename T_value_type, typename T_template_type,
+          unsigned int array_size, int index_offset>
+T_template_type&
+TEMPLATE_ARRAY<T_value_type,T_template_type,array_size,index_offset>::init_elem(int index_value)
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < index_offset ||
+      index_value - index_offset >= single_value.n_elements) {
+    TTCN_error("Internal error: invalid initialization of an element of an array template");
+  }
+  is_ifpresent = FALSE;
+  return *single_value.value_elements[index_value - index_offset];
+}
+
+template <typename T_value_type, typename T_template_type,
+          unsigned int array_size, int index_offset>
+const T_template_type&
+TEMPLATE_ARRAY<T_value_type,T_template_type,array_size,index_offset>::get_elem(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < index_offset ||
+      index_value - index_offset >= single_value.n_elements) {
+    TTCN_error("Internal error: invalid access of an element of an array template");
+  }
+  return *single_value.value_elements[index_value - index_offset];
 }
 
 template <typename T_value_type, typename T_template_type,

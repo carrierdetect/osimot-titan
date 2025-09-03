@@ -1,0 +1,493 @@
+.******************************************************************************
+.* Copyright (c) 2000-2025 Ericsson Telecom AB
+.* All rights reserved. This program and the accompanying materials
+.* are made available under the terms of the Eclipse Public License v2.0
+.* which accompanies this distribution, and is available at
+.* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+.*
+.* Contributors:
+.*   Baranyi, Botond
+.*
+.******************************************************************************/
+:text.
+:lang eng.
+.*---------------------------------------------------------------------*
+:h1.Test cases
+.*---------------------------------------------------------------------*
+.*---------------------------------------------------------------------*
+:h3.Accessing record fields of non-specific templates
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+
+<TC - Accessing record fields of non-specific templates>
+
+<EXECUTE>
+<MODULE TTCN Temp Temp.ttcn>
+module Temp {
+
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+type component CT {}
+
+testcase tc1() runs on CT {
+  var template Rec vt := ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc2() runs on CT {
+  var template Rec vt := complement ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc3() runs on CT {
+  var template Rec vt := conjunct ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc4() runs on CT {
+  var template Rec vt := { 1, "a" } implies { 2, "b" };
+  vt.num := 3;
+}
+
+testcase tc5() runs on CT {
+  var template Rec vt := { 3, "c" } ifpresent;
+  var template integer vt_int := vt.num;
+}
+
+testcase tc6() runs on CT {
+  var template Rec vt := { 3, "c" } ifpresent;
+  vt.num := 3;
+}
+
+control {
+  execute(tc1());
+  execute(tc2());
+  execute(tc3());
+  execute(tc4());
+  execute(tc5());
+  execute(tc6());
+}
+
+}
+<END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT COUNT 5>
+Accessing field num of a list, implication or ifpresent template of type @Temp.Rec.
+<END_RESULT>
+<RESULT>
+Accessing field num of a template of type @Temp.Rec with the ifpresent modifier.
+<END_RESULT>
+<END_TC>
+
+:exmp.
+
+
+.*---------------------------------------------------------------------*
+:h3.Accessing set fields of non-specific templates
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+
+<TC - Accessing set fields of non-specific templates>
+
+<EXECUTE>
+<MODULE TTCN Temp Temp.ttcn>
+module Temp {
+
+type set Set {
+  integer num,
+  charstring str optional
+}
+
+type component CT {}
+
+testcase tc1() runs on CT {
+  var template Set vt := ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc2() runs on CT {
+  var template Set vt := complement ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc3() runs on CT {
+  var template Set vt := conjunct ( { 1, "a" }, { 2, "b" } );
+  vt.num := 3;
+}
+
+testcase tc4() runs on CT {
+  var template Set vt := { 1, "a" } implies { 2, "b" };
+  vt.num := 3;
+}
+
+testcase tc5() runs on CT {
+  var template Set vt := { 3, "c" } ifpresent;
+  var template integer vt_int := vt.num;
+}
+
+testcase tc6() runs on CT {
+  var template Set vt := { 3, "c" } ifpresent;
+  vt.num := 3;
+}
+
+control {
+  execute(tc1());
+  execute(tc2());
+  execute(tc3());
+  execute(tc4());
+  execute(tc5());
+  execute(tc6());
+}
+
+}
+<END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT COUNT 5>
+Accessing field num of a list, implication or ifpresent template of type @Temp.Set.
+<END_RESULT>
+<RESULT>
+Accessing field num of a template of type @Temp.Set with the ifpresent modifier.
+<END_RESULT>
+<END_TC>
+
+:exmp.
+
+
+.*---------------------------------------------------------------------*
+:h3.Accessing record of elements of non-specific templates
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+
+<TC - Accessing record of elements of non-specific templates>
+
+<EXECUTE>
+<MODULE TTCN Temp Temp.ttcn>
+module Temp {
+
+type record of integer IntList;
+
+type component CT {}
+
+testcase tc1() runs on CT {
+  var template IntList vt := { 2, 4, 6, 8 } ifpresent;
+  var template integer vt_int := vt[2];
+}
+
+testcase tc2() runs on CT {
+  var template IntList vt := { 2, 4, 6, 8 } ifpresent;
+  vt[2] := 3;
+}
+
+testcase tc3() runs on CT {
+  var template IntList vt := { 1, 2, permutation ( 4, 6, 8 ), 9, 10 };
+  var template integer vt_int := vt[2];
+}
+
+testcase tc4() runs on CT {
+  var template IntList vt := { 1, 2, permutation ( 4, 6, 8 ), 9, 10 };
+  var template integer vt_int := vt[3];
+}
+
+testcase tc5() runs on CT {
+  var template IntList vt := { 1, 2, permutation ( 4, 6, 8 ), 9, 10 };
+  var template integer vt_int := vt[4];
+}
+
+testcase tc6() runs on CT {
+  var template IntList vt := { 1, 2, permutation ( 4, 6, 8 ), 9, 10 };
+  var template integer vt_int := vt[0];
+  vt_int := vt[1];
+  vt_int := vt[5];
+  vt_int := vt[6];
+  vt := { 1, 2, *, 9, 10 };
+  vt_int := vt[0];
+  vt_int := vt[1];
+  setverdict(pass);
+}
+
+testcase tc7() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[2];
+}
+
+testcase tc8() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[3];
+}
+
+testcase tc9() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[4];
+}
+
+testcase tc10() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[2] := 5;
+}
+
+testcase tc11() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[4] := 5;
+}
+
+testcase tc12() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[8] := 5;
+}
+
+control {
+  execute(tc1());
+  execute(tc2());
+  execute(tc3());
+  execute(tc4());
+  execute(tc5());
+  execute(tc6());
+  execute(tc7());
+  execute(tc8());
+  execute(tc9());
+  execute(tc10());
+  execute(tc11());
+  execute(tc12());
+}
+
+}
+<END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT COUNT 2>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER with the ifpresent modifier.
+<END_RESULT>
+<RESULT COUNT 3>
+Accessing an element inside a permutation in a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER.
+<END_RESULT>
+<RESULT COUNT 6>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER at or after an AnyElementsOrNone \(\*\)
+<END_RESULT>
+<RESULT COUNT 3>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER at or after an AnyElementsOrNone \(\*\), which is not the last element in the template.
+<END_RESULT>
+<RESULT>
+Verdict: pass
+<END_RESULT>
+<END_TC>
+
+:exmp.
+
+
+.*---------------------------------------------------------------------*
+:h3.Accessing set of elements of non-specific templates
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+
+<TC - Accessing set of elements of non-specific templates>
+
+<EXECUTE>
+<MODULE TTCN Temp Temp.ttcn>
+module Temp {
+
+type set of integer IntList;
+
+type component CT {}
+
+testcase tc1() runs on CT {
+  var template IntList vt := { 2, 4, 6, 8 } ifpresent;
+  var template integer vt_int := vt[2];
+}
+
+testcase tc2() runs on CT {
+  var template IntList vt := { 2, 4, 6, 8 } ifpresent;
+  vt[2] := 3;
+}
+
+testcase tc3() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[2];
+}
+
+testcase tc4() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[3];
+}
+
+testcase tc5() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  var template integer vt_int := vt[4];
+}
+
+testcase tc6() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[2] := 5;
+}
+
+testcase tc7() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[4] := 5;
+}
+
+testcase tc8() runs on CT {
+  var template IntList vt := { 1, 2, *, 9, 10 };
+  vt[8] := 5;
+}
+
+control {
+  execute(tc1());
+  execute(tc2());
+  execute(tc3());
+  execute(tc4());
+  execute(tc5());
+  execute(tc6());
+  execute(tc7());
+  execute(tc8());
+}
+
+}
+<END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT COUNT 2>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_SET_OF_INTEGER with the ifpresent modifier.
+<END_RESULT>
+<RESULT COUNT 6>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_SET_OF_INTEGER at or after an AnyElementsOrNone \(\*\)
+<END_RESULT>
+<RESULT COUNT 3>
+Accessing an element of a template of type @PreGenRecordOf.PREGEN_SET_OF_INTEGER at or after an AnyElementsOrNone \(\*\), which is not the last element in the template.
+<END_RESULT>
+<END_TC>
+
+:exmp.
+
+
+.*---------------------------------------------------------------------*
+:h3.Accessing union fields of non-specific templates
+.*---------------------------------------------------------------------*
+:xmp tab=0.
+
+<TC - Accessing union fields of non-specific templates>
+
+<EXECUTE>
+<MODULE TTCN Temp Temp.ttcn>
+module Temp {
+
+type union Uni {
+  integer num,
+  charstring str
+}
+
+type component CT {}
+
+testcase tc1() runs on CT {
+  var template Uni vt := ( { num := 1 }, { str := "xy" } );
+  vt.num := 3;
+}
+
+testcase tc2() runs on CT {
+  var template Uni vt := complement ( { num := 1 }, { str := "xy" } );
+  vt.num := 3;
+}
+
+testcase tc3() runs on CT {
+  var template Uni vt := conjunct ( { num := 1 }, { str := "xy" } );
+  vt.num := 3;
+}
+
+testcase tc4() runs on CT {
+  var template Uni vt := { num := 1 } implies { str := "xy" };
+  vt.num := 3;
+}
+
+testcase tc5() runs on CT {
+  var template Uni vt := { num := 6 } ifpresent;
+  var template integer vt_int := vt.num;
+}
+
+testcase tc6() runs on CT {
+  var template Uni vt := { num := 6 } ifpresent;
+  vt.num := 3;
+}
+
+control {
+  execute(tc1());
+  execute(tc2());
+  execute(tc3());
+  execute(tc4());
+  execute(tc5());
+  execute(tc6());
+}
+
+}
+<END_MODULE>
+<MODULE CFG Temp Temp.cfg>
+[MODULE_PARAMETERS]
+[LOGGING]
+LogSourceInfo := Yes
+Logfile := "Temp%i.log"
+LogFileSize := 10
+LogFileNumber := 10
+DiskFullAction := error
+FileMask := LOG_ALL
+ConsoleMask := WARNING | ERROR | TESTCASE | STATISTICS
+[EXECUTE]
+Temp
+<END_MODULE>
+<RESULT COUNT 5>
+Accessing field num of a list, implication or ifpresent template of type @Temp.Uni.
+<END_RESULT>
+<RESULT>
+Accessing field num of a template of type @Temp.Uni with the ifpresent modifier.
+<END_RESULT>
+<END_TC>
+
+:exmp.
+
+:etext.
+

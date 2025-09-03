@@ -3052,11 +3052,13 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
   }
 
   /* static any value members for field accessor functions */
-  for (i = 0; i < sdef->nElements; i++) {
-    def = mputprintf(def, "static %s any_value_field_%s;\n",
-      sdef->elements[i].type_temp, sdef->elements[i].name);
-    src = mputprintf(src, "%s %s_template::any_value_field_%s(ANY_VALUE);\n",
-      sdef->elements[i].type_temp, name, sdef->elements[i].name);
+  if (!legacy_template_subrefs) {
+    for (i = 0; i < sdef->nElements; i++) {
+      def = mputprintf(def, "static %s any_value_field_%s;\n",
+        sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "%s %s_template::any_value_field_%s(ANY_VALUE);\n",
+        sdef->elements[i].type_temp, name, sdef->elements[i].name);
+    }
   }
 
   if (!sdef->containsClass) {
@@ -3472,44 +3474,69 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     def = mputprintf(def, "%s& %s%s();\n", sdef->elements[i].type_temp,
       at_field, sdef->elements[i].name);
     src = mputprintf(src, "%s& %s_template::%s%s()\n"
-      "{\n"
-      "if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST || "
-        "template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)\n"
-      "TTCN_warning(\"Accessing field %s of a list, implication or ifpresent template of type %s. "
-        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
-      "if (template_selection != SPECIFIC_VALUE || "
-	"single_value.union_selection != %s_%s) {\n"
+      "{\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name);
+    if (!legacy_template_subrefs) {
+      src = mputprintf(src,
+        "if (template_selection == VALUE_LIST || template_selection == COMPLEMENTED_LIST || "
+          "template_selection == CONJUNCTION_MATCH || template_selection == IMPLICATION_MATCH || is_ifpresent)\n"
+        "TTCN_error(\"Accessing field %s of a list, implication or ifpresent template of type %s.\");\n",
+        sdef->elements[i].dispname, dispname);
+    }
+    src = mputprintf(src,
+      "if (template_selection != SPECIFIC_VALUE || single_value.union_selection != %s_%s) {\n"
       "template_sel old_selection = template_selection;\n"
       "clean_up();\n"
       "if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) "
-	"single_value.field_%s = new %s(ANY_VALUE);\n"
+        "single_value.field_%s = new %s(ANY_VALUE);\n"
       "else single_value.field_%s = new %s;\n"
       "single_value.union_selection = %s_%s;\n"
       "set_selection(SPECIFIC_VALUE);\n"
       "}\n"
       "return *single_value.field_%s;\n"
-      "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
-      sdef->elements[i].dispname, dispname, selection_prefix, sdef->elements[i].name, sdef->elements[i].name,
+      "}\n\n", selection_prefix, sdef->elements[i].name, sdef->elements[i].name,
       sdef->elements[i].type_temp, sdef->elements[i].name, sdef->elements[i].type_temp,
       selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
 
     def = mputprintf(def, "const %s& %s%s() const;\n",
       sdef->elements[i].type_temp, at_field, sdef->elements[i].name);
     src = mputprintf(src, "const %s& %s_template::%s%s() const\n"
-      "{\n"
-      "if (template_selection == ANY_VALUE) return any_value_field_%s;\n"
+      "{\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name);
+    if (!legacy_template_subrefs) {
+      src = mputprintf(src,
+        "if (template_selection == ANY_VALUE) return any_value_field_%s;\n",
+        sdef->elements[i].name);
+    }
+    src = mputprintf(src,
       "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing field "
-	"%s in a non-specific template of union type %s.\");\n"
+        "%s in a non-specific template of union type %s.\");\n"
       "if (single_value.union_selection != %s_%s) "
-	"TTCN_error(\"Accessing non-selected field %s in a template of union "
-	  "type %s.\");\n"
-      "if (is_ifpresent) TTCN_warning(\"Accessing field %s of a template of type %s with the ifpresent modifier. "
-        "This is forbidden by the TTCN-3 standard, but is allowed in TITAN for backward compatibility\");\n"
+        "TTCN_error(\"Accessing non-selected field %s in a template of union type %s.\");\n",
+      sdef->elements[i].dispname, dispname, selection_prefix,
+      sdef->elements[i].name, sdef->elements[i].dispname, dispname);
+    if (!legacy_template_subrefs) {
+      src = mputprintf(src,
+        "if (is_ifpresent) TTCN_error(\"Accessing field %s of a template of type %s with the ifpresent modifier.\");\n",
+        sdef->elements[i].dispname, dispname);
+    }
+    src = mputprintf(src,
       "return *single_value.field_%s;\n"
-      "}\n\n", sdef->elements[i].type_temp, name, at_field, sdef->elements[i].name,
-      sdef->elements[i].name, sdef->elements[i].dispname, dispname, selection_prefix,
-      sdef->elements[i].name, sdef->elements[i].dispname, dispname,
-      sdef->elements[i].dispname, dispname, sdef->elements[i].name);
+      "}\n\n", sdef->elements[i].name);
+      
+    def = mputprintf(def, "%s& init_%s();\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+    src = mputprintf(src, "%s& %s_template::init_%s()\n"
+      "{\n"
+      "is_ifpresent = FALSE;\n"
+      "if (template_selection != SPECIFIC_VALUE || single_value.union_selection != %s_%s) {\n"
+      "clean_up();\n"
+      "single_value.field_%s = new %s;\n"
+      "single_value.union_selection = %s_%s;\n"
+      "set_selection(SPECIFIC_VALUE);\n"
+      "}\n"
+      "return *single_value.field_%s;\n"
+      "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name,
+      selection_prefix, sdef->elements[i].name,
+      sdef->elements[i].name, sdef->elements[i].type_temp,
+      selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
   }
 
   /* ischosen function */
@@ -3892,14 +3919,19 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "    break;\n"
       "  case Module_Param::MP_Assignment_List: {\n"
       "    Module_Param* mp_last = m_p->get_elem(m_p->get_size()-1);\n"
-      "    char* last_name = mp_last->get_id()->get_name();\n",
+      "    char* last_name = mp_last->get_id()->get_name();\n"
+      "    clean_up();\n"
+      "    set_selection(SPECIFIC_VALUE);\n",
       name, dispname);
     for (i = 0; i < sdef->nElements; i++) {
       src = mputprintf(src,
       "    if (!strcmp(last_name, \"%s\")) {\n"
-      "      %s%s().set_param(*mp_last);\n"
+      "      single_value.union_selection = %s_%s;\n"
+      "      single_value.field_%s = new %s;\n"
+      "      single_value.field_%s->set_param(*mp_last);\n"
       "      break;\n"
-      "    }\n", sdef->elements[i].dispname, at_field, sdef->elements[i].name);
+      "    }\n", sdef->elements[i].dispname, selection_prefix, sdef->elements[i].name,
+      sdef->elements[i].name, sdef->elements[i].type_temp, sdef->elements[i].name);
     }
     src = mputprintf(src,
       "    mp_last->error(\"Field %%s does not exist in type %s.\", last_name);\n"

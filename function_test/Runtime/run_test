@@ -12,8 +12,11 @@ done
 echo "Batch execution of Runtime tests: creating 1 report for each script file"
 echo "You must have a symlink in this directory named perl and pointing to perl 5.6.0 or higher"
 
-echo "./perl ../Tools/SAtester.pl $SCRIPTFLAGS -log runtime_warnings.report runtime_warnings.script"
-./perl ../Tools/SAtester.pl $SCRIPTFLAGS -log runtime_warnings.report runtime_warnings.script
+echo "./perl ../Tools/SAtester.pl $SCRIPTFLAGS -log runtime1.report runtime1.script"
+./perl ../Tools/SAtester.pl $SCRIPTFLAGS -log runtime1.report runtime1.script
+
+echo "./perl ../Tools/SAtester.pl $SCRIPTFLAGS -legacy -log runtime_legacy.report runtime_legacy.script"
+./perl ../Tools/SAtester.pl $SCRIPTFLAGS -legacy -log runtime_legacy.report runtime_legacy.script
 
 echo "Finished. Reports are generated with .report extension."
 

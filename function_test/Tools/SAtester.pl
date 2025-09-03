@@ -58,6 +58,8 @@ my $sa_titanRuntime2 = 0;
 my $sa_coverageEnabled = 0;
 # Enable object-oriented features
 my $sa_titanOOP = 0;
+# Legacy compiler switches
+my $sa_legacySwitches = 0;
 # Ignore memory leaks
 my $sa_ignoreMemLeaks = 0;
 # Files existed before a test case execution
@@ -394,6 +396,7 @@ sub sa_processCommandLine() {
                           'doc'       => \$sa_printHelp_doc,
                           'rt2'       => \$sa_titanRuntime2,
                           'oop'       => \$sa_titanOOP,
+                          'legacy'    => \$sa_legacySwitches,
                           'imemleaks' => \$sa_ignoreMemLeaks,
                           'coverage'  => \$sa_coverageEnabled,
                           'log=s'     => \$sa_logFile,
@@ -691,10 +694,12 @@ sub sa_compileTC(\@) {
    if ($sa_titanRuntime2) { $runtimeOption = '-R'; }
    my $oopOption = '';
    if ($sa_titanOOP) { $oopOption = '-k'; }
+   my $legacyOptions = '';
+   if ($sa_legacySwitches) { $legacyOptions = '--legacy-template-subrefs'; }
    do {
       if ($cycles) { sleep(60 * 10); }
       $cycles++;
-      ($res, $subRes) = sa_executeCommand("$sa_compilerCmd $runtimeOption $oopOption $modules2compile");
+      ($res, $subRes) = sa_executeCommand("$sa_compilerCmd $runtimeOption $oopOption $legacyOptions $modules2compile");
       # Purify message, when no floating license available. Sleep for a while
       # and retry.
       # -continue-without-license=yes
@@ -704,12 +709,12 @@ sub sa_compileTC(\@) {
    if ($root->[1] eq "COMPILE") { return (0, $resultBuffer); }
 
    sa_log( "Generating test port skeletons...\n");
-   ($res, $subRes) = sa_executeCommand("$sa_compilerCmd $runtimeOption $oopOption -t -f $modules2compile");
+   ($res, $subRes) = sa_executeCommand("$sa_compilerCmd $runtimeOption $oopOption $legacyOptions -t -f $modules2compile");
    if ($res) { return (1, $subRes); }
    $resultBuffer .= $subRes;
 
    sa_log( "Generating Makefile...\n");
-   ($res, $subRes) = sa_executeCommand("$sa_mfgenCmd $runtimeOption $oopOption -s -f $modules2compile *.cc*");
+   ($res, $subRes) = sa_executeCommand("$sa_mfgenCmd $runtimeOption $oopOption $legacyOptions -s -f $modules2compile *.cc*");
    if ($res) { return (1, $subRes); }
    $resultBuffer .= $subRes;
    if (not (-e 'Makefile')) {
