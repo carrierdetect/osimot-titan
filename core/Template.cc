@@ -1794,15 +1794,16 @@ void Record_Of_Template::set_param(Module_Param& param)
       case Module_Param::MP_Permutation_Template: {
         // insert all elements from the permutation
         int perm_start_idx = curr_idx;
+        set_size(single_value.n_elements + curr->get_size() - 1);
         for (size_t perm_i=0; perm_i<curr->get_size(); perm_i++) {
-          get_at(curr_idx)->set_param(*(curr->get_elem(perm_i)));
+          single_value.value_elements[curr_idx]->set_param(*(curr->get_elem(perm_i)));
           curr_idx++;
         }
         int perm_end_idx = curr_idx - 1;
         add_permutation(perm_start_idx, perm_end_idx);
       } break;
       default:
-        get_at(curr_idx)->set_param(*curr);
+        single_value.value_elements[curr_idx]->set_param(*curr);
         curr_idx++;
       }
     }
@@ -2992,7 +2993,7 @@ void Set_Of_Template::set_param(Module_Param& param)
     for (size_t i=0; i<mp->get_size(); ++i) {
       Module_Param* const curr = mp->get_elem(i);
       if (curr->get_type()!=Module_Param::MP_NotUsed) {
-        get_at(i)->set_param(*curr);
+        single_value.value_elements[i]->set_param(*curr);
       }
     }
     break;
@@ -3829,7 +3830,7 @@ void Record_Template::set_param(Module_Param& param)
     for (size_t i=0; i<mp->get_size(); i++) {
       Module_Param* mp_field = mp->get_elem(i);
       if (mp_field->get_type()!=Module_Param::MP_NotUsed) {
-        get_at((int)i)->set_param(*mp_field);
+        single_value.value_elements[(int)i]->set_param(*mp_field);
       }
     }
     break;
@@ -3841,7 +3842,7 @@ void Record_Template::set_param(Module_Param& param)
       for (int j=0; j<single_value.n_elements; ++j) {
         if (!strcmp(fld_name(j), current->get_id()->get_name())) {
           if (current->get_type()!=Module_Param::MP_NotUsed) {
-            get_at(j)->set_param(*current);
+            single_value.value_elements[j]->set_param(*current);
           }
           found = TRUE;
           break;

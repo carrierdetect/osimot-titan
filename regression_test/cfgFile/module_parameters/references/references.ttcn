@@ -159,7 +159,7 @@ modulepar template EmptyRec mptemptyrec1;
 modulepar template EmptyRec mptemptyrec2 := {};
 
 modulepar template IntList mptlist1 := omit;
-modulepar template IntList mptlist2 := { 1, 2, * };
+modulepar template IntList mptlist2 := { 1, 2, ? };
 modulepar template IntList mptlist3 := { [0] := 0, [1] := 1, [2] := 0 };
 
 modulepar template Uni mptuni1;
@@ -633,7 +633,7 @@ testcase tc_ref_enumerated_template() runs on CT
 
 testcase tc_ref_record_of_template() runs on CT
 {
-  template IntList mptlist1_exp := { *, 2, 1 } length (1 .. 4);
+  template IntList mptlist1_exp := { ?, 2, 1 } length (1 .. 4);
   template IntList mptlist2_exp := { 0, 1, 0 };
   template IntList mptlist3_exp := complement({ 0, 1, 0 }, { 1, 2 }, { 10, 3, 1, 2 });
   if (log2str(mptlist1) != log2str(mptlist1_exp)) {
