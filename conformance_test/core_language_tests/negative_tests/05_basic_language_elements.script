@@ -8173,7 +8173,7 @@ module NegSem_050402_actual_parameters_095 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Matching with an uninitialized/unsupported integer template.
+Dynamic test case error: Accessing field subfield1 of a list, implication or ifpresent template of type @NegSem_050402_actual_parameters_095.R.field2.
 <END_RESULT>
 
 <END_TC>
@@ -8237,7 +8237,7 @@ module NegSem_050402_actual_parameters_096 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Matching with an uninitialized/unsupported integer template.
+Dynamic test case error: Accessing field subfield1 of a list, implication or ifpresent template of type @NegSem_050402_actual_parameters_096.R.field2.
 <END_RESULT>
 
 <END_TC>

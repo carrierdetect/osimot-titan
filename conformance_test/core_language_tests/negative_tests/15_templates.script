@@ -1258,7 +1258,7 @@ module NegSem_150603_ReferencingRecordOfAndSetElements_003 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Performing a valueof or send operation on a non-specific integer template.
+Dynamic test case error: Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER at or after an AnyElementsOrNone \(\*\).
 <END_RESULT>
 
 <END_TC>
@@ -1460,7 +1460,7 @@ module NegSem_150603_ReferencingRecordOfAndSetElements_008 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Dynamic test case error: Performing a valueof or send operation on a non-specific integer template.
+Dynamic test case error: Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER at or after an AnyElementsOrNone \(\*\).
 <END_RESULT>
 
 <END_TC>
@@ -1568,7 +1568,7 @@ module NegSem_150603_ReferencingRecordOfAndSetElements_010 {
 <END_MODULE>
 
 <RESULT COUNT 1>
-Overall verdict: pass
+Dynamic test case error: Accessing an element of a template of type @PreGenRecordOf.PREGEN_RECORD_OF_INTEGER at or after an AnyElementsOrNone \(\*\).
 <END_RESULT>
 
 <END_TC>
