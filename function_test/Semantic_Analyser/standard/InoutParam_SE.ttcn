@@ -100,11 +100,15 @@ testcase tc(inout integer p1, inout Rec p2) runs on CT {}
 
 type testcase tc_type(inout integer p1, inout Rec p2) runs on CT;
 
+function f_bad(inout integer a, inout integer b := 1) {} //^In function definition// //^In formal parameter list// //^In parameter// //^In default value// //Reference to a variable or value parameter was expected for an `inout' value parameter//
+
 control { //^In control part//
   var anytype v_any;
   v_any.integer := 3;
   var tc_type v_tc := refers(tc);
   execute(derefers(v_tc)(v_any.integer, v_any.Rec)); //^In execute statement// //Cannot pass two different alternatives of the same choice/anytype as two `inout' actual parameters in the same parameter list// //The other alternative of the same choice/anytype is here//
+  var integer v_int := 3;
+  f_bad(v_int);
 }
 
 }
