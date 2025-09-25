@@ -6749,6 +6749,15 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
         "set_specific();\n"
         "return single_value->field_%s;\n"
         "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].name);
+      
+      def = mputprintf(def, "const %s& get_%s() const;\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+      src = mputprintf(src, "const %s& %s_template::get_%s() const\n"
+        "{\n"
+        "if (template_selection != SPECIFIC_VALUE) "
+          "TTCN_error(\"Internal error: invalid access of field %s of type %s\");\n"
+        "return single_value->field_%s;\n"
+        "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name,
+        sdef->elements[i].dispname, dispname, sdef->elements[i].name);
     }
 
     /* sizeof operation */
@@ -8975,6 +8984,15 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
           "set_specific();\n"
           "return *(static_cast<%s*>(single_value.value_elements[%d]));\n"
           "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name, sdef->elements[i].type_temp, i);
+      
+        def = mputprintf(def, "const %s& get_%s() const;\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+        src = mputprintf(src, "const %s& %s_template::get_%s() const\n"
+          "{\n"
+          "if (template_selection != SPECIFIC_VALUE) "
+            "TTCN_error(\"Internal error: invalid access of field %s of type %s\");\n"
+          "return *(static_cast<%s*>(single_value.value_elements[%d]));\n"
+          "}\n\n", sdef->elements[i].type_temp, name, sdef->elements[i].name,
+          sdef->elements[i].dispname, sdef->dispname, sdef->elements[i].type_temp, i);
       }
     }
 

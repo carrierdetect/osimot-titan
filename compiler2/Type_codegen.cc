@@ -3458,7 +3458,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
             "%s%s%s %s = %s%s.%s%s();\n",
             next_is_class ? "" : "const ", next_t_str.c_str(),
             next_is_class ? "" : "&", tmp_id2_str, tmp_id_str, t_is_address ? "()" : "",
-            t->typetype == T_ANYTYPE ? "AT_" : "", id.get_name().c_str());
+            is_template ? "get_" : (t->typetype == T_ANYTYPE ? "AT_" : ""), id.get_name().c_str());
         }
 
         if (i != nof_refs - 1 || optype == ISCHOSEN) {
@@ -3649,7 +3649,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
       } else {
         if (is_template) {
             expr->expr = mputprintf(expr->expr,
-            "%s%s%s %s = %s%s[%s];\n",
+            "%s%s%s %s = %s%s.get_elem(%s);\n",
             next_is_class ? "" : "const ", next_t->get_genname_template(module, next_t->is_address()).c_str(),
             next_is_class ? "" : "&", tmp_id_str, tmp_generalid_str, t_is_address ? "()" : "",
             tmp_index_id_str);

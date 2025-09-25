@@ -331,6 +331,27 @@ testcase tc_template_subrefs_uni_reinit() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_template_subrefs_isbound() runs on CT {
+  var template Rec vt1 := { 1, 2, 3 } ifpresent;
+  if (not isbound(vt1.f1)) {
+    setverdict(fail, "vt1.f1 is unbound");
+  }
+  
+  var template IntList vt2 := { 1, ?, *, 3 };
+  if (not isbound(vt2[2])) {
+    setverdict(fail, "vt2[2] is unbound");
+  }
+  if (not isvalue(vt2[3])) {
+    setverdict(fail, "vt2[3] is unbound");
+  }
+  
+  var template Uni vt3 := { i := 3 } ifpresent;
+  if (not isbound(vt3.i)) {
+    setverdict(fail, "vt3.i is unbound");
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_template_subrefs_rec_lhs());
   execute(tc_template_subrefs_rec_rhs());
@@ -341,6 +362,7 @@ control {
   execute(tc_template_subrefs_rec_reinit());
   execute(tc_template_subrefs_recof_reinit());
   execute(tc_template_subrefs_uni_reinit());
+  execute(tc_template_subrefs_isbound());
 }
 
 }
