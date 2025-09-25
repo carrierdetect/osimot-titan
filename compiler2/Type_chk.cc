@@ -6693,7 +6693,7 @@ void Type::chk_this_value_class(Value* value)
   }
 }
 
-void Type::chk_this_template_length_restriction(Template *t)
+void Type::chk_this_template_length_restriction(Template *t, bool allow_any_or_omit)
 {
   Ttcn::LengthRestriction *lr = t->get_length_restriction();
   if (!lr) FATAL_ERROR("Type::chk_this_template_length_restriction()");
@@ -6701,10 +6701,11 @@ void Type::chk_this_template_length_restriction(Template *t)
   lr->chk(EXPECTED_DYNAMIC_VALUE);
   if (is_ref()) {
     /** \todo check lr against the length subtype constraint of this */
-    get_type_refd()->chk_this_template_length_restriction(t);
+    get_type_refd()->chk_this_template_length_restriction(t, allow_any_or_omit);
     return;
   }
   typetype_t tt = get_typetype_ttcn3(typetype);
+  Template *t_last = t->get_template_refd_last();
   switch (tt) {
   case T_ERROR:
   case T_PORT:
@@ -6723,12 +6724,13 @@ void Type::chk_this_template_length_restriction(Template *t)
     // length restriction is allowed for these types
     break;
   default:
-    lr->error("Length restriction cannot be used in a template of type `%s'",
-      get_typename().c_str());
-    return;
+    if (!allow_any_or_omit || t_last->get_templatetype() != Ttcn::Template::ANY_OR_OMIT) {
+      lr->error("Length restriction cannot be used in a template of type `%s'",
+        get_typename().c_str());
+      return;
+    }
   }
   // check whether the number of elements in t is in accordance with lr
-  Template *t_last = t->get_template_refd_last();
   switch (t_last->get_templatetype()) {
   case Ttcn::Template::OMIT_VALUE:
     lr->error("Length restriction cannot be used with omit value");
@@ -7268,7 +7270,10 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       sub_chk, out_inout_par_allowed, implicit_omit, class_member_init, allow_object_instance, lhs);
     break;
   }
-  if (t->get_length_restriction()) chk_this_template_length_restriction(t);
+  if (t->get_length_restriction()) {
+    chk_this_template_length_restriction(t,
+      use_runtime_2 && (ownertype == OT_RECORD_OF || ownertype == OT_ARRAY));
+  }
   if (OMIT_ALLOWED != allow_omit && t->get_ifpresent())
     t->error("`ifpresent' is not allowed here");
   if(SUB_CHK == sub_chk && temptype != Ttcn::Template::PERMUTATION_MATCH) {

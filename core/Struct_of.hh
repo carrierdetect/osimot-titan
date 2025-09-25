@@ -81,6 +81,10 @@ extern boolean match_record_of(const Base_Type *value_ptr, int value_size,
 extern boolean match_record_of(const Base_Type *value_ptr, int value_size,
   const Record_Of_Template *template_ptr, int template_size,
   match_function_t match_function, boolean legacy);
+
+extern boolean match_array_rt2(const Base_Type *value_ptr, int value_size,
+  const Restricted_Length_Template *template_ptr, int template_size,
+  match_function_t match_function, boolean legacy);
 #endif
 
 extern boolean match_set_of(const Base_Type *value_ptr, int value_size,

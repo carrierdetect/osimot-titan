@@ -50,9 +50,9 @@ template setof_int setof_temp4 := {*};
 template setof_int setof_temp5 := {1, *, 3};
 template setof_recordof setof_temp6 := {*, {1,2}, {3}, *};
 template setof_setof setof_temp7 := {{?,1}, {7,3}, ?, {5,*}};
-template setof_setof setof_temp8 := {{1,*}, * length (4)};
+template setof_setof setof_temp8 := {{1,*}, ? length (4)};
 template setof_int setof_temp9 := ({1},{2,?},{(3,4,5),?,?});
-template setof_setof setof_temp10 := {* length(2), * length(3), *};
+template setof_setof setof_temp10 := {? length(2), ? length(3), *};
 
 // Testcases - non-template part
 

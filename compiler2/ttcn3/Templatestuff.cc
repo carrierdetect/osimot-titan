@@ -834,21 +834,32 @@ namespace Ttcn {
 
   char *LengthRestriction::generate_code_init(char *str, const char *name)
   {
+    bool is_array_element = !array_name.empty();
+    string actual_name;
+    if (is_array_element) {
+      actual_name = array_name;
+      array_index += ", ";
+    }
+    else {
+      actual_name = name;
+    }
     expression_struct expr;
     Code::init_expr(&expr);
     char *init_stmt;
     if (is_range) {
       range.lower->generate_code_expr(&expr);
-      init_stmt = mprintf("%s.set_min_length(%s);\n", name, expr.expr);
+      init_stmt = mprintf("%s.set_%smin_length(%s%s);\n", actual_name.c_str(),
+        is_array_element ? "element_" : "", array_index.c_str(), expr.expr);
       if (range.upper) {
         Code::clean_expr(&expr);
-	range.upper->generate_code_expr(&expr);
-        init_stmt = mputprintf(init_stmt, "%s.set_max_length(%s);\n", name,
-	  expr.expr);
+        range.upper->generate_code_expr(&expr);
+        init_stmt = mputprintf(init_stmt, "%s.set_%smax_length(%s%s);\n", actual_name.c_str(),
+          is_array_element ? "element_" : "", array_index.c_str(), expr.expr);
       }
     } else {
       single->generate_code_expr(&expr);
-      init_stmt = mprintf("%s.set_single_length(%s);\n", name, expr.expr);
+      init_stmt = mprintf("%s.set_%ssingle_length(%s%s);\n", actual_name.c_str(),
+        is_array_element ? "element_" : "", array_index.c_str(), expr.expr);
     }
     if (expr.preamble || expr.postamble) {
       str = mputstr(str, "{\n");
@@ -892,6 +903,12 @@ namespace Ttcn {
       if (range.upper) range.upper->dump(level + 1);
       else DEBUG(level + 1, "infinity");
     } else single->dump(level + 1);
+  }
+
+  void LengthRestriction::set_to_array_element(const string& p_array_name, const string& p_array_index)
+  {
+    array_name = p_array_name;
+    array_index = p_array_index;
   }
 
   // =================================

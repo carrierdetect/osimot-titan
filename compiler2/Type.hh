@@ -1125,7 +1125,7 @@ namespace Common {
   private:
     bool chk_this_refd_template(Template *t, namedbool out_inout_par_allowed, namedbool class_member_init,
       Common::Assignment *lhs);
-    void chk_this_template_length_restriction(Template *t);
+    void chk_this_template_length_restriction(Template *t, bool allow_any_or_omit);
     bool chk_this_template_concat_operand(Template* t, namedbool out_inout_par_allowed, namedbool implicit_omit,
       namedbool class_member_init, namedbool allow_object_instance, Common::Assignment *lhs);
     bool chk_this_template(Template *t, namedbool incomplete_allowed,

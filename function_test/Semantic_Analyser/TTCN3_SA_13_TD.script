@@ -941,31 +941,6 @@ error: set of value was expected
 <END_RESULT>
 
 <END_TC>
-:exmp
-.*---------------------------------------------------------------------*
-:h3. Value list: Length restriction cannot be used in a template of type `integer'
-.*---------------------------------------------------------------------*
-:xmp tab=0.
-
-<TC - Value list: Length restriction cannot be used in a template of type `integer' >
-
-<COMPILE>
-
-<MODULE TTCN all_from all_from.ttcn >
-
-module all_from {
-type record of integer RoI;
-template RoI MyTemplate  := { permutation ( 1, 2, 3 ), * length (0..5) };
-
-}//module
-<END_MODULE>
-
-<RESULT COUNT 1>
-error: Length restriction cannot be used in a template of type `integer' 
-<END_RESULT>
-
-<END_TC>
-:exmp.
 
 *---------------------------------------------------------------------*
 :h3. Complement: 'all from' can not refer to permutation or AnyElementsOrNone

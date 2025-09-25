@@ -253,6 +253,101 @@ boolean match_array(const Base_Type *value_ptr, int value_size,
   }
 }
 
+#ifdef TITAN_RUNTIME_2
+boolean match_array_rt2(const Base_Type* value_ptr, int value_size,
+  const Restricted_Length_Template* template_ptr, int template_size,
+  match_function_t match_function, boolean legacy)
+{
+  if (value_ptr == NULL || value_size < 0 || template_ptr == NULL || template_size < 0) {
+    TTCN_error("Internal error: match_array_rt2: invalid argument.");
+  }
+
+  // the empty template matches the empty value only
+  if (template_size == 0) {
+    return value_size == 0;
+  }
+
+  // the index of the template we are examining
+  int template_index = 0;
+
+  if (value_size == 0) {
+    // We matched if the remaining templates are asterisks
+    while (template_index < template_size &&
+           match_function(value_ptr, -1, template_ptr, template_index, legacy)) {
+      template_index++;
+    }
+
+    return template_index == template_size;
+  }
+
+  // the index of the value we are examining at the point
+  int value_index = 0;
+  // the index of the last asterisk found in the template at the moment
+  // -1 if no asterisks were found yet
+  int last_asterisk = -1;
+  // this is the index of the last value that is matched by
+  // the last asterisk in the template
+  int last_value_to_asterisk = -1;
+
+  // must finish as we always increase one of the 4 indices or we return
+  // and there are limited number of templates and values
+  for (;;) {
+    if (match_function(value_ptr, -1, template_ptr, template_index, legacy)) {
+      // if we found an asterisk we administer it, and step in the template
+      last_asterisk = template_index++;
+      last_value_to_asterisk = value_index;
+    }
+    else if (match_function(value_ptr, value_index, template_ptr, template_index, legacy)) {
+      // if we found a matching pair we step in both
+      value_index++;
+      template_index++;
+    }
+    else {
+      // if we didn't match and we found no asterisk the match failed
+      if (last_asterisk == -1) {
+        return FALSE;
+      }
+      // if we found an asterisk than fall back to it and step the value index
+      template_index = last_asterisk +1;
+      value_index = ++last_value_to_asterisk;
+    }
+
+    if (value_index == value_size && template_index == template_size) {
+      // we finished clean
+      return TRUE;
+    }
+    else if(template_index == template_size)
+    {
+      //value_index != value_size at this point so it is pointless
+      // to check it in the if statement
+      //At the end of the template
+      if(match_function(value_ptr, -1, template_ptr, template_index-1, legacy)) {
+        //if the templates last element is an asterisk it eats up the values
+        return TRUE;
+      } else if (last_asterisk == -1){
+        //if there were no asterisk the match failed
+        return FALSE;
+      } else{
+        //fall back to the asterisk, and step the value's indices
+        template_index = last_asterisk+1;
+        value_index = ++last_value_to_asterisk;
+      }
+    } else if(value_index == value_size)
+    {
+      //template_index != template_size at this point so it is pointless
+      // to check it in the if statement
+      //At the end of the value we matched if the remaining templates are
+      // asterisks
+      while(template_index < template_size &&
+            match_function(value_ptr, -1, template_ptr, template_index, legacy))
+        template_index++;
+
+      return template_index == template_size;
+    }
+  }
+}
+#endif
+
 /* Ancillary classes for 'set of' matching */
 
 namespace {

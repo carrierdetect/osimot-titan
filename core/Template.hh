@@ -169,6 +169,23 @@ public:
   VIRTUAL_IF_RUNTIME_2 void set_implicit_omit() { }
 };
 
+enum length_restriction_type_t {
+  NO_LENGTH_RESTRICTION = 0,
+  SINGLE_LENGTH_RESTRICTION = 1,
+  RANGE_LENGTH_RESTRICTION = 2
+};
+
+union length_restriction_t {
+  int single_length;
+  struct {
+    int min_length, max_length;
+    boolean max_length_set;
+  } range_length;
+};
+
+extern void log_length_restriction(length_restriction_type_t length_restriction_type,
+  const length_restriction_t* length_restriction);
+
 class Restricted_Length_Template : public Base_Template
 #ifdef TITAN_RUNTIME_2
   , public RefdIndexInterface
@@ -185,18 +202,8 @@ class Restricted_Length_Template : public Base_Template
 #endif
   
 protected:
-  enum length_restriction_type_t {
-    NO_LENGTH_RESTRICTION = 0,
-      SINGLE_LENGTH_RESTRICTION = 1,
-      RANGE_LENGTH_RESTRICTION =2
-  } length_restriction_type;
-  union {
-    int single_length;
-    struct {
-      int min_length, max_length;
-      boolean max_length_set;
-    } range_length;
-  } length_restriction;
+  length_restriction_type_t length_restriction_type;
+  length_restriction_t length_restriction;
 
   Restricted_Length_Template();
   Restricted_Length_Template(template_sel other_value);
@@ -399,7 +406,10 @@ protected:
   union {
     struct {
       int n_elements;
-      Base_Template **value_elements; // instances of a class derived from Base_Template
+      Base_Template** value_elements; // instances of a class derived from Base_Template
+      // an AnyElementsOrNone matching mechanism may have a length restriction
+      length_restriction_type_t* length_restriction_type;
+      length_restriction_t** length_restriction;
     } single_value;
     struct {
       int n_values;
@@ -431,6 +441,7 @@ protected:
   virtual boolean match_dynamic(const Base_Type* match_value) const = 0;
   
   void clean_up_intervals();
+  void clean_up_element_length_restrictions();
 
   void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
   void set_selection(const Record_Of_Template& other_value);
@@ -461,6 +472,11 @@ public:
   boolean permutation_starts_at(unsigned int index_value) const;
   boolean permutation_ends_at(unsigned int index_value) const;
   boolean is_element_in_permutation(unsigned int index_value) const;
+
+  void set_element_single_length(int index_value, int single_length);
+  void set_element_min_length(int index_value, int min_length);
+  void set_element_max_length(int index_value, int max_length);
+  void reset_element_length_restriction(int index_value);
 
   void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);

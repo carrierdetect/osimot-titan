@@ -250,6 +250,8 @@ namespace Ttcn {
         Value *lower, *upper; // both owned
       } range;
     };
+    string array_name; // in case it's a '*' in a record of/set of/array
+    string array_index; // in case it's a '*' in a record of/set of/array
 
     LengthRestriction(const LengthRestriction& p);
     /** Copy assignment disabled */
@@ -295,6 +297,7 @@ namespace Ttcn {
      * \a str. */
     void append_stringRepr(string& str) const;
     virtual void dump(unsigned level) const;
+    void set_to_array_element(const string& p_array_name, const string& p_array_index);
   };
 
   /**

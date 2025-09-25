@@ -5758,6 +5758,9 @@ compile_time:
   char *Template::generate_code_init_seof_element(char *str, const char *name,
     const char* index, const char *element_type_genname)
   {
+    if (length_restriction != NULL && templatetype == ANY_OR_OMIT) {
+      length_restriction->set_to_array_element(string(name), string(index));
+    }
     if (needs_temp_ref()) {
       const string& tmp_id = get_temporary_id();
       str = mputprintf(str, "{\n"

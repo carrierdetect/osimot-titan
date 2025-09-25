@@ -2275,8 +2275,7 @@ BITSTRING_template operator+(template_sel left_template_sel,
 {
   if (left_template_sel == ANY_VALUE &&
       right_template.template_selection == ANY_VALUE &&
-      right_template.length_restriction_type ==
-      Restricted_Length_Template::NO_LENGTH_RESTRICTION) {
+      right_template.length_restriction_type == NO_LENGTH_RESTRICTION) {
     // special case: ? & ? => ?
     return BITSTRING_template(ANY_VALUE);
   }
