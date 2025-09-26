@@ -3538,8 +3538,8 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       sdef->elements[i].name, sdef->elements[i].type_temp,
       selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
       
-    def = mputprintf(def, "const %s& get_%s() const;\n", sdef->elements[i].type_temp, sdef->elements[i].name);
-    src = mputprintf(src, "const %s& %s_template::get_%s() const\n"
+    def = mputprintf(def, "const %s& get_field_%s() const;\n", sdef->elements[i].type_temp, sdef->elements[i].name);
+    src = mputprintf(src, "const %s& %s_template::get_field_%s() const\n"
       "{\n"
       "if (template_selection != SPECIFIC_VALUE || single_value.union_selection != %s_%s) "
         "TTCN_error(\"Internal error: invalid access of field %s of type %s\");\n"

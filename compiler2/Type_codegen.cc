@@ -3458,7 +3458,7 @@ void Type::generate_code_ispresentboundchosen(expression_struct *expr,
             "%s%s%s %s = %s%s.%s%s();\n",
             next_is_class ? "" : "const ", next_t_str.c_str(),
             next_is_class ? "" : "&", tmp_id2_str, tmp_id_str, t_is_address ? "()" : "",
-            is_template ? "get_" : (t->typetype == T_ANYTYPE ? "AT_" : ""), id.get_name().c_str());
+            is_template ? "get_field_" : (t->typetype == T_ANYTYPE ? "AT_" : ""), id.get_name().c_str());
         }
 
         if (i != nof_refs - 1 || optype == ISCHOSEN) {

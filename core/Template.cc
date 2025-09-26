@@ -805,6 +805,7 @@ void Record_Of_Template::set_value(template_sel other_value)
 
 void Record_Of_Template::clean_up()
 {
+  clean_up_element_length_restrictions();
   switch (template_selection) {
   case SPECIFIC_VALUE:
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++)
@@ -947,7 +948,6 @@ Base_Template* Record_Of_Template::clone() const
 Record_Of_Template::~Record_Of_Template()
 {
   clean_up_intervals();
-  clean_up_element_length_restrictions();
   clean_up();
 }
 
