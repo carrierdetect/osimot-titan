@@ -15196,7 +15196,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       if (parlist) {
 	str = parlist->rearrange_init_code(str, usage_mod);
       }
-      if (get_code_section() == CS_INIT_CLASS && get_value_refd_last() == this) {
+      if (get_value_refd_last() == this &&
+          (get_code_section() == CS_INIT_CLASS || get_code_section() == CS_PRE_INIT)) {
         str = rearrange_init_code_refd(str);
       }
       break; }
@@ -15399,18 +15400,15 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   char* Value::rearrange_init_code_refd(char* str)
   {
     Assignment* refd_ass = u.ref.ref->get_refd_assignment();
-    if ((refd_ass->get_asstype() == Assignment::A_CONST ||
-         refd_ass->get_asstype() == Assignment::A_VAR) &&
-        refd_ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
-      Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
-      if (ttcn_ref == NULL) {
-        FATAL_ERROR("Value::generate_code_init_refd");
-      }
+    Ttcn::Reference* ttcn_ref = dynamic_cast<Ttcn::Reference*>(u.ref.ref);
+    if (ttcn_ref != NULL && (refd_ass->get_asstype() == Assignment::A_CONST ||
+                             refd_ass->get_asstype() == Assignment::A_VAR)) {
       Value* v2 = refd_ass->get_Value();
       if (!ttcn_ref->is_gen_class_defpar_prefix() &&
           v2 != NULL && needs_init_precede(v2)) {
         string lhs = v2->get_lhs_name();
-        if (refd_ass->get_asstype() == Assignment::A_VAR) {
+        if (refd_ass->get_my_scope()->get_parent_scope()->is_class_scope() &&
+            refd_ass->get_asstype() == Assignment::A_VAR) {
           lhs = string("this->") + lhs;
         }
         str = v2->generate_code_init(str, lhs.c_str());
@@ -17423,7 +17421,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     Value *v = get_value_refd_last();
     bool rhs_is_address = u.ref.ref->get_refd_assignment_last()->get_Type()->is_address();
     if (v == this) {
-      if (get_code_section() == CS_INIT_CLASS) {
+      if (get_code_section() == CS_INIT_CLASS || get_code_section() == CS_PRE_INIT) {
         str = rearrange_init_code_refd(str);
       }
       string name_addr(name);

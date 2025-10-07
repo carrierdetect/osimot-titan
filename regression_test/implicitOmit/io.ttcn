@@ -628,6 +628,17 @@ testcase tc_io_reference() runs on O {
   setverdict(pass);
 }
 
+modulepar float mp_float := c_float with { optional "implicit omit" };
+ 
+const float c_float := 0.5;
+
+testcase tc_io_reference_reverse_order() runs on O {
+  if (mp_float != 0.5) {
+    setverdict(fail, mp_float);
+  }
+  setverdict(pass);
+}
+
 control {
 execute(tc12());
 execute(tc1ab());
@@ -673,6 +684,7 @@ execute(tc_io_notused());
 execute(tc_io_asn_record_empty());
 execute(tc_io_embedded_optional());
 execute(tc_io_reference());
+execute(tc_io_reference_reverse_order());
 }
 with {
   optional "implicit omit"
