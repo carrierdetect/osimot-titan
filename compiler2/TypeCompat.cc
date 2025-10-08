@@ -349,6 +349,13 @@ void TypeConv::gen_conv_func_record_set(char **p_bodies, Module *p_mod)
     Type *cf_type_from = cf_from->get_type()->get_type_refd_last();
     string cf_type_to_name = m_is_temp ? cf_type_to
       ->get_genname_template(p_mod) : cf_type_to->get_genname_value(p_mod);
+    if (cf_from->get_is_optional()) {
+      *p_bodies = mputprintf(*p_bodies,
+        "if (p_from_v.%s()%s == OMIT_VALUE) p_to_v.%s() = OMIT_VALUE;\n"
+        "else {\n",
+        cf_id_from.get_name().c_str(), m_is_temp ? ".get_selection()" : "",
+        cf_id_to.get_name().c_str());
+    }
     if (!p_mod->needs_type_conv(cf_type_from, cf_type_to)) {
       *p_bodies = mputprintf(*p_bodies,
         "if (p_from_v.%s().is_bound()) p_to_v.%s() = p_from_v.%s();\n",
@@ -364,6 +371,9 @@ void TypeConv::gen_conv_func_record_set(char **p_bodies, Module *p_mod)
         cf_type_to_name.c_str(), tmp_id_str, get_conv_func(cf_type_from,
         cf_type_to, p_mod).c_str(), tmp_id_str, cf_id_from.get_name()
         .c_str(), tmp_id_str, cf_id_to.get_name().c_str(), tmp_id_str);
+    }
+    if (cf_from->get_is_optional()) {
+      *p_bodies = mputstr(*p_bodies, "}\n");
     }
   }
 }

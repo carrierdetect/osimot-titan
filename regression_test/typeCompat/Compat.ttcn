@@ -745,6 +745,39 @@ testcase tc_enums() runs on Empty {
   setverdict(pass);
 }
 
+type record Rec1a {
+  integer num,
+  charstring str
+}
+
+type record Rec2a {
+  Rec1a rec1 optional
+}
+
+type record Rec1b {
+  integer num,
+  charstring str
+}
+
+type record Rec2b {
+  Rec1b rec1 optional
+}
+
+testcase tc_rec_optional() runs on Empty {
+  var Rec2a v_a := { rec1 := omit };
+  var Rec2b v_b := v_a;
+  if (v_b != { rec1 := omit }) {
+    setverdict(fail, "invalid value conversion: ", v_b);
+  }
+  
+  var template Rec2a vt_a := { rec1 := omit };
+  var template Rec2b vt_b := vt_a;
+  if (not isvalue(vt_b) or valueof(vt_b) != { rec1 := omit }) {
+    setverdict(fail, "invalid template conversion: ", vt_b);
+  }
+  setverdict(pass);
+}
+
 
 control {
   var myrec1 rec1 := { 66, 77 }
@@ -770,6 +803,7 @@ control {
   execute(Std.tc_Substruct())
   execute(tc_541100());
   execute(tc_enums());
+  execute(tc_rec_optional());
 }
 
 } with { extension "anytype myrec1, myrec2" }
