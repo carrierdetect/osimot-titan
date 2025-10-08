@@ -128,10 +128,27 @@ testcase tc_altstep_recursive() runs on CT {
   setverdict(pass);
 }
 
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+altstep as_var_unbound_init() runs on CT {
+  var Rec x := {};
+  [] t1.timeout { setverdict(pass); }
+}
+
+testcase tc_altstep_var_unbound_init() runs on CT {
+  connect(self:pt, self:pt);
+  t1.start;
+  as_var_unbound_init();
+}
+
 control {
   execute(tc_altstep_first_run());
   execute(tc_altstep_first_run_activate());
   execute(tc_altstep_recursive());
+  execute(tc_altstep_var_unbound_init());
 }
 
 }

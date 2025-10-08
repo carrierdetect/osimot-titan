@@ -6496,7 +6496,7 @@ namespace Ttcn {
         if (altstep_main_def) {
           str = mputprintf(str,
             "}\n"
-            "%s = %s;\n", genname_str, init_name.c_str());
+            "if (%s.is_bound()) %s = %s;\n", init_name.c_str(), genname_str, init_name.c_str());
         }
       }
     }
@@ -6921,7 +6921,7 @@ namespace Ttcn {
         if (altstep_main_def) {
           str = mputprintf(str,
             "}\n"
-            "%s = %s;\n", genname_str, init_name.c_str());
+            "if (%s.is_bound()) %s = %s;\n", init_name.c_str(), genname_str, init_name.c_str());
         }
       }
     }
