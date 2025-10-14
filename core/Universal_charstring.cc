@@ -631,7 +631,7 @@ UNIVERSAL_CHARSTRING UNIVERSAL_CHARSTRING::operator+
       ret_val.val_ptr->uchars_ptr[i].uc_row = 0;
       ret_val.val_ptr->uchars_ptr[i].uc_cell = cstr.val_ptr->chars_ptr[i];
     }
-    ret_val.val_ptr->uchars_ptr[val_ptr->n_uchars] = other_value.get_uchar();
+    ret_val.val_ptr->uchars_ptr[cstr.val_ptr->n_chars] = other_value.get_uchar();
     return ret_val;
   } else {
     UNIVERSAL_CHARSTRING ret_val(val_ptr->n_uchars + 1);
