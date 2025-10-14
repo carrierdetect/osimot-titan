@@ -147,6 +147,7 @@ namespace Common {
     case V_REFD:
     case V_UNDEF_LOWERID_PARD:
       u.ref.ref=p.u.ref.ref->clone();
+      u.ref.implicit_omit = p.u.ref.implicit_omit;
       u.ref.refd_last=0;
       break;
     case V_NAMEDBITS:
@@ -1836,6 +1837,7 @@ namespace Common {
     case V_REFD:
     case V_UNDEF_LOWERID_PARD:
       u.ref.ref = p_ref;
+      u.ref.implicit_omit = false;
       u.ref.refd_last = 0;
       break;
     case V_REFER:
@@ -3196,6 +3198,7 @@ namespace Common {
 	u.ref.ref->set_fullname(get_fullname());
         u.ref.ref->set_location(*this);
         u.ref.refd_last = 0;
+        u.ref.implicit_omit = false;
         break;
       default:
         FATAL_ERROR("Value::set_valuetype()");
@@ -10383,6 +10386,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         Reference* ref = u.expr.r2;
         valuetype = V_REFD;
         u.ref.ref = ref;
+        u.ref.implicit_omit = false;
         u.ref.refd_last = this;
         set_my_governor(type->get_type_refd_last());
         delete type;
@@ -10595,6 +10599,13 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       FATAL_ERROR("Value::add_id()");
     } // switch
   }
+
+  void Value::set_implicit_omit()
+  {
+    if (valuetype == V_REFD) {
+      u.ref.implicit_omit = true;
+    }
+  }
   
   void Value::use_default_alternative(Type* p_union_type)
   {
@@ -10683,7 +10694,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
               destroy_refch = true;
             }
             if (refch->add(get_fullname())) {
-              if (ass->has_implicit_omit_attr() || ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
+              if ((ass->has_implicit_omit_attr() && !u.ref.implicit_omit) ||
+                  ass->get_my_scope()->get_parent_scope()->is_class_scope()) {
                 // class members are considered unfoldable, because their initial
                 // values can be changed in the constructor
                 u.ref.refd_last = this;

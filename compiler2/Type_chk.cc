@@ -4339,6 +4339,9 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
 {
   bool self_ref = false;
   chk();
+  if (value->get_valuetype() == Value::V_REFD && implicit_omit == IMPLICIT_OMIT) {
+    value->set_implicit_omit(); // set before get_value_refd_last is called
+  }
   Value *v_last = value->get_value_refd_last(0, expected_value);
   if (v_last->get_valuetype() == Value::V_OMIT) {
     if (OMIT_NOT_ALLOWED == omit_allowed) {

@@ -350,6 +350,7 @@ namespace Common {
       } enum_;
       struct {
         Reference *ref;
+        bool implicit_omit;
         Value *refd_last; /**< cache */
       } ref;
       Reference *refered;
@@ -543,6 +544,7 @@ namespace Common {
     void set_valuetype(valuetype_t p_valuetype, Identifier *p_id);
     void set_valuetype(valuetype_t p_valuetype, Assignment *p_ass);
     void add_id(Identifier *p_id);
+    void set_implicit_omit();
     /** Converts the value into a union value, with the union type's @default alternative
       * as its name and the original (cloned) value as its value.
       * Used when a value of a different type appears in a context, where a value of

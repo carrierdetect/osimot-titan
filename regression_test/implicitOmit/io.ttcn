@@ -612,6 +612,15 @@ const EmbeddedMyRecord4 c_emb4_ref := c_emb4_orig with { optional "implicit omit
 template EmbeddedMyRecord4 t_emb4_orig := { { r := { f1 := 1 } }, { i := 3 } };
 template EmbeddedMyRecord4 t_emb4_ref := t_emb4_orig with { optional "implicit omit" }
 
+group Grp {
+  const integer c_int := 2;
+  const MyRecord4 c_rec4_io := { f1 := c_int } 
+  modulepar MyRecord4 mp_rec4_ref := c_rec4_io;
+}
+with {
+  optional "implicit omit";
+}
+
 testcase tc_io_reference() runs on O {
   if (not isbound(c_rec4_ref) or c_rec4_ref.f2 != omit) {
     setverdict(fail, "c_rec4_ref: ", c_rec4_ref);
@@ -624,6 +633,9 @@ testcase tc_io_reference() runs on O {
   }
   if (not isbound(t_emb4_ref) or log2str(t_emb4_ref[0].r.f2) != "omit") {
     setverdict(fail, "t_emb4_ref: ", t_emb4_ref);
+  }
+  if (not isbound(mp_rec4_ref) or mp_rec4_ref.f2 != omit) {
+    setverdict(fail, "mp_rec4_ref: ", mp_rec4_ref);
   }
   setverdict(pass);
 }
