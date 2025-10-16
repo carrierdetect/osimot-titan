@@ -81,7 +81,7 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
   case ALTSTEP:
     def = mputprintf(def, "typedef void (*standalone_pointer)(boolean nodefault_modifier%s%s);\n"
       "typedef Default_Base* (*activate_pointer)(%s);\n"
-      "typedef alt_status (*function_pointer)(%s%sboolean first_alt_run);\n", comma_str, fdef->formal_par_list,
+      "typedef alt_status (*function_pointer)(%s%sboolean first_run);\n", comma_str, fdef->formal_par_list,
       fdef->formal_par_list, fdef->formal_par_list, comma_str);
     break;
   case TESTCASE:
@@ -208,15 +208,15 @@ void defFunctionrefClass(const funcref_def *fdef, output_struct *output)
         "(genericfunc_t)referred_function))(%s);\n"
     "}\n\n", name, fdef->formal_par_list, name, fdef->actual_par_list);
 
-    def = mputprintf(def,"alt_status invoke(%s%sboolean first_alt_run) const;\n"
+    def = mputprintf(def,"alt_status invoke(%s%sboolean first_run) const;\n"
       , fdef->formal_par_list, comma_str);
-    src = mputprintf(src,"alt_status %s::invoke(%s%sboolean first_alt_run) const\n"
+    src = mputprintf(src,"alt_status %s::invoke(%s%sboolean first_run) const\n"
       "{\n"
       "must_bound(\"Call of an unbound altstep.\");\n"
       "if(referred_function == "
         "(%s::function_pointer)Module_List::get_fat_null())\n"
       "TTCN_error(\"null reference cannot be invoked.\");\n"
-      "return referred_function(%s%sfirst_alt_run);\n"
+      "return referred_function(%s%sfirst_run);\n"
       "}\n", name, fdef->formal_par_list, comma_str,
       name, fdef->actual_par_list, comma_str);
 

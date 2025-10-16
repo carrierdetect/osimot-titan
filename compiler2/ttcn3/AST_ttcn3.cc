@@ -4947,7 +4947,7 @@ namespace Ttcn {
       // use the default constructor
       str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_name.c_str(), genname_str);
       if (altstep_main_def) {
-        str = mputstr(str, "if (first_alt_run) {\n");
+        str = mputstr(str, "if (first_run) {\n");
       }
       // the value is assigned using subsequent statements
       str = value->generate_code_init(str, t_genname.c_str());
@@ -6122,7 +6122,7 @@ namespace Ttcn {
             "%s %s(%s);\n"
             "%s",
             altstep_main_def ? "static " : "", body_type->get_genname_template(my_scope).c_str(), tmp_id_str,
-            altstep_main_def ? "if (first_alt_run) {\n" : "",
+            altstep_main_def ? "if (first_run) {\n" : "",
             TypeConv::get_conv_func(base_type, body_type, my_scope
             ->get_scope_mod()).c_str(), tmp_id_str, base_template
             ->get_genname_from_scope(my_scope).c_str(), base_type
@@ -6150,7 +6150,7 @@ namespace Ttcn {
           str = mputprintf(str, "%s%s %s;\n", altstep_main_def ? "static " : "", type_genname_str, genname_str);
           // the body is assigned in the subsequent statements
           if (altstep_main_def) {
-            str = mputstr(str, "if (first_alt_run) {\n");
+            str = mputstr(str, "if (first_run) {\n");
           }
           str = body->generate_code_init(str, t_genname.c_str());
           if (altstep_main_def) {
@@ -6462,7 +6462,7 @@ namespace Ttcn {
         if (initial_value != NULL) {
           str = mputprintf(str,
             "static Lazy_Fuzzy_Var< %s > %s_init(%s);\n"
-            "if (first_alt_run) %s_init = %s;\n"
+            "if (first_run) %s_init = %s;\n"
             "%s = %s_init;\n",
             type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE",
             genname_str, expr.expr, genname_str, genname_str);
@@ -6489,7 +6489,7 @@ namespace Ttcn {
           init_name += "_init";
           str = mputprintf(str,
             "static %s %s;\n"
-            "if (first_alt_run) {\n",
+            "if (first_run) {\n",
             type_name.c_str(), init_name.c_str());
         }
         str = initial_value->generate_code_init(str, init_name.c_str());
@@ -6885,7 +6885,7 @@ namespace Ttcn {
         if (initial_value != NULL) {
           str = mputprintf(str,
             "static Lazy_Fuzzy_Var< %s > %s_init(%s);\n"
-            "if (first_alt_run) %s_init = %s;\n"
+            "if (first_run) %s_init = %s;\n"
             "%s = %s_init;\n",
             type_name.c_str(), genname_str, eval == FUZZY_EVAL ? "TRUE" : "FALSE",
             genname_str, expr.expr, genname_str, genname_str);
@@ -6912,7 +6912,7 @@ namespace Ttcn {
           init_name += "_init";
           str = mputprintf(str,
             "static %s %s;\n"
-            "if (first_alt_run) {\n",
+            "if (first_run) {\n",
             type_name.c_str(), init_name.c_str());
         }
         if (use_runtime_2 && TypeConv::needs_conv_refd(initial_value))
@@ -9942,7 +9942,7 @@ namespace Ttcn {
     if (mstrlen(formal_par_list) > 0) {
       formal_par_list = mputstr(formal_par_list, ", ");
     }
-    formal_par_list = mputstr(formal_par_list, "boolean first_alt_run");
+    formal_par_list = mputstr(formal_par_list, "boolean first_run");
 
     // function for altstep instance: prototype
     target->header.function_prototypes =
@@ -10020,7 +10020,7 @@ namespace Ttcn {
     str = fp_list->generate_code_object(str, "par_");
     str = mputprintf(str, "public:\n"
       "%s_Default(%s);\n"
-      "alt_status call_altstep(boolean first_alt_run);\n"
+      "alt_status call_altstep(boolean first_run);\n"
       "};\n\n", genname_str, full_formal_par_list);
     target->source.class_defs = mputstr(target->source.class_defs, str);
     Free(str);
@@ -10036,9 +10036,9 @@ namespace Ttcn {
     str = mputstr(str, "\n{\n}\n\n");
     char *actual_par_list_prefixed =
       fp_list->generate_code_actual_parlist(memptystr(), "par_");
-    str = mputprintf(str, "alt_status %s_Default::call_altstep(boolean first_alt_run)\n"
+    str = mputprintf(str, "alt_status %s_Default::call_altstep(boolean first_run)\n"
       "{\n"
-      "return %s%s_instance(%s%sfirst_alt_run);\n"
+      "return %s%s_instance(%s%sfirst_run);\n"
       "}\n\n", genname_str, namespace_prefix.c_str(), genname_str, actual_par_list_prefixed,
       mstrlen(actual_par_list_prefixed) > 0 ? ", " : "");
     Free(actual_par_list_prefixed);

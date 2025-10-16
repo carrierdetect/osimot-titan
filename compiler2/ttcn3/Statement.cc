@@ -15617,7 +15617,7 @@ error:
         guard_expr->generate_code_expr_mandatory(&expr);
         str = mputprintf(str,
           "static boolean guard_expr_%lu = FALSE;\n"
-          "if (first_alt_run) {\n"
+          "if (first_run) {\n"
           "%s"
           "guard_expr_%lu = %s;\n"
           "%s"
@@ -15649,7 +15649,7 @@ error:
           altstep->get_genname_from_scope(my_scope).c_str());
         ref->get_parlist()->generate_code_alias(&expr,
           altstep->get_FormalParList(), altstep->get_RunsOnType(), false);
-        expr.expr = mputprintf(expr.expr, "%sfirst_alt_run)",
+        expr.expr = mputprintf(expr.expr, "%sfirst_run)",
           ref->get_parlist()->get_nof_pars() > 0 ? ", " : "");
         can_repeat = true;
         break; }

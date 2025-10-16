@@ -144,11 +144,45 @@ testcase tc_altstep_var_unbound_init() runs on CT {
   as_var_unbound_init();
 }
 
+type altstep as_type() runs on self;
+
+type component CT2 {
+  var as_type v_as;
+  timer t;
+  timer t2;
+}
+
+altstep as_inner() runs on CT2 {
+  [] t2.timeout { }
+}
+
+altstep as_invoked() runs on CT2 {
+  [] t.timeout {
+    t2.start(0.5);
+    alt {
+      [] as_inner() { }
+    }
+  }
+}
+
+altstep as_invoker() runs on CT2 {
+  [] v_as.apply() { }
+}
+
+testcase tc_altstep_invoke() runs on CT2 {
+  v_as := refers(as_invoked);
+  t.start(0.5);
+  alt {
+    [] as_invoker() { setverdict(pass); }
+  }
+}
+
 control {
   execute(tc_altstep_first_run());
   execute(tc_altstep_first_run_activate());
   execute(tc_altstep_recursive());
   execute(tc_altstep_var_unbound_init());
+  execute(tc_altstep_invoke());
 }
 
 }
