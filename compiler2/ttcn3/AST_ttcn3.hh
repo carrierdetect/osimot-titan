@@ -2115,6 +2115,7 @@ namespace Ttcn {
     char *generate_shadow_object(char *str) const;
     /** Generates C++ code for an 'out' or 'inout' actual parameter */
     void generate_code_actualpar_ref(expression_struct* expr, Scope* scope, const char* ap_str) const;
+    char* generate_code_set_unbound(char* str) const;
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
       { return template_restriction; }
@@ -2236,6 +2237,7 @@ namespace Ttcn {
       char refch = '&', bool gen_init = false);
     /** Generates the C++ shadow objects for all parameters. */
     char *generate_shadow_objects(char *str) const;
+    char* generate_code_set_unbound(char* str) const;
     void dump(unsigned level) const;
   };
 

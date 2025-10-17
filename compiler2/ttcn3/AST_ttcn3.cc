@@ -8485,6 +8485,9 @@ namespace Ttcn {
     // assemble the function body first (this also determines which parameters
     // are never used)
     char* body = create_location_object(memptystr(), "FUNCTION", dispname_str);
+    if (legacy_out_param2) {
+      body = fp_list->generate_code_set_unbound(body);
+    }
     if (debugger_active) {
       body = generate_code_debugger_function_init(body, this);
     }
@@ -8560,7 +8563,7 @@ namespace Ttcn {
           dispname_str);
         for (size_t i = 0; i < nof_fps; i++) {
           FormalPar* fp = fp_list->get_fp_byIndex(i);
-          if (legacy_out_param ||
+          if (legacy_out_param || legacy_out_param2 ||
               (fp->get_asstype() != A_PAR_VAL_OUT &&
                fp->get_asstype() != A_PAR_TEMPL_OUT)) {
             body = mputprintf(body, "%s.encode_text(text_buf);\n",
@@ -8580,7 +8583,7 @@ namespace Ttcn {
         body = fp_list->generate_code_object(body, "", ' ', true);
         for (size_t i = 0; i < nof_fps; i++) {
           FormalPar* fp = fp_list->get_fp_byIndex(i);
-          if (legacy_out_param ||
+          if (legacy_out_param || legacy_out_param2 ||
               (fp->get_asstype() != A_PAR_VAL_OUT &&
                fp->get_asstype() != A_PAR_TEMPL_OUT)) {
             body = mputprintf(body, "%s.decode_text(function_arguments);\n",
@@ -9525,12 +9528,15 @@ namespace Ttcn {
       Free(body);
     }
     else if (in_class && my_scope->get_scope_class()->is_external()) {
+      char* out_par_str = legacy_out_param2 ? fp_list->generate_code_set_unbound(memptystr()) : memptystr();
       target->source.methods = mputprintf(target->source.methods,
         "%s %s::%s(%s)\n"
         "{\n"
+        "%s"
         "}\n\n", return_type_str,
         my_scope->get_scope_class()->get_id()->get_name().c_str(),
-        genname_str, formal_par_list);
+        genname_str, formal_par_list, out_par_str);
+      Free(out_par_str);
     }
 
     Free(formal_par_list);
@@ -10612,6 +10618,10 @@ namespace Ttcn {
   
   void Def_Constructor::generate_code(output_struct *target, bool clean_up)
   {
+    if (legacy_out_param2) {
+      target->temp.constructor_block = fp_list->generate_code_set_unbound(
+        target->temp.constructor_block);
+    }
     fp_list->generate_code_defval(target);
     ext_fp_list->generate_code_defval(target);
     target->temp.constructor_block =
@@ -11428,12 +11438,13 @@ namespace Ttcn {
       }
       }
       return ret_val_ap;
-    } else if (!inout_par && ap_template->get_templatetype() == Template::TEMPLATE_NOTUSED) {
+    } else if (!inout_par && !legacy_out_param2 &&
+               ap_template->get_templatetype() == Template::TEMPLATE_NOTUSED) {
       Reference* null_ref = NULL;
       return new ActualPar(null_ref);
     } else {
       actual_par->error("Reference to a %s%s was expected for an %s",
-        expected_string, inout_par ? "" : ", or not used symbol '-'", get_assname());
+        expected_string, (inout_par || legacy_out_param2) ? "" : ", or not used symbol '-'", get_assname());
       return new ActualPar();
     }
   }
@@ -11838,7 +11849,8 @@ namespace Ttcn {
     bool address_wrapper = type != NULL && type->is_address();
     // the name of the parameter should not be displayed if the parameter is not
     // used (to avoid a compiler warning)
-    bool display_name = usage_found || display_unused || debugger_active;
+    bool display_name = usage_found || display_unused || debugger_active ||
+      (legacy_out_param2 && (asstype == A_PAR_VAL_OUT || asstype == A_PAR_TEMPL_OUT));
     const char *name_str = display_name ? id->get_name().c_str() : "";
     switch (asstype) {
     case A_PAR_VAL_IN:
@@ -12000,7 +12012,7 @@ namespace Ttcn {
       is_template_par = false;
       // fall through
     case A_PAR_TEMPL_OUT:
-      if (!legacy_out_param || ap_str == NULL) {
+      if ((!legacy_out_param && !legacy_out_param2) || ap_str == NULL) {
         const string& tmp_id = scope->get_scope_mod_gen()->get_temporary_id();
         string type_name = is_template_par ? type->get_genname_template(scope, type->is_address()) :
           type->get_genname_value(scope, type->is_address());
@@ -12028,6 +12040,18 @@ namespace Ttcn {
       break;
     default:
       FATAL_ERROR("FormalPar::generate_code_actualpar_ref");
+    }
+  }
+
+  char* FormalPar::generate_code_set_unbound(char* str) const
+  {
+    switch (asstype) {
+    case A_PAR_VAL_OUT:
+    case A_PAR_TEMPL_OUT:
+      str = mputprintf(str, "%s.clean_up();\n", id->get_name().c_str());
+      break;
+    default:
+      break;
     }
   }
 
@@ -12329,8 +12353,8 @@ namespace Ttcn {
         is_startable = false;
         break;
       }
-      if (!par->has_defval() && par->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
-          par->get_asstype() != FormalPar::A_PAR_TEMPL_OUT) min_nof_pars = i + 1;
+      if (!par->has_defval() && (legacy_out_param2 || (par->get_asstype() != FormalPar::A_PAR_VAL_OUT &&
+          par->get_asstype() != FormalPar::A_PAR_TEMPL_OUT))) min_nof_pars = i + 1;
       // the last parameter without a default value determines the minimum
     }
   }
@@ -12800,6 +12824,16 @@ namespace Ttcn {
     return str;
   }
 
+  char* FormalParList::generate_code_set_unbound(char* str) const
+  {
+    if (!legacy_out_param2) {
+      return str;
+    }
+    for (size_t i = 0; i < pars_v.size(); i++) {
+      str = pars_v[i]->generate_code_set_unbound(str);
+    }
+    return str;
+  }
 
   void FormalParList::dump(unsigned level) const
   {
@@ -13101,9 +13135,9 @@ namespace Ttcn {
 
   bool ActualPar::has_single_expr()
   {
-    if (is_any_type_par(my_formalpar) ||
-        my_formalpar->get_asstype() == FormalPar::A_PAR_VAL_OUT ||
-        my_formalpar->get_asstype() == FormalPar::A_PAR_TEMPL_OUT) {
+    if (is_any_type_par(my_formalpar) || (!legacy_out_param2 &&
+        (my_formalpar->get_asstype() == FormalPar::A_PAR_VAL_OUT ||
+         my_formalpar->get_asstype() == FormalPar::A_PAR_TEMPL_OUT))) {
       return false;
     }
     switch (selection) {
@@ -13128,7 +13162,8 @@ namespace Ttcn {
       if (use_runtime_2 && my_formalpar->get_asstype() != Common::Assignment::A_PAR_TIMER &&
           my_formalpar->get_asstype() != Common::Assignment::A_PAR_PORT) {
         bool is_template_par = false;
-        if (my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT) {
+        if (my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_INOUT ||
+            my_formalpar->get_asstype() == Common::Assignment::A_PAR_TEMPL_OUT) {
           is_template_par = true;
         }
         Common::Assignment* ass = ref->get_refd_assignment();

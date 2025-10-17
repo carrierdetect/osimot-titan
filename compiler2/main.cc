@@ -104,7 +104,8 @@ boolean generate_skeleton = FALSE, force_overwrite = FALSE,
   legacy_unbound_union_fields = FALSE, split_to_slices = FALSE,
   legacy_untagged_union, disable_user_info, legacy_codec_handling = FALSE,
   realtime_features = FALSE, oop_features = FALSE, charstring_compat = FALSE,
-  legacy_per = FALSE, asn1_enc_only = FALSE, legacy_template_subrefs = FALSE;
+  legacy_per = FALSE, asn1_enc_only = FALSE, legacy_template_subrefs = FALSE,
+  legacy_out_param2 = FALSE;
 
 // Default code splitting mode is set to 'no splitting'.
 CodeGenHelper::split_type code_splitting_mode = CodeGenHelper::SPLIT_NONE;
@@ -493,12 +494,14 @@ static void usage()
     "	-y, --disable-subtype-check\n"
     "	   		disable subtype checking\n"
     "	-Y, --legacy-out\n"
-    "	   		enforce legacy behaviour for \"out\" function parameters (see refguide)\n"
+    "	   		enforce legacy behaviour (1st version) for \"out\" function parameters (see refguide)\n"
     "	-z, --enable profiling file\n"
     "	   		and code coverage for the TTCN-3 files in the argument\n"
     "	-0:		disable attribute checks for `encvalue' and `decvalue'\n"
     "	--legacy-template-subrefs\n"
     "	   		enable legacy handling of non-specific template subreferences\n"
+    "	--legacy-out2\n"
+    "	   		enforce legacy behaviour (2nd version) for \"out\" function parameters (see refguide)\n"
     "	--ttcn2json:	generate JSON schema from input modules. Obsolete, use --generate-json instead.\n"
     "	--asn1enc:	only generate code for ASN.1 encoding & decoding. Obsolete, use --asn1-only instead\n"
     "JSON schema generator options:\n"
@@ -735,6 +738,7 @@ int main(int argc, char *argv[])
       { "input-files", required_argument, NULL, 'J' },
       { "legacy-out", no_argument, NULL, 'Y' },
       { "legacy-template-subrefs", no_argument, NULL, LO_LEGACY_TEMPLATE_SUBREFS },
+      { "legacy-out2", no_argument, NULL, LO_LEGACY_OUT2 },
       { "output-dir", required_argument, NULL, 'o' },
       { "parse-only", no_argument, NULL, 'p' },
       { "quiet", no_argument, NULL, 'q' },
@@ -1020,6 +1024,9 @@ int main(int argc, char *argv[])
       case LO_LEGACY_TEMPLATE_SUBREFS:
         legacy_template_subrefs = true;
         break;
+      case LO_LEGACY_OUT2:
+        legacy_out_param2 = true;
+        break;
       case '-':
         if (!strcmp(argv[optind], "--ttcn2json")) {
           ERROR("Option `--ttcn2json' is only allowed as the first option");
@@ -1042,7 +1049,7 @@ int main(int argc, char *argv[])
         rflag || sflag || tflag || uflag || wflag || xflag || Xflag || Rflag ||
         Uflag || yflag || Kflag || jflag || zflag || Fflag || Mflag || Eflag ||
         nflag || Bflag || Dflag || eflag || Oflag || Iflag || s0flag || kflag ||
-        hflag || Hflag || legacy_template_subrefs) {
+        hflag || Hflag || legacy_template_subrefs || legacy_out_param2) {
         errflag = true;
         print_usage = true;
       }
