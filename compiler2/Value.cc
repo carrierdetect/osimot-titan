@@ -14959,7 +14959,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::generate_code_expr(expression_struct *expr)
   {
-    if (has_out_par()) {
+    if (!legacy_out_param2 && has_out_par()) {
       set_force_gen_temp();
     }
     if (has_single_expr()) {
@@ -15113,7 +15113,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     if (err_descrs != NULL && err_descrs->has_descr(NULL)) {
       str = err_descrs->generate_code_init_str(NULL, str, err_descr_prefix + name);
     }
-    if (has_out_par()) {
+    if (!legacy_out_param2 && has_out_par()) {
       set_force_gen_temp();
     }
     switch (valuetype) {

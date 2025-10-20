@@ -4741,7 +4741,7 @@ end:
     // represented in a C++ expression.
     if (derived_reference == NULL && length_restriction == NULL && !is_ifpresent
         && template_restriction == TR_NONE) {
-      if (has_out_par()) {
+      if (!legacy_out_param2 && has_out_par()) {
         set_force_gen_temp();
       }
       // The single expression must be tried first because this rule might
@@ -4854,7 +4854,7 @@ end:
   {
     if (get_code_generated()) return str;
     set_code_generated();
-    if (has_out_par()) {
+    if (!legacy_out_param2 && has_out_par()) {
       set_force_gen_temp();
     }
     string name_addr(name);
