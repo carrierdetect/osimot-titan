@@ -12053,6 +12053,7 @@ namespace Ttcn {
     default:
       break;
     }
+    return str;
   }
 
   void FormalPar::dump_internal(unsigned level) const
