@@ -1582,6 +1582,10 @@ namespace Asn {
     FieldSpec* fspec = my_governor->get_fss()->get_unique();
     if (!fspec) return NULL;
 
+    if (!has_fs_withName(fspec->get_id())) {
+      return NULL;
+    }
+
     FieldSetting* fs = get_fs_byName(fspec->get_id());
     if(!fs) return NULL;
 
