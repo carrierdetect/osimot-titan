@@ -103,6 +103,17 @@ boolean match_set_of_internal(const Base_Type *value_ptr,
   type_of_matching match_type,
   int* number_of_uncovered, int* pair_list,
   unsigned int number_of_checked, boolean legacy);
+
+#ifdef TITAN_RUNTIME_2
+boolean match_set_of_internal_rt2(const Base_Type *value_ptr,
+  int value_start, int value_size,
+  const Restricted_Length_Template *template_ptr,
+  int template_start, int template_size,
+  match_function_t match_function,
+  type_of_matching match_type,
+  int* number_of_uncovered, int* pair_list,
+  unsigned int number_of_checked, boolean legacy);
+#endif
 #endif
 
 #endif

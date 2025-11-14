@@ -5496,10 +5496,10 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
                    " : %s(SPECIFIC_VALUE)\n"
                    "{\n"
                    "single_value.n_elements = 0;\n"
-                   "single_value.value_elements = NULL;\n%s"
-                   "}\n\n", name, name, base_class, sdef->kind == RECORD_OF ?
-                    "single_value.length_restriction = NULL;\n" // todo: make baseline after set-of is done, too
-                    "single_value.length_restriction_type = NULL;\n" : "");
+                   "single_value.value_elements = NULL;\n"
+                   "single_value.length_restriction = NULL;\n"
+                   "single_value.length_restriction_type = NULL;\n"
+                   "}\n\n", name, name, base_class);
 
   def = mputprintf(def, "%s_template(const %s& other_value) "
     "{ copy_value(&other_value); }\n", name, name);
@@ -5568,11 +5568,11 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "clean_up();\n"
     "set_selection(SPECIFIC_VALUE);\n"
     "single_value.n_elements = 0;\n"
-    "single_value.value_elements = NULL;\n%s"
+    "single_value.value_elements = NULL;\n"
+    "single_value.length_restriction = NULL;\n"
+    "single_value.length_restriction_type = NULL;\n"
     "return *this;\n"
-    "}\n\n", name, name, sdef->kind == RECORD_OF ?
-      "single_value.length_restriction = NULL;\n" // todo: make baseline after set-of is done, too
-      "single_value.length_restriction_type = NULL;\n" : "");
+    "}\n\n", name, name);
 
   def = mputprintf(def, "%s_template& operator=(const %s& other_value);\n",
                    name, name);
@@ -5623,15 +5623,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos, *this);\n"
     "ret_val.concat(pos, other_value);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name, name);
   
   def = mputprintf(def, "%s_template operator+(const %s& other_value) const;\n",
     name, name);
@@ -5645,15 +5645,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos, *this);\n"
     "ret_val.concat(pos, other_value);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name);
   
   def = mputprintf(def, "%s_template operator+(template_sel other_value) const;\n",
     name);
@@ -5670,15 +5670,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos, *this);\n"
     "ret_val.concat(pos);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name);
   
   def = mputprintf(def,
     "%s_template operator+(null_type) const;\n\n", name);
@@ -5861,15 +5861,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos);\n"
     "ret_val.concat(pos, right_template);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name, name);
   
   output->source.function_bodies =
     mputprintf(output->source.function_bodies,
@@ -5883,15 +5883,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos, left_value);\n"
     "ret_val.concat(pos, right_template);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name, name);
   
   output->header.function_prototypes =
     mputprintf(output->header.function_prototypes,
@@ -5907,15 +5907,15 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos);\n"
     "ret_val.concat(pos, right_value);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name, name);
   
   output->header.function_prototypes =
     mputprintf(output->header.function_prototypes,
@@ -5931,13 +5931,13 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "ret_val.template_selection = SPECIFIC_VALUE;\n"
     "ret_val.single_value.n_elements = res_length;\n"
     "ret_val.single_value.value_elements = "
-    "(Base_Template**)allocate_pointers(res_length);\n%s"
+    "(Base_Template**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
+    "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+      "res_length * sizeof(length_restriction_type_t));\n"
     "int pos = 0;\n"
     "ret_val.concat(pos, left_value);\n"
     "ret_val.concat(pos);\n"
     "return ret_val;\n"
-    "}\n\n", name, name, name, name, name, sdef->kind == RECORD_OF ?
-      "ret_val.single_value.length_restriction = (length_restriction_t**)allocate_pointers(res_length);\n"
-      "ret_val.single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
-        "res_length * sizeof(length_restriction_type_t));\n" : "");
+    "}\n\n", name, name, name, name, name);
 }

@@ -1122,6 +1122,59 @@ void Record_Of_Template::reset_element_length_restriction(int index_value)
   single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;
 }
 
+length_restriction_type_t Record_Of_Template::get_element_length_restriction_type(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: retrieving the length restriction type of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  return single_value.length_restriction_type[index_value];
+}
+
+length_restriction_t* Record_Of_Template::get_element_length_restriction(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: retrieving the length restriction of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  return single_value.length_restriction[index_value];
+}
+
+boolean Record_Of_Template::is_zero_length_allowed_at_element(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: checking the length restriction of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  switch (single_value.length_restriction_type[index_value]) {
+  case NO_LENGTH_RESTRICTION:
+    return TRUE;
+  case SINGLE_LENGTH_RESTRICTION:
+    return single_value.length_restriction[index_value]->single_length == 0;
+  case RANGE_LENGTH_RESTRICTION:
+    return single_value.length_restriction[index_value]->range_length.min_length == 0;
+  default:
+    TTCN_error("Internal error: Template element has invalid length restriction type.");
+  }
+}
+
+boolean Record_Of_Template::has_any_elements_or_none() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Internal error: checking for AnyElementsOrNone in a non-specifc template of type %s",
+      get_descriptor()->name);
+  }
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 void Record_Of_Template::substr_(int index, int returncount, Record_Of_Type* rec_of) const
 {
   if (!is_value()) TTCN_error("The first argument of function substr() is a template of type %s with non-specific value.", get_descriptor()->name);
@@ -1787,7 +1840,7 @@ void Record_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy
       TTCN_Logger::log_event_str(" matched");
     } else {
       const Record_Of_Type* recof_value = static_cast<const Record_Of_Type*>(match_value);
-      if (template_selection == SPECIFIC_VALUE &&
+      if (template_selection == SPECIFIC_VALUE && !has_any_elements_or_none() &&
           single_value.n_elements > 0 && get_number_of_permutations() == 0 &&
           single_value.n_elements == recof_value->size_of()) {
         size_t previous_size = TTCN_Logger::get_logmatch_buffer_len();
@@ -2234,6 +2287,7 @@ Set_Of_Template::~Set_Of_Template()
 
 void Set_Of_Template::clean_up()
 {
+  clean_up_element_length_restrictions();
   switch (template_selection) {
   case SPECIFIC_VALUE:
   case SUPERSET_MATCH:
@@ -2272,9 +2326,13 @@ void Set_Of_Template::copy_value(const Base_Type* other_value)
   const Record_Of_Type* other_setof = static_cast<const Record_Of_Type*>(other_value);
   single_value.n_elements = other_setof->size_of();
   single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
+  single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
+  single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
+    single_value.n_elements * sizeof(length_restriction_type_t));
   for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
     single_value.value_elements[elem_count] = create_elem();
     single_value.value_elements[elem_count]->copy_value(other_setof->get_at(elem_count));
+    single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
   }
   set_selection(SPECIFIC_VALUE);
   err_descr = other_setof->get_err_descr();
@@ -2301,8 +2359,41 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
   case SUBSET_MATCH:
     single_value.n_elements = other_value.single_value.n_elements;
     single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
-    for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++)
-      single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
+    if (other_value.template_selection == SPECIFIC_VALUE) {
+      single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
+      single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
+        single_value.n_elements * sizeof(length_restriction_type_t));
+    }
+    for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
+      if (other_value.single_value.value_elements[elem_count]->is_bound()) {
+        single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
+        if (other_value.template_selection == SPECIFIC_VALUE) {
+          single_value.length_restriction_type[elem_count] =
+            other_value.single_value.length_restriction_type[elem_count];
+          switch (single_value.length_restriction_type[elem_count]) {
+          case SINGLE_LENGTH_RESTRICTION:
+            set_element_single_length(elem_count,
+              other_value.single_value.length_restriction[elem_count]->single_length);
+            break;
+          case RANGE_LENGTH_RESTRICTION:
+            set_element_min_length(elem_count,
+              other_value.single_value.length_restriction[elem_count]->range_length.min_length);
+            if (other_value.single_value.length_restriction[elem_count]->range_length.max_length_set) {
+              set_element_max_length(elem_count,
+                other_value.single_value.length_restriction[elem_count]->range_length.max_length);
+            }
+            break;
+          default:
+            break; // leave it as a null pointer
+          }
+        }
+      } else {
+        single_value.value_elements[elem_count] = create_elem();
+        if (other_value.template_selection == SPECIFIC_VALUE) {
+          single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
+        }
+      }
+    }
     break;
   case OMIT_VALUE:
   case ANY_VALUE:
@@ -2332,6 +2423,29 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
   err_descr = other_value.err_descr;
 }
 
+void Set_Of_Template::clean_up_element_length_restrictions()
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    for (int i = 0; i < single_value.n_elements; ++i) {
+      delete single_value.length_restriction[i];
+    }
+    Free(single_value.length_restriction_type);
+    Free(single_value.length_restriction);
+  }
+}
+
+void Set_Of_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
+{
+  clean_up_element_length_restrictions();
+  Restricted_Length_Template::set_selection(other_value, keep_length_restriction);
+}
+
+void Set_Of_Template::set_selection(const Set_Of_Template& other_value)
+{
+  clean_up_element_length_restrictions();
+  Restricted_Length_Template::set_selection(other_value);
+}
+
 Base_Template* Set_Of_Template::clone() const
 {
   Set_Of_Template* setof = create();
@@ -2354,21 +2468,93 @@ Base_Template* Set_Of_Template::get_at(int index_value)
       boolean transformed = FALSE;
       for (int i = 0; i <= index_value && i < single_value.n_elements; ++i) {
         if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
-          /* Produce an error if there's anything after the '*' */
-          if (i < single_value.n_elements - 1) {
-            TTCN_error("Accessing an element of a template of type %s at or after "
-              "an AnyElementsOrNone (*), which is not the last element in the template.",
-              get_descriptor()->name);
+          switch (single_value.length_restriction_type[i]) {
+          case SINGLE_LENGTH_RESTRICTION: {
+            /* { x, x, * length(n), x } -> { x, x, ?1, ?2, ... ?n, x } */
+            int len = single_value.length_restriction[i]->single_length;
+            reset_element_length_restriction(i);
+            set_size(single_value.n_elements + len - 1);
+            for (int j = single_value.n_elements - 1; j >= i + len; --j) {
+              Base_Template* dummy_elem = single_value.value_elements[j]; // unbound element created by 'set_size'
+              single_value.value_elements[j] = single_value.value_elements[j - len + 1];
+              single_value.value_elements[j - len + 1] = dummy_elem;
+              single_value.length_restriction_type[j] = single_value.length_restriction_type[j - len + 1];
+              single_value.length_restriction[j] = single_value.length_restriction[j - len + 1];
+              single_value.length_restriction_type[j - len + 1] = NO_LENGTH_RESTRICTION;
+              single_value.length_restriction[j - len + 1] = NULL;
+            }
+            for (int j = i; j < i + len; ++j) {
+              single_value.value_elements[j]->set_value(ANY_VALUE);
+            }
+            break; }
+          case RANGE_LENGTH_RESTRICTION: {
+            /* { x, x, * length(m..n), x } -> { x, x, ?1, ?2, ... ?m, * length(0..n-m), x } */
+            int min_len = single_value.length_restriction[i]->range_length.min_length;
+            boolean has_max = single_value.length_restriction[i]->range_length.max_length_set;
+            int max_len = has_max ? single_value.length_restriction[i]->range_length.max_length : 0;
+            if (index_value < i + min_len) {
+              set_size(single_value.n_elements + min_len);
+              for (int j = single_value.n_elements - 1; j >= i + min_len; --j) {
+                Base_Template* dummy_elem = single_value.value_elements[j]; // unbound element created by 'set_size'
+                single_value.value_elements[j] = single_value.value_elements[j - min_len];
+                single_value.value_elements[j - min_len] = dummy_elem;
+                single_value.length_restriction_type[j] = single_value.length_restriction_type[j - min_len];
+                single_value.length_restriction[j] = single_value.length_restriction[j - min_len];
+                single_value.length_restriction_type[j - min_len] = NO_LENGTH_RESTRICTION;
+                single_value.length_restriction[j - min_len] = NULL;
+              }
+              for (int j = i; j < i + min_len; ++j) {
+                single_value.value_elements[j]->set_value(ANY_VALUE);
+              }
+              set_element_min_length(i + min_len, 0);
+              if (has_max) {
+                set_element_max_length(i + min_len, max_len - min_len);
+              }
+            }
+            else {
+              /* Produce an error if there's anything after the '*' */
+              if (i < single_value.n_elements - 1) {
+                TTCN_error("Accessing an element of a template of type %s at or after "
+                  "an AnyElementsOrNone (*), which is not the last element in the template "
+                  "and doesn't have a fixed length restriction.", get_descriptor()->name);
+              }
+              /** If the '*' is the last element, then transform the record of template
+                * from { x, x, * length(m..n) } into either 
+                * { x, x, ?1, ?2, ..., ?n, <uninitialized_template>, ..., <uninitialized_template>, <indexed_element> }
+                * or { x, x, ?1, ?2, ..., ?k, <indexed_element>, * length(0..n-k-1) } */
+              boolean final_any_elements = !has_max || (index_value < i + max_len - 1);
+              reset_element_length_restriction(i);
+              set_size(index_value + 1 + (final_any_elements ? 1 : 0));
+              for (int j = i; j < index_value && (!has_max || j < i + max_len); ++j) {
+                single_value.value_elements[j]->set_value(ANY_VALUE);
+              }
+              if (final_any_elements) {
+                single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+                set_element_min_length(index_value + 1, 0);
+                if (has_max) {
+                  set_element_max_length(index_value + 1, i + max_len - index_value - 1);
+                }
+              }
+              transformed = TRUE;
+            }
+            break; }
+          default:
+            /* Produce an error if there's anything after the '*' */
+            if (i < single_value.n_elements - 1) {
+              TTCN_error("Accessing an element of a template of type %s at or after "
+                "an AnyElementsOrNone (*), which is not the last element in the template "
+                "and doesn't have a fixed length restriction.", get_descriptor()->name);
+            }
+            /** If the '*' is the last element, then transform the record of template
+              * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+            set_size(index_value + 2);
+            for (int j = i; j < index_value; ++j) {
+              single_value.value_elements[j]->set_value(ANY_VALUE);
+            }
+            single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
+            transformed = TRUE;
+            break;
           }
-          /** If the '*' is the last element, then transform the record of template
-            * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
-          set_size(index_value + 2);
-          for (int j = i; j < index_value; ++j) {
-            single_value.value_elements[j]->set_value(ANY_VALUE);
-          }
-          single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);
-          transformed = TRUE;
-          break;
         }
       }
       if (!transformed && index_value >= single_value.n_elements) set_size(index_value + 1);
@@ -2430,8 +2616,24 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
     }
     for (int i = 0; i <= index_value; ++i) {
       if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
-        TTCN_error("Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).",
-        get_descriptor()->name);
+        switch (single_value.length_restriction_type[i]) {
+        case SINGLE_LENGTH_RESTRICTION:
+          /* { x, x, * length(n), x } -> { x, x, ?1, ?2, ... ?n, x } */
+          if (index_value < i + single_value.length_restriction[i]->single_length) {
+            return get_any_value_elem();
+          }
+          index_value -= single_value.length_restriction[i]->single_length - 1;
+          break;
+        case RANGE_LENGTH_RESTRICTION:
+          /* { x, x, * length(m..n), x } -> { x, x, ?1, ?2, ... ?m, * length(0..n-m), x } */
+          if (index_value < i + single_value.length_restriction[i]->range_length.min_length) {
+            return get_any_value_elem();
+          }
+          /* else fall through */
+        default:
+          TTCN_error("Accessing an element of a template of type %s at or after an AnyElementsOrNone (*) "
+            "with non-fixed length restriction.", get_descriptor()->name);
+        }
       }
     }
   }
@@ -2569,6 +2771,122 @@ void Set_Of_Template::concat(int& pos)
   ++pos;
 }
 
+void Set_Of_Template::set_element_single_length(int index_value, int single_length)
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: setting length restriction for invalid element of type %s", get_descriptor()->name);
+  }
+  if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {
+    single_value.length_restriction[index_value] = new length_restriction_t;
+  }
+  single_value.length_restriction_type[index_value] = SINGLE_LENGTH_RESTRICTION;
+  single_value.length_restriction[index_value]->single_length = single_length;
+}
+
+void Set_Of_Template::set_element_min_length(int index_value, int min_length)
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: setting length restriction for invalid element of type %s", get_descriptor()->name);
+  }
+  if (min_length < 0) {
+    TTCN_error("The lower limit for the length is negative (%d) in a template with length restriction.", min_length);
+  }
+  if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {
+    single_value.length_restriction[index_value] = new length_restriction_t;
+  }
+  single_value.length_restriction_type[index_value] = RANGE_LENGTH_RESTRICTION;
+  single_value.length_restriction[index_value]->range_length.min_length = min_length;
+  single_value.length_restriction[index_value]->range_length.max_length_set = FALSE;
+}
+
+void Set_Of_Template::set_element_max_length(int index_value, int max_length)
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: setting length restriction for invalid element of type %s", get_descriptor()->name);
+  }
+  if (single_value.length_restriction_type[index_value] != RANGE_LENGTH_RESTRICTION)
+    TTCN_error("Internal error: Setting a maximum length for a template "
+      "the length restriction of which is not a range.");
+  if (max_length < 0) TTCN_error("The upper limit for the length is negative"
+    " (%d) in a template with length restriction.", max_length);
+  if (single_value.length_restriction[index_value]->range_length.min_length > max_length)
+    TTCN_error("The upper limit for the length (%d) is smaller than the "
+      "lower limit (%d) in a template with length restriction.",
+      max_length, length_restriction.range_length.min_length);
+  if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {
+    single_value.length_restriction[index_value] = new length_restriction_t;
+  }
+  single_value.length_restriction[index_value]->range_length.max_length = max_length;
+  single_value.length_restriction[index_value]->range_length.max_length_set = TRUE;
+}
+
+void Set_Of_Template::reset_element_length_restriction(int index_value)
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: setting length restriction for invalid element of type %s", get_descriptor()->name);
+  }
+  delete single_value.length_restriction[index_value];
+  single_value.length_restriction[index_value] = NULL;
+  single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;
+}
+
+length_restriction_type_t Set_Of_Template::get_element_length_restriction_type(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: retrieving the length restriction type of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  return single_value.length_restriction_type[index_value];
+}
+
+length_restriction_t* Set_Of_Template::get_element_length_restriction(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: retrieving the length restriction of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  return single_value.length_restriction[index_value];
+}
+
+boolean Set_Of_Template::is_zero_length_allowed_at_element(int index_value) const
+{
+  if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
+      single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {
+    TTCN_error("Internal error: checking the length restriction of an invalid element of type %s",
+      get_descriptor()->name);
+  }
+  switch (single_value.length_restriction_type[index_value]) {
+  case NO_LENGTH_RESTRICTION:
+    return TRUE;
+  case SINGLE_LENGTH_RESTRICTION:
+    return single_value.length_restriction[index_value]->single_length == 0;
+  case RANGE_LENGTH_RESTRICTION:
+    return single_value.length_restriction[index_value]->range_length.min_length == 0;
+  default:
+    TTCN_error("Internal error: Template element has invalid length restriction type.");
+  }
+}
+
+boolean Set_Of_Template::has_any_elements_or_none() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Internal error: checking for AnyElementsOrNone in a non-specifc template of type %s",
+      get_descriptor()->name);
+  }
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 void Set_Of_Template::set_size(int new_size, boolean keep_length_restriction)
 {
   if (new_size < 0)
@@ -2580,20 +2898,23 @@ void Set_Of_Template::set_size(int new_size, boolean keep_length_restriction)
     set_selection(SPECIFIC_VALUE, keep_length_restriction);
     single_value.n_elements = 0;
     single_value.value_elements = NULL;
+    single_value.length_restriction_type = NULL;
+    single_value.length_restriction = NULL;
   }
   if (new_size > single_value.n_elements) {
     single_value.value_elements = (Base_Template**)reallocate_pointers((void**)
       single_value.value_elements, single_value.n_elements, new_size);
-    if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) {
-      for (int elem_count = single_value.n_elements;
-           elem_count < new_size; elem_count++) {
-        single_value.value_elements[elem_count] = create_elem();
+    single_value.length_restriction_type = (length_restriction_type_t*)Realloc(
+      (void*)single_value.length_restriction_type, new_size * sizeof(length_restriction_type_t));
+    single_value.length_restriction = (length_restriction_t**)reallocate_pointers(
+      (void**)single_value.length_restriction, single_value.n_elements, new_size);
+
+    for (int elem_count = single_value.n_elements; elem_count < new_size; elem_count++) {
+      single_value.value_elements[elem_count] = create_elem();
+      if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) {
         single_value.value_elements[elem_count]->set_value(ANY_VALUE);
       }
-    } else {
-      for (int elem_count = single_value.n_elements;
-           elem_count < new_size; elem_count++)
-        single_value.value_elements[elem_count] = create_elem();
+      single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
     }
     single_value.n_elements = new_size;
   } else if (new_size < single_value.n_elements) {
@@ -2602,6 +2923,10 @@ void Set_Of_Template::set_size(int new_size, boolean keep_length_restriction)
       delete single_value.value_elements[elem_count];
     single_value.value_elements = (Base_Template**)reallocate_pointers((void**)
       single_value.value_elements, single_value.n_elements, new_size);
+    single_value.length_restriction_type = (length_restriction_type_t*)Realloc(
+      (void*)single_value.length_restriction_type, new_size * sizeof(length_restriction_type_t));
+    single_value.length_restriction = (length_restriction_t**)reallocate_pointers(
+      (void**)single_value.length_restriction, single_value.n_elements, new_size);
     single_value.n_elements = new_size;
   }
 }
@@ -2952,6 +3277,8 @@ void Set_Of_Template::log() const
           TTCN_Logger::begin_sensitive_data();
         }
         single_value.value_elements[elem_count]->log();
+        log_length_restriction(single_value.length_restriction_type[elem_count],
+          single_value.length_restriction[elem_count]);
         if (is_elem_sensitive()) {
           TTCN_Logger::end_sensitive_data();
         }
@@ -3015,7 +3342,7 @@ void Set_Of_Template::log_matchv(const Base_Type* match_value, boolean legacy) c
       TTCN_Logger::print_logmatch_buffer();
       TTCN_Logger::log_event_str(" matched");
     } else {
-      if (template_selection == SPECIFIC_VALUE) {
+      if (template_selection == SPECIFIC_VALUE && !has_any_elements_or_none()) {
         const Record_Of_Type* setof_value = static_cast<const Record_Of_Type*>(match_value);
         log_match_heuristics(setof_value, setof_value->size_of(), this,
           single_value.n_elements, match_function_specific, log_function, legacy);

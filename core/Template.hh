@@ -207,6 +207,9 @@ protected:
 
   Restricted_Length_Template();
   Restricted_Length_Template(template_sel other_value);
+#ifdef TITAN_RUNTIME_2
+  virtual ~Restricted_Length_Template() {}
+#endif
   // Compiler-generated copy constructor and assignment are acceptable
 
   void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
@@ -240,6 +243,12 @@ public:
 
   boolean is_omit() const;
   boolean is_any_or_omit() const;
+
+#ifdef TITAN_RUNTIME_2
+  virtual length_restriction_type_t get_element_length_restriction_type(int) const { return NO_LENGTH_RESTRICTION; }
+  virtual length_restriction_t* get_element_length_restriction(int) const { return NULL; }
+  virtual boolean is_zero_length_allowed_at_element(int) const { return TRUE; }
+#endif
 };
 
 #ifdef TITAN_RUNTIME_2
@@ -294,6 +303,9 @@ protected:
     struct {
       int n_elements;
       Base_Template** value_elements; // instances of a class derived from Base_Template
+      // an AnyElementsOrNone matching mechanism may have a length restriction
+      length_restriction_type_t* length_restriction_type;
+      length_restriction_t** length_restriction;
     } single_value;
     struct {
       int n_values;
@@ -323,6 +335,11 @@ protected:
 
   virtual boolean match_dynamic(const Base_Type* match_value) const = 0;
 
+  void clean_up_element_length_restrictions();
+
+  void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);
+  void set_selection(const Set_Of_Template& other_value);
+
   virtual Base_Template* get_any_value_elem() const = 0;
 
 public:
@@ -333,6 +350,16 @@ public:
   int size_of() const { return size_of(TRUE); }
   int lengthof() const { return size_of(FALSE); }
   int n_elem() const;
+
+  void set_element_single_length(int index_value, int single_length);
+  void set_element_min_length(int index_value, int min_length);
+  void set_element_max_length(int index_value, int max_length);
+  void reset_element_length_restriction(int index_value);
+  length_restriction_type_t get_element_length_restriction_type(int index_value) const;
+  length_restriction_t* get_element_length_restriction(int index_value) const;
+  boolean is_zero_length_allowed_at_element(int index_value) const;
+  boolean has_any_elements_or_none() const;
+
   void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);
   boolean is_value() const;
@@ -477,6 +504,10 @@ public:
   void set_element_min_length(int index_value, int min_length);
   void set_element_max_length(int index_value, int max_length);
   void reset_element_length_restriction(int index_value);
+  length_restriction_type_t get_element_length_restriction_type(int index_value) const;
+  length_restriction_t* get_element_length_restriction(int index_value) const;
+  boolean is_zero_length_allowed_at_element(int index_value) const;
+  boolean has_any_elements_or_none() const;
 
   void set_size(int new_size, boolean keep_length_restriction = FALSE);
   void set_type(template_sel template_type, int list_length);

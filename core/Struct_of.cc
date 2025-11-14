@@ -28,6 +28,9 @@
 
 #include "../common/dbgnew.hh"
 #include <string.h>
+#ifdef TITAN_RUNTIME_2
+#include "Vector.hh" // currently only used in RT2
+#endif
 
 void **allocate_pointers(int n_elements)
 {
@@ -271,9 +274,10 @@ boolean match_array_rt2(const Base_Type* value_ptr, int value_size,
   int template_index = 0;
 
   if (value_size == 0) {
-    // We matched if the remaining templates are asterisks
+    // We matched if the remaining templates are asterisks that can match empty arrays
     while (template_index < template_size &&
-           match_function(value_ptr, -1, template_ptr, template_index, legacy)) {
+           match_function(value_ptr, -1, template_ptr, template_index, legacy) &&
+           template_ptr->is_zero_length_allowed_at_element(template_index)) {
       template_index++;
     }
 
@@ -282,20 +286,47 @@ boolean match_array_rt2(const Base_Type* value_ptr, int value_size,
 
   // the index of the value we are examining at the point
   int value_index = 0;
-  // the index of the last asterisk found in the template at the moment
-  // -1 if no asterisks were found yet
-  int last_asterisk = -1;
-  // this is the index of the last value that is matched by
-  // the last asterisk in the template
-  int last_value_to_asterisk = -1;
+
+  struct asterisk_data {
+    int index; // index of the asterisk
+    int last_value; // index of the last value covered by the asterisk
+    int remaining_values; // maximum number of values the asterisk can still cover
+  };
+  // a stack containing all previous asterisks (except the ones with fixed length restrictions)
+  Vector<asterisk_data> asterisks;
 
   // must finish as we always increase one of the 4 indices or we return
   // and there are limited number of templates and values
   for (;;) {
     if (match_function(value_ptr, -1, template_ptr, template_index, legacy)) {
-      // if we found an asterisk we administer it, and step in the template
-      last_asterisk = template_index++;
-      last_value_to_asterisk = value_index;
+      switch (template_ptr->get_element_length_restriction_type(template_index)) {
+      case NO_LENGTH_RESTRICTION:
+        // administer the asterisk and step over it in the template
+        asterisks.push_back({ template_index++, value_index, -1 });
+        break;
+      case SINGLE_LENGTH_RESTRICTION:
+        // step over the asterisk with a fixed length restriction,
+        // and step over as many values as the expected length
+        value_index += template_ptr->get_element_length_restriction(template_index)->single_length;
+        if (value_index > value_size) {
+          return FALSE; // not enough elements in the value
+        }
+        template_index++;
+        break;
+      case RANGE_LENGTH_RESTRICTION: {
+        // step over the asterisk with a length restriction range, administer it,
+        // and step over as many values as the minimum expected length
+        length_restriction_t* length_res = template_ptr->get_element_length_restriction(template_index);
+        value_index += length_res->range_length.min_length;
+        if (value_index > value_size) {
+          return FALSE; // not enough elements in the value
+        }
+        asterisks.push_back({ template_index++, value_index, length_res->range_length.max_length_set ?
+          (length_res->range_length.max_length - length_res->range_length.min_length) : -1 });
+        break; }
+      default:
+        TTCN_error("Internal error: Template element has invalid length restriction type.");
+      }
     }
     else if (match_function(value_ptr, value_index, template_ptr, template_index, legacy)) {
       // if we found a matching pair we step in both
@@ -303,44 +334,66 @@ boolean match_array_rt2(const Base_Type* value_ptr, int value_size,
       template_index++;
     }
     else {
-      // if we didn't match and we found no asterisk the match failed
-      if (last_asterisk == -1) {
+      // if we didn't match and we found no asterisk, the match failed
+      if (asterisks.empty()) {
         return FALSE;
       }
-      // if we found an asterisk than fall back to it and step the value index
-      template_index = last_asterisk +1;
-      value_index = ++last_value_to_asterisk;
+      // if we found an asterisk, then fall back to it and step the value index
+      template_index = asterisks.back().index + 1;
+      value_index = ++(asterisks.back().last_value);
+      if (asterisks.back().remaining_values == 1) {
+        // this is the last value the asterisk can cover, there's no need to keep track of it anymore
+        asterisks.pop_back();
+      }
+      else if (asterisks.back().remaining_values > 0) {
+        --(asterisks.back().remaining_values);
+      }
     }
 
     if (value_index == value_size && template_index == template_size) {
       // we finished clean
       return TRUE;
     }
-    else if(template_index == template_size)
-    {
-      //value_index != value_size at this point so it is pointless
-      // to check it in the if statement
-      //At the end of the template
-      if(match_function(value_ptr, -1, template_ptr, template_index-1, legacy)) {
-        //if the templates last element is an asterisk it eats up the values
-        return TRUE;
-      } else if (last_asterisk == -1){
-        //if there were no asterisk the match failed
-        return FALSE;
-      } else{
-        //fall back to the asterisk, and step the value's indices
-        template_index = last_asterisk+1;
-        value_index = ++last_value_to_asterisk;
+    else if (template_index == template_size) {
+      // value_index != value_size at this point so it is pointless to check it in the if statement
+      if (match_function(value_ptr, -1, template_ptr, template_index - 1, legacy) &&
+          template_ptr->get_element_length_restriction_type(template_index - 1) != SINGLE_LENGTH_RESTRICTION) {
+        // the template's last element is an asterisk;
+        // if it has no length restriction or a length restriction range with no upper limit eats up the remaining values,
+        // then it can match any number of remaining values;
+        // otherwise the number of remaining values must fit inside the asterisk's length restriction range
+        if (asterisks.back().remaining_values == -1 || value_size - value_index <= asterisks.back().remaining_values) {
+          return TRUE;
+        }
+        else {
+          // this asterisk cannot match the remaining values, backtrack to a previous asterisk
+          asterisks.pop_back();
+        }
       }
-    } else if(value_index == value_size)
-    {
-      //template_index != template_size at this point so it is pointless
-      // to check it in the if statement
-      //At the end of the value we matched if the remaining templates are
-      // asterisks
-      while(template_index < template_size &&
-            match_function(value_ptr, -1, template_ptr, template_index, legacy))
+      if (asterisks.empty()) {
+        // if there were no asterisks, the match failed
+        return FALSE;
+      }
+      else {
+        // fall back to the asterisk, and step the value's indices
+        template_index = asterisks.back().index + 1;
+        value_index = ++(asterisks.back().last_value);
+        if (asterisks.back().remaining_values == 1) {
+          asterisks.pop_back();
+        }
+        else if (asterisks.back().remaining_values > 0) {
+          --(asterisks.back().remaining_values);
+        }
+      }
+    }
+    else if (value_index == value_size) {
+      // template_index != template_size at this point so it is pointless to check it in the if statement
+      // At the end of the value we matched if the remaining templates are asterisks that can match empty arrays
+      while (template_index < template_size &&
+             match_function(value_ptr, -1, template_ptr, template_index, legacy) &&
+             template_ptr->is_zero_length_allowed_at_element(template_index)) {
         template_index++;
+      }
 
       return template_index == template_size;
     }
@@ -389,6 +442,11 @@ class Matching_Table {
   //they are allocated and freed outside
   const Restricted_Length_Template *template_ptr;
 
+#ifdef TITAN_RUNTIME_2
+  int min_template_size;
+  int max_template_size;
+#endif
+
 public:
   //the match_set_of will be called from the permutation matcher
   // where the beginning of the examined set might not be at 0 position
@@ -407,15 +465,56 @@ public:
     n_asterisks = 0;
     nof_covered = 0;//to get rid of the linear summing
 
+#ifdef TITAN_RUNTIME_2
+    min_template_size = 0;
+    max_template_size = 0;
+#endif
+
     // we won't use all elements if there are asterisks in template
     // it is cheaper to allocate it once instead of realloc'ing
     template_index_table = new int[par_template_size];
     // locating the asterisks in the template
     for (int i = 0; i < par_template_size; i++)
     {
-      if(match_function(value_ptr, -1,template_ptr, par_template_start+i, legacy))
+      if (match_function(value_ptr, -1, template_ptr, par_template_start + i, legacy)) {
         n_asterisks++;
-      else template_index_table[i - n_asterisks] = i;
+#ifdef TITAN_RUNTIME_2
+        length_restriction_type_t lr_type = template_ptr->get_selection() == SPECIFIC_VALUE ?
+          template_ptr->get_element_length_restriction_type(par_template_start + i) : NO_LENGTH_RESTRICTION;
+        switch (lr_type) {
+        case NO_LENGTH_RESTRICTION:
+          max_template_size = -1; // infinite
+          break;
+        case SINGLE_LENGTH_RESTRICTION: {
+          length_restriction_t* length_res = template_ptr->get_element_length_restriction(par_template_start + i);
+          min_template_size += length_res->single_length;
+          max_template_size += length_res->single_length;
+          break; }
+        case RANGE_LENGTH_RESTRICTION: {
+          length_restriction_t* length_res = template_ptr->get_element_length_restriction(par_template_start + i);
+          min_template_size += length_res->range_length.min_length;
+          if (length_res->range_length.max_length_set && max_template_size >= 0) {
+            max_template_size += length_res->range_length.max_length;
+          }
+          else {
+            max_template_size = -1; // infinte
+          }
+          break; }
+        default:
+          delete[] template_index_table;
+          TTCN_error("Internal error: Template element has invalid length restriction type.");
+        }
+#endif
+      }
+      else {
+        template_index_table[i - n_asterisks] = i;
+#ifdef TITAN_RUNTIME_2
+        ++min_template_size;
+        if (max_template_size >= 0) {
+          ++max_template_size;
+        }
+#endif
+      }
     }
     // don't count the asterisks
     template_size = par_template_size - n_asterisks;
@@ -440,6 +539,12 @@ public:
   }
 
   int get_template_size() const { return template_size; }
+
+#ifdef TITAN_RUNTIME_2
+  int get_min_template_size() const { return min_template_size; }
+
+  int get_max_template_size() const { return max_template_size; }
+#endif
 
   boolean has_asterisk() const { return n_asterisks > 0; }
 
@@ -696,6 +801,165 @@ in a loop with increasing sets than it would make this algorithm incremental,
 by not making the same matching test ever and ever again.
 */
 
+boolean match_set_of_internal_common(Matching_Table& table, int real_template_size,
+  int value_size, int template_size, type_of_matching match_type, int* number_of_uncovered, int* pair_list,
+  unsigned int number_of_checked)
+{
+  // allocate some memory
+  table.create_matrix();
+
+  // if we need increamentality
+
+  if (pair_list != NULL) {
+    for (int i = 0; i < template_size; i++) {
+      // if we have values from a previous matching than use them
+      // instead of counting them out again
+      if (pair_list[i] >= 0) {
+        table.set_paired(i, pair_list[i]);
+        table.set_covered(pair_list[i], i);
+        table.set_edge(i, pair_list[i], PAIRS);
+      }
+    }
+  }
+
+  for (int template_index = 0; template_index < real_template_size; template_index++) {
+    if (table.is_paired(template_index)) {
+      continue;
+    }
+
+    boolean found_route = FALSE;
+    Tree_list tree(template_index);
+    for (int i = template_index; ; ) {
+      int j;
+      if (table.is_paired(i)) {
+        j = table.get_paired(i) + 1;
+      }
+      else {
+        j = number_of_checked;
+      }
+
+      for (; j < value_size; j++) {
+        // if it is not covered
+        if (!table.is_covered(j)) {
+          // if it is not covered then it might be good
+          if (table.get_edge(i, j) == EDGE) {
+            // update the values in the tree and in the other structures
+            int new_value_index = j;
+            int temp_value_index;
+            int actual_node;
+            boolean at_end = FALSE;
+            while (!at_end) {
+              at_end = tree.is_head();
+              actual_node = tree.actual_data();
+
+              temp_value_index = table.get_paired(actual_node);
+              if (temp_value_index != -1) {
+                table.set_edge(temp_value_index, actual_node, EDGE);
+              }
+
+              table.set_paired(actual_node, new_value_index);
+
+              if (pair_list != NULL) {
+                pair_list[actual_node] = new_value_index;
+              }
+
+              table.set_edge(actual_node, new_value_index, PAIRS);
+              table.set_covered(new_value_index, actual_node);
+
+              new_value_index = temp_value_index;
+              if (!at_end) {
+                tree.back_step();
+              }
+            }
+
+            // if we need subset matching and we already matched every value, then we have finished
+            if (match_type == SUBSET && table.get_nof_covered() == value_size) {
+              return TRUE;
+            }
+
+            found_route = TRUE;
+            break;
+          }
+        }
+      }
+      if (found_route) {
+        break;
+      }
+
+      // we get here if we couldn't find a new value for the template
+      // so we check if there is a covered value.
+      // if we find one then we try to find a new value for his pair template.
+      for (j = 0; j < value_size; j++) {
+        if (table.is_covered(j) && table.get_edge(i, j) == EDGE &&
+            !tree.do_exists(j + real_template_size)) {
+          int temp_index = table.covered_by(j);
+          if (!tree.do_exists(temp_index)) {
+            tree.insert_data(temp_index);
+          }
+        }
+      }
+
+      if (!tree.end_of_list()) {
+        // continue with the next element
+        tree.step_forward();
+        i = tree.actual_data();
+      }
+      else {
+        // couldn't find a matching value for a template
+        // this can only be allowed in SUBSET matching,
+        // otherwise there is no match
+        if (match_type == EXACT) {
+          return FALSE;
+        }
+
+        // every template has to match in SUPERSET matching
+        if (match_type == SUPERSET) {
+          // if we are not in permutation matching or don't need to count
+          // the number of unmatched templates, then exit
+          if (number_of_uncovered == NULL) {
+            return FALSE;
+          }
+        }
+
+        // if we are SUBSET matching
+        // then we have either returned true when we found
+        // a new value for the last template (so we can't get to here)
+        // or we just have to simply ignore this template
+        break;
+      }
+    }
+  }
+
+  // we only reach here if we have found pairs to every template or we are making a SUBSET match
+  // (or in case of SUPERSET we need the number of uncovered templates);
+  // the result depends on the number of pairs found
+
+  int number_of_pairs = table.get_nof_covered();
+
+  if (match_type == SUBSET) {
+    return number_of_pairs == value_size;
+  }
+
+  // here EXACT can only be true or we would have returned false earlier
+  if (match_type == EXACT) {
+    return TRUE;
+  }
+
+  if (match_type == SUPERSET) {
+    // we only return FALSE if we need the number of uncovered templates and
+    // there really were uncovered templates
+    if (number_of_uncovered != NULL && number_of_pairs != real_template_size) {
+      *number_of_uncovered = real_template_size - number_of_pairs;
+      return FALSE;
+    }
+    else {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
 boolean match_set_of_internal(const Base_Type *value_ptr,
   int value_start, int value_size,
   const Restricted_Length_Template *template_ptr,
@@ -737,174 +1001,55 @@ boolean match_set_of_internal(const Base_Type *value_ptr,
     else return (value_size == 0 || match_type == SUPERSET);
   }
 
-  // let's start the real work
-
-  // allocate some memory
-  table.create_matrix();
-
-  //if we need increamentality
-
-  if(pair_list != NULL)
-    for(int i = 0; i < template_size; i++)
-    {
-      //if we have values from a previous matching than use them
-      // instead of counting them out again
-      if(pair_list[i] >= 0)
-      {
-        table.set_paired(i, pair_list[i]);
-        table.set_covered(pair_list[i], i);
-        table.set_edge(i, pair_list[i], PAIRS);
-      }
-    }
-
-  for(int template_index = 0;
-    template_index < real_template_size;
-    template_index++)
-  {
-    if(table.is_paired(template_index))
-      continue;
-
-    boolean found_route = FALSE;
-    Tree_list tree(template_index);
-    for (int i = template_index; ; )
-    {
-      int j;
-      if(table.is_paired(i))
-        j = table.get_paired(i)+1;
-      else
-        j = number_of_checked;
-
-      for(; j < value_size; j++)
-      {
-        //if it is not covered
-        if(!table.is_covered(j))
-        {
-          //if it is not covered then it might be good
-          if (table.get_edge(i, j) == EDGE)
-          {
-            //update the values in the tree
-            // and in the other structures
-            int new_value_index = j;
-            int temp_value_index;
-            int actual_node;
-            boolean at_end = FALSE;
-            while(!at_end)
-            {
-              at_end = tree.is_head();
-              actual_node = tree.actual_data();
-
-              temp_value_index = table.get_paired(actual_node);
-              if(temp_value_index != -1)
-                table.set_edge(temp_value_index,actual_node,EDGE);
-
-              table.set_paired(actual_node,new_value_index);
-
-              if(pair_list != NULL)
-                pair_list[actual_node] = new_value_index;
-
-              table.set_edge(actual_node, new_value_index, PAIRS);
-              table.set_covered(new_value_index,actual_node);
-
-              new_value_index = temp_value_index;
-              if(!at_end)
-                tree.back_step();
-            }
-
-            //if we need subset matching
-            // and we already matched every value
-            // then we have finished
-            if(match_type == SUBSET
-              && table.get_nof_covered() == value_size)
-            {
-              return TRUE;
-            }
-
-            found_route = TRUE;
-            break;
-          }
-        }
-      }
-      if (found_route) break;
-
-      //we get here if we couldn't find a new value for the template
-      // so we check if there is a covered value.
-      //  if we find one then we try to find a new value for his
-      // pair template.
-      for(j = 0 ; j < value_size; j++)
-      {
-        if(table.is_covered(j) &&
-          table.get_edge(i,j) == EDGE &&
-          !tree.do_exists(j + real_template_size))
-        {
-          int temp_index = table.covered_by(j);
-          if(!tree.do_exists(temp_index))
-          {
-            tree.insert_data(temp_index);
-          }
-        }
-      }
-
-      if (!tree.end_of_list()) {
-        // continue with the next element
-        tree.step_forward();
-        i = tree.actual_data();
-      } else {
-        //couldn't find a matching value for a template
-        // this can only be allowed in SUBSET matching,
-        // otherwise there is no match
-        if(match_type == EXACT)
-          return FALSE;
-
-        //every template has to match in SUPERSET matching
-        if(match_type == SUPERSET)
-        {
-          //if we are not in permutation matching or don't need to count
-          // the number of unmatched templates than exit
-          if(number_of_uncovered == NULL)
-            return FALSE;
-        }
-
-        //if we are SUBSET matching
-        // then we have either returned true when we found
-        // a new value for the last template (so we can't get to here)
-        // or we just have to simply ignore this template
-        break;
-      }
-    }
-  }
-  //we only reach here if we have found pairs to every template or we
-  // are making a SUBSET match
-  // (or in SUPERSET we need the number of uncovered)
-  //the result depends on the number of pairs found
-
-  int number_of_pairs = table.get_nof_covered();
-
-  if(match_type == SUBSET)
-  {
-    if(number_of_pairs == value_size)
-      return TRUE;
-    else
-      return FALSE;
-  }
-
-  //here EXACT can only be true or we would have return false earlier
-  if(match_type == EXACT) return TRUE;
-
-  if(match_type == SUPERSET)
-  {
-    //we only return FALSE if we need the number of uncovered templates and
-    // there really were uncovered templates
-    if(number_of_uncovered != NULL && number_of_pairs != real_template_size)
-    {
-      *number_of_uncovered = real_template_size - number_of_pairs;
-      return FALSE;
-    }else{
-      return TRUE;
-    }
-  }
-
-  return FALSE;
+  return match_set_of_internal_common(table, real_template_size, value_size, template_size,
+    match_type, number_of_uncovered, pair_list, number_of_checked);
 }
+
+#ifdef TITAN_RUNTIME_2
+boolean match_set_of_internal_rt2(const Base_Type *value_ptr,
+  int value_start, int value_size,
+  const Restricted_Length_Template *template_ptr,
+  int template_start, int template_size,
+  match_function_t match_function,
+  type_of_matching match_type,
+  int* number_of_uncovered, int* pair_list,
+  unsigned int number_of_checked, boolean legacy)
+{
+  Matching_Table table(value_ptr, value_start, value_size,
+    template_ptr, template_start, template_size,
+    match_function, legacy);
+
+  // we have to use the reduced length of the template
+  // (not counting the asterisks)
+  int real_template_size = table.get_template_size();
+  int min_template_size = table.get_min_template_size();
+  int max_template_size = table.get_max_template_size();
+  int has_asterisk = max_template_size == -1 || max_template_size > min_template_size;
+
+  // handling trivial cases:
+  if (match_type == EXACT && max_template_size == -1) {
+    match_type = SUPERSET;
+  }
+
+  if (match_type == SUBSET && has_asterisk && (max_template_size == -1 || max_template_size >= value_size)) {
+    return TRUE;
+  }
+
+  //if the element count does not match the matching mode then we are ready
+  if (match_type == SUBSET && value_size > max_template_size) {
+    return FALSE;
+  }
+  if (match_type == EXACT && (value_size < min_template_size || value_size > max_template_size)) {
+    return FALSE;
+  }
+  if (match_type == SUPERSET && value_size < min_template_size) {
+    return FALSE;
+  }
+
+  return match_set_of_internal_common(table, real_template_size, value_size, template_size,
+    match_type, number_of_uncovered, pair_list, number_of_checked);
+}
+#endif
 
 
 //the real matching function, we don't wan't it to be seen from outside so
@@ -1462,7 +1607,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
         // (other than asterisk) couldn't be matched
         // and setting / giving back the value-template pairs
 
-        boolean found = match_set_of_internal(value_ptr, value_start_index,
+        boolean found = match_set_of_internal_rt2(value_ptr, value_start_index,
           temp_size, template_ptr,
           template_start_index, permutation_size,
           match_function, SUPERSET, &x, pair_list,old_temp_size, legacy);
@@ -1661,7 +1806,7 @@ boolean match_record_of(const Base_Type *value_ptr, int value_size,
   unsigned int nof_permutations = template_ptr->get_number_of_permutations();
   // use the simplified algorithm if the template does not contain permutation
   if (nof_permutations == 0)
-    return match_array(value_ptr, value_size,
+    return match_array_rt2(value_ptr, value_size,
       template_ptr, template_size, match_function, legacy);
   // use 'set of' matching if all template elements are grouped into one
   // permutation
@@ -1698,8 +1843,13 @@ boolean match_set_of(const Base_Type *value_ptr, int value_size,
   default:
     TTCN_error("Internal error: match_set_of: invalid matching type.");
   }
+#ifdef TITAN_RUNTIME_2
+  return match_set_of_internal_rt2(value_ptr, 0, value_size, template_ptr, 0,
+    template_size, match_function, match_type, NULL, NULL, 0, legacy);
+#else
   return match_set_of_internal(value_ptr, 0, value_size, template_ptr, 0,
     template_size, match_function, match_type, NULL, NULL, 0, legacy);
+#endif
 }
 
 void log_match_heuristics(const Base_Type *value_ptr, int value_size,

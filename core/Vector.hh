@@ -78,7 +78,7 @@ public:
 
   // Modifiers
   void push_back(const T& element);
-  void pop_back();
+  void pop_back() { --nof_elem; }
   void clear();
 };
 
