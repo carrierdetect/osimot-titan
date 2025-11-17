@@ -105,6 +105,12 @@ boolean match_set_of_internal(const Base_Type *value_ptr,
   unsigned int number_of_checked, boolean legacy);
 
 #ifdef TITAN_RUNTIME_2
+struct asterisk_data {
+  int index; // index of the asterisk
+  int last_value; // index of the last value covered by the asterisk
+  int remaining_values; // maximum number of values the asterisk can still cover
+};
+
 boolean match_set_of_internal_rt2(const Base_Type *value_ptr,
   int value_start, int value_size,
   const Restricted_Length_Template *template_ptr,

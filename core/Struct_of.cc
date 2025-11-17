@@ -286,12 +286,7 @@ boolean match_array_rt2(const Base_Type* value_ptr, int value_size,
 
   // the index of the value we are examining at the point
   int value_index = 0;
-
-  struct asterisk_data {
-    int index; // index of the asterisk
-    int last_value; // index of the last value covered by the asterisk
-    int remaining_values; // maximum number of values the asterisk can still cover
-  };
+  
   // a stack containing all previous asterisks (except the ones with fixed length restrictions)
   Vector<asterisk_data> asterisks;
 
