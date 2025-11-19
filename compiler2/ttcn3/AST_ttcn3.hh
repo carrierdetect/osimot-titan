@@ -1004,7 +1004,7 @@ namespace Ttcn {
       Type* p_type, Scope* p_scope, string p_fullname, bool in_update_stmt);
     /** This code generation is used when this definition is embedded
      * in a statement block. */
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     /** Generates the C++ initializer sequence for a definition of a component
      * type, appends to \a str and returns the resulting string. The function
@@ -1116,7 +1116,7 @@ namespace Ttcn {
     virtual bool chk_identical(Definition *p_def);
     virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     virtual char *generate_code_init_comp(char *str, Definition *base_defn);
     virtual void dump_internal(unsigned level) const;
@@ -1252,7 +1252,7 @@ namespace Ttcn {
   public:
     virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     virtual void dump_internal(unsigned level) const;
     template_restriction_t get_template_restriction()
@@ -1296,7 +1296,7 @@ namespace Ttcn {
     virtual bool chk_identical(Definition *p_def);
     virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     virtual char *generate_code_init_comp(char *str, Definition *base_defn);
     virtual void dump_internal(unsigned level) const;
@@ -1316,7 +1316,7 @@ namespace Ttcn {
   public:
     Def_Exception(Identifier* p_id, Type* p_type);
     void set_usage_found() { usage_found = true; }
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
   };
 
   class Def_Property : public Def_Var {
@@ -1384,7 +1384,7 @@ namespace Ttcn {
     virtual bool chk_identical(Definition *p_def);
     virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     virtual char *generate_code_init_comp(char *str, Definition *base_defn);
     virtual void dump_internal(unsigned level) const;
@@ -1475,7 +1475,7 @@ namespace Ttcn {
     char *generate_code_array_duration(char *str, const char *object_name,
       Value *dur, size_t start_dim = 0);
   public:
-    virtual char* generate_code_str(char *str, boolean altstep_main_def = FALSE);
+    virtual char* generate_code_str(char *str);
     virtual void ilt_generate_code(ILT *ilt);
     virtual char *generate_code_init_comp(char *str, Definition *base_defn);
     virtual void dump_internal(unsigned level) const;

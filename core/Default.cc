@@ -783,14 +783,14 @@ void TTCN_Default::deactivate_all()
   while (list_head != NULL) deactivate(list_head);
 }
 
-alt_status TTCN_Default::try_altsteps(boolean first_run)
+alt_status TTCN_Default::try_altsteps()
 {
   alt_status ret_val = ALT_NO;
   for (Default_Base *default_iter = list_tail; default_iter != NULL; ) {
     if (!default_iter->suspended) {
       unsigned int default_id = default_iter->default_id;
       const char *altstep_name = default_iter->altstep_name;
-      switch (default_iter->call_altstep(first_run)) {
+      switch (default_iter->call_altstep()) {
       case ALT_YES:
         TTCN_Logger::log_defaultop_exit(altstep_name, default_id,
           TitanLoggerApi::DefaultEnd::finish);

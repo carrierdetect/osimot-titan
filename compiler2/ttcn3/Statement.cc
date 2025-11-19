@@ -612,7 +612,7 @@ namespace Ttcn {
   }
 
   char* StatementBlock::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars,
-                                      AltGuards* alt_guards /* = NULL */, boolean altstep_main_defs /* = FALSE */)
+                                      AltGuards* alt_guards /* = NULL */)
   {
     if (exception_handling==EH_TRY) {
       str = mputstr(str, "TTCN_TryBlock try_block;\n");
@@ -634,7 +634,7 @@ namespace Ttcn {
     }
     if (stmts.size()>0) {
       Statement* first_stmt = stmts[0];
-      str = first_stmt->generate_code(str, def_glob_vars, src_glob_vars, altstep_main_defs);
+      str = first_stmt->generate_code(str, def_glob_vars, src_glob_vars);
       if (exception_handling==EH_CATCH) {
         if (first_stmt->get_statementtype()!=Statement::S_DEF) FATAL_ERROR("StatementBlock::generate_code()");
         Definition* error_msg_def = first_stmt->get_def();
@@ -643,7 +643,7 @@ namespace Ttcn {
       }
     }
     for(size_t i=1; i<stmts.size(); i++) {
-      str = stmts[i]->generate_code(str, def_glob_vars, src_glob_vars, altstep_main_defs);
+      str = stmts[i]->generate_code(str, def_glob_vars, src_glob_vars);
     }
     if (alt_guards != NULL && exception_handling == EH_NONE) {
       str = alt_guards->generate_code_altstep(str, def_glob_vars, src_glob_vars);
@@ -7328,7 +7328,7 @@ error:
     } // switch statementtype
   }
 
-  char *Statement::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars, boolean altstep_main_def)
+  char *Statement::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars)
   {
     switch (statementtype) {
     case S_BLOCK:
@@ -7353,7 +7353,7 @@ error:
 
     switch(statementtype) {
     case S_DEF:
-      str=def->generate_code_str(str, altstep_main_def);
+      str=def->generate_code_str(str);
       break;
     case S_ASSIGNMENT:
       str=ass->generate_code(str);
@@ -7842,8 +7842,7 @@ error:
     str = mputstr(str, expr.preamble);
     str = mputstr(str, "alt_status alt_flag = ALT_UNCHECKED");
     if (!nodefault_modifier) {
-      str = mputstr(str, ", default_flag = ALT_UNCHECKED;\n"
-        "boolean first_run = TRUE");
+      str = mputstr(str, ", default_flag = ALT_UNCHECKED;\n");
     }
     str = mputprintf(str, ";\n"
       "TTCN_Snapshot::take_new(FALSE);\n"
@@ -7859,7 +7858,7 @@ error:
     if (!nodefault_modifier) {
       str = mputprintf(str, 
         "if (default_flag != ALT_NO) {\n"
-        "default_flag = TTCN_Default::try_altsteps(first_run);\n"
+        "default_flag = TTCN_Default::try_altsteps();\n"
         "if (default_flag == ALT_YES || default_flag == ALT_BREAK) break;\n"
         "else if (default_flag == ALT_REPEAT) goto %s;\n"
         "}\n", label_str);
@@ -7875,9 +7874,6 @@ error:
     else str = mputprintf(str, ", line %lu", first_line);
     str = mputstr(str, ".\");\n"
       "TTCN_Snapshot::take_new(TRUE);\n");
-    if (!nodefault_modifier) {
-      str = mputstr(str, "first_run = FALSE;\n");
-    }
     str = mputstr(str, "}\n");
     str = mputstr(str, expr.postamble);
     str = mputstr(str, "}\n");
@@ -15180,8 +15176,7 @@ error:
       invoke.ap_list->generate_code_alias(p_expr, 0,
 	gov_last->get_fat_runs_on_type(), gov_last->get_fat_runs_on_self());
     }
-    p_expr->expr = mputprintf(p_expr->expr, "%sfirst_run)",
-      invoke.ap_list->get_nof_pars() > 0 ? ", " : "");
+    p_expr->expr = mputc(p_expr->expr, ')');
   }
 
   char* AltGuard::rearrange_init_code(char *str, Common::Module* usage_mod)
@@ -15383,7 +15378,6 @@ error:
                                      const Location& loc, bool p_nodefault_modifier)
   {
     bool label_needed = has_repeat, has_else_branch = false;
-    bool has_altstep_call = false;
     for (size_t i = 0; i < ags.size(); i++) {
       AltGuard *ag = ags[i];
       switch (ag->get_type()) {
@@ -15395,7 +15389,6 @@ error:
       case AltGuard::AG_INVOKE:
 	// an altstep may return ALT_REPEAT
         label_needed = true;
-        has_altstep_call = true;
         break;
       case AltGuard::AG_ELSE:
         has_else_branch = true;
@@ -15418,16 +15411,11 @@ error:
     for (size_t i = 0; i < ags.size(); i++) {
       AltGuard *ag = ags[i];
       if (ag->get_type() == AltGuard::AG_ELSE) break;
-      str = mputprintf(str, "alt_status %s_alt_flag_%lu = %s;\n",
-	label_str, static_cast<unsigned long>( i ),
-        ag->get_guard_expr() ? "ALT_UNCHECKED" : "ALT_MAYBE");
+      str = mputprintf(str, "alt_status %s_alt_flag_%lu = ALT_MAYBE;\n",
+        label_str, static_cast<unsigned long>( i ));
     }
     if (!has_else_branch && !p_nodefault_modifier) {
-      str = mputprintf(str, "alt_status %s_default_flag = ALT_MAYBE;\n",
-	label_str);
-    }
-    if ((!has_else_branch && !p_nodefault_modifier) || has_altstep_call) {
-      str = mputprintf(str, "boolean first_run = TRUE;\n");
+      str = mputprintf(str, "alt_status %s_default_flag = ALT_MAYBE;\n", label_str);
     }
     // the first snapshot is taken in non-blocking mode
     // and opening infinite for() loop
@@ -15454,26 +15442,21 @@ error:
         // do not generate code for further branches
         break;
       } else {
+        // evaluation of guard operation or altstep
+        str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_MAYBE) {\n",
+          label_str, static_cast<unsigned long>( i ));
         Value *guard_expr = ag->get_guard_expr();
-        if (guard_expr) {
+        if (guard_expr != NULL) {
           // the branch has a boolean guard expression
-          str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_UNCHECKED) {\n",
-            label_str, static_cast<unsigned long>( i ));
           str = guard_expr->update_location_object(str);
           expression_struct expr;
           Code::init_expr(&expr);
           guard_expr->generate_code_expr(&expr);
           str = mputstr(str, expr.preamble);
-          str = mputprintf(str, "if (%s) %s_alt_flag_%lu = ALT_MAYBE;\n"
-            "else %s_alt_flag_%lu = ALT_NO;\n", expr.expr, label_str,
-            static_cast<unsigned long>( i ), label_str, static_cast<unsigned long>( i ));
+          str = mputprintf(str, "if (%s) {\n", expr.expr);
           str = mputstr(str, expr.postamble);
           Code::free_expr(&expr);
-          str = mputstr(str, "}\n");
         }
-        // evaluation of guard operation or altstep
-        str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_MAYBE) {\n",
-          label_str, static_cast<unsigned long>( i ));
         // indicates whether the guard operation might return ALT_REPEAT
         bool can_repeat;
         expression_struct expr;
@@ -15497,8 +15480,7 @@ error:
             altstep->get_genname_from_scope(my_scope).c_str());
           ref->get_parlist()->generate_code_alias(&expr,
             altstep->get_FormalParList(), altstep->get_RunsOnType(), false);
-          expr.expr = mputprintf(expr.expr, "%sfirst_run)",
-            ref->get_parlist()->get_nof_pars() > 0 ? ", " : "");
+          expr.expr = mputc(expr.expr, ')');
           can_repeat = true;
           break; }
         case AltGuard::AG_INVOKE: {
@@ -15511,6 +15493,12 @@ error:
           FATAL_ERROR("AltGuards::generate_code_alt()");
         }
         str = Code::merge_free_expr(str, &expr);
+        if (guard_expr != NULL) {
+          str = mputprintf(str,
+            "}\n"
+            "else %s_alt_flag_%lu = ALT_NO;\n",
+            label_str, static_cast<unsigned long>( i ));
+        }
         if (can_repeat) {
           str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_REPEAT) goto %s;\n",
             label_str, static_cast<unsigned long>( i ), label_str);
@@ -15541,7 +15529,7 @@ error:
       if (!p_nodefault_modifier) {
         // calling of defaults
         str = mputprintf(str, "if (%s_default_flag == ALT_MAYBE) {\n"
-          "%s_default_flag = TTCN_Default::try_altsteps(first_run);\n"
+          "%s_default_flag = TTCN_Default::try_altsteps();\n"
           "if (%s_default_flag == ALT_YES || %s_default_flag == ALT_BREAK) break;\n"
           "else if (%s_default_flag == ALT_REPEAT) goto %s;\n"
           "}\n",
@@ -15569,9 +15557,6 @@ error:
       else str = mputprintf(str, ", line %lu", first_line);
       str = mputstr(str, ".\");\n"
         "TTCN_Snapshot::take_new(TRUE);\n");
-      if (!p_nodefault_modifier || has_altstep_call) {
-        str = mputstr(str, "first_run = FALSE;\n");
-      }
     }
     // end of for() statement and the statement block
     str = mputstr(str, "}\n"
@@ -15612,20 +15597,8 @@ error:
       if (guard_expr) {
         // the branch has a boolean guard expression
         str = guard_expr->update_location_object(str);
-        expression_struct_t expr;
-        Code::init_expr(&expr);
-        guard_expr->generate_code_expr_mandatory(&expr);
-        str = mputprintf(str,
-          "static boolean guard_expr_%lu = FALSE;\n"
-          "if (first_run) {\n"
-          "%s"
-          "guard_expr_%lu = %s;\n"
-          "%s"
-          "}\n"
-          "if (guard_expr_%lu) {\n", (unsigned long) i, expr.preamble != NULL ? expr.preamble : "",
-          (unsigned long) i, expr.expr, expr.postamble != NULL ? expr.postamble : "",
-          (unsigned long) i);
-        Code::free_expr(&expr);
+        str = guard_expr->generate_code_tmp(str, "if (", blockcount);
+        str = mputstr(str, ") {\n");
         blockcount++;
       }
       // indicates whether the guard operation might return ALT_REPEAT
@@ -15649,8 +15622,7 @@ error:
           altstep->get_genname_from_scope(my_scope).c_str());
         ref->get_parlist()->generate_code_alias(&expr,
           altstep->get_FormalParList(), altstep->get_RunsOnType(), false);
-        expr.expr = mputprintf(expr.expr, "%sfirst_run)",
-          ref->get_parlist()->get_nof_pars() > 0 ? ", " : "");
+        expr.expr = mputc(expr.expr, ')');
         can_repeat = true;
         break; }
       case AltGuard::AG_INVOKE: {
@@ -15724,9 +15696,8 @@ error:
     if (has_repeat) str = mputprintf(str, "%s:\n", label_str);
     // temporary variables used for caching of status codes
     for (size_t i = 0; i < ags.size(); i++)
-      str = mputprintf(str, "alt_status %s_alt_flag_%lu = %s;\n",
-                       label_str, static_cast<unsigned long>( i ),
-                       ags[i]->get_guard_expr()?"ALT_UNCHECKED":"ALT_MAYBE");
+      str = mputprintf(str, "alt_status %s_alt_flag_%lu = ALT_MAYBE;\n",
+                       label_str, static_cast<unsigned long>( i ));
     str = loc.update_location_object(str);
     // the first snapshot is taken in non-blocking mode
     // and opening infinite for() loop
@@ -15736,28 +15707,21 @@ error:
       AltGuard *ag = ags[i];
       if (ag->get_type() != AltGuard::AG_OP)
 	FATAL_ERROR("AltGuards::generate_code_call_body()");
-      Value *guard_expr = ag->get_guard_expr();
-      if (guard_expr) {
-	// the branch has a boolean guard expression
-	str = mputprintf(str,
-                         "if (%s_alt_flag_%lu == ALT_UNCHECKED) {\n", // (2)
-                         label_str, static_cast<unsigned long>( i ));
-	str = guard_expr->update_location_object(str);
-	expression_struct expr;
-	Code::init_expr(&expr);
-	guard_expr->generate_code_expr(&expr);
-	str = mputstr(str, expr.preamble);
-	str = mputprintf(str, "if (%s) %s_alt_flag_%lu = ALT_MAYBE;\n"
-                         "else %s_alt_flag_%lu = ALT_NO;\n",
-                         expr.expr, label_str, static_cast<unsigned long>( i ),
-                         label_str, static_cast<unsigned long>( i ));
-	str = mputstr(str, expr.postamble);
-	Code::free_expr(&expr);
-	str = mputstr(str, "}\n"); // (2)
-      }
       // evaluation of guard operation
       str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_MAYBE) {\n", // (2)
                        label_str, static_cast<unsigned long>( i ));
+      Value *guard_expr = ag->get_guard_expr();
+      if (guard_expr != NULL) {
+        // the branch has a boolean guard expression
+        str = guard_expr->update_location_object(str);
+        expression_struct expr;
+        Code::init_expr(&expr);
+        guard_expr->generate_code_expr(&expr);
+        str = mputstr(str, expr.preamble);
+        str = mputprintf(str, "if (%s) {\n", expr.expr);
+        str = mputstr(str, expr.postamble);
+        Code::free_expr(&expr);
+      }
       expression_struct expr;
       Code::init_expr(&expr);
       expr.expr = mputprintf(expr.expr, "%s_alt_flag_%lu = ", label_str,
@@ -15766,6 +15730,11 @@ error:
       str = stmt->update_location_object(str);
       stmt->generate_code_expr(&expr);
       str = Code::merge_free_expr(str, &expr);
+      if (guard_expr != NULL) {
+        str = mputprintf(str, "}\n"
+                              "else %s_alt_flag_%lu = ALT_NO;\n",
+                              label_str, static_cast<unsigned long>( i ));
+      }
       // execution of statement block if the guard was successful
       str = mputprintf(str, "if (%s_alt_flag_%lu == ALT_YES) ", label_str,
         static_cast<unsigned long>( i ));

@@ -166,13 +166,11 @@ namespace Ttcn {
                    "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
                    " %s_alt_flag[tmp_i]=ALT_UNCHECKED;\n"
                    "%s_alt_flag[%lu]=ALT_MAYBE;\n"
-                   "%s"
                    "TTCN_Snapshot::take_new(FALSE);\n"
                    "for( ; ; ) {\n" // (2)
                    "if(", mytmpid.c_str(),
                    static_cast<unsigned long>( c_b ), mytmpid.c_str(),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ),
-                   p_nodefault_modifier ? "" : "boolean first_run = TRUE;\n");
+                   mytmpid.c_str(), static_cast<unsigned long>( c_b ));
     // checking for final condition
     for(size_t i=0; i<branches.size(); i++) {
       ILT_branch *b=branches[i];
@@ -185,7 +183,7 @@ namespace Ttcn {
     if (!p_nodefault_modifier) {
       // checking defaults
       str=mputprintf(str, "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n"
-                    "%s_alt_flag[%lu]=TTCN_Default::try_altsteps(first_run);\n"
+                    "%s_alt_flag[%lu]=TTCN_Default::try_altsteps();\n"
                   "if(%s_alt_flag[%lu]==ALT_YES || %s_alt_flag[%lu]==ALT_BREAK)"
                       " break;\n"
                     "else if(%s_alt_flag[%lu]==ALT_REPEAT) goto %s;\n"
@@ -212,9 +210,7 @@ namespace Ttcn {
     str = mputprintf(str, ".\");\n"
       "%s_newsnapshot:\n"
       "TTCN_Snapshot::take_new(TRUE);\n"
-      "%s"
-      "continue;\n", mytmpid.c_str(),
-      p_nodefault_modifier ? "" : "first_run = FALSE;\n");
+      "continue;\n", mytmpid.c_str());
     // the code of branches
     str=mputstr(str, out_branches);
     str=mputstr(str, "}\n" // (2)
@@ -353,7 +349,7 @@ namespace Ttcn {
     Statement *recv_stmt
       =branchtype==BT_RECV?stmt:ag->get_guard_stmt();
     out_code=recv_stmt->update_location_object(out_code);
-    // ALT_UNCHECKED -> ALT_MAYBE or ALT_NO (state vars & guard expr)
+    // ALT_UNCHECKED -> ALT_MAYBE or ALT_NO (state vars)
     {
       out_code=mputprintf(out_code,
                           "if(%s_alt_flag[%lu]==ALT_UNCHECKED) {\n" // (1)
@@ -364,22 +360,8 @@ namespace Ttcn {
       out_code=mputprintf(out_code, "%s_state[%lu]==%lu) {\n", // (2)
                           mytmpid.c_str(), static_cast<unsigned long>( state_var ),
                           static_cast<unsigned long>( state_var_val ));
-      // only alt branch can have guard expression
-      Value *guard_expr=branchtype==BT_ALT?ag->get_guard_expr():0;
-      if(guard_expr) {
-        out_code=guard_expr->update_location_object(out_code);
-        expression_struct expr;
-        Code::init_expr(&expr);
-        guard_expr->generate_code_expr(&expr);
-        out_code=mputstr(out_code, expr.preamble);
-        out_code=mputprintf(out_code,
-                            "%s_alt_flag[%lu]=(%s)?ALT_MAYBE:ALT_NO;\n",
-                            mytmpid.c_str(), static_cast<unsigned long>( branch_i ),
-                            expr.expr);
-        out_code=mputstr(out_code, expr.postamble);
-        Code::free_expr(&expr);
-      } // if guard_expr
-      else out_code=mputprintf(out_code,
+      
+      out_code=mputprintf(out_code,
                                "%s_alt_flag[%lu]=ALT_MAYBE;\n",
                                mytmpid.c_str(), static_cast<unsigned long>( branch_i ));
       out_code=mputprintf(out_code,
@@ -388,25 +370,41 @@ namespace Ttcn {
                           "}\n", // (1)
                           mytmpid.c_str(), static_cast<unsigned long>( branch_i ));
     }
-    // ALT_MAYBE -> ALT_YES or ALT_REPEAT or ALT_NO (guard stmt)
+    // ALT_MAYBE -> ALT_YES or ALT_REPEAT or ALT_NO (guard expr & guard stmt)
     {
       out_code=mputprintf(out_code,
                           "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n", // (1)
                           mytmpid.c_str(), static_cast<unsigned long>( branch_i ));
+      // only alt branch can have guard expression
+      Value* guard_expr = branchtype == BT_ALT ? ag->get_guard_expr() : NULL;
+      if (guard_expr != NULL) {
+        out_code=guard_expr->update_location_object(out_code);
+        expression_struct expr;
+        Code::init_expr(&expr);
+        guard_expr->generate_code_expr(&expr);
+        out_code=mputstr(out_code, expr.preamble);
+        out_code=mputprintf(out_code, "if (%s) {\n", expr.expr);
+        out_code=mputstr(out_code, expr.postamble);
+        Code::free_expr(&expr);
+      } // if guard_expr
       expression_struct expr;
       Code::init_expr(&expr);
       recv_stmt->generate_code_expr(&expr);
       // indicates whether the guard operation might return ALT_REPEAT
       bool can_repeat=recv_stmt->can_repeat();
-      if(expr.preamble || expr.postamble) {
-        out_code=mputstr(out_code, "{\n");
+      if (expr.preamble != NULL) {
         out_code=mputstr(out_code, expr.preamble);
       }
       out_code=mputprintf(out_code, "%s_alt_flag[%lu]=%s;\n",
                           mytmpid.c_str(), static_cast<unsigned long>( branch_i), expr.expr);
-      if(expr.preamble || expr.postamble) {
+      if (expr.postamble != NULL) {
         out_code=mputstr(out_code, expr.postamble);
-        out_code=mputstr(out_code, "}\n");
+      }
+      if (guard_expr != NULL) {
+        out_code=mputprintf(out_code,
+                            "}\n"
+                            "else %s_alt_flag[%lu]=ALT_NO;\n",
+                            mytmpid.c_str(), static_cast<unsigned long>( branch_i ));
       }
       Code::free_expr(&expr);
       if(can_repeat)

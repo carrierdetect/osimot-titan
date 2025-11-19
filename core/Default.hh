@@ -46,7 +46,7 @@ public:
   Default_Base(const char *par_altstep_name);
   virtual ~Default_Base();
 
-  virtual alt_status call_altstep(boolean first_run) = 0;
+  virtual alt_status call_altstep() = 0;
 
   void log() const;
 };
@@ -195,7 +195,7 @@ public:
   static void deactivate(const DEFAULT& removable_default, boolean suspend = FALSE);
   static void deactivate_all();
 
-  static alt_status try_altsteps(boolean first_run);
+  static alt_status try_altsteps();
 
   static void log(Default_Base *default_ptr);
 

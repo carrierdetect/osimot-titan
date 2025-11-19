@@ -17,13 +17,22 @@ type port PT message {
 }
 with { extension "internal" }
 
+signature Sig(inout integer p);
+
+type port PT2 procedure {
+  inout Sig
+}
+with { extension "internal" }
+
 type component CT {
   var integer counter1 := 0;
   var integer counter2 := 0;
   var integer counter3 := 0;
+  var integer counter4 := 0;
   timer t1 := 0.5;
   timer t2 := 1.0;
   port PT pt;
+  port PT2 pt2;
 }
 
 function f1() runs on CT return integer {
@@ -41,17 +50,22 @@ function f3() runs on CT return template integer {
   return counter3;
 }
 
-// this altstep tests, that, even though the altstep is executed several times, while waiting
-// for the timer to timeout, its guard expressions and the initial values of its local variables
-// are only evaluated once, during the first execution
+function f4() runs on CT return boolean {
+  counter4 := counter4 + 1;
+  return true;
+}
+
+// this altstep tests, that its guard expressions and the initial values of its local variables
+// are evaluated twice: one while waiting for the timer to timeout,
+// and once after the timer has timed out
 altstep as() runs on CT {
   var integer v := f1();
   const integer c := 100;
   template integer t := 3;
   var template integer vt := f3();
   var @lazy integer vl := f2();
-  [t1.running] t1.timeout {
-    if (v != 1) {
+  [f4()] t1.timeout {
+    if (v != 2) {
       setverdict(fail, "v: ", v);
     }
     if (c != 100) {
@@ -60,7 +74,7 @@ altstep as() runs on CT {
     if (not isvalue(t) or valueof(t) != 3) {
       setverdict(fail, "t: ", t);
     }
-    if (not isvalue(vt) or valueof(vt) != 1) {
+    if (not isvalue(vt) or valueof(vt) != 2) {
       setverdict(fail, "vt: ", vt);
     }
     if (vl != 1) {
@@ -69,24 +83,50 @@ altstep as() runs on CT {
   }
 }
 
-testcase tc_altstep_first_run() runs on CT {
+testcase tc_altstep() runs on CT {
   t1.start;
   alt {
     [] as() {}
   }
-  if (counter1 != 1 or counter2 != 1 or counter3 != 1) {
-    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3);
+  if (counter1 != 2 or counter2 != 1 or counter3 != 2 or counter4 != 2) {
+    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3, ", ", counter4);
   }
   setverdict(pass);
 }
 
-testcase tc_altstep_first_run_activate() runs on CT {
+testcase tc_altstep_activate() runs on CT {
   activate(as());
   t1.start;
   t2.start;
   t2.timeout;
-  if (counter1 != 1 or counter2 != 1 or counter3 != 1) {
-    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3);
+  if (counter1 != 2 or counter2 != 1 or counter3 != 2 or counter4 != 2) {
+    setverdict(fail, "counters: ", counter1, ", ", counter2, ", ", counter3, ", ", counter4);
+  }
+  setverdict(pass);
+}
+
+// the same alt-branch in an alt, instead of an altstep, should offer the same results
+testcase tc_alt() runs on CT {
+  t1.start;
+  alt {
+    [f4()] t1.timeout {
+      if (counter4 != 2) {
+        setverdict(fail, "counter: ", counter4);
+      }
+    }
+  }
+  setverdict(pass);
+}
+
+// the same alt-branch in a call, instead of an altstep or alt, should offer the same results
+testcase tc_call() runs on CT {
+  connect(self:pt2, self:pt2);
+  pt2.call(Sig: { 1 }, 0.5) {
+    [f4()] pt2.catch(timeout) {
+      if (counter4 != 2) {
+        setverdict(fail, "counter: ", counter4);
+      }
+    }
   }
   setverdict(pass);
 }
@@ -178,8 +218,10 @@ testcase tc_altstep_invoke() runs on CT2 {
 }
 
 control {
-  execute(tc_altstep_first_run());
-  execute(tc_altstep_first_run_activate());
+  execute(tc_altstep());
+  execute(tc_altstep_activate());
+  execute(tc_alt());
+  execute(tc_call());
   execute(tc_altstep_recursive());
   execute(tc_altstep_var_unbound_init());
   execute(tc_altstep_invoke());
