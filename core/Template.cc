@@ -842,14 +842,11 @@ void Record_Of_Template::copy_value(const Base_Type* other_value)
   const Record_Of_Type* other_recof = static_cast<const Record_Of_Type*>(other_value);
   single_value.n_elements = other_recof->size_of();
   single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
-  single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
-  single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
-    single_value.n_elements * sizeof(length_restriction_type_t));
+  init_element_length_restrictions(single_value.n_elements);
   for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
     single_value.value_elements[elem_count] = create_elem();
     if (other_recof->get_at(elem_count)->is_bound()) {
       single_value.value_elements[elem_count]->copy_value(other_recof->get_at(elem_count));
-      single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
     }
   }
   set_selection(SPECIFIC_VALUE);
@@ -862,9 +859,7 @@ void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
   case SPECIFIC_VALUE:
     single_value.n_elements = other_value.single_value.n_elements;
     single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
-    single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
-    single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
-      single_value.n_elements * sizeof(length_restriction_type_t));
+    init_element_length_restrictions(single_value.n_elements);
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
         single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
@@ -888,7 +883,6 @@ void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
         }
       } else {
         single_value.value_elements[elem_count] = create_elem();
-        single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
       }
     }
     break;
@@ -1057,6 +1051,16 @@ boolean Record_Of_Template::is_element_in_permutation(unsigned int index_value) 
     }
   }
   return FALSE;
+}
+
+void Record_Of_Template::init_element_length_restrictions(int elem_count)
+{
+  single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
+  single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
+    single_value.n_elements * sizeof(length_restriction_type_t));
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;
+  }
 }
 
 void Record_Of_Template::set_element_single_length(int index_value, int single_length)
@@ -1942,13 +1946,10 @@ void Record_Of_Template::decode_text(Text_Buf& text_buf)
       TTCN_error("Text decoder: Negative size was received for a template of "
                  "type %s.", get_descriptor()->name);
     single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
-    single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
-    single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
-      single_value.n_elements * sizeof(length_restriction_type_t));
+    init_element_length_restrictions(single_value.n_elements); // todo
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       single_value.value_elements[elem_count] = create_elem();
       single_value.value_elements[elem_count]->decode_text(text_buf);
-      single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION; // todo
     }
     break;
   case OMIT_VALUE:
@@ -2326,13 +2327,10 @@ void Set_Of_Template::copy_value(const Base_Type* other_value)
   const Record_Of_Type* other_setof = static_cast<const Record_Of_Type*>(other_value);
   single_value.n_elements = other_setof->size_of();
   single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
-  single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
-  single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
-    single_value.n_elements * sizeof(length_restriction_type_t));
+  init_element_length_restrictions(single_value.n_elements);
   for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
     single_value.value_elements[elem_count] = create_elem();
     single_value.value_elements[elem_count]->copy_value(other_setof->get_at(elem_count));
-    single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
   }
   set_selection(SPECIFIC_VALUE);
   err_descr = other_setof->get_err_descr();
@@ -2360,9 +2358,7 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
     single_value.n_elements = other_value.single_value.n_elements;
     single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
     if (other_value.template_selection == SPECIFIC_VALUE) {
-      single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
-      single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
-        single_value.n_elements * sizeof(length_restriction_type_t));
+      init_element_length_restrictions(single_value.n_elements);
     }
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
@@ -2389,9 +2385,6 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
         }
       } else {
         single_value.value_elements[elem_count] = create_elem();
-        if (other_value.template_selection == SPECIFIC_VALUE) {
-          single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;
-        }
       }
     }
     break;
@@ -2769,6 +2762,16 @@ void Set_Of_Template::concat(int& pos)
   single_value.value_elements[pos] = create_elem();
   single_value.value_elements[pos]->set_value(ANY_OR_OMIT);
   ++pos;
+}
+
+void Set_Of_Template::init_element_length_restrictions(int elem_count)
+{
+  single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);
+  single_value.length_restriction_type = (length_restriction_type_t*)Malloc(
+    single_value.n_elements * sizeof(length_restriction_type_t));
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;
+  }
 }
 
 void Set_Of_Template::set_element_single_length(int index_value, int single_length)

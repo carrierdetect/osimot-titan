@@ -351,6 +351,7 @@ public:
   int lengthof() const { return size_of(FALSE); }
   int n_elem() const;
 
+  void init_element_length_restrictions(int elem_count);
   void set_element_single_length(int index_value, int single_length);
   void set_element_min_length(int index_value, int min_length);
   void set_element_max_length(int index_value, int max_length);
@@ -500,6 +501,7 @@ public:
   boolean permutation_ends_at(unsigned int index_value) const;
   boolean is_element_in_permutation(unsigned int index_value) const;
 
+  void init_element_length_restrictions(int elem_count);
   void set_element_single_length(int index_value, int single_length);
   void set_element_min_length(int index_value, int min_length);
   void set_element_max_length(int index_value, int max_length);
