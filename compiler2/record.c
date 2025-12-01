@@ -8444,6 +8444,8 @@ void defRecordClass2(const struct_def *sdef, output_struct *output)
     "const TTCN_Typedescriptor_t* %s::get_descriptor() const { return &%s_descr_; }\n",
     name, name);
 
+  def = mputprintf(def, "\nstatic const int s_count = %lu;\n\n", (unsigned long)sdef->nElements); // get the number of fields
+
   if (sdef->nElements > 0) {
 
     /* field access functions */

@@ -107,6 +107,7 @@ void defUnionClass(struct_def const *sdef, output_struct *output)
     , __LINE__
 #endif
     , name);
+    def = mputprintf(def, "public:\nstatic const int s_count = %lu;\n\n", (unsigned long) (sdef->nElements)); // get the number of fields
     /* selection type (enum) definition */
     def = mputstr(def, "public:\n"
       "enum union_selection_type { UNBOUND_VALUE = 0");
