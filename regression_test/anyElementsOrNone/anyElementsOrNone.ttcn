@@ -81,6 +81,62 @@ testcase tc_anyElementsOrNone_match_record_of() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_anyElementsOrNone_match_record_of_permutation() runs on CT {
+  var RoRoI v_list1 := {
+    { 1, 2, 3, 4, 5, 6, 9, 8, 11, 10 },
+    { 1, 2, 99, 99, 6, 8, 8, 9, 9, 10, 10 },
+    { 1, 2, 6, 3, 4, 9, 5, 5, 8, 10 },
+    { 1, 2, 6, 6, 6, 6, 6, 6, 6, 6, 8, 9, 10 },
+    { 1, 2, 8, 8, 8, 9, 9, 9, 6, 7, 8, 9, 10 }
+  };
+  
+  var template RoI vt1 := { 1, 2, *, 6, permutation (8, 9, *), 10 };
+  var template RoI vt2 := { 1, 2, * length (2), 6, permutation (8, 9, * length (3)), 10 };
+  var template RoI vt3 := { 1, 2, * length (2..5), 6, permutation (8, 9, * length (1..4)), 10 };
+  var template RoI vt4 := { 1, 2, * length (2..infinity), 6, permutation (8, 9, * length (1..infinity)), 10 };
+  var template RoI vt5 := { 1, 2, permutation (8, 9, * length (4)), 6, * length (1..4), 10 };
+  
+  var RoB vt1_results := { true, true, true, true, true };
+  var RoB vt2_results := { false, true, false, false, false };
+  var RoB vt3_results := { true, true, false, true, false };
+  var RoB vt4_results := { true, true, false, true, true };
+  var RoB vt5_results := { false, false, false, false, true };
+  
+  f_match_recof_test(v_list1, vt1, vt1_results);
+  f_match_recof_test(v_list1, vt2, vt2_results);
+  f_match_recof_test(v_list1, vt3, vt3_results);
+  f_match_recof_test(v_list1, vt4, vt4_results);
+  f_match_recof_test(v_list1, vt5, vt5_results);
+  
+  var RoRoI v_list2 := {
+    { 1, 2, 3, 4, 5, 9, 8, 11 },
+    { 1, 2, 99, 99, 8, 8, 9, 9, 10 },
+    { 1, 2, 3, 4, 9, 5, 5, 8 },
+    { 1, 2, 6, 6, 6, 6, 6, 6, 6, 8, 9 },
+    { 1, 2, 8, 8, 8, 9, 9, 9, 7, 8, 9 }
+  };
+  
+  var template RoI vt6 := { 1, 2, *, permutation (8, 9, *) };
+  var template RoI vt7 := { 1, 2, * length (2), permutation (8, 9, * length (3)) };
+  var template RoI vt8 := { 1, 2, * length (2..5), permutation (8, 9, * length (1..4)) };
+  var template RoI vt9 := { 1, 2, * length (2..infinity), permutation (8, 9, * length (1..infinity)) };
+  var template RoI vt10 := { 1, 2, permutation (8, 9, * length (4)), * length (1..4) };
+  
+  var RoB vt6_results := { true, true, true, true, true };
+  var RoB vt7_results := { false, true, false, false, false };
+  var RoB vt8_results := { true, true, true, true, true };
+  var RoB vt9_results := { true, true, true, true, true };
+  var RoB vt10_results := { false, true, false, false, true };
+  
+  f_match_recof_test(v_list2, vt6, vt6_results);
+  f_match_recof_test(v_list2, vt7, vt7_results);
+  f_match_recof_test(v_list2, vt8, vt8_results);
+  f_match_recof_test(v_list2, vt9, vt9_results);
+  f_match_recof_test(v_list2, vt10, vt10_results);
+  
+  setverdict(pass);
+}
+
 function f_match_setof_test(in RoSoI p_values, in template SoI p_template, in RoB p_results) {
   for (var integer i := 0; i < sizeof(p_values); i := i + 1) {
     if (match(p_values[i], p_template) != p_results[i]) {
@@ -125,7 +181,9 @@ testcase tc_anyElementsOrNone_match_set_of() runs on CT {
 
 control {
   execute(tc_anyElementsOrNone_match_record_of());
+  execute(tc_anyElementsOrNone_match_record_of_permutation());
   execute(tc_anyElementsOrNone_match_set_of());
+  
 }
 
 }
