@@ -14,6 +14,7 @@
 #define OOP_HH
 
 #include <functional>
+#include "Boolean.hh"
 #include "Universal_charstring.hh"
 #include "Logger.hh"
 
@@ -305,9 +306,6 @@ class Base_Class_Template : public Base_Template {
   void valueofv(Base_Type*) const {
     TTCN_error("Internal error: Base_Class_Template::valueofv called");
   }
-  void set_value(template_sel) {
-    TTCN_error("Internal error: Base_Class_Template::set_value called");
-  }
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Base_Class_Template::copy_value called");
   }
@@ -336,14 +334,12 @@ class Base_Class_Template : public Base_Template {
 public:
   Base_Class_Template(): Base_Template() { }
   Base_Class_Template(template_sel other_value): Base_Template(other_value) { }
+  void set_value(template_sel other_value) { template_selection = other_value; }
 };
 
 class Base_Record_Of_Class_Template : public Base_Record_Of_Template {
   void valueofv(Base_Type*) const {
     TTCN_error("Internal error: Base_Record_Of_Class_Template::valueofv called");
-  }
-  void set_value(template_sel) {
-    TTCN_error("Internal error: Base_Record_Of_Class_Template::set_value called");
   }
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Base_Record_Of_Class_Template::copy_value called");
@@ -373,14 +369,12 @@ class Base_Record_Of_Class_Template : public Base_Record_Of_Template {
 public:
   Base_Record_Of_Class_Template(): Base_Record_Of_Template() { }
   Base_Record_Of_Class_Template(template_sel other_value): Base_Record_Of_Template(other_value) { }
+  void set_value(template_sel other_value) { template_selection = other_value; }
 };
 
 class Restricted_Length_Class_Template : public Restricted_Length_Template {
   void valueofv(Base_Type*) const {
     TTCN_error("Internal error: Restricted_Length_Class_Template::valueofv called");
-  }
-  void set_value(template_sel) {
-    TTCN_error("Internal error: Restricted_Length_Class_Template::set_value called");
   }
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Restricted_Length_Class_Template::copy_value called");
@@ -410,6 +404,7 @@ class Restricted_Length_Class_Template : public Restricted_Length_Template {
 public:
   Restricted_Length_Class_Template(): Restricted_Length_Template() { }
   Restricted_Length_Class_Template(template_sel other_value): Restricted_Length_Template(other_value) { }
+  void set_value(template_sel other_value) { template_selection = other_value; }
 };
 #endif
 

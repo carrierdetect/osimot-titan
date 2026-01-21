@@ -75,9 +75,74 @@ testcase tc_erroneous_attributes() runs on CT {
   setverdict(pass);
 }
 
+type class C3 extends T1 {
+  private const integer c;
+  public function f_abs(in boolean x) return integer {
+    if (x) { return c + 1; }
+    else { return c; }
+  }
+}
+
+testcase tc_template_anyElementsOrNone_len_res() runs on CT {
+  var template T1 vt_elem := { f_abs(false) := 1 }
+  var template TraitList vt1 := { vt_elem, vt_elem, * length (2), vt_elem }
+  var template TraitList vt2 := { vt_elem, vt_elem, * length (3..5), vt_elem }
+  
+  if (log2str(vt1[3]) != "?") {
+    setverdict(fail, "#1: ", vt1[3]);
+  }
+  if (log2str(vt1[4]) != log2str(vt_elem)) {
+    setverdict(fail, "#2: ", vt1[4]);
+  }
+  if (log2str(vt2[3]) != "?") {
+    setverdict(fail, "#3: ", vt2[3]);
+  }
+  @try {
+    var template T1 vt_dummy := vt2[5];
+    setverdict(fail, "#4: ", vt2[5]);
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Accessing an element of a template of type * at or after an AnyElementsOrNone*";
+    if (not match (msg, vt_msg)) {
+      setverdict(fail, "#5: ", msg);
+    }
+  }
+  
+  var template TraitList vt1_copy := vt1;
+  var template TraitList vt2_copy := vt2;
+  vt1_copy[3] := vt_elem;
+  vt2_copy[3] := vt_elem;
+  var template TraitList vt1_exp := { vt_elem, vt_elem, ?, vt_elem, vt_elem }
+  var template TraitList vt2_exp := { vt_elem, vt_elem, ?, vt_elem, ?, * length (0..2), vt_elem }
+  if (log2str(vt1_copy) != log2str(vt1_exp)) {
+    setverdict(fail, "#6: ", vt1_copy, ", exp: ", vt1_exp);
+  }
+  if (log2str(vt2_copy) != log2str(vt2_exp)) {
+    setverdict(fail, "#7: ", vt2_copy, ", exp: ", vt2_exp);
+  }
+  
+  var TraitList v1 := { C3.create(1), C3.create(1), C3.create(2), C3.create(3), C3.create(1) };
+  var TraitList v2 := { C3.create(1), C3.create(1), C3.create(2), C3.create(3), C3.create(4), C3.create(1), C3.create(2), C3.create(1) };
+  if (not match(v1, vt1)) {
+    setverdict(fail, "#8: ", match(v1, vt1));
+  }
+  if (match(v2, vt1)) {
+    setverdict(fail, "#9: ", match(v2, vt1));
+  }
+  if (match(v1, vt2)) {
+    setverdict(fail, "#10: ", match(v1, vt2));
+  }
+  if (not match(v2, vt2)) {
+    setverdict(fail, "#11: ", match(v2, vt2));
+  }
+  
+  setverdict(pass);
+}
+
 control {
   execute(tc_object_template_concat());
   execute(tc_erroneous_attributes());
+  execute(tc_template_anyElementsOrNone_len_res());
 }
 
 }

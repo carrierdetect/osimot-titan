@@ -254,9 +254,22 @@ public:
 #ifdef TITAN_RUNTIME_2
 template_sel operator+(template_sel left_template_sel,
   template_sel right_template_sel);
+
+// abstract helper class for function recursive_permutation_match
+class Template_With_Permutations {
+public:
+  virtual unsigned int get_number_of_permutations() const = 0;
+  virtual unsigned int get_permutation_start(unsigned int index_value) const = 0;
+  virtual unsigned int get_permutation_end(unsigned int index_value) const = 0;
+  virtual unsigned int get_permutation_size(unsigned int index_value) const = 0;
+};
 #endif
 
-class Base_Record_Of_Template : public Restricted_Length_Template {
+class Base_Record_Of_Template : public Restricted_Length_Template
+#ifdef TITAN_RUNTIME_2
+  , public Template_With_Permutations
+#endif
+{
 protected:
   struct Pair_of_elements;
   Pair_of_elements *permutation_intervals;
@@ -429,7 +442,7 @@ public:
   void set_err_descr(Erroneous_descriptor_t* p_err_descr) { err_descr=p_err_descr; }
 };
 
-class Record_Of_Template : public Restricted_Length_Template {
+class Record_Of_Template : public Restricted_Length_Template, public Template_With_Permutations {
 protected:
   union {
     struct {

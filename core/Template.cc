@@ -750,10 +750,10 @@ void Record_Of_Template::clean_up_element_length_restrictions()
   }
 }
 
-void Record_Of_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
+void Record_Of_Template::set_selection(template_sel new_selection, boolean keep_length_restriction)
 {
   clean_up_element_length_restrictions();
-  Restricted_Length_Template::set_selection(other_value, keep_length_restriction);
+  Restricted_Length_Template::set_selection(new_selection, keep_length_restriction);
   clean_up_intervals();
 }
 
@@ -855,6 +855,7 @@ void Record_Of_Template::copy_value(const Base_Type* other_value)
 
 void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
 {
+  set_selection(other_value);
   switch (other_value.template_selection) {
   case SPECIFIC_VALUE:
     single_value.n_elements = other_value.single_value.n_elements;
@@ -863,9 +864,7 @@ void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
         single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
-        single_value.length_restriction_type[elem_count] =
-          other_value.single_value.length_restriction_type[elem_count];
-        switch (single_value.length_restriction_type[elem_count]) {
+        switch (other_value.single_value.length_restriction_type[elem_count]) {
         case SINGLE_LENGTH_RESTRICTION:
           set_element_single_length(elem_count,
             other_value.single_value.length_restriction[elem_count]->single_length);
@@ -915,7 +914,6 @@ void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
     TTCN_error("Copying an uninitialized/unsupported record of template.");
     break;
   }
-  set_selection(other_value);
   err_descr = other_value.err_descr;
 }
 
@@ -1375,10 +1373,7 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
   if (template_selection != SPECIFIC_VALUE)
     TTCN_error("Accessing an element of a non-specific template for type %s.",
                get_descriptor()->name);
-  if (index_value >= single_value.n_elements)
-    TTCN_error("Index overflow in a template of type %s: The index is %d, but "
-               "the template has only %d elements.", get_descriptor()->name, index_value,
-               single_value.n_elements);
+  boolean index_overflow = false;
   if (!get_legacy_subref_setting()) {
     if (is_element_in_permutation(index_value)) {
       TTCN_error("Accessing an element inside a permutation in a template of type %s.",
@@ -1389,6 +1384,10 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
         get_descriptor()->name);
     }
     for (int i = 0; i <= index_value; ++i) {
+      if (i >= single_value.n_elements) {
+        index_overflow = true;
+        break;
+      }
       if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
         switch (single_value.length_restriction_type[i]) {
         case SINGLE_LENGTH_RESTRICTION:
@@ -1410,6 +1409,14 @@ const Base_Template* Record_Of_Template::get_at(int index_value) const
         }
       }
     }
+  }
+  else if (index_value >= single_value.n_elements) { // + get_legacy_subref_setting
+    index_overflow = true;
+  }
+  if (index_overflow) {
+    TTCN_error("Index overflow in a template of type %s: The index is %d, but "
+               "the template has only %d elements.", get_descriptor()->name, index_value,
+               single_value.n_elements);
   }
   return single_value.value_elements[index_value];
 }
@@ -2351,6 +2358,7 @@ void Set_Of_Template::copy_optional(const Base_Type* other_value)
 
 void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
 {
+  set_selection(other_value);
   switch (other_value.template_selection) {
   case SPECIFIC_VALUE:
   case SUPERSET_MATCH:
@@ -2364,9 +2372,7 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
         single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
         if (other_value.template_selection == SPECIFIC_VALUE) {
-          single_value.length_restriction_type[elem_count] =
-            other_value.single_value.length_restriction_type[elem_count];
-          switch (single_value.length_restriction_type[elem_count]) {
+          switch (other_value.single_value.length_restriction_type[elem_count]) {
           case SINGLE_LENGTH_RESTRICTION:
             set_element_single_length(elem_count,
               other_value.single_value.length_restriction[elem_count]->single_length);
@@ -2412,7 +2418,6 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
     TTCN_error("Copying an uninitialized/unsupported set of template");
     break;
   }
-  set_selection(other_value);
   err_descr = other_value.err_descr;
 }
 
@@ -2427,10 +2432,10 @@ void Set_Of_Template::clean_up_element_length_restrictions()
   }
 }
 
-void Set_Of_Template::set_selection(template_sel other_value, boolean keep_length_restriction)
+void Set_Of_Template::set_selection(template_sel new_selection, boolean keep_length_restriction)
 {
   clean_up_element_length_restrictions();
-  Restricted_Length_Template::set_selection(other_value, keep_length_restriction);
+  Restricted_Length_Template::set_selection(new_selection, keep_length_restriction);
 }
 
 void Set_Of_Template::set_selection(const Set_Of_Template& other_value)
@@ -2598,16 +2603,17 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
   if (template_selection != SPECIFIC_VALUE)
     TTCN_error("Accessing an element of a non-specific template for type %s.",
                get_descriptor()->name);
-  if (index_value >= single_value.n_elements)
-    TTCN_error("Index overflow in a template of type %s: The index is %d, but "
-               "the template has only %d elements.", get_descriptor()->name,
-               index_value, single_value.n_elements);
+  boolean index_overflow = false;
   if (!get_legacy_subref_setting()) {
     if (is_ifpresent) {
       TTCN_error("Accessing an element of a template of type %s with the ifpresent modifier.",
         get_descriptor()->name);
     }
     for (int i = 0; i <= index_value; ++i) {
+      if (i >= single_value.n_elements) {
+        index_overflow = true;
+        break;
+      }
       if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {
         switch (single_value.length_restriction_type[i]) {
         case SINGLE_LENGTH_RESTRICTION:
@@ -2629,6 +2635,14 @@ const Base_Template* Set_Of_Template::get_at(int index_value) const
         }
       }
     }
+  }
+  else if (index_value >= single_value.n_elements) { // + get_legacy_subref_setting
+    index_overflow = true;
+  }
+  if (index_overflow) {
+    TTCN_error("Index overflow in a template of type %s: The index is %d, but "
+               "the template has only %d elements.", get_descriptor()->name, index_value,
+               single_value.n_elements);
   }
   return single_value.value_elements[index_value];
 }

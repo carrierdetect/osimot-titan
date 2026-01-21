@@ -18,6 +18,7 @@ type set of integer SoI;
 type record of boolean RoB;
 type record of RoI RoRoI;
 type record of SoI RoSoI;
+type record of charstring RoCS;
 
 function f_match_recof_test(in RoRoI p_values, in template RoI p_template, in RoB p_results) {
   for (var integer i := 0; i < sizeof(p_values); i := i + 1) {
@@ -179,11 +180,311 @@ testcase tc_anyElementsOrNone_match_set_of() runs on CT {
   setverdict(pass);
 }
 
+function f_ref_rhs_recof_test(in template RoI p_template, in RoCS p_exp_element_logs, in RoB p_exp_errors) {
+  for (var integer i := 0; i < sizeof(p_exp_errors); i := i + 1) {
+    if (p_exp_errors[i]) {
+      @try {
+        var template integer vt := p_template[i];
+        setverdict(fail, "Expected error, when referencing index ", i, " of template ",
+          p_template, " on the right-hand-side");
+      }
+      @catch (msg) {
+        var template charstring vt_msg := pattern "*Accessing an element of a template of type * at or after an AnyElementsOrNone*";
+        if (not match (msg, vt_msg)) {
+          setverdict(fail, "Invalid error, when referencing index ", i, " of template ",
+            p_template, " on the right-hand-side: ", msg);
+        }
+      }
+    }
+    else {
+      var template integer vt := p_template[i];
+      if (log2str(vt) != p_exp_element_logs[i]) {
+        setverdict(fail, "Referencing index ", i, " of template ", p_template, " on the right-hand-side failed. Result: ",
+          vt, ", expected: ", p_exp_element_logs[i]);
+      }
+    }
+  }
+}
+
+function f_ref_lhs_recof_test(in template RoI p_template, in RoI p_new_values, in RoCS p_exp_logs, in RoB p_exp_errors) {
+  for (var integer i := 0; i < sizeof(p_exp_errors); i := i + 1) {
+    if (p_exp_errors[i]) {
+      @try {
+        p_template[i] := p_new_values[i];
+        setverdict(fail, "Expected error, when referencing index ", i, " of template ",
+          p_template, " on the left-hand-side");
+      }
+      @catch (msg) {
+        var template charstring vt_msg := pattern "*Accessing an element of a template of type * at or after an AnyElementsOrNone*";
+        if (not match (msg, vt_msg)) {
+          setverdict(fail, "Invalid error, when referencing index ", i, " of template ",
+            p_template, " on the left-hand-side: ", msg);
+        }
+      }
+    }
+    else {
+      p_template[i] := p_new_values[i];
+      if (log2str(p_template) != p_exp_logs[i]) {
+        setverdict(fail, "Referencing index ", i, " of template ", p_template, " on the left-hand-side failed. Result: ",
+          p_template, ", expected: ", p_exp_logs[i]);
+      }
+    }
+  }
+}
+
+testcase tc_anyElementsOrNone_reference_record_of() runs on CT {
+  var template RoI vt1 := { 1, 2, *, 6 };
+  var template RoI vt2 := { 1, 2, * length (2), 6 };
+  var template RoI vt3 := { 1, 2, * length (2..5), 6 };
+  var template RoI vt4 := { 1, 2, * length (3..infinity), 6 };
+  
+  // RHS references
+  var RoCS vt1_logs := { "1", "2" };
+  var RoCS vt2_logs := { "1", "2", "?", "?", "6" };
+  var RoCS vt3_logs := { "1", "2", "?", "?" };
+  var RoCS vt4_logs := { "1", "2", "?", "?", "?" };
+  
+  var RoB vt1_errors := { false, false, true, true, true };
+  var RoB vt2_errors := { false, false, false, false, false };
+  var RoB vt3_errors := { false, false, false, false, true, true, true };
+  var RoB vt4_errors := { false, false, false, false, false, true, true };
+  
+  f_ref_rhs_recof_test(vt1, vt1_logs, vt1_errors);
+  f_ref_rhs_recof_test(vt2, vt2_logs, vt2_errors);
+  f_ref_rhs_recof_test(vt3, vt3_logs, vt3_errors);
+  f_ref_rhs_recof_test(vt4, vt4_logs, vt4_errors);
+  
+  // LHS references
+  var RoI vt1_new_values := { 11, 22, 33, 44 };
+  var RoI vt2_new_values := { 11, 22, 33, 44, 55 };
+  var RoI vt3_new_values := { 11, 22, 33, 44, 55, 66 };
+  var RoI vt4_new_values := { 11, 22, 33, 44, 55, 66, 77 };
+  
+  vt1_logs := {
+    "{ 11, 2, *, 6 }",
+    "{ 11, 22, *, 6 }"
+  }
+  vt2_logs := {
+    "{ 11, 2, * length (2), 6 }",
+    "{ 11, 22, * length (2), 6 }",
+    "{ 11, 22, 33, ?, 6 }",
+    "{ 11, 22, 33, 44, 6 }",
+    "{ 11, 22, 33, 44, 55 }"
+  }
+  vt3_logs := {
+    "{ 11, 2, * length (2 .. 5), 6 }",
+    "{ 11, 22, * length (2 .. 5), 6 }",
+    "{ 11, 22, 33, ?, * length (0 .. 3), 6 }",
+    "{ 11, 22, 33, 44, * length (0 .. 3), 6 }"
+  }
+  vt4_logs := {
+    "{ 11, 2, * length (3 .. infinity), 6 }",
+    "{ 11, 22, * length (3 .. infinity), 6 }",
+    "{ 11, 22, 33, ?, ?, * length (0 .. infinity), 6 }",
+    "{ 11, 22, 33, 44, ?, * length (0 .. infinity), 6 }",
+    "{ 11, 22, 33, 44, 55, * length (0 .. infinity), 6 }"
+  }
+  
+  vt1_errors := { false, false, true, true };
+  vt2_errors := { false, false, false, false, false };
+  vt3_errors := { false, false, false, false, true, true };
+  vt4_errors := { false, false, false, false, false, true, true };
+  
+  f_ref_lhs_recof_test(vt1, vt1_new_values, vt1_logs, vt1_errors);
+  f_ref_lhs_recof_test(vt2, vt2_new_values, vt2_logs, vt2_errors);
+  f_ref_lhs_recof_test(vt3, vt3_new_values, vt3_logs, vt3_errors);
+  f_ref_lhs_recof_test(vt4, vt4_new_values, vt4_logs, vt4_errors);
+  
+  // LHS references, with * as the last element
+  var template RoI vt5 := { 1, 2, * };
+  var template RoI vt6 := { 1, 2, * length (2) };
+  var template RoI vt7 := { 1, 2, * length (2..5) };
+  var template RoI vt8 := { 1, 2, * length (3..infinity) };
+  
+  vt5[6] := 7;
+  if (log2str(vt5) != "{ 1, 2, ?, ?, ?, ?, 7, * }") {
+    setverdict(fail, "vt5: ", vt5);
+  }
+  
+  vt6[6] := 7;
+  if (log2str(vt6) != "{ 1, 2, ?, ?, <uninitialized template>, <uninitialized template>, 7 }") {
+    setverdict(fail, "vt6: ", vt6);
+  }
+  
+  vt7[5] := 7;
+  if (log2str(vt7) != "{ 1, 2, ?, ?, ?, 7, * length (0 .. 1) }") {
+    setverdict(fail, "vt7: ", vt7);
+  }
+  
+  vt7[8] := 8;
+  if (log2str(vt7) != "{ 1, 2, ?, ?, ?, 7, ?, <uninitialized template>, 8 }") {
+    setverdict(fail, "vt7: ", vt7);
+  }
+  
+  vt8[8] := 8;
+  if (log2str(vt8) != "{ 1, 2, ?, ?, ?, ?, ?, ?, 8, * length (0 .. infinity) }") {
+    setverdict(fail, "vt8: ", vt8);
+  }
+  
+  setverdict(pass);
+}
+
+
+function f_ref_rhs_setof_test(in template SoI p_template, in RoCS p_exp_element_logs, in RoB p_exp_errors) {
+  for (var integer i := 0; i < sizeof(p_exp_errors); i := i + 1) {
+    if (p_exp_errors[i]) {
+      @try {
+        var template integer vt := p_template[i];
+        setverdict(fail, "Expected error, when referencing index ", i, " of template ",
+          p_template, " on the right-hand-side");
+      }
+      @catch (msg) {
+        var template charstring vt_msg := pattern "*Accessing an element of a template of type * at or after an AnyElementsOrNone*";
+        if (not match (msg, vt_msg)) {
+          setverdict(fail, "Invalid error, when referencing index ", i, " of template ",
+            p_template, " on the right-hand-side: ", msg);
+        }
+      }
+    }
+    else {
+      var template integer vt := p_template[i];
+      if (log2str(vt) != p_exp_element_logs[i]) {
+        setverdict(fail, "Referencing index ", i, " of template ", p_template, " on the right-hand-side failed. Result: ",
+          vt, ", expected: ", p_exp_element_logs[i]);
+      }
+    }
+  }
+}
+
+function f_ref_lhs_setof_test(in template SoI p_template, in RoI p_new_values, in RoCS p_exp_logs, in RoB p_exp_errors) {
+  for (var integer i := 0; i < sizeof(p_exp_errors); i := i + 1) {
+    if (p_exp_errors[i]) {
+      @try {
+        p_template[i] := p_new_values[i];
+        setverdict(fail, "Expected error, when referencing index ", i, " of template ",
+          p_template, " on the left-hand-side");
+      }
+      @catch (msg) {
+        var template charstring vt_msg := pattern "*Accessing an element of a template of type * at or after an AnyElementsOrNone*";
+        if (not match (msg, vt_msg)) {
+          setverdict(fail, "Invalid error, when referencing index ", i, " of template ",
+            p_template, " on the left-hand-side: ", msg);
+        }
+      }
+    }
+    else {
+      p_template[i] := p_new_values[i];
+      if (log2str(p_template) != p_exp_logs[i]) {
+        setverdict(fail, "Referencing index ", i, " of template ", p_template, " on the left-hand-side failed. Result: ",
+          p_template, ", expected: ", p_exp_logs[i]);
+      }
+    }
+  }
+}
+
+testcase tc_anyElementsOrNone_reference_set_of() runs on CT {
+  var template SoI vt1 := { 1, 2, *, 6 };
+  var template SoI vt2 := { 1, 2, * length (2), 6 };
+  var template SoI vt3 := { 1, 2, * length (2..5), 6 };
+  var template SoI vt4 := { 1, 2, * length (3..infinity), 6 };
+  
+  // RHS references
+  var RoCS vt1_logs := { "1", "2" };
+  var RoCS vt2_logs := { "1", "2", "?", "?", "6" };
+  var RoCS vt3_logs := { "1", "2", "?", "?" };
+  var RoCS vt4_logs := { "1", "2", "?", "?", "?" };
+  
+  var RoB vt1_errors := { false, false, true, true, true };
+  var RoB vt2_errors := { false, false, false, false, false };
+  var RoB vt3_errors := { false, false, false, false, true, true, true };
+  var RoB vt4_errors := { false, false, false, false, false, true, true };
+  
+  f_ref_rhs_setof_test(vt1, vt1_logs, vt1_errors);
+  f_ref_rhs_setof_test(vt2, vt2_logs, vt2_errors);
+  f_ref_rhs_setof_test(vt3, vt3_logs, vt3_errors);
+  f_ref_rhs_setof_test(vt4, vt4_logs, vt4_errors);
+  
+  // LHS references
+  var RoI vt1_new_values := { 11, 22, 33, 44 };
+  var RoI vt2_new_values := { 11, 22, 33, 44, 55 };
+  var RoI vt3_new_values := { 11, 22, 33, 44, 55, 66 };
+  var RoI vt4_new_values := { 11, 22, 33, 44, 55, 66, 77 };
+  
+  vt1_logs := {
+    "{ 11, 2, *, 6 }",
+    "{ 11, 22, *, 6 }"
+  }
+  vt2_logs := {
+    "{ 11, 2, * length (2), 6 }",
+    "{ 11, 22, * length (2), 6 }",
+    "{ 11, 22, 33, ?, 6 }",
+    "{ 11, 22, 33, 44, 6 }",
+    "{ 11, 22, 33, 44, 55 }"
+  }
+  vt3_logs := {
+    "{ 11, 2, * length (2 .. 5), 6 }",
+    "{ 11, 22, * length (2 .. 5), 6 }",
+    "{ 11, 22, 33, ?, * length (0 .. 3), 6 }",
+    "{ 11, 22, 33, 44, * length (0 .. 3), 6 }"
+  }
+  vt4_logs := {
+    "{ 11, 2, * length (3 .. infinity), 6 }",
+    "{ 11, 22, * length (3 .. infinity), 6 }",
+    "{ 11, 22, 33, ?, ?, * length (0 .. infinity), 6 }",
+    "{ 11, 22, 33, 44, ?, * length (0 .. infinity), 6 }",
+    "{ 11, 22, 33, 44, 55, * length (0 .. infinity), 6 }"
+  }
+  
+  vt1_errors := { false, false, true, true };
+  vt2_errors := { false, false, false, false, false };
+  vt3_errors := { false, false, false, false, true, true };
+  vt4_errors := { false, false, false, false, false, true, true };
+  
+  f_ref_lhs_setof_test(vt1, vt1_new_values, vt1_logs, vt1_errors);
+  f_ref_lhs_setof_test(vt2, vt2_new_values, vt2_logs, vt2_errors);
+  f_ref_lhs_setof_test(vt3, vt3_new_values, vt3_logs, vt3_errors);
+  f_ref_lhs_setof_test(vt4, vt4_new_values, vt4_logs, vt4_errors);
+  
+  // LHS references, with * as the last element
+  var template SoI vt5 := { 1, 2, * };
+  var template SoI vt6 := { 1, 2, * length (2) };
+  var template SoI vt7 := { 1, 2, * length (2..5) };
+  var template SoI vt8 := { 1, 2, * length (3..infinity) };
+  
+  vt5[6] := 7;
+  if (log2str(vt5) != "{ 1, 2, ?, ?, ?, ?, 7, * }") {
+    setverdict(fail, "vt5: ", vt5);
+  }
+  
+  vt6[6] := 7;
+  if (log2str(vt6) != "{ 1, 2, ?, ?, <uninitialized template>, <uninitialized template>, 7 }") {
+    setverdict(fail, "vt6: ", vt6);
+  }
+  
+  vt7[5] := 7;
+  if (log2str(vt7) != "{ 1, 2, ?, ?, ?, 7, * length (0 .. 1) }") {
+    setverdict(fail, "vt7: ", vt7);
+  }
+  
+  vt7[8] := 8;
+  if (log2str(vt7) != "{ 1, 2, ?, ?, ?, 7, ?, <uninitialized template>, 8 }") {
+    setverdict(fail, "vt7: ", vt7);
+  }
+  
+  vt8[8] := 8;
+  if (log2str(vt8) != "{ 1, 2, ?, ?, ?, ?, ?, ?, 8, * length (0 .. infinity) }") {
+    setverdict(fail, "vt8: ", vt8);
+  }
+  
+  setverdict(pass);
+}
+
 control {
   execute(tc_anyElementsOrNone_match_record_of());
   execute(tc_anyElementsOrNone_match_record_of_permutation());
   execute(tc_anyElementsOrNone_match_set_of());
-  
+  execute(tc_anyElementsOrNone_reference_record_of());
+  execute(tc_anyElementsOrNone_reference_set_of());
 }
 
 }

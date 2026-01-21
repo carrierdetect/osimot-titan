@@ -26,6 +26,7 @@ class Base_Type;
 class Record_Of_Type;
 class Record_Of_Template;
 class Set_Of_Template;
+class Base_Record_Of_Class_Template;
 #endif
 #ifndef TITAN_ASN1ENC
 class Restricted_Length_Template;
@@ -84,6 +85,10 @@ extern boolean match_record_of(const Base_Type *value_ptr, int value_size,
 
 extern boolean match_array_rt2(const Base_Type *value_ptr, int value_size,
   const Restricted_Length_Template *template_ptr, int template_size,
+  match_function_t match_function, boolean legacy);
+
+extern boolean match_record_of_class_rt2(const Base_Type *value_ptr, int value_size,
+  const Base_Record_Of_Class_Template *template_ptr, int template_size,
   match_function_t match_function, boolean legacy);
 #endif
 

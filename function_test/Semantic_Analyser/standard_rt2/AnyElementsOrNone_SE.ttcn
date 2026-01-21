@@ -1,0 +1,28 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module AnyElementsOrNone_SE { //^In TTCN-3 module//
+
+type integer Array[4];
+
+template Array t1 := { 1, 2, *, 6 };
+template Array t2 := { 1, 2, * length (3), 6 }; //^In template definition// //^In array element// //Length restriction cannot be used in a template of type//
+template Array t3 := { 1, 2, * length (3..5), 6 }; //^In template definition// //^In array element// //Length restriction cannot be used in a template of type//
+template Array t4 := { 1, 2, * length (3..infinity), 6 }; //^In template definition// //^In array element// //Length restriction cannot be used in a template of type//
+
+function f() { //^In function definition//
+  var template Array vt1 := { 1, 2, *, 6 };
+  var template Array vt2 := { 1, 2, * length (3), 6 }; //^In template variable definition// //^In array element// //Length restriction cannot be used in a template of type//
+  var template Array vt3 := { 1, 2, * length (3..5), 6 }; //^In template variable definition// //^In array element// //Length restriction cannot be used in a template of type//
+  var template Array vt4 := { 1, 2, * length (3..infinity), 6 }; //^In template variable definition// //^In array element// //Length restriction cannot be used in a template of type//
+}
+
+}

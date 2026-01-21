@@ -7274,8 +7274,7 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
     break;
   }
   if (t->get_length_restriction()) {
-    chk_this_template_length_restriction(t,
-      use_runtime_2 && (ownertype == OT_RECORD_OF || ownertype == OT_ARRAY));
+    chk_this_template_length_restriction(t, use_runtime_2 && ownertype == OT_RECORD_OF);
   }
   if (OMIT_ALLOWED != allow_omit && t->get_ifpresent())
     t->error("`ifpresent' is not allowed here");

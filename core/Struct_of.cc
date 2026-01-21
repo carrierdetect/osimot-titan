@@ -19,6 +19,11 @@
  ******************************************************************************/
 #include "Struct_of.hh"
 
+#ifdef TITAN_RUNTIME_2
+#include "Vector.hh" // currently only used in RT2
+#include "OOP.hh"
+#endif
+
 #include "../common/memory.h"
 #include "Error.hh"
 #ifndef TITAN_ASN1ENC
@@ -28,9 +33,6 @@
 
 #include "../common/dbgnew.hh"
 #include <string.h>
-#ifdef TITAN_RUNTIME_2
-#include "Vector.hh" // currently only used in RT2
-#endif
 
 void **allocate_pointers(int n_elements)
 {
@@ -1470,7 +1472,8 @@ boolean match_record_of(const Base_Type *value_ptr, int value_size,
 static answer recursive_permutation_match(const Base_Type *value_ptr,
   unsigned int value_start_index,
   unsigned int value_size,
-  const Record_Of_Template *template_ptr,
+  const Restricted_Length_Template *template_ptr,
+  const Template_With_Permutations* permutations_ptr,
   unsigned int template_start_index,
   unsigned int template_size,
   unsigned int permutation_index,
@@ -1478,14 +1481,14 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
   unsigned int& shift_size,
   boolean legacy)
 {
-  unsigned int nof_permutations = template_ptr->get_number_of_permutations();
+  unsigned int nof_permutations = permutations_ptr->get_number_of_permutations();
   if (permutation_index > nof_permutations) {
     TTCN_error("Internal error: recursive_permutation_match: "
       "invalid argument.");
   }
 
   if (permutation_index < nof_permutations &&
-      template_ptr->get_permutation_end(permutation_index) > template_start_index + template_size) {
+      permutations_ptr->get_permutation_end(permutation_index) > template_start_index + template_size) {
     TTCN_error("Internal error: recursive_permutation_match: wrong "
       "permutation interval settings for permutation %d.",
       permutation_index);
@@ -1509,7 +1512,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
   //are we at an asterisk or at the beginning of a permutation interval
   boolean is_asterisk;
   boolean permutation_begins = permutation_index < nof_permutations &&
-    template_start_index == template_ptr->get_permutation_start(permutation_index);
+    template_start_index == permutations_ptr->get_permutation_start(permutation_index);
 
   if (permutation_begins ||
       match_function(value_ptr, -1, template_ptr, template_start_index, legacy)) {
@@ -1523,7 +1526,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
     //if we are at a permutation start
     if (permutation_begins) {
       is_asterisk = FALSE;
-      permutation_size = template_ptr->get_permutation_size(permutation_index);
+      permutation_size = permutations_ptr->get_permutation_size(permutation_index);
     }
     else {
       is_asterisk = TRUE;
@@ -1654,7 +1657,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
 
       // don't step the permutation index if it's an asterisk
       result = recursive_permutation_match(value_ptr, value_start_index + i, value_size - i,
-        template_ptr, template_start_index + permutation_size, template_size - permutation_size,
+        template_ptr, permutations_ptr, template_start_index + permutation_size, template_size - permutation_size,
         permutation_index + (is_asterisk ? 0 : 1), match_function, shift_size, legacy);
 
       if (result == SUCCESS) {
@@ -1689,7 +1692,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
     unsigned int distance;
 
     if (permutation_index < nof_permutations) {
-      distance = template_ptr->get_permutation_start(permutation_index) - template_start_index;
+      distance = permutations_ptr->get_permutation_start(permutation_index) - template_start_index;
     }
     else {
       distance = template_size;
@@ -1734,7 +1737,7 @@ static answer recursive_permutation_match(const Base_Type *value_ptr,
         //we reached the next asterisk or permutation,
         // so step to the next level
         return recursive_permutation_match(value_ptr, value_start_index + i, value_size - i,
-          template_ptr, template_start_index + i, template_size - i,
+          template_ptr, permutations_ptr, template_start_index + i, template_size - i,
           permutation_index, match_function, shift_size, legacy);
       }
     }
@@ -1796,7 +1799,34 @@ boolean match_record_of(const Base_Type *value_ptr, int value_size,
 
   unsigned int shift_size = 0;
   return recursive_permutation_match(value_ptr, 0, value_size, template_ptr,
-    0, template_size, 0, match_function, shift_size, legacy) == SUCCESS;
+    template_ptr, 0, template_size, 0, match_function, shift_size, legacy) == SUCCESS;
+}
+
+boolean match_record_of_class_rt2(const Base_Type *value_ptr, int value_size,
+  const Base_Record_Of_Class_Template *template_ptr,
+  int template_size, match_function_t match_function, boolean legacy)
+{
+  if (value_ptr == NULL || value_size < 0 || template_ptr == NULL || template_size < 0 ||
+      template_ptr->get_selection() != SPECIFIC_VALUE) {
+    TTCN_error("Internal error: match_record_of_class_rt2: invalid argument.");
+  }
+
+  unsigned int nof_permutations = template_ptr->get_number_of_permutations();
+  // use the simplified algorithm if the template does not contain permutation
+  if (nof_permutations == 0) {
+    return match_array_rt2(value_ptr, value_size,
+      template_ptr, template_size, match_function, legacy);
+  }
+  // use 'set of' matching if all template elements are grouped into one
+  // permutation
+  if (nof_permutations == 1 && template_ptr->get_permutation_start(0) == 0 &&
+      template_ptr->get_permutation_end(0) == static_cast<unsigned int>(template_size - 1)) {
+    return match_set_of(value_ptr, value_size, template_ptr, template_size, match_function, legacy);
+  }
+
+  unsigned int shift_size = 0;
+  return recursive_permutation_match(value_ptr, 0, value_size, template_ptr,
+    template_ptr, 0, template_size, 0, match_function, shift_size, legacy) == SUCCESS;
 }
 #endif
 

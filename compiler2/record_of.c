@@ -3849,6 +3849,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "struct {\n"
     "int n_elements;\n"
     "%s **value_elements;\n"
+    "%s"
     "} single_value;\n"
     "struct {\n"
     "unsigned int n_values;\n"
@@ -3859,7 +3860,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "%s_template* implied_template;\n"
     "} implication_;\n"
     "dynmatch_struct<%s>* dyn_match;\n",
-    name, base_class, type_temp, name, name, name, name);
+    name, base_class, type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "length_restriction_type_t* length_restriction_type;\n"
+      "length_restriction_t** length_restriction;\n" : "",
+    name, name, name, name);
   if (sdef->kind == SET_OF) {
     def = mputprintf(def,
       "struct {\n"
@@ -3880,6 +3884,37 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     def = mputprintf(def,
       "friend %s_template operator+(template_sel left_template, "
         "const %s_template& right_template);\n", name, name);
+    
+    def = mputstr(def, "void clean_up_element_length_restrictions();\n");
+    src = mputprintf(src,
+      "void %s_template::clean_up_element_length_restrictions()\n"
+      "{\n"
+      "if (template_selection == SPECIFIC_VALUE) {\n"
+      "for (int i = 0; i < single_value.n_elements; ++i) {\n"
+      "delete single_value.length_restriction[i];\n"
+      "}\n"
+      "Free(single_value.length_restriction_type);\n"
+      "Free(single_value.length_restriction);\n"
+      "}\n"
+      "}\n\n", name);
+
+    def = mputstr(def, 
+      "void set_selection(template_sel new_selection, boolean keep_length_restriction = FALSE);\n");
+    src = mputprintf(src,
+      "void %s_template::set_selection(template_sel new_selection, boolean keep_length_restriction)\n"
+      "{\n"
+      "clean_up_element_length_restrictions();\n"
+      "%s::set_selection(new_selection, keep_length_restriction);\n"
+      "}\n\n", name, base_class);
+
+    def = mputprintf(def, 
+      "void set_selection(const %s_template& other_value);\n", name);
+    src = mputprintf(src,
+      "void %s_template::set_selection(const %s_template& other_value)\n"
+      "{\n"
+      "clean_up_element_length_restrictions();\n"
+      "%s::set_selection(other_value);\n"
+      "}\n\n", name, name, base_class);
   }
 
   /* private member functions */
@@ -3915,17 +3950,43 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   src = mputprintf(src,
     "void %s_template::copy_template(const %s_template& other_value)\n"
     "{\n"
+    "set_selection(other_value);\n"
     "switch (other_value.template_selection) {\n"
     "case SPECIFIC_VALUE:\n"
     "single_value.n_elements = other_value.single_value.n_elements;\n"
     "single_value.value_elements = "
       "(%s**)allocate_pointers(single_value.n_elements);\n"
+    "%s"
     "for (int elem_count = 0; elem_count < single_value.n_elements; "
       "elem_count++) {\n"
     "if (UNINITIALIZED_TEMPLATE != "
     "other_value.single_value.value_elements[elem_count]->get_selection()) {\n"
     "single_value.value_elements[elem_count] = new %s"
-      "(*other_value.single_value.value_elements[elem_count]);\n"
+      "(*other_value.single_value.value_elements[elem_count]);\n",
+    name, name, type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "init_element_length_restrictions(single_value.n_elements);\n" : "",
+    type_temp);
+
+  if (use_runtime_2 && sdef->containsClass) {
+    src = mputstr(src,
+      "switch (other_value.single_value.length_restriction_type[elem_count]) {\n"
+      "case SINGLE_LENGTH_RESTRICTION:\n"
+      "set_element_single_length(elem_count,"
+        "other_value.single_value.length_restriction[elem_count]->single_length);\n"
+      "break;\n"
+      "case RANGE_LENGTH_RESTRICTION:\n"
+      "set_element_min_length(elem_count,"
+        "other_value.single_value.length_restriction[elem_count]->range_length.min_length);\n"
+      "if (other_value.single_value.length_restriction[elem_count]->range_length.max_length_set) {\n"
+      "set_element_max_length(elem_count,"
+        "other_value.single_value.length_restriction[elem_count]->range_length.max_length);\n"
+      "}\n"
+      "break;\n"
+      "default:\n"
+      "break;\n" // leave it as a null pointer
+      "}\n");
+  }
+  src = mputprintf(src,
     "} else {\n"
     "single_value.value_elements[elem_count] = new %s;\n"
     "}\n"
@@ -3943,7 +4004,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "list_count++)\n"
     "value_list.list_value[list_count].copy_template("
       "other_value.value_list.list_value[list_count]);\n"
-    "break;\n", name, name, type_temp, type_temp, type_temp, name);
+    "break;\n", type_temp, name);
   if (sdef->kind == SET_OF) {
     src = mputprintf(src,
       "case SUPERSET_MATCH:\n"
@@ -3970,7 +4031,6 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "%s.\");\n"
     "break;\n"
     "}\n"
-    "set_selection(other_value);\n"
     "}\n\n", name, name, dispname);
 
   /* callback function for matching specific values */
@@ -4138,6 +4198,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   src = mputprintf(src,
     "void %s_template::clean_up()\n"
     "{\n"
+    "%s"
     "switch (template_selection) {\n"
     "case SPECIFIC_VALUE:\n"
     "for (int elem_count = 0; elem_count < single_value.n_elements; "
@@ -4149,7 +4210,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "case COMPLEMENTED_LIST:\n"
     "case CONJUNCTION_MATCH:\n"
     "delete [] value_list.list_value;\n"
-    "break;\n", name);
+    "break;\n", name, (use_runtime_2 && sdef->containsClass) ?
+      "clean_up_element_length_restrictions();\n" : "");
   if (sdef->kind == SET_OF) {
     src = mputstr(src,
       "break;\n"
@@ -4262,6 +4324,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "ret_val.template_selection = SPECIFIC_VALUE;\n"
       "ret_val.single_value.n_elements = res_length;\n"
       "ret_val.single_value.value_elements = (%s**)allocate_pointers(res_length);\n"
+      "ret_val.init_element_length_restrictions(res_length);\n"
       "int pos = 0;\n"
       "ret_val.concat(pos, *this);\n"
       "ret_val.concat(pos, other_value);\n"
@@ -4283,6 +4346,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "ret_val.template_selection = SPECIFIC_VALUE;\n"
       "ret_val.single_value.n_elements = res_length;\n"
       "ret_val.single_value.value_elements = (%s**)allocate_pointers(res_length);\n"
+      "ret_val.init_element_length_restrictions(res_length);\n"
       "int pos = 0;\n"
       "ret_val.concat(pos, *this);\n"
       "ret_val.concat(pos);\n"
@@ -4404,6 +4468,155 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "single_value.value_elements[pos] = new %s(ANY_OR_OMIT);\n"
       "++pos;\n"
       "}\n\n", name, type_temp);
+
+    def = mputstr(def,
+      "void init_element_length_restrictions(int elem_count);\n");
+    src = mputprintf(src,
+      "void %s_template::init_element_length_restrictions(int elem_count)\n"
+      "{\n"
+      "single_value.length_restriction = (length_restriction_t**)allocate_pointers(single_value.n_elements);\n"
+      "single_value.length_restriction_type = (length_restriction_type_t*)Malloc("
+        "single_value.n_elements * sizeof(length_restriction_type_t));\n"
+      "for (int i = 0; i < single_value.n_elements; ++i) {\n"
+      "single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;\n"
+      "}\n"
+      "}\n\n", name);
+
+    def = mputstr(def,
+      "void set_element_single_length(int index_value, int single_length);\n");
+    src = mputprintf(src,
+      "void %s_template::set_element_single_length(int index_value, int single_length)\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: setting length restriction for invalid element of type %s\");\n"
+      "}\n"
+      "if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {\n"
+      "single_value.length_restriction[index_value] = new length_restriction_t;\n"
+      "}\n"
+      "single_value.length_restriction_type[index_value] = SINGLE_LENGTH_RESTRICTION;\n"
+      "single_value.length_restriction[index_value]->single_length = single_length;\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "void set_element_min_length(int index_value, int min_length);\n");
+    src = mputprintf(src,
+      "void %s_template::set_element_min_length(int index_value, int min_length)\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: setting length restriction for invalid element of type %s\");\n"
+      "}\n"
+      "if (min_length < 0) {\n"
+      "TTCN_error(\"The lower limit for the length is negative (%%d) in a template with length restriction.\", min_length);\n"
+      "}\n"
+      "if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {\n"
+      "single_value.length_restriction[index_value] = new length_restriction_t;\n"
+      "}\n"
+      "single_value.length_restriction_type[index_value] = RANGE_LENGTH_RESTRICTION;\n"
+      "single_value.length_restriction[index_value]->range_length.min_length = min_length;\n"
+      "single_value.length_restriction[index_value]->range_length.max_length_set = FALSE;\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "void set_element_max_length(int index_value, int max_length);\n");
+    src = mputprintf(src,
+      "void %s_template::set_element_max_length(int index_value, int max_length)\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: setting length restriction for invalid element of type %s\");\n"
+      "}\n"
+      "if (single_value.length_restriction_type[index_value] != RANGE_LENGTH_RESTRICTION)"
+      "TTCN_error(\"Internal error: Setting a maximum length for a template \""
+        "\"the length restriction of which is not a range.\");\n"
+      "if (max_length < 0) TTCN_error(\"The upper limit for the length is negative\""
+        "\" (%%d) in a template with length restriction.\", max_length);\n"
+      "if (single_value.length_restriction[index_value]->range_length.min_length > max_length)\n"
+      "TTCN_error(\"The upper limit for the length (%%d) is smaller than the \""
+        "\"lower limit (%%d) in a template with length restriction.\","
+        "max_length, length_restriction.range_length.min_length);\n"
+      "if (single_value.length_restriction_type[index_value] == NO_LENGTH_RESTRICTION) {\n"
+      "single_value.length_restriction[index_value] = new length_restriction_t;\n"
+      "}\n"
+      "single_value.length_restriction[index_value]->range_length.max_length = max_length;\n"
+      "single_value.length_restriction[index_value]->range_length.max_length_set = TRUE;\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "void reset_element_length_restriction(int index_value);\n");
+    src = mputprintf(src,
+      "void %s_template::reset_element_length_restriction(int index_value)\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: setting length restriction for invalid element of type %s\");\n"
+      "}\n"
+      "delete single_value.length_restriction[index_value];\n"
+      "single_value.length_restriction[index_value] = NULL;\n"
+      "single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "length_restriction_type_t get_element_length_restriction_type(int index_value) const;\n");
+    src = mputprintf(src,
+      "length_restriction_type_t %s_template::get_element_length_restriction_type(int index_value) const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: retrieving the length restriction type of an invalid element of type %s\");\n"
+      "}\n"
+      "return single_value.length_restriction_type[index_value];\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "length_restriction_t* get_element_length_restriction(int index_value) const;\n");
+    src = mputprintf(src,
+      "length_restriction_t* %s_template::get_element_length_restriction(int index_value) const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: retrieving the length restriction of an invalid element of type %s\");\n"
+      "}\n"
+      "return single_value.length_restriction[index_value];\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "boolean is_zero_length_allowed_at_element(int index_value) const;\n");
+    src = mputprintf(src,
+      "boolean %s_template::is_zero_length_allowed_at_element(int index_value) const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||"
+        "single_value.value_elements[index_value]->get_selection() != ANY_OR_OMIT) {\n"
+      "TTCN_error(\"Internal error: checking the length restriction of an invalid element of type %s\");\n"
+      "}\n"
+      "switch (single_value.length_restriction_type[index_value]) {\n"
+      "case NO_LENGTH_RESTRICTION:\n"
+      "return TRUE;\n"
+      "case SINGLE_LENGTH_RESTRICTION:\n"
+      "return single_value.length_restriction[index_value]->single_length == 0;\n"
+      "case RANGE_LENGTH_RESTRICTION:\n"
+      "return single_value.length_restriction[index_value]->range_length.min_length == 0;\n"
+      "default:\n"
+      "TTCN_error(\"Internal error: Template element has invalid length restriction type.\");\n"
+      "}\n"
+      "}\n\n", name, dispname);
+
+    def = mputstr(def,
+      "boolean has_any_elements_or_none() const;\n");
+    src = mputprintf(src,
+      "boolean %s_template::has_any_elements_or_none() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) {\n"
+      "TTCN_error(\"Internal error: checking for AnyElementsOrNone in a non-specifc template of type %s\");\n"
+      "}\n"
+      "for (int i = 0; i < single_value.n_elements; ++i) {\n"
+      "if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {\n"
+      "return TRUE;\n"
+      "}\n"
+      "}\n"
+      "return FALSE;\n"
+      "}\n\n", name, dispname);
   }
 
   /* indexing operators */
@@ -4431,25 +4644,119 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "{\n"
     );
   if (!legacy_template_subrefs) {
-    src = mputprintf(src,
+    src = mputstr(src,
       "  case SPECIFIC_VALUE: {\n"
       "    boolean transformed = FALSE;\n"
       "    for (int i = 0; i <= index_value && i < single_value.n_elements; ++i) {\n"
-      "      if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {\n"
-      /* Produce an error if there's anything after the '*' */
-      "        if (i < single_value.n_elements - 1) TTCN_error(\"Accessing an element of a template of type %s "
-                 "at or after an AnyElementsOrNone (*), which is not the last element in the template.\");\n"
-      /* If the '*' is the last element, then transform the record of template
-       * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
-      "        set_size(index_value + 2);\n"
-      "        for (int j = i; j < index_value; ++j) *single_value.value_elements[j] = ANY_VALUE;\n"
-      "        *single_value.value_elements[index_value + 1] = ANY_OR_OMIT;\n"
-      "        transformed = TRUE;\n"
-      "        break;\n"
+      "      if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {\n");
+    if (use_runtime_2 && sdef->containsClass) {
+      src = mputprintf(src,
+        "        switch (single_value.length_restriction_type[i]) {\n"
+        "        case SINGLE_LENGTH_RESTRICTION: {\n"
+            /* { x, x, * length(n), x } -> { x, x, ?1, ?2, ... ?n, x } */
+        "          int len = single_value.length_restriction[i]->single_length;\n"
+        "          reset_element_length_restriction(i);\n"
+        "          set_size(single_value.n_elements + len - 1);\n"
+        "          for (int j = single_value.n_elements - 1; j >= i + len; --j) {\n"
+        "            %s* dummy_elem = single_value.value_elements[j];\n" // unbound element created by 'set_size'
+        "            single_value.value_elements[j] = single_value.value_elements[j - len + 1];\n"
+        "            single_value.value_elements[j - len + 1] = dummy_elem;\n"
+        "            single_value.length_restriction_type[j] = single_value.length_restriction_type[j - len + 1];\n"
+        "            single_value.length_restriction[j] = single_value.length_restriction[j - len + 1];\n"
+        "            single_value.length_restriction_type[j - len + 1] = NO_LENGTH_RESTRICTION;\n"
+        "            single_value.length_restriction[j - len + 1] = NULL;\n"
+        "          }\n"
+        "          for (int j = i; j < i + len; ++j) {\n"
+        "            single_value.value_elements[j]->set_value(ANY_VALUE);\n"
+        "          }\n"
+        "          break; }\n"
+        "        case RANGE_LENGTH_RESTRICTION: {\n"
+            /* { x, x, * length(m..n), x } -> { x, x, ?1, ?2, ... ?m, * length(0..n-m), x } */
+        "          int min_len = single_value.length_restriction[i]->range_length.min_length;\n"
+        "          boolean has_max = single_value.length_restriction[i]->range_length.max_length_set;\n"
+        "          int max_len = has_max ? single_value.length_restriction[i]->range_length.max_length : 0;\n"
+        "          if (index_value < i + min_len) {\n"
+        "            set_size(single_value.n_elements + min_len);\n"
+        "            for (int j = single_value.n_elements - 1; j >= i + min_len; --j) {\n"
+        "              %s* dummy_elem = single_value.value_elements[j];\n" // unbound element created by 'set_size'
+        "              single_value.value_elements[j] = single_value.value_elements[j - min_len];\n"
+        "              single_value.value_elements[j - min_len] = dummy_elem;\n"
+        "              single_value.length_restriction_type[j] = single_value.length_restriction_type[j - min_len];\n"
+        "              single_value.length_restriction[j] = single_value.length_restriction[j - min_len];\n"
+        "              single_value.length_restriction_type[j - min_len] = NO_LENGTH_RESTRICTION;\n"
+        "              single_value.length_restriction[j - min_len] = NULL;\n"
+        "            }\n"
+        "            for (int j = i; j < i + min_len; ++j) {\n"
+        "              single_value.value_elements[j]->set_value(ANY_VALUE);\n"
+        "            }\n"
+        "            set_element_min_length(i + min_len, 0);\n"
+        "            if (has_max) {\n"
+        "              set_element_max_length(i + min_len, max_len - min_len);\n"
+        "            }\n"
+        "          }\n"
+        "          else {\n"
+              /* Produce an error if there's anything after the '*' */
+        "            if (i < single_value.n_elements - 1) {\n"
+        "              TTCN_error(\"Accessing an element of a template of type %s at or after \"\n"
+        "                \"an AnyElementsOrNone (*), which is not the last element in the template \"\n"
+        "                \"and doesn't have a fixed length restriction.\");\n"
+        "            }\n"
+              /** If the '*' is the last element, then transform the record of template
+                * from { x, x, * length(m..n) } into either 
+                * { x, x, ?1, ?2, ..., ?n, <uninitialized_template>, ..., <uninitialized_template>, <indexed_element> }
+                * or { x, x, ?1, ?2, ..., ?k, <indexed_element>, * length(0..n-k-1) } */
+        "            boolean final_any_elements = !has_max || (index_value < i + max_len - 1);\n"
+        "            reset_element_length_restriction(i);\n"
+        "            set_size(index_value + 1 + (final_any_elements ? 1 : 0));\n"
+        "            for (int j = i; j < index_value && (!has_max || j < i + max_len); ++j) {\n"
+        "              single_value.value_elements[j]->set_value(ANY_VALUE);\n"
+        "            }\n"
+        "            if (final_any_elements) {\n"
+        "              single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);\n"
+        "              set_element_min_length(index_value + 1, 0);\n"
+        "              if (has_max) {\n"
+        "                set_element_max_length(index_value + 1, i + max_len - index_value - 1);\n"
+        "              }\n"
+        "            }\n"
+        "            transformed = TRUE;\n"
+        "          }\n"
+        "          break; }\n"
+        "        default:\n"
+            /* Produce an error if there's anything after the '*' */
+        "          if (i < single_value.n_elements - 1) {\n"
+        "            TTCN_error(\"Accessing an element of a template of type %s at or after \"\n"
+        "              \"an AnyElementsOrNone (*), which is not the last element in the template \"\n"
+        "              \"and doesn't have a fixed length restriction.\");\n"
+        "          }\n"
+            /** If the '*' is the last element, then transform the record of template
+              * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+        "          set_size(index_value + 2);\n"
+        "          for (int j = i; j < index_value; ++j) {\n"
+        "            single_value.value_elements[j]->set_value(ANY_VALUE);\n"
+        "          }\n"
+        "          single_value.value_elements[index_value + 1]->set_value(ANY_OR_OMIT);\n"
+        "          transformed = TRUE;\n"
+        "          break;\n"
+        "        }\n", type_temp, type_temp, dispname, dispname);
+    }
+    else {
+      src = mputprintf(src,
+        /* Produce an error if there's anything after the '*' */
+        "        if (i < single_value.n_elements - 1) TTCN_error(\"Accessing an element of a template of type %s "
+                  "at or after an AnyElementsOrNone (*), which is not the last element in the template.\");\n"
+        /* If the '*' is the last element, then transform the record of template
+        * from { x, x, * } into { x, x, ?, ?, ..., ?, <indexed_element>, * } */
+        "        set_size(index_value + 2);\n"
+        "        for (int j = i; j < index_value; ++j) *single_value.value_elements[j] = ANY_VALUE;\n"
+        "        *single_value.value_elements[index_value + 1] = ANY_OR_OMIT;\n"
+        "        transformed = TRUE;\n"
+        "        break;\n", dispname);
+    }
+    src = mputstr(src,
       "      }\n"
       "    }\n"
       "    if (!transformed && index_value >= single_value.n_elements) set_size(index_value + 1);\n"
-      "    break; }\n", dispname);
+      "    break; }\n");
   }
   else {
     src = mputstr(src,
@@ -4515,12 +4822,18 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   }
   src = mputprintf(src,
     "if (template_selection != SPECIFIC_VALUE) TTCN_error(\"Accessing an "
-      "element of a non-specific template for type %s.\");\n"
-    "if (index_value >= single_value.n_elements) "
-      "TTCN_error(\"Index overflow in a template of type %s: "
-      "The index is %%d, but the template has only %%d elements.\", "
-      "index_value, single_value.n_elements);\n",
-    dispname, dispname);
+      "element of a non-specific template for type %s.\");\n", dispname);
+  char* index_overflow_str = mprintf(
+    "TTCN_error(\"Index overflow in a template of type %s: "
+    "The index is %%d, but the template has only %%d elements.\", "
+    "index_value, single_value.n_elements);\n", dispname);
+  if (use_runtime_2 && sdef->containsClass) {
+    src = mputstr(src, "boolean index_overflow = false;\n");
+  }
+  else {
+    src = mputstr(src, "if (index_value >= single_value.n_elements) ");
+    src = mputstr(src, index_overflow_str);
+  }
   if (!legacy_template_subrefs) {
     if (sdef->kind == RECORD_OF) {
       src = mputprintf(src,
@@ -4530,12 +4843,55 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     }
     src = mputprintf(src,
       "if (is_ifpresent) TTCN_error(\"Accessing an element of a template of type %s with the ifpresent modifier.\");\n"
-      "for (int i = 0; i <= index_value; ++i) {\n"
-      "if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT)\n"
-        "TTCN_error(\"Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).\");\n"
-      "}\n",
-      dispname, dispname);
+      "for (int i = 0; i <= index_value; ++i) {\n", dispname);
+    if (use_runtime_2 && sdef->containsClass) {
+      src = mputstr(src,
+        "if (i >= single_value.n_elements) {\n"
+        "index_overflow = true;\n"
+        "break;\n"
+        "}\n");
+    }
+    src = mputstr(src, "if (single_value.value_elements[i]->get_selection() == ANY_OR_OMIT) {\n");
+    
+    if (use_runtime_2 && sdef->containsClass) {
+      src = mputprintf(src,
+        "switch (single_value.length_restriction_type[i]) {\n"
+        "case SINGLE_LENGTH_RESTRICTION:\n"
+          /* { x, x, * length(n), x } -> { x, x, ?1, ?2, ... ?n, x } */
+        "if (index_value < i + single_value.length_restriction[i]->single_length) {\n"
+        "return any_value_elem;\n"
+        "}\n"
+        "index_value -= single_value.length_restriction[i]->single_length - 1;\n"
+        "break;\n"
+        "case RANGE_LENGTH_RESTRICTION:\n"
+          /* { x, x, * length(m..n), x } -> { x, x, ?1, ?2, ... ?m, * length(0..n-m), x } */
+        "if (index_value < i + single_value.length_restriction[i]->range_length.min_length) {\n"
+        "return any_value_elem;\n"
+        "}\n"
+          /* else fall through */
+        "default:\n"
+        "TTCN_error(\"Accessing an element of a template of type %s at or after an AnyElementsOrNone (*) \""
+          "\"with non-fixed length restriction.\");\n"
+        "}\n", dispname);
+    }
+    else {
+      src = mputprintf(src,
+        "TTCN_error(\"Accessing an element of a template of type %s at or after an AnyElementsOrNone (*).\");\n",
+        dispname);
+    }
+    src = mputstr(src,
+      "}\n"
+      "}\n");
   }
+  else if (use_runtime_2 && sdef->containsClass) { // + legacy_template_subrefs
+    src = mputstr(src,
+      "if (index_value >= single_value.n_elements) index_overflow = true;\n");
+  }
+  if (use_runtime_2 && sdef->containsClass) {
+    src = mputstr(src, "if (index_overflow) ");
+    src = mputstr(src, index_overflow_str);
+  }
+  Free(index_overflow_str);
   src = mputstr(src,
     "return *single_value.value_elements[index_value];\n"
     "}\n\n");
@@ -4582,18 +4938,19 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "set_selection(SPECIFIC_VALUE, keep_length_restriction);\n"
     "single_value.n_elements = 0;\n"
     "single_value.value_elements = NULL;\n"
+    "%s"
     "}\n"
     "if (new_size > single_value.n_elements) {\n"
     "single_value.value_elements = (%s**)reallocate_pointers((void**)"
       "single_value.value_elements, single_value.n_elements, new_size);\n"
+    "%s"
+    "for (int elem_count = single_value.n_elements; elem_count < new_size; elem_count++) {\n"
     "if (old_selection == ANY_VALUE || old_selection == ANY_OR_OMIT) {\n"
-    "for (int elem_count = single_value.n_elements; elem_count < new_size; "
-      "elem_count++)\n"
     "single_value.value_elements[elem_count] = new %s(ANY_VALUE);\n"
     "} else {\n"
-    "for (int elem_count = single_value.n_elements; elem_count < new_size; "
-      "elem_count++)\n"
     "single_value.value_elements[elem_count] = new %s;\n"
+    "}\n"
+    "%s"
     "}\n"
     "single_value.n_elements = new_size;\n"
     "} else if (new_size < single_value.n_elements) {\n"
@@ -4602,9 +4959,24 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "delete single_value.value_elements[elem_count];\n"
     "single_value.value_elements = (%s**)reallocate_pointers((void**)"
       "single_value.value_elements, single_value.n_elements, new_size);\n"
+    "%s"
     "single_value.n_elements = new_size;\n"
     "}\n"
-    "}\n\n", name, dispname, type_temp, type_temp, type_temp, type_temp);
+    "}\n\n", name, dispname, (use_runtime_2 && sdef->containsClass) ?
+      "single_value.length_restriction_type = NULL;\n"
+        "single_value.length_restriction = NULL;\n" : "",
+    type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "single_value.length_restriction_type = (length_restriction_type_t*)Realloc("
+        "(void*)single_value.length_restriction_type, new_size * sizeof(length_restriction_type_t));\n"
+      "single_value.length_restriction = (length_restriction_t**)reallocate_pointers("
+        "(void**)single_value.length_restriction, single_value.n_elements, new_size);\n" : "",
+    type_temp, type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "single_value.length_restriction_type[elem_count] = NO_LENGTH_RESTRICTION;\n" : "",
+    type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "single_value.length_restriction_type = (length_restriction_type_t*)Realloc("
+        "(void*)single_value.length_restriction_type, new_size * sizeof(length_restriction_type_t));\n"
+      "single_value.length_restriction = (length_restriction_t**)reallocate_pointers("
+        "(void**)single_value.length_restriction, single_value.n_elements, new_size);\n" : "");
 
   /* raw length */
   def = mputstr(def, "int n_elem() const;\n");
@@ -4775,7 +5147,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "if (!match_length(value_length)) return FALSE;\n"
     "switch (template_selection) {\n"
     "case SPECIFIC_VALUE:\n"
-    "return match_%s_of(&other_value, value_length, this, "
+    "return match_%s_of%s(&other_value, value_length, this, "
       "single_value.n_elements, match_function_specific, legacy);\n"
     "case OMIT_VALUE:\n"
     "return FALSE;\n"
@@ -4789,7 +5161,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "if (value_list.list_value[list_count].match(other_value, legacy)) "
       "return template_selection == VALUE_LIST;\n"
     "return template_selection == COMPLEMENTED_LIST;\n",
-    name, name, sdef->kind == RECORD_OF ? "record" : "set");
+    name, name, sdef->kind == RECORD_OF ? "record" : "set",
+    (use_runtime_2 && sdef->containsClass && sdef->kind == RECORD_OF) ? "_class_rt2" : "");
   if (sdef->kind == SET_OF) {
     src = mputstr(src,
       "case SUPERSET_MATCH:\n"
@@ -4971,7 +5344,10 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
   src = mputprintf(src,
     "%s"
     "single_value.value_elements[elem_count]->log();\n"
-    "%s", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+    "%s%s", sdef->sensitive_data ? "TTCN_Logger::begin_sensitive_data();\n" : "",
+    (use_runtime_2 && sdef->containsClass) ?
+      "log_length_restriction(single_value.length_restriction_type[elem_count], "
+        "single_value.length_restriction[elem_count]);\n" : "",
     sdef->sensitive_data ? "TTCN_Logger::end_sensitive_data();\n" : "");
   if (sdef->kind == RECORD_OF) {
     src = mputstr(src,

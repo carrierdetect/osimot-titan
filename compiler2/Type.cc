@@ -8259,7 +8259,7 @@ namespace Common {
       FATAL_ERROR("Type::get_genname_template()");
     case T_CLASS:
       return t->u.class_->is_built_in() ? string("OBJECT_template") :
-        t->u.class_->get_id()->get_name() + "_template";
+        t->get_genname_own(p_scope) + "_template";
     case T_ANY_T:
       return string("ANY_TEMPLATE_TYPE");
     case T_ARRAY:
