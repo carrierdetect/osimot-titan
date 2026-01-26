@@ -10735,6 +10735,9 @@ error:
                 Common::Type::T_ARRAY == templ->get_my_governor()->get_type_refd_last()->get_typetype()) {
               str = mputprintf(str, "%s.remove_all_permutations();\n", tmp_id_str);
             }
+            if (use_runtime_2 && templ->get_my_governor()->get_type_refd_last()->is_seof()) {
+              str = mputprintf(str, "%s.reset_all_element_length_restrictions();\n", tmp_id_str);
+            }
             str = templ->generate_code_init(str, tmp_id_str);
           }
         }
@@ -10784,6 +10787,10 @@ error:
           if (Common::Type::T_SEQOF == templ->get_my_governor()->get_type_refd_last()->get_typetype() ||
               Common::Type::T_ARRAY == templ->get_my_governor()->get_type_refd_last()->get_typetype()) {
             str = mputprintf(str, "%s.remove_all_permutations();\n", (rhs_copied ? rhs_copy : rhs_name).c_str());
+          }
+          if (use_runtime_2 && templ->get_my_governor()->get_type_refd_last()->is_seof()) {
+            str = mputprintf(str, "%s.reset_all_element_length_restrictions();\n",
+              (rhs_copied ? rhs_copy : rhs_name).c_str());
           }
           str = templ->generate_code_init(str,
             (rhs_copied ? rhs_copy : rhs_name).c_str());

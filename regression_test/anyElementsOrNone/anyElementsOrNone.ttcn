@@ -479,12 +479,92 @@ testcase tc_anyElementsOrNone_reference_set_of() runs on CT {
   setverdict(pass);
 }
 
+testcase tc_anyElementsOrNone_template_concat_record_of() runs on CT {
+  var template RoI vt1 := { 1, 2 };
+  var template RoI vt2 := { 3, *, 6 };
+  var template RoI vt3 := { 3, * length (2), 6 };
+  var template RoI vt4 := { 3, * length (2..5), 6 };
+  var template RoI vt5 := { 3, * length (3..infinity), 6 };
+  
+  var template RoI vt_res := vt1 & vt2;
+  var template RoI vt_exp := { 1, 2, 3, *, 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#1: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt3;
+  vt_exp := { 1, 2, 3, * length (2), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#2: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt4;
+  vt_exp := { 1, 2, 3, * length (2..5), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#3: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt5;
+  vt_exp := { 1, 2, 3, * length (3..infinity), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#4: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt2 & vt3 & vt4 & vt5;
+  vt_exp := { 1, 2, 3, *, 6, 3, * length (2), 6, 3, * length (2..5), 6, 3, * length (3..infinity), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#5: ", vt_res, ", expected: ", vt_exp); 
+  }
+  setverdict(pass);
+}
+
+testcase tc_anyElementsOrNone_template_concat_set_of() runs on CT {
+  var template SoI vt1 := { 1, 2 };
+  var template SoI vt2 := { 3, *, 6 };
+  var template SoI vt3 := { 3, * length (2), 6 };
+  var template SoI vt4 := { 3, * length (2..5), 6 };
+  var template SoI vt5 := { 3, * length (3..infinity), 6 };
+  
+  var template SoI vt_res := vt1 & vt2;
+  var template SoI vt_exp := { 1, 2, 3, *, 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#1: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt3;
+  vt_exp := { 1, 2, 3, * length (2), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#2: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt4;
+  vt_exp := { 1, 2, 3, * length (2..5), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#3: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt5;
+  vt_exp := { 1, 2, 3, * length (3..infinity), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#4: ", vt_res, ", expected: ", vt_exp); 
+  }
+  
+  vt_res := vt1 & vt2 & vt3 & vt4 & vt5;
+  vt_exp := { 1, 2, 3, *, 6, 3, * length (2), 6, 3, * length (2..5), 6, 3, * length (3..infinity), 6 };
+  if (log2str(vt_res) != log2str(vt_exp)) {
+    setverdict(fail, "#5: ", vt_res, ", expected: ", vt_exp); 
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_anyElementsOrNone_match_record_of());
   execute(tc_anyElementsOrNone_match_record_of_permutation());
   execute(tc_anyElementsOrNone_match_set_of());
   execute(tc_anyElementsOrNone_reference_record_of());
   execute(tc_anyElementsOrNone_reference_set_of());
+  execute(tc_anyElementsOrNone_template_concat_record_of());
+  execute(tc_anyElementsOrNone_template_concat_set_of());
 }
 
 }

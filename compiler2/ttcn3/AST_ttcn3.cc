@@ -6796,6 +6796,9 @@ namespace Ttcn {
           Common::Type::T_ARRAY == initial_value->get_my_governor()->get_type_refd_last()->get_typetype()) {
         init = mputprintf(init, "%s.remove_all_permutations();\n", lhs.c_str());
       }
+      if (use_runtime_2 && initial_value->get_my_governor()->get_type_refd_last()->is_seof()) {
+        init = mputprintf(init, "%s.reset_all_element_length_restrictions();\n", lhs.c_str());
+      }
       init = initial_value->generate_code_init(init, lhs.c_str());
       if (template_restriction!=TR_NONE && gen_restriction_check)
         init = Template::generate_restriction_check_code(init,

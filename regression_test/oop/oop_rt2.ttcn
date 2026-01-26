@@ -136,6 +136,12 @@ testcase tc_template_anyElementsOrNone_len_res() runs on CT {
     setverdict(fail, "#11: ", match(v2, vt2));
   }
   
+  var template TraitList vt3 := vt1 & vt2;
+  var template TraitList vt3_exp := { vt_elem, vt_elem, * length (2), vt_elem, vt_elem, vt_elem, * length (3..5), vt_elem };
+  if (log2str(vt3) != log2str(vt3_exp)) {
+    setverdict(fail, "#12: ", vt3, ", expected: ", vt3_exp);
+  }
+  
   setverdict(pass);
 }
 

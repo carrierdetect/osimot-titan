@@ -365,10 +365,13 @@ public:
   int n_elem() const;
 
   void init_element_length_restrictions(int elem_count);
+  void copy_element_length_restriction(int index_value, const Set_Of_Template& other_value,
+    int other_index);
   void set_element_single_length(int index_value, int single_length);
   void set_element_min_length(int index_value, int min_length);
   void set_element_max_length(int index_value, int max_length);
   void reset_element_length_restriction(int index_value);
+  void reset_all_element_length_restrictions();
   length_restriction_type_t get_element_length_restriction_type(int index_value) const;
   length_restriction_t* get_element_length_restriction(int index_value) const;
   boolean is_zero_length_allowed_at_element(int index_value) const;
@@ -515,10 +518,13 @@ public:
   boolean is_element_in_permutation(unsigned int index_value) const;
 
   void init_element_length_restrictions(int elem_count);
+  void copy_element_length_restriction(int index_value, const Record_Of_Template& other_value,
+    int other_index);
   void set_element_single_length(int index_value, int single_length);
   void set_element_min_length(int index_value, int min_length);
   void set_element_max_length(int index_value, int max_length);
   void reset_element_length_restriction(int index_value);
+  void reset_all_element_length_restrictions();
   length_restriction_type_t get_element_length_restriction_type(int index_value) const;
   length_restriction_t* get_element_length_restriction(int index_value) const;
   boolean is_zero_length_allowed_at_element(int index_value) const;

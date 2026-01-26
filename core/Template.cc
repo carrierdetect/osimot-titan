@@ -864,22 +864,7 @@ void Record_Of_Template::copy_template(const Record_Of_Template& other_value)
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
         single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
-        switch (other_value.single_value.length_restriction_type[elem_count]) {
-        case SINGLE_LENGTH_RESTRICTION:
-          set_element_single_length(elem_count,
-            other_value.single_value.length_restriction[elem_count]->single_length);
-          break;
-        case RANGE_LENGTH_RESTRICTION:
-          set_element_min_length(elem_count,
-            other_value.single_value.length_restriction[elem_count]->range_length.min_length);
-          if (other_value.single_value.length_restriction[elem_count]->range_length.max_length_set) {
-            set_element_max_length(elem_count,
-              other_value.single_value.length_restriction[elem_count]->range_length.max_length);
-          }
-          break;
-        default:
-          break; // leave it as a null pointer
-        }
+        copy_element_length_restriction(elem_count, other_value, elem_count);
       } else {
         single_value.value_elements[elem_count] = create_elem();
       }
@@ -1061,6 +1046,27 @@ void Record_Of_Template::init_element_length_restrictions(int elem_count)
   }
 }
 
+void Record_Of_Template::copy_element_length_restriction(int index_value, const Record_Of_Template& other_value,
+                                                         int other_index)
+{
+  switch (other_value.single_value.length_restriction_type[other_index]) {
+  case SINGLE_LENGTH_RESTRICTION:
+    set_element_single_length(index_value,
+      other_value.single_value.length_restriction[other_index]->single_length);
+    break;
+  case RANGE_LENGTH_RESTRICTION:
+    set_element_min_length(index_value,
+      other_value.single_value.length_restriction[other_index]->range_length.min_length);
+    if (other_value.single_value.length_restriction[other_index]->range_length.max_length_set) {
+      set_element_max_length(index_value,
+        other_value.single_value.length_restriction[other_index]->range_length.max_length);
+    }
+    break;
+  default:
+    break; // leave it as a null pointer
+  }
+}
+
 void Record_Of_Template::set_element_single_length(int index_value, int single_length)
 {
   if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
@@ -1122,6 +1128,17 @@ void Record_Of_Template::reset_element_length_restriction(int index_value)
   delete single_value.length_restriction[index_value];
   single_value.length_restriction[index_value] = NULL;
   single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;
+}
+
+void Record_Of_Template::reset_all_element_length_restrictions()
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    for (int i = 0; i < single_value.n_elements; ++i) {
+      delete single_value.length_restriction[i];
+      single_value.length_restriction[i] = NULL;
+      single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;
+    }
+  }
 }
 
 length_restriction_type_t Record_Of_Template::get_element_length_restriction_type(int index_value) const
@@ -1496,6 +1513,7 @@ void Record_Of_Template::concat(int& pos, const Record_Of_Template& operand)
     for (int i = 0; i < operand.single_value.n_elements; ++i) {
       single_value.value_elements[pos + i] =
         operand.single_value.value_elements[i]->clone();
+      copy_element_length_restriction(pos + i, operand, i);
     }
     pos += operand.single_value.n_elements;
     break;
@@ -2372,22 +2390,7 @@ void Set_Of_Template::copy_template(const Set_Of_Template& other_value)
       if (other_value.single_value.value_elements[elem_count]->is_bound()) {
         single_value.value_elements[elem_count] = other_value.single_value.value_elements[elem_count]->clone();
         if (other_value.template_selection == SPECIFIC_VALUE) {
-          switch (other_value.single_value.length_restriction_type[elem_count]) {
-          case SINGLE_LENGTH_RESTRICTION:
-            set_element_single_length(elem_count,
-              other_value.single_value.length_restriction[elem_count]->single_length);
-            break;
-          case RANGE_LENGTH_RESTRICTION:
-            set_element_min_length(elem_count,
-              other_value.single_value.length_restriction[elem_count]->range_length.min_length);
-            if (other_value.single_value.length_restriction[elem_count]->range_length.max_length_set) {
-              set_element_max_length(elem_count,
-                other_value.single_value.length_restriction[elem_count]->range_length.max_length);
-            }
-            break;
-          default:
-            break; // leave it as a null pointer
-          }
+          copy_element_length_restriction(elem_count, other_value, elem_count);
         }
       } else {
         single_value.value_elements[elem_count] = create_elem();
@@ -2721,6 +2724,7 @@ void Set_Of_Template::concat(int& pos, const Set_Of_Template& operand)
     for (int i = 0; i < operand.single_value.n_elements; ++i) {
       single_value.value_elements[pos + i] =
         operand.single_value.value_elements[i]->clone();
+      copy_element_length_restriction(pos + i, operand, i);
     }
     pos += operand.single_value.n_elements;
     break;
@@ -2788,6 +2792,27 @@ void Set_Of_Template::init_element_length_restrictions(int elem_count)
   }
 }
 
+void Set_Of_Template::copy_element_length_restriction(int index_value, const Set_Of_Template& other_value,
+                                                      int other_index)
+{
+  switch (other_value.single_value.length_restriction_type[other_index]) {
+  case SINGLE_LENGTH_RESTRICTION:
+    set_element_single_length(index_value,
+      other_value.single_value.length_restriction[other_index]->single_length);
+    break;
+  case RANGE_LENGTH_RESTRICTION:
+    set_element_min_length(index_value,
+      other_value.single_value.length_restriction[other_index]->range_length.min_length);
+    if (other_value.single_value.length_restriction[other_index]->range_length.max_length_set) {
+      set_element_max_length(index_value,
+        other_value.single_value.length_restriction[other_index]->range_length.max_length);
+    }
+    break;
+  default:
+    break; // leave it as a null pointer
+  }
+}
+
 void Set_Of_Template::set_element_single_length(int index_value, int single_length)
 {
   if (template_selection != SPECIFIC_VALUE || index_value < 0 || index_value >= single_value.n_elements ||
@@ -2849,6 +2874,17 @@ void Set_Of_Template::reset_element_length_restriction(int index_value)
   delete single_value.length_restriction[index_value];
   single_value.length_restriction[index_value] = NULL;
   single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;
+}
+
+void Set_Of_Template::reset_all_element_length_restrictions()
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    for (int i = 0; i < single_value.n_elements; ++i) {
+      delete single_value.length_restriction[i];
+      single_value.length_restriction[i] = NULL;
+      single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;
+    }
+  }
 }
 
 length_restriction_type_t Set_Of_Template::get_element_length_restriction_type(int index_value) const

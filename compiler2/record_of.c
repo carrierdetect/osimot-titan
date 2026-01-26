@@ -3962,31 +3962,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "if (UNINITIALIZED_TEMPLATE != "
     "other_value.single_value.value_elements[elem_count]->get_selection()) {\n"
     "single_value.value_elements[elem_count] = new %s"
-      "(*other_value.single_value.value_elements[elem_count]);\n",
-    name, name, type_temp, (use_runtime_2 && sdef->containsClass) ?
-      "init_element_length_restrictions(single_value.n_elements);\n" : "",
-    type_temp);
-
-  if (use_runtime_2 && sdef->containsClass) {
-    src = mputstr(src,
-      "switch (other_value.single_value.length_restriction_type[elem_count]) {\n"
-      "case SINGLE_LENGTH_RESTRICTION:\n"
-      "set_element_single_length(elem_count,"
-        "other_value.single_value.length_restriction[elem_count]->single_length);\n"
-      "break;\n"
-      "case RANGE_LENGTH_RESTRICTION:\n"
-      "set_element_min_length(elem_count,"
-        "other_value.single_value.length_restriction[elem_count]->range_length.min_length);\n"
-      "if (other_value.single_value.length_restriction[elem_count]->range_length.max_length_set) {\n"
-      "set_element_max_length(elem_count,"
-        "other_value.single_value.length_restriction[elem_count]->range_length.max_length);\n"
-      "}\n"
-      "break;\n"
-      "default:\n"
-      "break;\n" // leave it as a null pointer
-      "}\n");
-  }
-  src = mputprintf(src,
+      "(*other_value.single_value.value_elements[elem_count]);\n"
+    "%s"
     "} else {\n"
     "single_value.value_elements[elem_count] = new %s;\n"
     "}\n"
@@ -4004,7 +3981,11 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "list_count++)\n"
     "value_list.list_value[list_count].copy_template("
       "other_value.value_list.list_value[list_count]);\n"
-    "break;\n", type_temp, name);
+    "break;\n", name, name, type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "init_element_length_restrictions(single_value.n_elements);\n" : "",
+    type_temp, (use_runtime_2 && sdef->containsClass) ?
+      "copy_element_length_restriction(elem_count, other_value, elem_count);\n" : "",
+    type_temp, name);
   if (sdef->kind == SET_OF) {
     src = mputprintf(src,
       "case SUPERSET_MATCH:\n"
@@ -4426,6 +4407,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "for (int i = 0; i < operand.single_value.n_elements; ++i) {\n"
       "single_value.value_elements[pos + i] = "
         "new %s(*operand.single_value.value_elements[i]);\n"
+      "copy_element_length_restriction(pos + i, operand, i);\n"
       "}\n"
       "pos += operand.single_value.n_elements;\n"
       "break;\n"
@@ -4481,6 +4463,30 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;\n"
       "}\n"
       "}\n\n", name);
+
+    def = mputprintf(def,
+      "void copy_element_length_restriction(int elem_count, "
+        "const %s_template& other_value, int other_index);\n", name);
+    src = mputprintf(src,
+      "void %s_template::copy_element_length_restriction(int index_value, "
+        "const %s_template& other_value, int other_index)\n"
+      "{\n"
+      "switch (other_value.single_value.length_restriction_type[other_index]) {\n"
+      "case SINGLE_LENGTH_RESTRICTION:\n"
+      "set_element_single_length(index_value, "
+        "other_value.single_value.length_restriction[other_index]->single_length);\n"
+      "break;\n"
+      "case RANGE_LENGTH_RESTRICTION:\n"
+      "set_element_min_length(index_value, "
+        "other_value.single_value.length_restriction[other_index]->range_length.min_length);\n"
+      "if (other_value.single_value.length_restriction[other_index]->range_length.max_length_set)\n"
+      "set_element_max_length(index_value, "
+        "other_value.single_value.length_restriction[other_index]->range_length.max_length);\n"
+      "break;\n"
+      "default:\n"
+      "break;\n"
+      "}\n"
+      "}\n\n", name, name);
 
     def = mputstr(def,
       "void set_element_single_length(int index_value, int single_length);\n");
@@ -4556,6 +4562,19 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
       "single_value.length_restriction[index_value] = NULL;\n"
       "single_value.length_restriction_type[index_value] = NO_LENGTH_RESTRICTION;\n"
       "}\n\n", name, dispname);
+    
+    def = mputstr(def, "void reset_all_element_length_restrictions();\n");
+    src = mputprintf(src,
+      "void %s_template::reset_all_element_length_restrictions()\n"
+      "{\n"
+      "if (template_selection == SPECIFIC_VALUE) {\n"
+      "for (int i = 0; i < single_value.n_elements; ++i) {\n"
+      "delete single_value.length_restriction[i];\n"
+      "single_value.length_restriction[i] = NULL;\n"
+      "single_value.length_restriction_type[i] = NO_LENGTH_RESTRICTION;\n"
+      "}\n"
+      "}\n"
+      "}\n\n", name);
 
     def = mputstr(def,
       "length_restriction_type_t get_element_length_restriction_type(int index_value) const;\n");
