@@ -104,7 +104,7 @@ namespace Asn {
     virtual Setting* get_refd_setting();
     virtual Common::Assignment* get_refd_assignment(bool check_parlist = true);
     virtual bool has_single_expr();
-    virtual void generate_code          (expression_struct_t *expr);
+    virtual void generate_code          (expression_struct_t *expr, size_t nof_subrefs = UINT_MAX);
     virtual void generate_code_const_ref(expression_struct_t *expr);
   };
 

@@ -230,7 +230,7 @@ namespace Ttcn {
   /** Helper class for the Ttcn::Reference */
   class FieldOrArrayRef : public Node, public Location {
   public:
-    enum reftype { FIELD_REF, ARRAY_REF, FUNCTION_REF };
+    enum reftype { FIELD_REF, ARRAY_REF, FUNCTION_REF, PRESENT_CONV, VALUE_CONV };
   private:
     reftype ref_type; ///< reference type
     /** The stored reference. Owned and destroyed by FieldOrArrayRef */
@@ -253,6 +253,7 @@ namespace Ttcn {
     /** %Assignment disabled */
     FieldOrArrayRef& operator=(const FieldOrArrayRef& p);
   public:
+    FieldOrArrayRef(bool p_present_conv);
     FieldOrArrayRef(Identifier *p_id, ParsedActualParameters* p_params = NULL);
     FieldOrArrayRef(Value *p_arp);
     ~FieldOrArrayRef();
@@ -458,7 +459,7 @@ namespace Ttcn {
     void chk_lazyfuzzy_par();
     virtual bool has_single_expr();
     virtual void set_code_section(GovernedSimple::code_section_t p_code_section);
-    virtual void generate_code(expression_struct_t *expr);
+    virtual void generate_code(expression_struct_t *expr, size_t nof_subrefs = UINT_MAX);
     /** Generates the C++ equivalent of port references within
      * connect/disconnect/map/unmap statements into \a expr.
      * Argument \a p_scope shall point to the scope of the statement. */

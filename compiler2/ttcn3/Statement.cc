@@ -10698,18 +10698,37 @@ error:
           templ->get_my_governor()->get_genname_template(templ->get_my_scope()).c_str(), rhs_copy.c_str()//, rhs_copy.c_str()
           );
       }
+      bool templ_is_anyelements_with_len_res =
+        templ->get_length_restriction() != NULL && templ->get_templatetype() == Template::ANY_OR_OMIT;
       bool needs_conv = use_runtime_2 && TypeConv::needs_conv_refd(templ);
       if (needs_conv) { // case 3
         case3t:
         // Most complicated case.  The LHS is saved in a temporary reference.
         const string& tmp_id = templ->get_temporary_id();
         const char *tmp_id_str = tmp_id.c_str();
+        string tmp_id2;
         expression_struct expr;
         Code::init_expr(&expr);
+        expression_struct expr2;
+        Code::init_expr(&expr2);
         if (in_constructor) {
           ref->set_gen_const_prefix();
         }
-        ref->generate_code(&expr);
+        if (templ_is_anyelements_with_len_res) {
+          // * with a length restriction can only mean that the last subref is an array index
+          if (t_subrefs == NULL) {
+            FATAL_ERROR("Ttcn::Assignment::generate_code()");
+          }
+          FieldOrArrayRef* last_subref = t_subrefs->get_ref(t_subrefs->get_nof_refs() - 1);
+          if (last_subref == NULL || last_subref->get_type() != FieldOrArrayRef::ARRAY_REF) {
+            FATAL_ERROR("Ttcn::Assignment::generate_code()");
+          }
+          ref->generate_code(&expr, t_subrefs->get_nof_refs() - 1);
+          last_subref->get_val()->generate_code_expr(&expr2);
+        }
+        else {
+          ref->generate_code(&expr);
+        }
 
         if (rhs_copied) {
           if (needs_conv)
@@ -10719,10 +10738,27 @@ error:
         }
         str = mputstr(str, "{\n");
         str = mputstr(str, expr.preamble);
-        str = mputprintf(str, "%s& %s = %s;\n",
-          templ->get_my_governor()->get_genname_template(
-            templ->get_my_scope()
-            ).c_str(), tmp_id_str, expr.expr);
+        if (templ_is_anyelements_with_len_res) {
+          // generate a separate temporary for the record of template, whose element is set to *
+          str = mputstr(str, expr2.preamble);
+          tmp_id2 = templ->get_temporary_id();
+          str = mputprintf(str,
+            "%s& %s = %s;\n"
+            "%s& %s = %s[%s];\n",
+            refd_ass->get_Type()->get_field_type(t_subrefs, Common::Type::EXPECTED_DYNAMIC_VALUE,
+              NULL, false, NULL, t_subrefs->get_nof_refs() - 1)->get_genname_template(
+              templ->get_my_scope()).c_str(),
+            tmp_id2.c_str(), expr.expr,
+            templ->get_my_governor()->get_genname_template(templ->get_my_scope()).c_str(),
+            tmp_id_str, tmp_id2.c_str(), expr2.expr);
+          templ->get_length_restriction()->set_to_array_element(tmp_id2, string(expr2.expr));
+          str = mputstr(str, expr2.postamble);
+        }
+        else {
+          str = mputprintf(str, "%s& %s = %s;\n",
+            templ->get_my_governor()->get_genname_template(templ->get_my_scope()).c_str(),
+            tmp_id_str, expr.expr);
+        }
         str = mputstr(str, expr.postamble);
         if (rhs_copied) {
           str = mputprintf(str, "%s = %s;\n", tmp_id_str, rhs_copy.c_str());
@@ -10742,6 +10778,7 @@ error:
           }
         }
         Code::free_expr(&expr);
+        Code::free_expr(&expr2);
 
         if (template_restriction != TR_NONE && gen_restriction_check)
           str = Template::generate_restriction_check_code(str,
@@ -10751,7 +10788,7 @@ error:
       else { // !needs_conv
         if (t_subrefs || refd_ass->is_property()) {
           if ((template_restriction == TR_NONE || !gen_restriction_check)
-            && templ->has_single_expr()) {
+            && templ->has_single_expr() && !templ_is_anyelements_with_len_res) {
             // C++ equivalent of RHS is a single expression and no restriction
             // check.  Skipped if conversion needed.
             expression_struct expr;

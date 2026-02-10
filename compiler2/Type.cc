@@ -1832,7 +1832,7 @@ namespace Common {
 
   Type *Type::get_field_type(Ttcn::FieldOrArrayRefs *subrefs,
     expected_value_t expected_index, ReferenceChain *refch,
-    bool interrupt_if_optional, Assignment** last_method)
+    bool interrupt_if_optional, Assignment** last_method, size_t nof_subrefs)
   {
     if (!subrefs) return this;
     bool silent = subrefs->is_checked();
@@ -1840,7 +1840,7 @@ namespace Common {
     Type *t = this;
     if (expected_index == EXPECTED_TEMPLATE)
       expected_index = EXPECTED_DYNAMIC_VALUE;
-    size_t nof_refs = subrefs->get_nof_refs();
+    size_t nof_refs = (nof_subrefs != UINT_MAX) ? nof_subrefs : subrefs->get_nof_refs();
     subrefs->clear_string_element_ref();
     for (size_t i = 0; i < nof_refs; i++) {
       if (refch) refch->mark_state();

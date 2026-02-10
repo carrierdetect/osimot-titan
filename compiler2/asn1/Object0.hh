@@ -48,7 +48,7 @@ namespace Asn {
     /** Appends error messages when necessary. */
     virtual bool refers_to_st(Setting::settingtype_t p_st,
                               ReferenceChain* refch=0);
-    virtual void generate_code          (expression_struct_t *expr);
+    virtual void generate_code          (expression_struct_t *expr, size_t nof_subrefs = UINT_MAX);
     virtual void generate_code_const_ref(expression_struct_t *expr);
   };
 

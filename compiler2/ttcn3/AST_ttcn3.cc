@@ -102,6 +102,11 @@ namespace Ttcn {
     }
   }
 
+  FieldOrArrayRef::FieldOrArrayRef(bool p_present_conv)
+    : Node(), Location(), ref_type(p_present_conv ? PRESENT_CONV : VALUE_CONV)
+  {
+  }
+
   FieldOrArrayRef::FieldOrArrayRef(Identifier *p_id,
                                    ParsedActualParameters* p_params /* = NULL */)
     : Node(), Location(), ref_type(p_params != NULL ? FUNCTION_REF : FIELD_REF)
@@ -1565,7 +1570,7 @@ namespace Ttcn {
     }
   }
 
-  void Reference::generate_code(expression_struct_t *expr)
+  void Reference::generate_code(expression_struct_t *expr, size_t nof_subrefs /* = UINT_MAX */)
   {
     Common::Assignment *ass = get_refd_assignment();
     if (!ass) FATAL_ERROR("Reference::generate_code()");
@@ -1635,7 +1640,7 @@ namespace Ttcn {
     }
     if (subrefs.get_nof_refs() > 0) {
       subrefs.generate_code(expr, ass, my_scope,
-        get_refd_assignment_last()->is_property() ? ref_side == RHS_REF : false);
+        get_refd_assignment_last()->is_property() ? ref_side == RHS_REF : false, nof_subrefs);
     }
   }
 

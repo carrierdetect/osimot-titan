@@ -28,6 +28,7 @@
 #define _Common_Setting_HH
 
 #include <stdio.h>
+#include <climits>
 
 #include "error.h"
 #include "string.hh"
@@ -739,7 +740,7 @@ public:
       GovernedSimple::code_section_t p_code_section);
     /** Generates the C++ equivalent of the reference (including the parameter
      * list and sub-references). */
-    virtual void generate_code(expression_struct_t *expr) = 0;
+    virtual void generate_code(expression_struct_t *expr, size_t nof_subrefs = UINT_MAX) = 0;
     virtual void generate_code_const_ref(expression_struct_t *expr) = 0;
     virtual void dump(unsigned level) const;
   };

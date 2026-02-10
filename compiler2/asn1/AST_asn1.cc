@@ -2395,7 +2395,7 @@ namespace Asn {
     return b;
   }
 
-  void Ref_defd::generate_code(expression_struct_t *expr)
+  void Ref_defd::generate_code(expression_struct_t *expr, size_t)
   {
     Common::Assignment* c_ass = my_scope->get_ass_bySRef(this);
     if (c_ass == NULL) {

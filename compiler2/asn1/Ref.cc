@@ -609,7 +609,7 @@ namespace Asn {
     return false;
   }
 
-  void FromObj::generate_code(expression_struct_t *)
+  void FromObj::generate_code(expression_struct_t *, size_t)
   {
     FATAL_ERROR("FromObj::generate_code()");
   }
