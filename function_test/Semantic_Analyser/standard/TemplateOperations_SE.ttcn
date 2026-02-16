@@ -1,0 +1,45 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module TemplateOperations_SE { //^In TTCN-3 module//
+
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+template Rec t_basic_omit := omit; //Referenced template is here//3
+template Rec t_basic_val := { 2, "xy" };
+template Rec t_basic_any := ?; //Referenced template is here//3
+
+template(omit) Rec t_omit_omit := omit(t_basic_omit);
+template(omit) Rec t_omit_val := omit(t_basic_val);
+template(omit) Rec t_omit_any := omit(t_basic_any); //^In template definition// //Restriction on omit operation does not allow usage of any value//
+template integer t_int := omit(t_basic_val).notnum; //^In template definition// //Reference to non-existent field//
+
+template(present) Rec t_present_omit := present(t_basic_omit); //^In template definition// //Restriction on present operation does not allow usage of omit value//
+template(present) Rec t_present_val := present(t_basic_val);
+template(present) Rec t_present_any := present(t_basic_any);
+template charstring t_cstr := present(t_basic_val).num; //^In template definition// //Type mismatch: a value or template of type `charstring' was expected instead of `integer'//
+
+function f1(in template(omit) Rec pt_omit,
+            in template(present) Rec pt_present) { }
+
+function f2(in template(omit) Rec pt_omit := omit(t_basic_any), //^In function definition// //^In formal parameter list// //^In parameter// //^In default value// //Restriction on omit operation does not allow usage of any value//
+            in template(present) Rec pt_present := present(t_basic_omit)) { } //^In parameter// //^In default value// //Restriction on present operation does not allow usage of omit value//
+
+function f() { //^In function definition//
+  f1(omit(t_basic_omit), present(t_basic_omit)); //^In function instance// //^In actual parameter list of function// //^In parameter// //Restriction on present operation does not allow usage of omit value//
+  f1(omit(t_basic_val), present(t_basic_val));
+  f1(omit(t_basic_any), present(t_basic_any)); //^In function instance// //^In actual parameter list of function// //^In parameter// //Restriction on omit operation does not allow usage of any value//
+}
+
+}

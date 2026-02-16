@@ -72,7 +72,9 @@ namespace Ttcn {
       TEMPLATE_CONCAT, /**< concatenation of two templates (runtime2 only) */
       CONJUNCTION_MATCH, /**< conjunction list match */
       IMPLICATION_MATCH, /**< implication match */
-      DYNAMIC_MATCH /**< dynamic match */
+      DYNAMIC_MATCH, /**< dynamic match */
+      OMIT_OPERATION, /**< omit(...) operation */
+      PRESENT_OPERATION /**< present(...) operation */
     };
 
     /** Status codes for the verification of template body completeness. */
@@ -156,6 +158,12 @@ namespace Ttcn {
          * the reference 'value' inside the template's statement block refers to this parameter */
         FormalParList* fp_list;
       } dynamic;
+      /** Used by OMIT_OPERATION and PRESENT_OPERATION */
+      struct {
+        TemplateInstance* ti;
+        FieldOrArrayRefs* subrefs;
+        bool needs_runtime_check;
+      } op;
     } u;
 
     /** This points to the type of the template */
@@ -262,6 +270,9 @@ namespace Ttcn {
     
     /** Constructor for DYNAMIC_MATCH */
     Template(StatementBlock* block);
+
+    /** Constructor for OMIT_OPERATION and PRESENT_OPERATION */
+    Template(templatetype_t tt, TemplateInstance* ti, FieldOrArrayRefs* subrefs = NULL);
     
     
     virtual ~Template();
@@ -342,6 +353,9 @@ namespace Ttcn {
     NamedTemplate* get_namedtemp_byName(const Identifier& name) const;
     IndexedTemplate *get_indexedtemp_byIndex(size_t n) const;
     Template *get_all_from() const;
+    TemplateInstance* get_operation_ti() const;
+    FieldOrArrayRefs* get_operation_subrefs() const;
+    void set_operation_runtime_check();
     /** Returns the number of elements in a VALUE_LIST. The elements of
      * embedded PERMUTATION_MATCH constructs are counted recursively. */
     size_t get_nof_listitems() const;
@@ -467,7 +481,7 @@ namespace Ttcn {
       map<string, void>& checked_map, size_t needed_checked_cnt,
       const Location* usage_loc);
     bool chk_restriction_refd(const char* definition_name,
-      template_restriction_t template_restriction, const Location* usage_loc);
+      template_restriction_t template_restriction, const Location* usage_loc, bool is_template_op);
   public:
     /** Checks the derived reference against \a governor.
      *  If \a governor is NULL it is checked against the \a type member.
@@ -486,7 +500,7 @@ namespace Ttcn {
      *  (errors are issued here, instead of where the template is declared) */
     bool chk_restriction(const char* definition_name,
                          template_restriction_t template_restriction,
-                         const Location* usage_loc);
+                         const Location* usage_loc, bool is_template_op = false);
 
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
@@ -583,6 +597,7 @@ namespace Ttcn {
     
     char* generate_code_init_implication(char* str, const char* name);
     char* generate_code_init_dynamic(char* str, const char* name);
+    char* generate_code_init_operation(char* str, const char* name);
     
     string generate_code_str_pattern(bool cast_needed, string& preamble);
 

@@ -2129,6 +2129,8 @@ void SubType::chk_this_template(Template *templ)
   case Template::DYNAMIC_MATCH:
   case Template::CONJUNCTION_MATCH:
   case Template::IMPLICATION_MATCH:
+  case Template::OMIT_OPERATION:
+  case Template::PRESENT_OPERATION:
     break;
   case Template::TEMPLATE_ERROR:
     break;

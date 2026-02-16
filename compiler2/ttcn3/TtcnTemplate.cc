@@ -121,6 +121,11 @@ namespace Ttcn {
       u.dynamic.sb = p.u.dynamic.sb->clone();
       u.dynamic.fp_list = p.u.dynamic.fp_list != NULL ? p.u.dynamic.fp_list->clone() : NULL;
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti = p.u.op.ti->clone();
+      u.op.subrefs = p.u.op.subrefs != NULL ? u.op.subrefs->clone() : NULL;
+      break;
 //    default:
 //      FATAL_ERROR("Template::Template()");
     }
@@ -199,6 +204,11 @@ namespace Ttcn {
     case DYNAMIC_MATCH:
       delete u.dynamic.sb;
       delete u.dynamic.fp_list;
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      delete u.op.ti;
+      delete u.op.subrefs;
       break;
 //    default:
 //      FATAL_ERROR("Template::clean_up()");
@@ -393,6 +403,15 @@ namespace Ttcn {
       }
       else {
         ret_val += "template through statement block";
+      }
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      ret_val += templatetype == OMIT_OPERATION ? "omit(" : "present(";
+      u.op.ti->append_stringRepr(ret_val);
+      ret_val += ")";
+      if (u.op.subrefs != NULL) {
+        u.op.subrefs->append_stringRepr(ret_val);
       }
       break;
     default:
@@ -658,6 +677,25 @@ namespace Ttcn {
     u.dynamic.fp_list = NULL;
   }
 
+  Template::Template(templatetype_t tt, TemplateInstance *ti, FieldOrArrayRefs* subrefs /* = NULL */)
+    : GovernedSimple(S_TEMPLATE),
+      templatetype(tt), my_governor(0), length_restriction(0),
+      is_ifpresent(false), specific_value_checked(false),
+      has_permutation(false), flattened(true), derived_reference(NULL), base_template(0), fp_list(0),
+      force_gen_temp(false)
+  {
+    switch (tt) {
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti = ti;
+      u.op.subrefs = subrefs;
+      u.op.needs_runtime_check = false;
+      break;
+    default:
+      FATAL_ERROR("Template::Template()");
+    }
+  }
+
   Template::~Template()
   {
     clean_up();
@@ -752,6 +790,13 @@ namespace Ttcn {
         u.dynamic.ref->set_fullname(p_fullname + ".<@dynamic_reference>");
       }
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_fullname(p_fullname + ".<operand>");
+      if (u.op.subrefs != NULL) {
+        u.op.subrefs->set_fullname(p_fullname);
+      }
+      break;
 //    default:
 //      FATAL_ERROR("Template::set_fullname()");
     }
@@ -830,6 +875,13 @@ namespace Ttcn {
       break;
     case DYNAMIC_MATCH:
       u.dynamic.sb->set_my_scope(p_scope);
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_my_scope(p_scope);
+      if (u.op.subrefs != NULL) {
+        u.op.subrefs->set_my_scope(p_scope);
+      }
       break;
 //    default:
 //      FATAL_ERROR("Template::set_my_scope()");
@@ -966,6 +1018,10 @@ namespace Ttcn {
       break;
     case DYNAMIC_MATCH:
       u.dynamic.sb->set_code_section(p_code_section);
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_code_section(p_code_section);
       break;
     default:
       break;
@@ -1169,6 +1225,10 @@ namespace Ttcn {
       return "implication match";
     case DYNAMIC_MATCH:
       return "dynamic match";
+    case OMIT_OPERATION:
+      return "omit operation";
+    case PRESENT_OPERATION:
+      return "present operation";
     default:
       return "unknown template";
     }
@@ -1225,6 +1285,10 @@ namespace Ttcn {
     case IMPLICATION_MATCH:
       u.implication.precondition->get_Template()->set_lowerid_to_ref();
       u.implication.implied_template->get_Template()->set_lowerid_to_ref();
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->get_Template()->set_lowerid_to_ref();
       break;
     default:
       break;
@@ -1395,6 +1459,17 @@ namespace Ttcn {
       }
       return u.implication.implied_template->get_expr_governor(exp_val);
     }
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION: {
+      Type* ti_gov = u.op.ti->get_expr_governor(Common::Type::EXPECTED_TEMPLATE);
+      if (ti_gov == NULL) {
+        goto error;
+      }
+      Type* field_gov = ti_gov->get_field_type(u.op.subrefs, Common::Type::EXPECTED_TEMPLATE);
+      if (ti_gov == NULL) {
+        goto error;
+      }
+      return field_gov; }
     default:
       return Type::get_pooltype(get_expr_returntype(exp_val));
     }
@@ -1453,10 +1528,13 @@ namespace Ttcn {
           return C_MAY_INCOMPLETE;
         }
         break; // should not get here
-        default:
-          // partial overwriting is not allowed for literal specific values,
-          // matching ranges/lists/sets and patterns
-          return C_MUST_COMPLETE;
+      case OMIT_OPERATION:
+      case PRESENT_OPERATION:
+        return u.op.ti->get_Template()->get_completeness_condition_seof(incomplete_allowed);
+      default:
+        // partial overwriting is not allowed for literal specific values,
+        // matching ranges/lists/sets and patterns
+        return C_MUST_COMPLETE;
       }
     }
   }
@@ -1482,6 +1560,10 @@ namespace Ttcn {
         if (t->u.named_templates->has_nt_withName(p_fieldname))
           return C_MAY_INCOMPLETE;
         else return C_MUST_COMPLETE;
+      case OMIT_OPERATION:
+      case PRESENT_OPERATION:
+        return u.op.ti->get_Template()->get_completeness_condition_choice(
+          incomplete_allowed, p_fieldname);
       default:
         // partial overwriting is not allowed for literal specific values,
         // matching ranges/lists/sets and patterns
@@ -1597,6 +1679,40 @@ namespace Ttcn {
     if (templatetype != ALL_FROM)
       FATAL_ERROR("Template::get_all_from()");
     return u.all_from;
+  }
+
+  TemplateInstance* Template::get_operation_ti() const
+  {
+    switch (templatetype) {
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti;
+    default:
+      FATAL_ERROR("Template::get_operation_ti()");
+    }
+  }
+
+  FieldOrArrayRefs* Template::get_operation_subrefs() const
+  {
+    switch (templatetype) {
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.subrefs;
+    default:
+      FATAL_ERROR("Template::get_operation_subrefs()");
+    }
+  }
+
+  void Template::set_operation_runtime_check()
+  {
+    switch (templatetype) {
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.needs_runtime_check = true;
+      break;
+    default:
+      FATAL_ERROR("Template::set_operation_runtime_check()");
+    }
   }
 
   // Not applicable to INDEXED_TEMPLATE_LIST nodes.  The actual number of
@@ -2462,6 +2578,9 @@ namespace Ttcn {
         FATAL_ERROR("Template::is_Value()");
       }
       return u.concat.op1->is_Value() && u.concat.op2->is_Value();
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti->get_Template()->is_Value();
     default:
       return false;
     }
@@ -2540,6 +2659,17 @@ namespace Ttcn {
       ret_val = new Value(Value::OPTYPE_CONCAT, u.concat.op1->get_Value(),
         u.concat.op2->get_Value());
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION: {
+      Value* base_val = u.op.ti->get_Template()->get_Value();
+      if (u.op.subrefs != NULL) {
+        ret_val = base_val->get_refd_sub_value(u.op.subrefs, 0, false, NULL)->clone();
+        delete base_val;
+      }
+      else {
+        ret_val = base_val;
+      }
+      break; }
     default:
       FATAL_ERROR("Template::get_Value()");
       ret_val = 0;
@@ -2650,6 +2780,11 @@ namespace Ttcn {
       t->u.implication.implied_template->chk_recursions(refch);
       refch.prev_state();
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      refch.mark_state();
+      t->u.op.ti->chk_recursions(refch);
+      refch.prev_state();
     default:
       break;
     }
@@ -2711,6 +2846,10 @@ end:
       }
       t->u.concat.op1->chk_specific_value_generic();
       t->u.concat.op2->chk_specific_value_generic();
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      t->u.op.ti->get_Template()->chk_specific_value_generic();
       break;
     default:
       t->error("A specific value was expected instead of %s",
@@ -2913,6 +3052,10 @@ end:
         break;
       case DYNAMIC_MATCH:
         warning("Dynamic template may change the actual snapshot.");
+        break;
+      case OMIT_OPERATION:
+      case PRESENT_OPERATION:
+        u.op.ti->chk_immutability();
         break;
       default:
         FATAL_ERROR("Template::chk_immutability()");
@@ -3503,6 +3646,10 @@ end:
     case IMPLICATION_MATCH:
     case DYNAMIC_MATCH:
       break; // NOP
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      flattened = u.op.ti->get_Template()->flatten(from_permutation);
+      break;
     }
 
     set_fullname(get_fullname()); // recompute fullname (esp. for components)
@@ -3638,7 +3785,7 @@ end:
   }
 
   bool Template::chk_restriction_refd(const char* definition_name,
-    template_restriction_t template_restriction, const Location* usage_loc)
+    template_restriction_t template_restriction, const Location* usage_loc, bool is_template_op)
   {
     bool needs_runtime_check = false;
     Common::Assignment* ass = u.ref.ref->get_refd_assignment();
@@ -3701,10 +3848,12 @@ end:
       // if restriction not satisfied issue warning
       if (is_less_restrictive(template_restriction, refd_tr)) {
         needs_runtime_check = true;
-        warning("Inadequate restriction on the referenced %s `%s', this may "
-          "cause a dynamic test case error at runtime", ass->get_assname(),
-          u.ref.ref->get_dispname().c_str());
-        ass->note("Referenced %s is here", ass->get_assname());
+        if (!is_template_op) {
+          warning("Inadequate restriction on the referenced %s `%s', this may "
+            "cause a dynamic test case error at runtime", ass->get_assname(),
+            u.ref.ref->get_dispname().c_str());
+          ass->note("Referenced %s is here", ass->get_assname());
+        }
       }
     }
     return needs_runtime_check;
@@ -3789,7 +3938,7 @@ end:
 
   bool Template::chk_restriction(const char* definition_name,
                                  template_restriction_t template_restriction,
-                                 const Location* usage_loc)
+                                 const Location* usage_loc, bool is_template_op)
   {
     bool needs_runtime_check = false;
     bool erroneous = false;
@@ -3830,7 +3979,7 @@ end:
         break;
       case TEMPLATE_REFD: {
         bool nrc = chk_restriction_refd(definition_name, template_restriction,
-          usage_loc);
+          usage_loc, is_template_op);
         needs_runtime_check = needs_runtime_check || nrc;
       } break;
       case TEMPLATE_LIST:
@@ -3888,6 +4037,12 @@ end:
         u.concat.op2->chk_restriction(definition_name, template_restriction,
           usage_loc);
         break;
+      case OMIT_OPERATION:
+      case PRESENT_OPERATION:
+        if (templatetype != OMIT_OPERATION || template_restriction != TR_OMIT) {
+          u.op.ti->chk_restriction(definition_name, template_restriction, usage_loc);
+        }
+        break;
       case OMIT_VALUE:
         if (template_restriction==TR_OMIT) break;
         // Else restriction is TR_VALUE, but template type is OMIT:
@@ -3908,7 +4063,7 @@ end:
       switch(templatetype) {
       case TEMPLATE_REFD: {
         bool nrc = chk_restriction_refd(definition_name, template_restriction,
-          usage_loc);
+          usage_loc, is_template_op);
         needs_runtime_check = needs_runtime_check || nrc;
       } break;
       case VALUE_LIST:
@@ -3958,6 +4113,9 @@ end:
       case IMPLICATION_MATCH:
         u.implication.precondition->chk_restriction(definition_name, template_restriction, usage_loc);
         u.implication.implied_template->chk_restriction(definition_name, template_restriction, usage_loc);
+        break;
+      case OMIT_OPERATION:
+        u.op.ti->chk_restriction(definition_name, template_restriction, usage_loc);
         break;
       default:
         break; // all others are ok
@@ -4047,6 +4205,10 @@ end:
       u.implication.implied_template->chk_defpar_in_class(default_ctor, in_base_call, in_method);
       break;
     case DYNAMIC_MATCH:
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->chk_defpar_in_class(default_ctor, in_base_call, in_method);
       break;
     default:
       break;
@@ -4138,6 +4300,10 @@ end:
       u.implication.implied_template->chk_class_member(p_class);
       break;
     case DYNAMIC_MATCH:
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->chk_class_member(p_class);
       break;
     default:
       break;
@@ -4233,6 +4399,9 @@ end:
         u.implication.implied_template->contains_compvar();
     case DYNAMIC_MATCH:
       return true; // todo
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti->contains_compvar();
     default:
       return false;
     }
@@ -4320,6 +4489,9 @@ end:
         u.implication.implied_template->has_out_par();
     case DYNAMIC_MATCH:
       return false;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti->has_out_par();
     default:
       return false;
     }
@@ -4398,6 +4570,10 @@ end:
       break;
     case DYNAMIC_MATCH:
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_force_gen_temp();
+      break;
     default:
       break;
     }
@@ -4469,6 +4645,10 @@ end:
       u.implication.implied_template->chk_lazyfuzzy_par();
       break;
     case DYNAMIC_MATCH:
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->chk_lazyfuzzy_par();
       break;
     default:
       break;
@@ -4561,6 +4741,10 @@ end:
       break;
     case DYNAMIC_MATCH:
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_gen_class_defpar_prefix();
+      break;
     default:
       break;
     }
@@ -4652,6 +4836,10 @@ end:
       break;
     case DYNAMIC_MATCH:
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->set_gen_class_base_call_postfix();
+      break;
     default:
       break;
     }
@@ -4728,6 +4916,10 @@ end:
     case IMPLICATION_MATCH:
       u.implication.precondition->get_Template()->reset_code_generated();
       u.implication.implied_template->get_Template()->reset_code_generated();
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      u.op.ti->get_Template()->reset_code_generated();
       break;
     default: // todo: value range? template refd?
       break;
@@ -4951,6 +5143,10 @@ end:
     case DYNAMIC_MATCH:
       str = generate_code_init_dynamic(str, name_addr.c_str());
       break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      str = generate_code_init_operation(str, name_addr.c_str());
+      break;
     case TEMPLATE_NOTUSED:
       break;
     case TEMPLATE_ERROR:
@@ -5043,6 +5239,10 @@ end:
       }
       str = u.concat.op1->rearrange_init_code(str, usage_mod);
       str = u.concat.op2->rearrange_init_code(str, usage_mod);
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      str = u.op.ti->rearrange_init_code(str, usage_mod);
       break;
     default:
       break;
@@ -5356,6 +5556,9 @@ end:
       }
       // record of/set of concatenation is not evaluated at compile-time
       return false;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return !u.op.needs_runtime_check && u.op.ti->get_Template()->compile_time();
     }
 
     return true; // not reached
@@ -6680,6 +6883,40 @@ compile_time:
     return str;
   }
 
+  char* Template::generate_code_init_operation(char* str, const char* name)
+  {
+    expression_struct_t expr;
+    Code::init_expr(&expr);
+    template_restriction_t tr = (templatetype == OMIT_OPERATION) ? TR_OMIT : TR_PRESENT;
+    u.op.ti->generate_code(&expr, tr);
+    str = mputstr(str, expr.preamble);
+    if (u.op.subrefs != NULL) {
+      string tmp_id = my_scope->get_scope_mod_gen()->get_temporary_id();
+      Common::Type* operand_type = u.op.ti->get_expr_governor(Common::Type::EXPECTED_TEMPLATE);
+      str = mputprintf(str, "%s %s = %s;\n",
+        operand_type->get_genname_template(my_scope).c_str(), tmp_id.c_str(), expr.expr);
+      if (u.op.needs_runtime_check) {
+        str = generate_restriction_check_code(str, tmp_id.c_str(), tr);
+      }
+      expression_struct_t expr2;
+      Code::init_expr(&expr2);
+      u.op.subrefs->generate_code(&expr2, operand_type, my_scope);
+      str = mputstr(str, expr2.preamble);
+      str = mputprintf(str, "%s = %s%s;\n", name, tmp_id.c_str(), expr2.expr);
+      str = mputstr(str, expr2.postamble);
+      Code::free_expr(&expr2);
+    }
+    else {
+      str = mputprintf(str, "%s = %s;\n", name, expr.expr);
+      if (u.op.needs_runtime_check) {
+        str = generate_restriction_check_code(str, name, tr);
+      }
+      str = mputstr(str, expr.postamble);
+    }
+    Code::free_expr(&expr);
+    return str;
+  }
+
   void Template::generate_code_expr_invoke(expression_struct *expr)
   {
     Value *last_v = u.invoke.v->get_value_refd_last();
@@ -6835,6 +7072,9 @@ compile_time:
         FATAL_ERROR("Template::needs_temp_ref()");
       }
       return u.concat.op1->needs_temp_ref() || u.concat.op2->needs_temp_ref();
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti->needs_temp_ref();
     }
     return false;
   }
@@ -6903,6 +7143,9 @@ compile_time:
         FATAL_ERROR("Template::has_single_expr()");
       }
       return u.concat.op1->has_single_expr() && u.concat.op2->has_single_expr();
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return !u.op.needs_runtime_check && u.op.ti->has_single_expr() && u.op.subrefs == NULL;
     default:
       FATAL_ERROR("Template::has_single_expr()");
       return false;
@@ -6996,6 +7239,10 @@ compile_time:
       }
       ret_val = u.concat.op1->get_single_expr(u.concat.op1->is_optional_value_ref()) + " + " +
         u.concat.op2->get_single_expr(u.concat.op2->is_optional_value_ref());
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      ret_val = u.op.ti->get_Template()->get_single_expr(cast_needed);
       break;
     default:
       FATAL_ERROR("Template::get_single_expr()");
@@ -7103,6 +7350,11 @@ compile_time:
         DEBUG(level, "@dynamic statement block:");
         u.dynamic.sb->dump(level + 1);
       }
+      break;
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      DEBUG(level, templatetype == OMIT_OPERATION ? "omit operation:" : "present operation");
+      u.op.ti->dump(level + 1);
       break;
     default:
       break;

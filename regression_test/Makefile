@@ -52,7 +52,7 @@ connectMapOperTest fuzzy portTranslation ischosen functionSubref done \
 nondeterministicDefaultParam predefFunction2 realtime portTranslationCentralStorage \
 locale references unicharstrToCharstr map_param reverseOrderInit \
 controlFunction lazyFuzzyVar any_type_param portReference timerReference \
-paramDefval paramOut altstep broadcast templateSubrefs
+paramDefval paramOut altstep broadcast templateSubrefs templateOperations
 
 ifdef DYN
 DIRS += loggerplugin junitlogger 

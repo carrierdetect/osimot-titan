@@ -11128,6 +11128,10 @@ namespace Ttcn {
       break;
     case Template::DYNAMIC_MATCH:
       break;
+    case Template::OMIT_OPERATION:
+    case Template::PRESENT_OPERATION:
+      chk_defpar_template(body->get_operation_ti()->get_Template(), exp_val);
+      break;
     } // switch templatetype
 
   }

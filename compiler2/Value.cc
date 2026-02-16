@@ -12596,6 +12596,11 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     case Ttcn::Template::DYNAMIC_MATCH:
       // TODO: check the statement block
       break;
+    case Ttcn::Template::OMIT_OPERATION:
+    case Ttcn::Template::PRESENT_OPERATION:
+      self_ref |= chk_expr_self_ref_templ(t->get_operation_ti()->get_Template(), lhs,
+        out_inout_par_allowed, class_member_init, PORT_NOT_ALLOWED);
+      break;
 //    default:
 //      FATAL_ERROR("todo ttype %d", t->get_templatetype());
 //      break; // and hope for the best

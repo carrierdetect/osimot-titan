@@ -7268,6 +7268,40 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       break;
     }
     break; }
+  case Ttcn::Template::OMIT_OPERATION:
+  case Ttcn::Template::PRESENT_OPERATION: {
+    TemplateInstance* ti = t->get_operation_ti();
+    Ttcn::FieldOrArrayRefs* subrefs = t->get_operation_subrefs();
+    Type* governor = ti->get_expr_governor(EXPECTED_TEMPLATE);
+    if (governor == NULL) {
+      if (subrefs == NULL) {
+        governor = this;
+      }
+      else {
+        t->set_lowerid_to_ref();
+        governor = ti->get_expr_governor(EXPECTED_TEMPLATE);
+      }
+    }
+    if (governor == NULL) {
+      t->set_templatetype(Ttcn::Template::TEMPLATE_ERROR);
+      break;
+    }
+    ti->chk(governor, OBJECT_NOT_ALLOWED, out_inout_par_allowed, class_member_init);
+    Type* field_type = governor->get_field_type(subrefs, EXPECTED_TEMPLATE);
+    if (field_type != NULL) {
+      if (!is_identical(field_type)) {
+        t->error("Type mismatch: a value or template of type `%s' was expected instead of `%s'",
+          get_typename().c_str(), field_type->get_typename().c_str());
+      }
+      t->set_my_governor(field_type);
+    }
+    string op_name = (temptype == Ttcn::Template::OMIT_OPERATION) ?
+      string("omit operation") : string("present operation");
+    if (ti->get_Template()->chk_restriction(op_name.c_str(),
+          (temptype == Ttcn::Template::OMIT_OPERATION) ? TR_OMIT : TR_PRESENT, ti, true)) {
+      t->set_operation_runtime_check();
+    }
+    break; }
   default:
     self_ref = chk_this_template(t, incomplete_allowed, allow_omit, allow_any_or_omit,
       sub_chk, out_inout_par_allowed, implicit_omit, class_member_init, allow_object_instance, lhs);

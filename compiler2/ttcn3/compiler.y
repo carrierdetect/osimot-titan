@@ -333,10 +333,10 @@ static const string anyname("anytype");
   } functionref;
   
   struct {
-    bool is_method;
+    bool present_conv;
     Identifier* id;
     ParsedActualParameters* params;
-  } fieldormethod;
+  } fieldormethodorconv;
 
   struct {
     Ttcn::Reference *ref_pard;
@@ -1006,7 +1006,7 @@ static const string anyname("anytype");
 %type <uchar_val> Group Plane Row Cell
 %type <id> FieldReference GlobalModuleId optRenameSpec
   IdentifierOrAddressKeyword StructFieldRef PredefOrIdentifier
-%type <fieldormethod> FieldOrMethod
+%type <fieldormethodorconv> FieldOrMethodOrConv
 %type <string_val> CstringList
 %type <ustring_val> Quadruple
 %type <uid_list> USI UIDlike
@@ -1102,6 +1102,7 @@ static const string anyname("anytype");
 %type <templ> MatchingSymbol SingleValueOrAttrib SimpleSpec TemplateBody
   ArrayElementSpec ArrayValueOrAttrib FieldSpecList ArraySpecList
   AllElementsFrom TemplateListElem BaseTemplateBody DerivedTemplateBody
+  OmitOp PresentOp
 %type <templinst> AddressRef FromClause FunctionActualPar InLineTemplate
   ReceiveParameter SendParameter TemplateActualPar TemplateInstance
   /* TestcaseActualPar */ ValueMatchSpec optFromClause optParDefaultValue
@@ -1426,6 +1427,7 @@ OctetStringMatch
 OctetStringValue
 OfClassOp
 OmitValue
+OmitOp
 OpCall
 Ostring
 ParamAssignmentList
@@ -1440,6 +1442,7 @@ PortType
 PredefOrIdentifier
 PredefinedOps
 PredefinedValue
+PresentOp
 ProfilerRunningOp
 ProfilerStatement
 PropertyFunctionDef
@@ -1720,7 +1723,7 @@ TestcaseRef
   delete $$.id;
   delete $$.params;
 }
-FieldOrMethod
+FieldOrMethodOrConv
 
 %destructor {
   delete $$.ref_pard;
@@ -2050,12 +2053,12 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 103
+%expect 105
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (103 S/R):
+XXX Source of conflicts (105 S/R):
 
 1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
@@ -2063,7 +2066,7 @@ For 14 tokens the parser cannot decide whether the token is a part of
 the return expression (shift) or it is the beginning of the next statement
 (reduce).
 
-2.) 17 distinct states, each with one conflict caused by token '['
+2.) 19 distinct states, each with one conflict caused by token '['
 The local definitions in altsteps can be followed immediately by the guard
 expression. When the parser sees the '[' token it cannot decide whether it
 belongs to the local definition as array dimension or array subreference
@@ -2086,6 +2089,8 @@ The situations are the following:
 - const t c <here> [
 - var t v := ref.control(...)<subrefs> <here> [
 - var t v := ref[-]<subrefs> <here> [
+- var t v := omit(templ)<subrefs> <here> [
+- var t v := present(templ)<subrefs> <here> [
 
 3.) 1 conflict
 The '{' character after the 'objid' keyword can be the beginning of an
@@ -4457,6 +4462,8 @@ MatchingSymbol: // 116 is a Template*
     }
     $$->set_location(infile, @$);
   }
+| OmitOp { $$ = $1; }
+| PresentOp { $$ = $1; }
 ;
 
 optExtraMatchingAttributes: // [117]
@@ -4621,6 +4628,42 @@ DynamicMatch:
       new Value(Value::V_REFD, new Ttcn::Reference(Ref_simple::REF_VALUE)))));
     $$.ref = new Ttcn::Reference($2.modid, $2.id, new ParsedActualParameters(tis));
     $$.ref->set_location(infile, @2);
+  }
+;
+
+OmitOp:
+  OmitKeyword '(' TemplateInstance ')' optExtendedFieldReference
+  {
+    if ($5.nElements == 0) {
+      $$ = new Template(Template::OMIT_OPERATION, $3);
+    }
+    else {
+      FieldOrArrayRefs* subrefs = new FieldOrArrayRefs;
+      for (size_t i = 0; i < $5.nElements; ++i) {
+        subrefs->add($5.elements[i]);
+      }
+      Free($5.elements);
+      $$ = new Template(Template::OMIT_OPERATION, $3, subrefs);
+    }
+    $$->set_location(infile, @$);
+  }
+;
+
+PresentOp:
+  PresentKeyword '(' TemplateInstance ')' optExtendedFieldReference
+  {
+    if ($5.nElements == 0) {
+      $$ = new Template(Template::PRESENT_OPERATION, $3);
+    }
+    else {
+      FieldOrArrayRefs* subrefs = new FieldOrArrayRefs;
+      for (size_t i = 0; i < $5.nElements; ++i) {
+        subrefs->add($5.elements[i]);
+      }
+      Free($5.elements);
+      $$ = new Template(Template::PRESENT_OPERATION, $3, subrefs);
+    }
+    $$->set_location(infile, @$);
   }
 ;
 
@@ -10805,15 +10848,20 @@ optExtendedFieldReference:
 ;
 
 FieldOrArrayReference:
-  '.' FieldOrMethod
+  '.' FieldOrMethodOrConv
   {
-    $$ = new FieldOrArrayRef($2.id, $2.params);
+    if ($2.id == NULL) {
+      $$ = new FieldOrArrayRef($2.present_conv);
+    }
+    else {
+      $$ = new FieldOrArrayRef($2.id, $2.params);
+    }
     $$->set_location(infile, @$);
   }
   | ArrayOrBitRefOrDash { $$ = $1; }
 ;
 
-FieldOrMethod:
+FieldOrMethodOrConv:
   PredefOrIdentifier { $$.id = $1; $$.params = NULL; }
 //| IDentifier /* maybe PredefOrIdentifier here too */ TypeActualParList
 /*  {
@@ -10826,6 +10874,18 @@ FieldOrMethod:
   {
     $$.id = $1;
     $$.params = $3;
+  }
+| PresentKeyword
+  {
+    $$.present_conv = true;
+    $$.id = NULL;
+    $$.params = NULL;
+  }
+| ValueKeyword
+  {
+    $$.present_conv = false;
+    $$.id = NULL;
+    $$.params = NULL;
   }
 ;
 

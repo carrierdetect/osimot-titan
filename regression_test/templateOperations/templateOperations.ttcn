@@ -1,0 +1,118 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module templateOperations {
+
+type component CT {}
+
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+template Rec t_basic_omit := omit;
+template Rec t_basic_val := { 2, "xy" };
+template Rec t_basic_any := ?;
+
+template(omit) Rec t_omit_omit := omit(t_basic_omit);
+template(omit) Rec t_omit_val := omit(t_basic_val);
+template integer t_int := omit(t_basic_val).num;
+
+template(present) Rec t_present_val := present(t_basic_val);
+template(present) Rec t_present_any := present(t_basic_any);
+template charstring t_cstr := present(t_basic_val).str;
+
+function f_omit_par(in template(omit) Rec pt := omit(t_basic_val)) {
+  if (log2str(t_basic_val) != log2str(pt)) {
+    setverdict(fail, "invalid parameter: ", pt);
+  }
+}
+
+testcase tc_omit_operation() runs on CT {
+  if (log2str(t_basic_omit) != log2str(t_omit_omit)) {
+    setverdict(fail, "#1: ", t_omit_omit);
+  }
+  if (log2str(t_basic_val) != log2str(t_omit_val)) {
+    setverdict(fail, "#2: ", t_omit_val);
+  }
+  if (not isvalue(t_int) or valueof(t_int) != 2) {
+    setverdict(fail, "#3: ", t_int);
+  }
+  
+  var template Rec vt_basic_omit := omit;
+  var template Rec vt_basic_val := { 2, "xy" };
+  var template Rec vt_basic_any := ?;
+  
+  var template(omit) Rec vt_omit_omit := omit(vt_basic_omit);
+  var template(omit) Rec vt_omit_val := omit(vt_basic_val);
+  var template integer vt_int := omit(vt_basic_val).num;
+  
+  if (log2str(vt_basic_omit) != log2str(vt_omit_omit)) {
+    setverdict(fail, "#4: ", vt_omit_omit);
+  }
+  if (log2str(vt_basic_val) != log2str(vt_omit_val)) {
+    setverdict(fail, "#5: ", vt_omit_val);
+  }
+  if (not isvalue(vt_int) or valueof(vt_int) != 2) {
+    setverdict(fail, "#6: ", vt_int);
+  }
+  
+  f_omit_par(omit(vt_basic_val));
+  f_omit_par(-);
+  setverdict(pass);
+}
+
+function f_present_par(in template(present) Rec pt := present(t_basic_val)) {
+  if (log2str(t_basic_val) != log2str(pt)) {
+    setverdict(fail, "invalid parameter: ", pt);
+  }
+}
+
+testcase tc_present_operation() runs on CT {
+  if (log2str(t_basic_val) != log2str(t_present_val)) {
+    setverdict(fail, "#1: ", t_present_val);
+  }
+  if (log2str(t_basic_any) != log2str(t_present_any)) {
+    setverdict(fail, "#2: ", t_present_any);
+  }
+  if (not isvalue(t_cstr) or valueof(t_cstr) != "xy") {
+    setverdict(fail, "#3: ", t_cstr);
+  }
+  
+  var template Rec vt_basic_omit := omit;
+  var template Rec vt_basic_val := { 2, "xy" };
+  var template Rec vt_basic_any := ?;
+
+  var template(present) Rec vt_present_val := present(vt_basic_val);
+  var template(present) Rec vt_present_any := present(vt_basic_any);
+  var template charstring vt_cstr := present(vt_basic_val).str;
+  
+  if (log2str(vt_basic_val) != log2str(vt_present_val)) {
+    setverdict(fail, "#4: ", vt_present_val);
+  }
+  if (log2str(vt_basic_any) != log2str(vt_present_any)) {
+    setverdict(fail, "#5: ", vt_present_any);
+  }
+  if (not isvalue(vt_cstr) or valueof(vt_cstr) != "xy") {
+    setverdict(fail, "#6: ", vt_cstr);
+  }
+  
+  f_present_par(present(vt_basic_val));
+  f_present_par(-);
+  setverdict(pass);
+}
+
+control {
+  execute(tc_omit_operation());
+  execute(tc_present_operation());
+}
+
+}
