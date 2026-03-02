@@ -386,6 +386,8 @@ public:
   boolean match(const BITSTRING& other_value, boolean legacy = FALSE) const;
   const BITSTRING& valueof() const;
 
+  const BITSTRING_template to_present() const;
+
   int lengthof() const;
 
   void set_type(template_sel template_type, unsigned int list_length = 0);

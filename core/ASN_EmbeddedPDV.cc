@@ -1355,6 +1355,49 @@ EMBEDDED_PDV_identification EMBEDDED_PDV_identification_template::valueof() cons
   return ret_val;
 }
 
+const EMBEDDED_PDV_identification_template EMBEDDED_PDV_identification_template::to_present() const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    return EMBEDDED_PDV_identification_template(ANY_VALUE);
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    EMBEDDED_PDV_identification_template result;
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    return result; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    EMBEDDED_PDV_identification_template result(*this);
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    return result; }
+  }
+}
+
 EMBEDDED_PDV_identification_template& EMBEDDED_PDV_identification_template::list_item(unsigned int list_index) const
 {
   if (template_selection != VALUE_LIST && template_selection != COMPLEMENTED_LIST) TTCN_error("Internal error: Accessing a list element of a non-list template of union type EMBEDDED PDV.identification.");
@@ -2373,6 +2416,49 @@ EMBEDDED_PDV_identification_syntaxes EMBEDDED_PDV_identification_syntaxes_templa
   return ret_val;
 }
 
+const EMBEDDED_PDV_identification_syntaxes_template EMBEDDED_PDV_identification_syntaxes_template::to_present() const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    return EMBEDDED_PDV_identification_syntaxes_template(ANY_VALUE);
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    EMBEDDED_PDV_identification_syntaxes_template result;
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    return result; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    EMBEDDED_PDV_identification_syntaxes_template result(*this);
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    return result; }
+  }
+}
+
 void EMBEDDED_PDV_identification_syntaxes_template::set_type(template_sel template_type, unsigned int list_length)
 {
   if (template_type != VALUE_LIST && template_type != COMPLEMENTED_LIST)
@@ -3152,6 +3238,49 @@ EMBEDDED_PDV_identification_context__negotiation EMBEDDED_PDV_identification_con
   ret_val.presentation__context__id() = single_value->field_presentation__context__id.valueof();
   ret_val.transfer__syntax() = single_value->field_transfer__syntax.valueof();
   return ret_val;
+}
+
+const EMBEDDED_PDV_identification_context__negotiation_template EMBEDDED_PDV_identification_context__negotiation_template::to_present() const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    return EMBEDDED_PDV_identification_context__negotiation_template(ANY_VALUE);
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    EMBEDDED_PDV_identification_context__negotiation_template result;
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    return result; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    EMBEDDED_PDV_identification_context__negotiation_template result(*this);
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    return result; }
+  }
 }
 
 void EMBEDDED_PDV_identification_context__negotiation_template::set_type(template_sel template_type, unsigned int list_length)
@@ -4163,6 +4292,49 @@ EMBEDDED_PDV EMBEDDED_PDV_template::valueof() const
   else ret_val.data__value__descriptor() = single_value->field_data__value__descriptor.valueof();
   ret_val.data__value() = single_value->field_data__value.valueof();
   return ret_val;
+}
+
+const EMBEDDED_PDV_template EMBEDDED_PDV_template::to_present() const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    return EMBEDDED_PDV_template(ANY_VALUE);
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    EMBEDDED_PDV_template result;
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    return result; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    EMBEDDED_PDV_template result(*this);
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    return result; }
+  }
 }
 
 void EMBEDDED_PDV_template::set_type(template_sel template_type, unsigned int list_length)

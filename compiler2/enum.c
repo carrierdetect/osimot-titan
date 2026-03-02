@@ -1674,6 +1674,52 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "return single_value;\n"
     "}\n\n", enum_type, name, dispname);
 
+  /* present conversion */
+  def = mputprintf(def, "const %s_template to_present() const;\n", name);
+
+  src = mputprintf(src, "const %s_template %s_template::to_present() const\n"
+    "{\n"
+    "switch (template_selection) {\n"
+    "case ANY_OR_OMIT:\n"
+    "return %s_template(ANY_VALUE);\n"
+    "case VALUE_LIST:\n"
+    "case COMPLEMENTED_LIST:\n"
+    "case CONJUNCTION_MATCH: {\n"
+    "unsigned int nof_items = 0;\n"
+    "for (unsigned int i = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "++nof_items;\n"
+    "}\n"
+    "}\n"
+    "if (nof_items == 0) {\n"
+    "TTCN_error(\"Presentness conversion cannot be used on a value list containing only omit values\");\n"
+    "}\n"
+    "if (nof_items == 1) {\n"
+    "for (unsigned int i = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "return value_list.list_value[i].to_present();\n"
+    "}\n"
+    "}\n"
+    "}\n"
+    "%s_template ret_val;\n"
+    "ret_val.set_type(template_selection, nof_items);\n"
+    "for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "ret_val.list_item(j++) = value_list.list_value[i].to_present();\n"
+    "}\n"
+    "}\n"
+    "return ret_val; }\n"
+    "case OMIT_VALUE:\n"
+    "TTCN_error(\"Presentness conversion cannot be used on an omit value\");\n"
+    "default: {\n"
+    "%s_template ret_val(*this);\n"
+    "if (ret_val.is_ifpresent) {\n"
+    "ret_val.is_ifpresent = FALSE;\n"
+    "}\n"
+    "return ret_val; }\n"
+    "}\n"
+    "}\n\n", name, name, name, name, name);
+
   /* value list handling operators */
   def = mputstr
     (def,

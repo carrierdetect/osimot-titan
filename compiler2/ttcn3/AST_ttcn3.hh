@@ -246,7 +246,8 @@ namespace Ttcn {
           };
         };
       } ff; ///< field or function
-      Value *arp; ///< value of the index, used by ARRAY_REF
+      Value *arp; ///< value of the index (in case of ARRAY_REF) / result of conversion (in case of VALUE_CONV)
+      Template* templ; ///< result of conversion, used by PRESENT_CONV
     } u;
     /** Copy constructor for clone() only */
     FieldOrArrayRef(const FieldOrArrayRef& p);
@@ -267,6 +268,9 @@ namespace Ttcn {
     /** Returns the value.
      * @pre reftype is ARRAY_REF, or else FATAL_ERROR */
     Value* get_val() const;
+    void set_val(Value* p_result);
+    Template* get_templ() const;
+    void set_templ(Template* p_result);
     ParsedActualParameters* get_parsed_pars() const;
     ActualParList* get_actual_par_list() const;
     FormalParList* get_formal_par_list() const;
@@ -338,6 +342,7 @@ namespace Ttcn {
       * Also used when the subreference at the given index can be found deeper in the structured type,
       * by going through one or more embedded fields (i.e. the subreference is a promoted field). */
     void insert_field_name(size_t p_idx, Identifier* p_name);
+    bool has_present_conversion() const;
   };
 
   /**

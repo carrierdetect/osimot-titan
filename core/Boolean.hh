@@ -212,6 +212,8 @@ public:
   boolean match(const BOOLEAN& other_value, boolean legacy = FALSE) const;
   boolean valueof() const;
 
+  const BOOLEAN_template to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   BOOLEAN_template& list_item(unsigned int list_index);
 

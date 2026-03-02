@@ -369,6 +369,8 @@ public:
   boolean match(const OCTETSTRING& other_value, boolean legacy = FALSE) const;
   const OCTETSTRING& valueof() const;
 
+  const OCTETSTRING_template to_present() const;
+
   int lengthof() const;
 
   void set_type(template_sel template_type, unsigned int list_length = 0);

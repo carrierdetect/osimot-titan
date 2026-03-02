@@ -1613,6 +1613,8 @@ public:
   boolean is_value() const;
   VALUE_ARRAY<T_value_type, array_size, index_offset> valueof() const;
 
+  const TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset> to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   TEMPLATE_ARRAY& list_item(unsigned int list_index);
 
@@ -2325,6 +2327,55 @@ valueof() const
     ret_val.array_element(elem_count) =
       single_value.value_elements[elem_count]->valueof();
   return ret_val;
+}
+
+template <typename T_value_type, typename T_template_type,
+          unsigned int array_size, int index_offset>
+const TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset>
+  TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset>::to_present() const
+{
+  TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset> result;
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    result = TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset>(ANY_VALUE);
+    break;
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    break; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    result = *this;
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    break; }
+  }
+  result.copy_length_restriction(length_restriction_type, length_restriction);
+  return result;
 }
 
 template <typename T_value_type, typename T_template_type,

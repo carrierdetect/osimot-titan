@@ -105,6 +105,9 @@ namespace Ttcn {
   FieldOrArrayRef::FieldOrArrayRef(bool p_present_conv)
     : Node(), Location(), ref_type(p_present_conv ? PRESENT_CONV : VALUE_CONV)
   {
+    if (p_present_conv) {
+      u.templ = NULL;
+    }
   }
 
   FieldOrArrayRef::FieldOrArrayRef(Identifier *p_id,
@@ -139,6 +142,9 @@ namespace Ttcn {
       break;
     case ARRAY_REF:
       delete u.arp;
+      break;
+    case PRESENT_CONV:
+      delete u.templ;
       break;
     default:
       FATAL_ERROR("FieldOrArrayRef::~FieldOrArrayRef()");
@@ -188,6 +194,27 @@ namespace Ttcn {
   {
     if (ref_type != ARRAY_REF) FATAL_ERROR("FieldOrArrayRef::get_val()");
     return u.arp;
+  }
+
+  void FieldOrArrayRef::set_val(Value* p_result)
+  {
+
+  }
+
+  Template* FieldOrArrayRef::get_templ() const
+  {
+    if (ref_type != PRESENT_CONV) {
+      FATAL_ERROR("FieldOrArrayRef::get_templ()");
+    }
+    return u.templ;
+  }
+
+  void FieldOrArrayRef::set_templ(Template* p_result)
+  {
+    if (ref_type != PRESENT_CONV) {
+      FATAL_ERROR("FieldOrArrayRef::get_templ()");
+    }
+    u.templ = p_result;
   }
   
   ParsedActualParameters* FieldOrArrayRef::get_parsed_pars() const
@@ -264,6 +291,9 @@ namespace Ttcn {
       str += '[';
       str += u.arp->get_stringRepr();
       str += ']';
+      break;
+    case PRESENT_CONV:
+      str += ".present";
       break;
     default:
       str += "<unknown sub-reference>";
@@ -430,7 +460,8 @@ namespace Ttcn {
       if (type) type = type->get_type_refd_last();
       //  type changes inside the loop; need to recompute "last" every time.
       FieldOrArrayRef *ref = refs[i];
-      if (ref->get_type() == FieldOrArrayRef::FIELD_REF) {
+      switch (ref->get_type()) {
+      case FieldOrArrayRef::FIELD_REF: {
         // Write a call to the field accessor method.
         // Fields of the anytype get a special prefix; see also:
         // Template::generate_code_init_se, TypeConv::gen_conv_func_choice_anytype,
@@ -481,7 +512,8 @@ namespace Ttcn {
             }
           }
         }
-      } else if (ref->get_type() == FieldOrArrayRef::FUNCTION_REF) {
+        break; }
+      case FieldOrArrayRef::FUNCTION_REF: {
         if (type == NULL) {
           FATAL_ERROR("FieldOrArrayRefs::generate_code");
         }
@@ -515,10 +547,11 @@ namespace Ttcn {
             type->get_genname_value(ref_scope).c_str(), prev_expr);
           Free(prev_expr);
         }
-      } else {
+        break; }
+      case FieldOrArrayRef::ARRAY_REF: {
         // Generate code for array reference.
         Value* v = ref->get_val();
-        Type * pt = v->get_expr_governor_last();
+        Common::Type* pt = v->get_expr_governor_last();
         // If the value is indexed with an array or record of then generate
         // the indexes of the array or record of into the code, one by one.
         if (pt->get_typetype() == Type::T_ARRAY || pt->get_typetype() == Type::T_SEQOF) {
@@ -554,7 +587,13 @@ namespace Ttcn {
             type = 0;
           } // switch
         } // if (type)
-      } // if (ref->get_type)
+        break; }
+      case FieldOrArrayRef::PRESENT_CONV:
+        expr->expr = mputstr(expr->expr, ".to_present()");
+        break;
+      default:
+        FATAL_ERROR("FieldOrArrayRefs::generate_code()");
+      } // switch (ref->get_type)
     } // next reference
   }
 
@@ -579,6 +618,16 @@ namespace Ttcn {
     ref->set_my_scope(my_scope);
     refs.insert(ref, p_idx);
     set_fullname(get_fullname());
+  }
+
+  bool FieldOrArrayRefs::has_present_conversion() const
+  {
+    for (size_t i = 0; i < refs.size(); ++i) {
+      if (refs[i]->get_type() == FieldOrArrayRef::PRESENT_CONV) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // =================================
@@ -1046,7 +1095,7 @@ namespace Ttcn {
         // there could be class objects in the subreferences, which would change
         // the type of the last assignment
         Type* type = ass->get_Type();
-        if (type->get_field_type(&subrefs, Common::Type::EXPECTED_DYNAMIC_VALUE) != NULL) {
+        if (type->get_field_type(&subrefs, Common::Type::EXPECTED_DYNAMIC_VALUE, NULL, false) != NULL) {
           // subrefs are valid
           // TODO: EXPECTED_DYNAMIC_VALUE in all cases?
           for (size_t i = 0; i < subrefs.get_nof_refs(); ++i) {
@@ -1077,6 +1126,8 @@ namespace Ttcn {
               if (type->is_structured_type()) {
                 type = type->get_ofType();
               }
+              break;
+            default:
               break;
             }
           }
@@ -1147,7 +1198,7 @@ namespace Ttcn {
     }
     FieldOrArrayRefs *t_subrefs = get_subrefs();
     Type *ret_val = t_ass->get_Type()->get_field_type(t_subrefs,
-      Type::EXPECTED_DYNAMIC_VALUE);
+      Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
     if (ret_val && t_subrefs && t_subrefs->refers_to_string_element()) {
       error("Reference to a string element of type `%s' cannot be used in "
         "this context", ret_val->get_typename().c_str());
@@ -1415,7 +1466,7 @@ namespace Ttcn {
     if (subrefs.has_function_ref()) {
       Common::Assignment* last_method = NULL;
       Type* field_type = ass->get_Type()->get_field_type(&subrefs,
-        Common::Type::EXPECTED_DYNAMIC_VALUE, NULL, false, &last_method);
+        Common::Type::EXPECTED_DYNAMIC_VALUE, NULL, true, false, &last_method);
       if (field_type != NULL &&
           field_type->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
         return false;
@@ -1752,7 +1803,7 @@ namespace Ttcn {
     
     Common::Assignment* last_method = NULL;
     Type* field_type = refd_gov->get_field_type(t_subrefs,
-      Common::Type::EXPECTED_DYNAMIC_VALUE, NULL, false, &last_method);
+      Common::Type::EXPECTED_DYNAMIC_VALUE, NULL, true, false, &last_method);
     if (field_type != NULL && t_subrefs->has_function_ref() &&
         field_type->get_type_refd_last()->get_typetype() == Common::Type::T_CLASS) {
       // If the reference contains a class method call, then the end result is a temporary
@@ -4465,7 +4516,7 @@ namespace Ttcn {
           for (size_t qi=0; qi<nof_qualifiers; qi++) {
             Qualifier* act_qual = const_cast<Qualifier*>(act_attr->get_attribQualifiers()->get_qualifier(qi));
             act_qual->set_my_scope(p_scope);
-            Type* field_type = p_type->get_field_type(act_qual, Type::EXPECTED_CONSTANT);
+            Type* field_type = p_type->get_field_type(act_qual, Type::EXPECTED_CONSTANT, NULL, false);
             if (field_type) {
               dynamic_array<size_t> subrefs_array;
               dynamic_array<Type*> type_array;
@@ -11279,7 +11330,7 @@ namespace Ttcn {
       }
       if (asstype_correct) {
         FieldOrArrayRefs *t_subrefs = ref->get_subrefs();
-        Type *ref_type = ass->get_Type()->get_field_type(t_subrefs, exp_val);
+        Type *ref_type = ass->get_Type()->get_field_type(t_subrefs, exp_val, NULL, is_template);
         if (ref_type) {
           TypeCompatInfo info(actual_par->get_Template()->get_my_scope()->get_scope_mod(),
             type, ref_type, true, false, is_template);

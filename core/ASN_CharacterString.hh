@@ -161,6 +161,7 @@ public:
   CHARACTER_STRING_identification_template& operator=(const CHARACTER_STRING_identification_template& other_value);
   boolean match(const CHARACTER_STRING_identification& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification valueof() const;
+  const CHARACTER_STRING_identification_template to_present() const;
   CHARACTER_STRING_identification_template& list_item(unsigned int list_index) const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_syntaxes_template& syntaxes();
@@ -290,6 +291,7 @@ public:
   CHARACTER_STRING_identification_syntaxes_template& operator=(const CHARACTER_STRING_identification_syntaxes_template& other_value);
   boolean match(const CHARACTER_STRING_identification_syntaxes& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification_syntaxes valueof() const;
+  const CHARACTER_STRING_identification_syntaxes_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_syntaxes_template& list_item(unsigned int list_index) const;
   OBJID_template& abstract();
@@ -411,6 +413,7 @@ public:
   CHARACTER_STRING_identification_context__negotiation_template& operator=(const CHARACTER_STRING_identification_context__negotiation_template& other_value);
   boolean match(const CHARACTER_STRING_identification_context__negotiation& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification_context__negotiation valueof() const;
+  const CHARACTER_STRING_identification_context__negotiation_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_context__negotiation_template& list_item(unsigned int list_index) const;
   INTEGER_template& presentation__context__id();
@@ -539,6 +542,7 @@ public:
   CHARACTER_STRING_template& operator=(const CHARACTER_STRING_template& other_value);
   boolean match(const CHARACTER_STRING& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING valueof() const;
+  const CHARACTER_STRING_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_template& list_item(unsigned int list_index) const;
   CHARACTER_STRING_identification_template& identification();

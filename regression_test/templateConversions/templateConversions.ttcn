@@ -1,0 +1,787 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module templateConversions {
+
+type component CT {}
+
+template boolean t_b1 := *;
+template boolean t_b2 := (true, false, omit);
+template boolean t_b3 := true ifpresent;
+
+template boolean t_b1_p := t_b1.present;
+template boolean t_b2_p := t_b2.present;
+template boolean t_b3_p := t_b3.present;
+
+template boolean t_b1_p_exp := ?;
+template boolean t_b2_p_exp := (true, false);
+template boolean t_b3_p_exp := true;
+
+testcase tc_present_conversion_boolean() runs on CT {
+  if (log2str(t_b1_p) != log2str(t_b1_p_exp)) {
+    setverdict(fail, "#1: ", t_b1_p, ", exp: ", t_b1_p_exp);
+  }
+  if (log2str(t_b2_p) != log2str(t_b2_p_exp)) {
+    setverdict(fail, "#2: ", t_b2_p, ", exp: ", t_b2_p_exp);
+  }
+  if (log2str(t_b3_p) != log2str(t_b3_p_exp)) {
+    setverdict(fail, "#3: ", t_b3_p, ", exp: ", t_b3_p_exp);
+  }
+
+  var template boolean vt1 := *;
+  var template boolean vt2 := (true, false, omit);
+  var template boolean vt3 := true ifpresent;
+
+  var template boolean vt1_p := vt1.present;
+  var template boolean vt2_p := vt2.present;
+  var template boolean vt3_p := vt3.present;
+
+  var template boolean vt1_p_exp := ?;
+  var template boolean vt2_p_exp := (true, false);
+  var template boolean vt3_p_exp := true;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template integer t_i1 := *;
+template integer t_i2 := (1, 2, omit, (4..6));
+template integer t_i3 := 3 ifpresent;
+
+template integer t_i1_p := t_i1.present;
+template integer t_i2_p := t_i2.present;
+template integer t_i3_p := t_i3.present;
+
+template integer t_i1_p_exp := ?;
+template integer t_i2_p_exp := (1, 2, (4..6));
+template integer t_i3_p_exp := 3;
+
+testcase tc_present_conversion_integer() runs on CT {
+  if (log2str(t_i1_p) != log2str(t_i1_p_exp)) {
+    setverdict(fail, "#1: ", t_i1_p, ", exp: ", t_i1_p_exp);
+  }
+  if (log2str(t_i2_p) != log2str(t_i2_p_exp)) {
+    setverdict(fail, "#2: ", t_i2_p, ", exp: ", t_i2_p_exp);
+  }
+  if (log2str(t_i3_p) != log2str(t_i3_p_exp)) {
+    setverdict(fail, "#3: ", t_i3_p, ", exp: ", t_i3_p_exp);
+  }
+
+  var template integer vt1 := *;
+  var template integer vt2 := (1, 2, omit, (4..6));
+  var template integer vt3 := 3 ifpresent;
+
+  var template integer vt1_p := vt1.present;
+  var template integer vt2_p := vt2.present;
+  var template integer vt3_p := vt3.present;
+
+  var template integer vt1_p_exp := ?;
+  var template integer vt2_p_exp := (1, 2, (4..6));
+  var template integer vt3_p_exp := 3;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template float t_f1 := *;
+template float t_f2 := (1.4, 2.88, omit, (4.0..67.89));
+template float t_f3 := 3.14 ifpresent;
+
+template float t_f1_p := t_f1.present;
+template float t_f2_p := t_f2.present;
+template float t_f3_p := t_f3.present;
+
+template float t_f1_p_exp := ?;
+template float t_f2_p_exp := (1.4, 2.88, (4.0..67.89));
+template float t_f3_p_exp := 3.14;
+
+testcase tc_present_conversion_float() runs on CT {
+  if (log2str(t_f1_p) != log2str(t_f1_p_exp)) {
+    setverdict(fail, "#1: ", t_f1_p, ", exp: ", t_f1_p_exp);
+  }
+  if (log2str(t_f2_p) != log2str(t_f2_p_exp)) {
+    setverdict(fail, "#2: ", t_f2_p, ", exp: ", t_f2_p_exp);
+  }
+  if (log2str(t_f3_p) != log2str(t_f3_p_exp)) {
+    setverdict(fail, "#3: ", t_f3_p, ", exp: ", t_f3_p_exp);
+  }
+
+  var template float vt1 := *;
+  var template float vt2 := (1.4, 2.88, omit, (4.0..67.89));
+  var template float vt3 := 3.14 ifpresent;
+
+  var template float vt1_p := vt1.present;
+  var template float vt2_p := vt2.present;
+  var template float vt3_p := vt3.present;
+
+  var template float vt1_p_exp := ?;
+  var template float vt2_p_exp := (1.4, 2.88, (4.0..67.89));
+  var template float vt3_p_exp := 3.14;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template bitstring t_bs1 := * length (3);
+template bitstring t_bs2 := (omit, '101'B, '1110'B);
+template bitstring t_bs3 := '1001'B ifpresent;
+
+template bitstring t_bs1_p := t_bs1.present;
+template bitstring t_bs2_p := t_bs2.present;
+template bitstring t_bs3_p := t_bs3.present;
+
+template bitstring t_bs1_p_exp := ? length (3);
+template bitstring t_bs2_p_exp := ('101'B, '1110'B);
+template bitstring t_bs3_p_exp := '1001'B;
+
+testcase tc_present_conversion_bitstring() runs on CT {
+  if (log2str(t_bs1_p) != log2str(t_bs1_p_exp)) {
+    setverdict(fail, "#1: ", t_bs1_p, ", exp: ", t_bs1_p_exp);
+  }
+  if (log2str(t_bs2_p) != log2str(t_bs2_p_exp)) {
+    setverdict(fail, "#2: ", t_bs2_p, ", exp: ", t_bs2_p_exp);
+  }
+  if (log2str(t_bs3_p) != log2str(t_bs3_p_exp)) {
+    setverdict(fail, "#3: ", t_bs3_p, ", exp: ", t_bs3_p_exp);
+  }
+
+  var template bitstring vt1 := * length (3);
+  var template bitstring vt2 := (omit, '101'B, '1110'B);
+  var template bitstring vt3 := '1001'B ifpresent;
+
+  var template bitstring vt1_p := vt1.present;
+  var template bitstring vt2_p := vt2.present;
+  var template bitstring vt3_p := vt3.present;
+
+  var template bitstring vt1_p_exp := ? length (3);
+  var template bitstring vt2_p_exp := ('101'B, '1110'B);
+  var template bitstring vt3_p_exp := '1001'B;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template hexstring t_hs1 := * length (2..6);
+template hexstring t_hs2 := (omit, '112A'H);
+template hexstring t_hs3 := 'B12'H ifpresent;
+
+template hexstring t_hs1_p := t_hs1.present;
+template hexstring t_hs2_p := t_hs2.present;
+template hexstring t_hs3_p := t_hs3.present;
+
+template hexstring t_hs1_p_exp := ? length (2..6);
+template hexstring t_hs2_p_exp := '112A'H;
+template hexstring t_hs3_p_exp := 'B12'H;
+
+testcase tc_present_conversion_hexstring() runs on CT {
+  if (log2str(t_hs1_p) != log2str(t_hs1_p_exp)) {
+    setverdict(fail, "#1: ", t_hs1_p, ", exp: ", t_hs1_p_exp);
+  }
+  if (log2str(t_hs2_p) != log2str(t_hs2_p_exp)) {
+    setverdict(fail, "#2: ", t_hs2_p, ", exp: ", t_hs2_p_exp);
+  }
+  if (log2str(t_hs3_p) != log2str(t_hs3_p_exp)) {
+    setverdict(fail, "#3: ", t_hs3_p, ", exp: ", t_hs3_p_exp);
+  }
+
+  var template hexstring vt1 := * length (2..6);
+  var template hexstring vt2 := (omit, '112A'H);
+  var template hexstring vt3 := 'B12'H ifpresent;
+
+  var template hexstring vt1_p := vt1.present;
+  var template hexstring vt2_p := vt2.present;
+  var template hexstring vt3_p := vt3.present;
+
+  var template hexstring vt1_p_exp := ? length (2..6);
+  var template hexstring vt2_p_exp := '112A'H;
+  var template hexstring vt3_p_exp := 'B12'H;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template octetstring t_os1 := * length (2..infinity);
+template octetstring t_os2 := ('12AB'O, omit, '34CD'O, omit, omit);
+template octetstring t_os3 := 'BEEF'O ifpresent;
+
+template octetstring t_os1_p := t_os1.present;
+template octetstring t_os2_p := t_os2.present;
+template octetstring t_os3_p := t_os3.present;
+
+template octetstring t_os1_p_exp := ? length (2..infinity);
+template octetstring t_os2_p_exp := ('12AB'O, '34CD'O);
+template octetstring t_os3_p_exp := 'BEEF'O;
+
+testcase tc_present_conversion_octetstring() runs on CT {
+  if (log2str(t_os1_p) != log2str(t_os1_p_exp)) {
+    setverdict(fail, "#1: ", t_os1_p, ", exp: ", t_os1_p_exp);
+  }
+  if (log2str(t_os2_p) != log2str(t_os2_p_exp)) {
+    setverdict(fail, "#2: ", t_os2_p, ", exp: ", t_os2_p_exp);
+  }
+  if (log2str(t_os3_p) != log2str(t_os3_p_exp)) {
+    setverdict(fail, "#3: ", t_os3_p, ", exp: ", t_os3_p_exp);
+  }
+
+  var template octetstring vt1 := * length (2..infinity);
+  var template octetstring vt2 := ('12AB'O, omit, '34CD'O, omit, omit);
+  var template octetstring vt3 := 'BEEF'O ifpresent;
+
+  var template octetstring vt1_p := vt1.present;
+  var template octetstring vt2_p := vt2.present;
+  var template octetstring vt3_p := vt3.present;
+
+  var template octetstring vt1_p_exp := ? length (2..infinity);
+  var template octetstring vt2_p_exp := ('12AB'O, '34CD'O);
+  var template octetstring vt3_p_exp := 'BEEF'O;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template charstring t_cs1 := *;
+template charstring t_cs2 := ("ab", "cd", omit, ("e".."g"));
+template charstring t_cs3 := "xyz" ifpresent;
+
+template charstring t_cs1_p := t_cs1.present;
+template charstring t_cs2_p := t_cs2.present;
+template charstring t_cs3_p := t_cs3.present;
+
+template charstring t_cs1_p_exp := ?;
+template charstring t_cs2_p_exp := ("ab", "cd", ("e".."g"));
+template charstring t_cs3_p_exp := "xyz";
+
+testcase tc_present_conversion_charstring() runs on CT {
+  if (log2str(t_cs1_p) != log2str(t_cs1_p_exp)) {
+    setverdict(fail, "#1: ", t_cs1_p, ", exp: ", t_cs1_p_exp);
+  }
+  if (log2str(t_cs2_p) != log2str(t_cs2_p_exp)) {
+    setverdict(fail, "#2: ", t_cs2_p, ", exp: ", t_cs2_p_exp);
+  }
+  if (log2str(t_cs3_p) != log2str(t_cs3_p_exp)) {
+    setverdict(fail, "#3: ", t_cs3_p, ", exp: ", t_cs3_p_exp);
+  }
+
+  var template charstring vt1 := *;
+  var template charstring vt2 := ("ab", "cd", omit, ("e".."g"));
+  var template charstring vt3 := "xyz" ifpresent;
+
+  var template charstring vt1_p := vt1.present;
+  var template charstring vt2_p := vt2.present;
+  var template charstring vt3_p := vt3.present;
+
+  var template charstring vt1_p_exp := ?;
+  var template charstring vt2_p_exp := ("ab", "cd", ("e".."g"));
+  var template charstring vt3_p_exp := "xyz";
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template universal charstring t_ucs1 := * length (0..infinity);
+template universal charstring t_ucs2 := ("abc", omit, (char(0,0,1,0)..char(0,0,1,255)));
+template universal charstring t_ucs3 := pattern "ab??x" ifpresent;
+
+template universal charstring t_ucs1_p := t_ucs1.present;
+template universal charstring t_ucs2_p := t_ucs2.present;
+template universal charstring t_ucs3_p := t_ucs3.present;
+
+template universal charstring t_ucs1_p_exp := ? length (0..infinity);
+template universal charstring t_ucs2_p_exp := ("abc", (char(0,0,1,0)..char(0,0,1,255)));
+template universal charstring t_ucs3_p_exp := pattern "ab??x";
+
+testcase tc_present_conversion_universal_charstring() runs on CT {
+  if (log2str(t_ucs1_p) != log2str(t_ucs1_p_exp)) {
+    setverdict(fail, "#1: ", t_ucs1_p, ", exp: ", t_ucs1_p_exp);
+  }
+  if (log2str(t_ucs2_p) != log2str(t_ucs2_p_exp)) {
+    setverdict(fail, "#2: ", t_ucs2_p, ", exp: ", t_ucs2_p_exp);
+  }
+  if (log2str(t_ucs3_p) != log2str(t_ucs3_p_exp)) {
+    setverdict(fail, "#3: ", t_ucs3_p, ", exp: ", t_ucs3_p_exp);
+  }
+
+  var template universal charstring vt1 := * length (0..infinity);
+  var template universal charstring vt2 := ("abc", omit, (char(0,0,1,0)..char(0,0,1,255)));
+  var template universal charstring vt3 := pattern "ab??x" ifpresent;
+
+  var template universal charstring vt1_p := vt1.present;
+  var template universal charstring vt2_p := vt2.present;
+  var template universal charstring vt3_p := vt3.present;
+
+  var template universal charstring vt1_p_exp := ? length (0..infinity);
+  var template universal charstring vt2_p_exp := ("abc", (char(0,0,1,0)..char(0,0,1,255)));
+  var template universal charstring vt3_p_exp := pattern "ab??x";
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+template verdicttype t_vt1 := *;
+template verdicttype t_vt2 := (pass, fail, omit);
+template verdicttype t_vt3 := error ifpresent;
+
+template verdicttype t_vt1_p := t_vt1.present;
+template verdicttype t_vt2_p := t_vt2.present;
+template verdicttype t_vt3_p := t_vt3.present;
+
+template verdicttype t_vt1_p_exp := ?;
+template verdicttype t_vt2_p_exp := (pass, fail);
+template verdicttype t_vt3_p_exp := error;
+
+testcase tc_present_conversion_verdicttype() runs on CT {
+  if (log2str(t_vt1_p) != log2str(t_vt1_p_exp)) {
+    setverdict(fail, "#1: ", t_vt1_p, ", exp: ", t_vt1_p_exp);
+  }
+  if (log2str(t_vt2_p) != log2str(t_vt2_p_exp)) {
+    setverdict(fail, "#2: ", t_vt2_p, ", exp: ", t_vt2_p_exp);
+  }
+  if (log2str(t_vt3_p) != log2str(t_vt3_p_exp)) {
+    setverdict(fail, "#3: ", t_vt3_p, ", exp: ", t_vt3_p_exp);
+  }
+
+  var template verdicttype vt1 := *;
+  var template verdicttype vt2 := (pass, fail, omit);
+  var template verdicttype vt3 := error ifpresent;
+
+  var template verdicttype vt1_p := vt1.present;
+  var template verdicttype vt2_p := vt2.present;
+  var template verdicttype vt3_p := vt3.present;
+
+  var template verdicttype vt1_p_exp := ?;
+  var template verdicttype vt2_p_exp := (pass, fail);
+  var template verdicttype vt3_p_exp := error;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type enumerated Enum { e1, e2, e3 };
+
+template Enum t_e1 := *;
+template Enum t_e2 := (e1, e3);
+template Enum t_e3 := e2 ifpresent;
+
+template Enum t_e1_p := t_e1.present;
+template Enum t_e2_p := t_e2.present;
+template Enum t_e3_p := t_e3.present;
+
+template Enum t_e1_p_exp := ?;
+template Enum t_e2_p_exp := (e1, e3);
+template Enum t_e3_p_exp := e2;
+
+testcase tc_present_conversion_enum() runs on CT {
+  if (log2str(t_e1_p) != log2str(t_e1_p_exp)) {
+    setverdict(fail, "#1: ", t_e1_p, ", exp: ", t_e1_p_exp);
+  }
+  if (log2str(t_e2_p) != log2str(t_e2_p_exp)) {
+    setverdict(fail, "#2: ", t_e2_p, ", exp: ", t_e2_p_exp);
+  }
+  if (log2str(t_e3_p) != log2str(t_e3_p_exp)) {
+    setverdict(fail, "#3: ", t_e3_p, ", exp: ", t_e3_p_exp);
+  }
+
+  var template Enum vt1 := *;
+  var template Enum vt2 := (e1, e3);
+  var template Enum vt3 := e2 ifpresent;
+
+  var template Enum vt1_p := vt1.present;
+  var template Enum vt2_p := vt2.present;
+  var template Enum vt3_p := vt3.present;
+
+  var template Enum vt1_p_exp := ?;
+  var template Enum vt2_p_exp := (e1, e3);
+  var template Enum vt3_p_exp := e2;
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+template Rec t_rec1 := *;
+template Rec t_rec2 := ( { 1, "a" }, omit, { 2, "xy" } );
+template Rec t_rec3 := { num := ?, str := * } ifpresent;
+
+template Rec t_rec1_p := t_rec1.present;
+template Rec t_rec2_p := t_rec2.present;
+template Rec t_rec3_p := t_rec3.present;
+
+template Rec t_rec1_p_exp := ?;
+template Rec t_rec2_p_exp := ( { 1, "a" }, { 2, "xy" } );
+template Rec t_rec3_p_exp := { num := ?, str := * };
+
+testcase tc_present_conversion_record() runs on CT {
+  if (log2str(t_rec1_p) != log2str(t_rec1_p_exp)) {
+    setverdict(fail, "#1: ", t_rec1_p, ", exp: ", t_rec1_p_exp);
+  }
+  if (log2str(t_rec2_p) != log2str(t_rec2_p_exp)) {
+    setverdict(fail, "#2: ", t_rec2_p, ", exp: ", t_rec2_p_exp);
+  }
+  if (log2str(t_rec3_p) != log2str(t_rec3_p_exp)) {
+    setverdict(fail, "#3: ", t_rec3_p, ", exp: ", t_rec3_p_exp);
+  }
+
+  var template Rec vt1 := *;
+  var template Rec vt2 := ( { 1, "a" }, omit, { 2, "xy" } );
+  var template Rec vt3 := { num := ?, str := * } ifpresent;
+
+  var template Rec vt1_p := vt1.present;
+  var template Rec vt2_p := vt2.present;
+  var template Rec vt3_p := vt3.present;
+
+  var template Rec vt1_p_exp := ?;
+  var template Rec vt2_p_exp := ( { 1, "a" }, { 2, "xy" } );
+  var template Rec vt3_p_exp := { num := ?, str := * };
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type record of integer RoI;
+
+template RoI t_roi1 := * length (1..33);
+template RoI t_roi2 := ( { 1, 2, 3 }, omit, { 2, 4, 6 } );
+template RoI t_roi3 := { 1, 3, 5, 7 } ifpresent;
+
+template RoI t_roi1_p := t_roi1.present;
+template RoI t_roi2_p := t_roi2.present;
+template RoI t_roi3_p := t_roi3.present;
+
+template RoI t_roi1_p_exp := ? length (1..33);
+template RoI t_roi2_p_exp := ( { 1, 2, 3 }, { 2, 4, 6 } );
+template RoI t_roi3_p_exp := { 1, 3, 5, 7 };
+
+testcase tc_present_conversion_record_of() runs on CT {
+  if (log2str(t_roi1_p) != log2str(t_roi1_p_exp)) {
+    setverdict(fail, "#1: ", t_roi1_p, ", exp: ", t_roi1_p_exp);
+  }
+  if (log2str(t_roi2_p) != log2str(t_roi2_p_exp)) {
+    setverdict(fail, "#2: ", t_roi2_p, ", exp: ", t_roi2_p_exp);
+  }
+  if (log2str(t_roi3_p) != log2str(t_roi3_p_exp)) {
+    setverdict(fail, "#3: ", t_roi3_p, ", exp: ", t_roi3_p_exp);
+  }
+
+  var template RoI vt1 := * length (1..33);
+  var template RoI vt2 := ( { 1, 2, 3 }, omit, { 2, 4, 6 } );
+  var template RoI vt3 := { 1, 3, 5, 7 } ifpresent;
+
+  var template RoI vt1_p := vt1.present;
+  var template RoI vt2_p := vt2.present;
+  var template RoI vt3_p := vt3.present;
+
+  var template RoI vt1_p_exp := ? length (1..33);
+  var template RoI vt2_p_exp := ( { 1, 2, 3 }, { 2, 4, 6 } );
+  var template RoI vt3_p_exp := { 1, 3, 5, 7 };
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type integer Arr[3];
+
+template Arr t_arr1 := *;
+template Arr t_arr2 := ( { 1, 2, 3 }, omit, { 2, 4, 6 } );
+template Arr t_arr3 := { 1, 3, 5 } ifpresent;
+
+template Arr t_arr1_p := t_arr1.present;
+template Arr t_arr2_p := t_arr2.present;
+template Arr t_arr3_p := t_arr3.present;
+
+template Arr t_arr1_p_exp := ?;
+template Arr t_arr2_p_exp := ( { 1, 2, 3 }, { 2, 4, 6 } );
+template Arr t_arr3_p_exp := { 1, 3, 5 };
+
+testcase tc_present_conversion_array() runs on CT {
+  if (log2str(t_arr1_p) != log2str(t_arr1_p_exp)) {
+    setverdict(fail, "#1: ", t_arr1_p, ", exp: ", t_arr1_p_exp);
+  }
+  if (log2str(t_arr2_p) != log2str(t_arr2_p_exp)) {
+    setverdict(fail, "#2: ", t_arr2_p, ", exp: ", t_arr2_p_exp);
+  }
+  if (log2str(t_arr3_p) != log2str(t_arr3_p_exp)) {
+    setverdict(fail, "#3: ", t_arr3_p, ", exp: ", t_arr3_p_exp);
+  }
+
+  var template Arr vt1 := *;
+  var template Arr vt2 := ( { 1, 2, 3 }, omit, { 2, 4, 6 } );
+  var template Arr vt3 := { 1, 3, 5 } ifpresent;
+
+  var template Arr vt1_p := vt1.present;
+  var template Arr vt2_p := vt2.present;
+  var template Arr vt3_p := vt3.present;
+
+  var template Arr vt1_p_exp := ?;
+  var template Arr vt2_p_exp := ( { 1, 2, 3 }, { 2, 4, 6 } );
+  var template Arr vt3_p_exp := { 1, 3, 5 };
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type union Uni {
+  integer num,
+  charstring str
+}
+
+template Uni t_uni1 := *;
+template Uni t_uni2 := ( { num := 3 }, omit, { str := "xy" } );
+template Uni t_uni3 := { num := (1..3) } ifpresent;
+
+template Uni t_uni1_p := t_uni1.present;
+template Uni t_uni2_p := t_uni2.present;
+template Uni t_uni3_p := t_uni3.present;
+
+template Uni t_uni1_p_exp := ?;
+template Uni t_uni2_p_exp := ( { num := 3 }, { str := "xy" } );
+template Uni t_uni3_p_exp := { num := (1..3) };
+
+testcase tc_present_conversion_union() runs on CT {
+  if (log2str(t_uni1_p) != log2str(t_uni1_p_exp)) {
+    setverdict(fail, "#1: ", t_uni1_p, ", exp: ", t_uni1_p_exp);
+  }
+  if (log2str(t_uni2_p) != log2str(t_uni2_p_exp)) {
+    setverdict(fail, "#2: ", t_uni2_p, ", exp: ", t_uni2_p_exp);
+  }
+  if (log2str(t_uni3_p) != log2str(t_uni3_p_exp)) {
+    setverdict(fail, "#3: ", t_uni3_p, ", exp: ", t_uni3_p_exp);
+  }
+
+  var template Uni vt1 := *;
+  var template Uni vt2 := ( { num := 3 }, omit, { str := "xy" } );
+  var template Uni vt3 := { num := (1..3) } ifpresent;
+
+  var template Uni vt1_p := vt1.present;
+  var template Uni vt2_p := vt2.present;
+  var template Uni vt3_p := vt3.present;
+
+  var template Uni vt1_p_exp := ?;
+  var template Uni vt2_p_exp := ( { num := 3 }, { str := "xy" } );
+  var template Uni vt3_p_exp := { num := (1..3) };
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+type record EmptyRec { }
+
+template EmptyRec t_erec1 := *;
+template EmptyRec t_erec2 := ( { }, omit);
+template EmptyRec t_erec3 := { } ifpresent;
+
+template EmptyRec t_erec1_p := t_erec1.present;
+template EmptyRec t_erec2_p := t_erec2.present;
+template EmptyRec t_erec3_p := t_erec3.present;
+
+template EmptyRec t_erec1_p_exp := ?;
+template EmptyRec t_erec2_p_exp := { };
+template EmptyRec t_erec3_p_exp := { };
+
+testcase tc_present_conversion_empty_record() runs on CT {
+  if (log2str(t_erec1_p) != log2str(t_erec1_p_exp)) {
+    setverdict(fail, "#1: ", t_erec1_p, ", exp: ", t_erec1_p_exp);
+  }
+  if (log2str(t_erec2_p) != log2str(t_erec2_p_exp)) {
+    setverdict(fail, "#2: ", t_erec2_p, ", exp: ", t_erec2_p_exp);
+  }
+  if (log2str(t_erec3_p) != log2str(t_erec3_p_exp)) {
+    setverdict(fail, "#3: ", t_erec3_p, ", exp: ", t_erec3_p_exp);
+  }
+
+  var template EmptyRec vt1 := *;
+  var template EmptyRec vt2 := ( { }, omit );
+  var template EmptyRec vt3 := { } ifpresent;
+
+  var template EmptyRec vt1_p := vt1.present;
+  var template EmptyRec vt2_p := vt2.present;
+  var template EmptyRec vt3_p := vt3.present;
+
+  var template EmptyRec vt1_p_exp := ?;
+  var template EmptyRec vt2_p_exp := { };
+  var template EmptyRec vt3_p_exp := { };
+  
+  if (log2str(vt1_p) != log2str(vt1_p_exp)) {
+    setverdict(fail, "#4: ", vt1_p, ", exp: ", vt1_p_exp);
+  }
+  if (log2str(vt2_p) != log2str(vt2_p_exp)) {
+    setverdict(fail, "#5: ", vt2_p, ", exp: ", vt2_p_exp);
+  }
+  if (log2str(vt3_p) != log2str(vt3_p_exp)) {
+    setverdict(fail, "#6: ", vt3_p, ", exp: ", vt3_p_exp);
+  }
+  setverdict(pass);
+}
+
+testcase tc_present_conversion_negtest() runs on CT {
+  var template integer vt1 := omit;
+  
+  @try {
+    var template integer vt2 := vt1.present;
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Presentness conversion cannot be used on an omit value";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#1: ", match(msg, vt_msg));
+    }
+  }
+  
+  var template charstring vt3 := (omit, omit);
+  
+  @try {
+    var template charstring vt4 := vt3.present;
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    var template charstring vt_msg := pattern "*Presentness conversion cannot be used on a value list containing only omit values";
+    if (not match(msg, vt_msg)) {
+      setverdict(fail, "#2: ", match(msg, vt_msg));
+    }
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_present_conversion_boolean());
+  execute(tc_present_conversion_integer());
+  execute(tc_present_conversion_float());
+  execute(tc_present_conversion_bitstring());
+  execute(tc_present_conversion_hexstring());
+  execute(tc_present_conversion_octetstring());
+  execute(tc_present_conversion_charstring());
+  execute(tc_present_conversion_universal_charstring());
+  execute(tc_present_conversion_verdicttype());
+  execute(tc_present_conversion_enum());
+  execute(tc_present_conversion_record());
+  execute(tc_present_conversion_record_of());
+  execute(tc_present_conversion_array());
+  execute(tc_present_conversion_union());
+  execute(tc_present_conversion_empty_record());
+  execute(tc_present_conversion_negtest());
+}
+
+}

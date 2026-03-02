@@ -40,6 +40,18 @@ function f() { //^In function definition//
   f1(omit(t_basic_omit), present(t_basic_omit)); //^In function instance// //^In actual parameter list of function// //^In parameter// //Restriction on present operation does not allow usage of omit value//
   f1(omit(t_basic_val), present(t_basic_val));
   f1(omit(t_basic_any), present(t_basic_any)); //^In function instance// //^In actual parameter list of function// //^In parameter// //Restriction on omit operation does not allow usage of any value//
+  
+  var template Rec vt_basic_omit := omit;
+  var template Rec vt_basic_val := { 2, "xy" };
+  var template Rec vt_basic_any := ?;
+
+  var template(omit) Rec vt_omit_omit := omit(vt_basic_omit);
+  var template(omit) Rec vt_omit_val := omit(vt_basic_val);
+  var template(omit) Rec vt_omit_any := omit(vt_basic_any);
+  
+  var template(present) Rec vt_present_omit := present(vt_basic_omit);
+  var template(present) Rec vt_present_val := present(vt_basic_val);
+  var template(present) Rec vt_present_any := present(vt_basic_any);
 }
 
 }

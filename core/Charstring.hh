@@ -525,6 +525,8 @@ public:
   boolean match(const CHARSTRING& other_value, boolean legacy = FALSE) const;
   const CHARSTRING& valueof() const;
 
+  const CHARSTRING_template to_present() const;
+
   int lengthof() const;
 
   void set_type(template_sel template_type, unsigned int list_length = 0);

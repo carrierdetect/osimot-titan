@@ -272,6 +272,8 @@ public:
 
   double valueof() const;
 
+  const FLOAT_template to_present() const;
+
   void log() const;
   void log_match(const FLOAT& match_value, boolean legacy = FALSE) const;
 

@@ -170,6 +170,8 @@ public:
   boolean match(const VERDICTTYPE& other_value, boolean legacy = FALSE) const;
   verdicttype valueof() const;
 
+  const VERDICTTYPE_template to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   VERDICTTYPE_template& list_item(unsigned int list_index);
 

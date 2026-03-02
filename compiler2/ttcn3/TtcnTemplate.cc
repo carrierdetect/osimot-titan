@@ -434,8 +434,8 @@ namespace Ttcn {
     case TEMPLATE_ERROR:
     case TEMPLATE_NOTUSED:
     case OMIT_VALUE:
-    //case ANY_VALUE:
-    //case ANY_OR_OMIT:
+    case ANY_VALUE:
+    case ANY_OR_OMIT:
       break;
     default:
       FATAL_ERROR("Template::Template()");
@@ -1978,17 +1978,30 @@ namespace Ttcn {
         break;
       } // switch
       Ttcn::FieldOrArrayRef *ref=subrefs->get_ref(i);
-      if(ref->get_type() == Ttcn::FieldOrArrayRef::FIELD_REF) {
+      switch (ref->get_type()) {
+      case Ttcn::FieldOrArrayRef::FIELD_REF:
         if (t->get_my_governor()->get_type_refd_last()->get_typetype() == 
             Type::T_OPENTYPE) {
           // allow the alternatives of open types as both lower and upper identifiers
           ref->set_field_name_to_lowercase();
         }
-        t=t->get_refd_field_template(*ref->get_id(), *ref, usedInIsbound,
-            refch, silent);
+        t = t->get_refd_field_template(*ref->get_id(), *ref, usedInIsbound, refch, silent);
+        break;
+      case Ttcn::FieldOrArrayRef::ARRAY_REF:
+        t = t->get_refd_array_template(ref->get_val(), usedInIsbound, refch, silent);
+        break;
+      case Ttcn::FieldOrArrayRef::FUNCTION_REF:
+        // todo
+        break;
+      case Ttcn::FieldOrArrayRef::PRESENT_CONV:
+        t = t->convert_to_present(ref, *ref, silent);
+        break;
+      case Ttcn::FieldOrArrayRef::VALUE_CONV:
+        // todo
+        break;
+      default:
+        FATAL_ERROR("Template::get_refd_sub_template()");
       }
-      else t=t->get_refd_array_template(ref->get_val(), usedInIsbound, refch,
-        silent);
     }
     return t;
   }
@@ -2399,6 +2412,66 @@ namespace Ttcn {
         return 0;
       }
     } else return ret_val;
+  }
+
+  Template* Template::convert_to_present(FieldOrArrayRef* subref, const Location& loc, bool silent)
+  {
+    Template* result = NULL;
+    if (subref != NULL) {
+      result = subref->get_templ();
+    } 
+    if (result != NULL) {
+      return result;
+    }
+    switch (templatetype) {
+    case ANY_OR_OMIT:
+      result = new Template(ANY_VALUE);
+      break;
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case CONJUNCTION_MATCH: {
+      Templates* templ_list = new Templates;
+      for (size_t i = 0; i < u.templates->get_nof_ts(); ++i) {
+        if (u.templates->get_t_byIndex(i)->templatetype != OMIT_VALUE) {
+          Template* list_elem = u.templates->get_t_byIndex(i)->convert_to_present(NULL, loc, silent);
+          if (list_elem == NULL) {
+            delete templ_list;
+            return NULL;
+          }
+          templ_list->add_t(list_elem);
+        }
+      }
+      if (templ_list->get_nof_ts() == 0) {
+        if (!silent) {
+          loc.error("Presentness conversion cannot be used on a %s containing only omit values",
+            get_templatetype_str());
+        }
+        delete templ_list;
+        return NULL;
+      }
+      result = new Template(templatetype, templ_list);
+      break; }
+    case OMIT_VALUE:
+      if (!silent) {
+        loc.error("Presentness conversion cannot be used on an omit value");
+      }
+      return NULL;
+    default:
+      result = clone();
+      if (result->is_ifpresent) {
+        result->is_ifpresent = false;
+      }
+      break;
+    }
+    result->set_fullname(get_fullname() + string(".present"));
+    result->set_my_scope(my_scope);
+    if (length_restriction != NULL && result->length_restriction == NULL) {
+      result->length_restriction = length_restriction->clone();
+    }
+    if (subref != NULL) {
+      subref->set_templ(result);
+    }
+    return result;
   }
 
   bool Template::temps_contains_anyornone_symbol() const
@@ -3687,15 +3760,16 @@ end:
       if (t) {
         ReferenceChain refch(ref, "While checking template restriction");
         t = t->get_field_type(ref->get_subrefs(), Type::EXPECTED_TEMPLATE,
-                              &refch, true);
+                              &refch, true, true);
         if (t) is_optional = false;
       }
     }
+    bool present_conv = ref->get_subrefs()->has_present_conversion();
     switch (tr) {
     case TR_NONE:
-      return TR_NONE;
+      return present_conv ? TR_PRESENT : TR_NONE;
     case TR_OMIT:
-      return TR_OMIT;
+      return present_conv ? TR_VALUE : TR_OMIT;
     case TR_VALUE:
       return is_optional ? TR_OMIT : TR_VALUE;
     case TR_PRESENT:
@@ -5464,7 +5538,8 @@ end:
         // the field reference can be followed
         t = t->u.named_templates->get_nt_byName(*subref->get_id())
           ->get_template();
-      } else {
+      }
+      else if (subref->get_type() == FieldOrArrayRef::ARRAY_REF) {
         // trying to follow an array reference
         if (t->templatetype != TEMPLATE_LIST) break;
         Value *array_index = subref->get_val()->get_value_refd_last();
@@ -5475,6 +5550,9 @@ end:
         if (t->my_governor->get_type_refd_last()->get_typetype() == Type::T_ARRAY)
           index -= t->my_governor->get_type_refd_last()->get_dimension()->get_offset();
         t = t->get_listitem_byIndex((size_t)index);
+      }
+      else {
+        break;
       }
       // the topmost sub-reference was processed
       // it can be erased from the stack
@@ -5488,13 +5566,21 @@ end:
     expr->expr = mputstr(expr->expr, t->get_genname_own(my_scope).c_str());
     while (!refstack.empty()) {
       FieldOrArrayRef *subref = refstack.pop();
-      if (subref->get_type() == FieldOrArrayRef::FIELD_REF) {
+      switch (subref->get_type()) {
+      case FieldOrArrayRef::FIELD_REF:
         expr->expr = mputprintf(expr->expr, ".%s()",
           subref->get_id()->get_name().c_str());
-      } else {
+        break;
+      case FieldOrArrayRef::ARRAY_REF:
         expr->expr = mputc(expr->expr, '[');
         subref->get_val()->generate_code_expr(expr);
         expr->expr = mputc(expr->expr, ']');
+        break;
+      case FieldOrArrayRef::PRESENT_CONV:
+        expr->expr = mputstr(expr->expr, ".to_present()");
+        break;
+      default:
+        FATAL_ERROR("Template::generate_rearrange_init_code_refd");
       }
     }
     return str;

@@ -157,6 +157,8 @@ public:
   boolean match(const DEFAULT& other_value, boolean legacy = FALSE) const;
   Default_Base *valueof() const;
 
+  const DEFAULT_template to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   DEFAULT_template& list_item(unsigned int list_index);
 

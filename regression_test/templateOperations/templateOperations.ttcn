@@ -67,6 +67,17 @@ testcase tc_omit_operation() runs on CT {
   
   f_omit_par(omit(vt_basic_val));
   f_omit_par(-);
+  
+  @try {
+    var template(omit) Rec vt_omit_any := omit(vt_basic_any);
+    setverdict(fail, "#7: expected error");
+  }
+  @catch (msg) {
+    var template charstring msg_templ := pattern "*Restriction `omit' on template of type * violated.";
+    if (not match(msg, msg_templ)) {
+      setverdict(fail, "#7: ", match(msg, msg_templ));
+    }
+  }
   setverdict(pass);
 }
 
@@ -107,6 +118,17 @@ testcase tc_present_operation() runs on CT {
   
   f_present_par(present(vt_basic_val));
   f_present_par(-);
+  
+  @try {
+    var template(present) Rec vt_present_omit := present(vt_basic_omit);
+    setverdict(fail, "#7: expected error");
+  }
+  @catch (msg) {
+    var template charstring msg_templ := pattern "*Restriction `present' on template of type * violated.";
+    if (not match(msg, msg_templ)) {
+      setverdict(fail, "#7: ", match(msg, msg_templ));
+    }
+  }
   setverdict(pass);
 }
 

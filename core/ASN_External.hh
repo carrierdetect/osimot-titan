@@ -147,6 +147,7 @@ public:
   EXTERNAL_identification_template& operator=(const EXTERNAL_identification_template& other_value);
   boolean match(const EXTERNAL_identification& other_value, boolean legacy = FALSE) const;
   EXTERNAL_identification valueof() const;
+  const EXTERNAL_identification_template to_present() const;
   EXTERNAL_identification_template& list_item(unsigned int list_index) const;
   void set_type(template_sel template_type, unsigned int list_length);
   EXTERNAL_identification_syntaxes_template& syntaxes();
@@ -264,6 +265,7 @@ public:
   EXTERNAL_identification_syntaxes_template& operator=(const EXTERNAL_identification_syntaxes_template& other_value);
   boolean match(const EXTERNAL_identification_syntaxes& other_value, boolean legacy = FALSE) const;
   EXTERNAL_identification_syntaxes valueof() const;
+  const EXTERNAL_identification_syntaxes_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EXTERNAL_identification_syntaxes_template& list_item(unsigned int list_index) const;
   OBJID_template& abstract();
@@ -373,6 +375,7 @@ public:
   EXTERNAL_identification_context__negotiation_template& operator=(const EXTERNAL_identification_context__negotiation_template& other_value);
   boolean match(const EXTERNAL_identification_context__negotiation& other_value, boolean legacy = FALSE) const;
   EXTERNAL_identification_context__negotiation valueof() const;
+  const EXTERNAL_identification_context__negotiation_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EXTERNAL_identification_context__negotiation_template& list_item(unsigned int list_index) const;
   INTEGER_template& presentation__context__id();
@@ -504,6 +507,7 @@ public:
   EXTERNAL_template& operator=(const EXTERNAL_template& other_value);
   boolean match(const EXTERNAL& other_value, boolean legacy = FALSE) const;
   EXTERNAL valueof() const;
+  const EXTERNAL_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EXTERNAL_template& list_item(unsigned int list_index) const;
   EXTERNAL_identification_template& identification();

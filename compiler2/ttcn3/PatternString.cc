@@ -147,7 +147,7 @@ namespace Ttcn {
       return;
     Ttcn::FieldOrArrayRefs* t_subrefs = ref->get_subrefs();
     Type* ref_type = ass->get_Type()->get_type_refd_last()->get_field_type(
-      t_subrefs, expected_value);
+      t_subrefs, expected_value, NULL, false);
     Type::typetype_t tt;
     switch (pstr_type) {
       case PatternString::CSTR_PATTERN:

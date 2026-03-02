@@ -2386,7 +2386,7 @@ bool SubType::add_ttcn_single(Value *val, size_t restriction_index)
       if (t->get_typetype()==Type::T_ERROR) return false;
       // if there were subreferences then get the referenced field's type
       if (ref->get_subrefs()) {
-        t = t->get_field_type(ref->get_subrefs(), Type::EXPECTED_CONSTANT);
+        t = t->get_field_type(ref->get_subrefs(), Type::EXPECTED_CONSTANT, NULL, false);
         if ( (t==NULL) || (t->get_typetype()==Type::T_ERROR) ) return false;
         t->chk();
         if (t->get_typetype()==Type::T_ERROR) return false;

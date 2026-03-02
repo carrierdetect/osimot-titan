@@ -110,7 +110,7 @@ bool TypeConv::needs_conv_refd(GovernedSimple *p_val_or_temp)
     Common::Reference *ref = p_val->get_reference();
     if (!ref) FATAL_ERROR("TypeConv::needs_conv_refd()");
     original_type = ref->get_refd_assignment()->get_Type()
-      ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE)
+      ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE, NULL, false)
       ->get_type_refd_last();
     break; }
   default:
@@ -156,7 +156,7 @@ char *TypeConv::gen_conv_code_refd(char *p_str, const char *p_name,
     Common::Reference *ref = p_val->get_reference();
     current_type = p_val->get_my_governor()->get_type_refd_last();
     original_type = ref->get_refd_assignment()->get_Type()
-      ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE)
+      ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE, NULL, false)
       ->get_type_refd_last();
     original_type_genname = original_type->get_genname_value(my_scope);
     current_type_genname = current_type->get_genname_value(my_scope);

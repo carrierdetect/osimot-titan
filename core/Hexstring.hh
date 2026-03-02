@@ -301,6 +301,8 @@ public:
   boolean match(const HEXSTRING& other_value, boolean legacy = FALSE) const;
   const HEXSTRING& valueof() const;
 
+  const HEXSTRING_template to_present() const;
+
   int lengthof() const;
 
   void set_type(template_sel template_type, unsigned int list_length = 0);

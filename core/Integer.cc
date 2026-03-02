@@ -3054,6 +3054,49 @@ INTEGER INTEGER_template::valueof() const
   else return INTEGER(BN_dup(int_val.val.openssl));
 }
 
+const INTEGER_template INTEGER_template::to_present() const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    return INTEGER_template(ANY_VALUE);
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (unsigned int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (unsigned int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+          return value_list.list_value[i].to_present();
+        }
+      }
+    }
+    INTEGER_template result;
+    result.set_type(template_selection, nof_items);
+    for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i].template_selection != OMIT_VALUE) {
+        result.list_item(j++) = value_list.list_value[i].to_present();
+      }
+    }
+    return result; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    INTEGER_template result(*this);
+    if (result.is_ifpresent) {
+      result.is_ifpresent = FALSE;
+    }
+    return result; }
+  }
+}
+
 void INTEGER_template::set_type(template_sel template_type,
   unsigned int list_length)
 {

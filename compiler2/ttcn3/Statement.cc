@@ -3917,7 +3917,7 @@ error:
       // it could be a class object method
       Common::Assignment* last_method = NULL;
       Common::Type* end_type = t_ass->get_Type()->get_field_type(ref_pard->get_subrefs(),
-        Type::EXPECTED_DYNAMIC_VALUE, 0, false, &last_method);
+        Type::EXPECTED_DYNAMIC_VALUE, 0, true, false, &last_method);
       if (end_type == NULL && last_method == NULL) {
         // invalid subreferences (the error has already been reported)
         return;
@@ -10282,7 +10282,7 @@ error:
     Type *var_type = lhs->get_Type();
     FieldOrArrayRefs *subrefs = ref->get_subrefs();
     Type *type =
-      var_type->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE);
+      var_type->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
     if (!type) goto error;
     val->set_my_governor(type);
     type->chk_this_value_ref(val);
@@ -10295,7 +10295,7 @@ error:
         goto error;
       }
       Type *base_type = var_type
-        ->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE);
+        ->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
       // Putting field_id back to subrefs.
       subrefs->add(new FieldOrArrayRef(field_id));
       base_type = base_type->get_type_refd_last();
@@ -10746,7 +10746,7 @@ error:
             "%s& %s = %s;\n"
             "%s& %s = %s[%s];\n",
             refd_ass->get_Type()->get_field_type(t_subrefs, Common::Type::EXPECTED_DYNAMIC_VALUE,
-              NULL, false, NULL, t_subrefs->get_nof_refs() - 1)->get_genname_template(
+              NULL, true, false, NULL, t_subrefs->get_nof_refs() - 1)->get_genname_template(
               templ->get_my_scope()).c_str(),
             tmp_id2.c_str(), expr.expr,
             templ->get_my_governor()->get_genname_template(templ->get_my_scope()).c_str(),
@@ -12087,7 +12087,7 @@ error:
       Type* exp_type = NULL;
       if (subrefs != NULL) {
         // a field of the value is redirected to the referenced variable
-        Type* field_type = p_type->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE);
+        Type* field_type = p_type->get_field_type(subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
         if (field_type != NULL) {
           if (v[i]->is_decoded()) {
             Value* str_enc = v[i]->get_str_enc();
@@ -13003,7 +13003,7 @@ error:
       // checking sub-references
       FieldOrArrayRefs *subrefs = ref->get_subrefs();
       if (subrefs && t_ass->get_Type()->get_field_type(subrefs,
-	Type::EXPECTED_DYNAMIC_VALUE)) {
+	Type::EXPECTED_DYNAMIC_VALUE, NULL, t_ass->is_template())) {
 	// subrefs seems to be correct
 	// also checking the presence of referred fields if possible
 	if (asstype == Common::Assignment::A_CONST) {

@@ -530,6 +530,23 @@ void Restricted_Length_Template::set_max_length(int max_length)
   length_restriction.range_length.max_length_set = TRUE;
 }
 
+void Restricted_Length_Template::copy_length_restriction(length_restriction_type_t p_length_restriction_type,
+                                                         const length_restriction_t& p_length_restriction)
+{
+  if (p_length_restriction_type != NO_LENGTH_RESTRICTION &&
+      length_restriction_type == NO_LENGTH_RESTRICTION) {
+    if (p_length_restriction_type == SINGLE_LENGTH_RESTRICTION) {
+      set_single_length(p_length_restriction.single_length);
+    }
+    else {
+      set_min_length(p_length_restriction.range_length.min_length);
+      if (p_length_restriction.range_length.max_length_set) {
+        set_max_length(p_length_restriction.range_length.max_length);
+      }
+    }
+  }
+}
+
 boolean Restricted_Length_Template::is_omit() const
 {
   return template_selection == OMIT_VALUE && !is_ifpresent &&
@@ -1230,6 +1247,50 @@ void Record_Of_Template::replace_(int index, int len,
   // call the replace() function of the value class instance
   static_cast<Record_Of_Type*>(this_value)->replace_(index, len, repl, rec_of);
   delete this_value;
+}
+
+void Record_Of_Template::to_presentv(Record_Of_Template& p_result) const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    p_result.set_selection(ANY_VALUE);
+    break;
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->get_selection() != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+          value_list.list_value[i]->to_presentv(p_result);
+          return;
+        }
+      }
+    }
+    p_result.set_type(template_selection, nof_items);
+    for (int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+      }
+    }
+    break; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default:
+    p_result.copy_template(*this);
+    if (p_result.is_ifpresent) {
+      p_result.is_ifpresent = FALSE;
+    }
+  }
+  p_result.copy_length_restriction(length_restriction_type, length_restriction);
 }
 
 Base_Template* Record_Of_Template::get_at(int index_value)
@@ -2295,6 +2356,50 @@ void Set_Of_Template::replace_(int index, int len,
   // call the replace() function of the value class instance
   static_cast<Record_Of_Type*>(this_value)->replace_(index, len, repl, rec_of);
   delete this_value;
+}
+
+void Set_Of_Template::to_presentv(Set_Of_Template& p_result) const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    p_result.set_selection(ANY_VALUE);
+    break;
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->get_selection() != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+          value_list.list_value[i]->to_presentv(p_result);
+          return;
+        }
+      }
+    }
+    p_result.set_type(template_selection, nof_items);
+    for (int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+      }
+    }
+    break; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default:
+    p_result.copy_template(*this);
+    if (p_result.is_ifpresent) {
+      p_result.is_ifpresent = FALSE;
+    }
+  }
+  p_result.copy_length_restriction(length_restriction_type, length_restriction);
 }
 
 Set_Of_Template::Set_Of_Template(): err_descr(NULL)
@@ -4030,6 +4135,50 @@ const Base_Template* Record_Template::get_at(int index_value) const
   return single_value.value_elements[index_value];
 }
 
+void Record_Template::to_presentv(Record_Template& p_result) const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    p_result.set_selection(ANY_VALUE);
+    break;
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+          value_list.list_value[i]->to_presentv(p_result);
+          return;
+        }
+      }
+    }
+    p_result.set_type(template_selection, nof_items);
+    for (int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+      }
+    }
+    break; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    p_result.copy_template(*this);
+    if (p_result.is_ifpresent) {
+      p_result.is_ifpresent = FALSE;
+    }
+    break; }
+  }
+}
+
 Base_Template* Record_Template::clone() const
 {
   Record_Template* rec = create();
@@ -4736,6 +4885,50 @@ void Empty_Record_Template::set_value(template_sel other_value)
   check_single_selection(other_value);
   clean_up();
   set_selection(other_value);
+}
+
+void Empty_Record_Template::to_presentv(Empty_Record_Template& p_result) const
+{
+  switch (template_selection) {
+  case ANY_OR_OMIT:
+    p_result.set_selection(ANY_VALUE);
+    break;
+  case VALUE_LIST:
+  case COMPLEMENTED_LIST:
+  case CONJUNCTION_MATCH: {
+    unsigned int nof_items = 0;
+    for (int i = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        ++nof_items;
+      }
+    }
+    if (nof_items == 0) {
+      TTCN_error("Presentness conversion cannot be used on a value list containing only omit values");
+    }
+    if (nof_items == 1) {
+      for (int i = 0; i < value_list.n_values; ++i) {
+        if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+          value_list.list_value[i]->to_presentv(p_result);
+          return;
+        }
+      }
+    }
+    p_result.set_type(template_selection, nof_items);
+    for (int i = 0, j = 0; i < value_list.n_values; ++i) {
+      if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
+        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+      }
+    }
+    break; }
+  case OMIT_VALUE:
+    TTCN_error("Presentness conversion cannot be used on an omit value");
+  default: {
+    p_result.copy_template(*this);
+    if (p_result.is_ifpresent) {
+      p_result.is_ifpresent = FALSE;
+    }
+    break; }
+  }
 }
 
 Base_Template* Empty_Record_Template::clone() const

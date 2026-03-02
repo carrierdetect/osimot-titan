@@ -154,6 +154,8 @@ public:
   boolean match(const ASN_NULL& other_value, boolean legacy = FALSE) const;
   asn_null_type valueof() const;
 
+  const ASN_NULL_template to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   ASN_NULL_template& list_item(unsigned int list_index);
 

@@ -345,6 +345,8 @@ public:
   boolean match(const INTEGER& other_value, boolean legacy = FALSE) const;
   INTEGER valueof() const;
 
+  const INTEGER_template to_present() const;
+
   /** Sets the template type.
    *
    * Calls clean_up(), so the template becomes uninitialized.

@@ -596,6 +596,7 @@ namespace Common {
     virtual bool is_abstract() const;
     virtual bool is_final() const;
     virtual bool is_internal() const;
+    bool is_template() const;
     virtual Ttcn::PropertyBody* get_property_body();
     /** @name Need to be overridden and implemented in derived classes.
      *  Calling these methods causes a FATAL_ERROR.

@@ -166,6 +166,8 @@ public:
   boolean match(const COMPONENT& other_value, boolean legacy = FALSE) const;
   component valueof() const;
 
+  const COMPONENT_template to_present() const;
+
   void set_type(template_sel template_type, unsigned int list_length);
   COMPONENT_template& list_item(unsigned int list_index);
 

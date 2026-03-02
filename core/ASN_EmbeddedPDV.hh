@@ -163,6 +163,7 @@ public:
   EMBEDDED_PDV_identification_template& operator=(const EMBEDDED_PDV_identification_template& other_value);
   boolean match(const EMBEDDED_PDV_identification& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification valueof() const;
+  const EMBEDDED_PDV_identification_template to_present() const;
   EMBEDDED_PDV_identification_template& list_item(unsigned int list_index) const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_syntaxes_template& syntaxes();
@@ -292,6 +293,7 @@ public:
   EMBEDDED_PDV_identification_syntaxes_template& operator=(const EMBEDDED_PDV_identification_syntaxes_template& other_value);
   boolean match(const EMBEDDED_PDV_identification_syntaxes& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification_syntaxes valueof() const;
+  const EMBEDDED_PDV_identification_syntaxes_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_syntaxes_template& list_item(unsigned int list_index) const;
   OBJID_template& abstract();
@@ -413,6 +415,7 @@ public:
   EMBEDDED_PDV_identification_context__negotiation_template& operator=(const EMBEDDED_PDV_identification_context__negotiation_template& other_value);
   boolean match(const EMBEDDED_PDV_identification_context__negotiation& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification_context__negotiation valueof() const;
+  const EMBEDDED_PDV_identification_context__negotiation_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_context__negotiation_template& list_item(unsigned int list_index) const;
   INTEGER_template& presentation__context__id();
@@ -538,6 +541,7 @@ public:
   EMBEDDED_PDV_template& operator=(const EMBEDDED_PDV_template& other_value);
   boolean match(const EMBEDDED_PDV& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV valueof() const;
+  const EMBEDDED_PDV_template to_present() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_template& list_item(unsigned int list_index) const;
   EMBEDDED_PDV_identification_template& identification();

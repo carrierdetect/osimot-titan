@@ -399,6 +399,7 @@ namespace Ttcn {
       const Location& loc, bool usedInIsbound, ReferenceChain *refch, bool silent);
     Template* get_refd_array_template(Value *array_index, bool usedInIsbound,
                                       ReferenceChain *refch, bool silent);
+    Template* convert_to_present(FieldOrArrayRef* subref, const Location& loc, bool silent);
 
     bool compile_time() const;
   public:

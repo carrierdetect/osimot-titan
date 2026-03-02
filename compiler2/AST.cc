@@ -1971,6 +1971,24 @@ namespace Common {
     return false;
   }
 
+  bool Assignment::is_template() const
+  {
+    switch (asstype) {
+    case A_MODULEPAR_TEMP:
+    case A_TEMPLATE:
+    case A_VAR_TEMPLATE:
+    case A_FUNCTION_RTEMP:
+    case A_EXT_FUNCTION_RTEMP:
+    case A_CONTROL_RTEMP:
+    case A_PAR_TEMPL_IN:
+    case A_PAR_TEMPL_INOUT:
+    case A_PAR_TEMPL_OUT:
+      return true;
+    default:
+      return false;
+    }
+  }
+
   Ttcn::PropertyBody* Assignment::get_property_body()
   {
     FATAL_ERROR("Common::Assignment::get_property_body()");

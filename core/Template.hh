@@ -240,6 +240,8 @@ public:
   void set_single_length(int single_length);
   void set_min_length(int min_length);
   void set_max_length(int max_length);
+  void copy_length_restriction(length_restriction_type_t p_length_restriction_type,
+    const length_restriction_t& p_length_restriction);
 
   boolean is_omit() const;
   boolean is_any_or_omit() const;
@@ -404,6 +406,8 @@ protected:
   void replace_(int index, int len, const Set_Of_Template* repl, Record_Of_Type* rec_of) const;
   void replace_(int index, int len, const Record_Of_Type* repl, Record_Of_Type* rec_of) const;
 
+  void to_presentv(Set_Of_Template& p_result) const;
+
 public:
   void log() const;
 
@@ -556,6 +560,8 @@ protected:
   void replace_(int index, int len, const Record_Of_Template* repl, Record_Of_Type* rec_of) const;
   void replace_(int index, int len, const Record_Of_Type* repl, Record_Of_Type* rec_of) const;
 
+  void to_presentv(Record_Of_Template& p_result) const;
+
 public:
   int size_of() const { return size_of(TRUE); }
   int lengthof() const { return size_of(FALSE); }
@@ -658,6 +664,8 @@ protected:
 
   virtual Base_Template* get_any_value_field(int /*field_index*/) const = 0;
 
+  void to_presentv(Record_Template& p_result) const;
+
 public:
   Base_Template* clone() const;
 
@@ -723,6 +731,8 @@ public:
 protected:
   /** create an instance by calling the default constructor */
   virtual Empty_Record_Template* create() const = 0;
+
+  void to_presentv(Empty_Record_Template& p_result) const;
 
 public:
   Base_Template* clone() const;

@@ -2053,12 +2053,12 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 105
+%expect 106
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (105 S/R):
+XXX Source of conflicts (106 S/R):
 
 1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
@@ -2066,7 +2066,7 @@ For 14 tokens the parser cannot decide whether the token is a part of
 the return expression (shift) or it is the beginning of the next statement
 (reduce).
 
-2.) 19 distinct states, each with one conflict caused by token '['
+2.) 20 distinct states, each with one conflict caused by token '['
 The local definitions in altsteps can be followed immediately by the guard
 expression. When the parser sees the '[' token it cannot decide whether it
 belongs to the local definition as array dimension or array subreference
@@ -2080,6 +2080,7 @@ The situations are the following:
 - var t v := ref.objid{...}.subref <here> [
 - var template t v <here> [
 - var t v := ref.function(...)<subrefs> <here> [
+- var template t v := ref.present <subrefs> <here> [
 - var template t v := decmatch (...) ref <here> [
 - var t v := valueof(...)<subrefs> <here> [
 - var t v := this.field <here> [
@@ -9400,6 +9401,20 @@ Reference: // 490 ValueReference
     delete $3;
     for (size_t i = 0; i < $6.nElements; i++) $$.ref->add($6.elements[i]);
     Free($6.elements);
+    $$.ref->set_location(infile, @$);
+  }
+| IDentifier '.' PresentKeyword optExtendedFieldReference
+  {
+    $$.is_ref = true;
+    $$.can_be_enum = false;
+    $$.ref = new Ttcn::Reference($1);
+    FieldOrArrayRef* present_ref = new FieldOrArrayRef(true);
+    present_ref->set_location(infile, @3);
+    $$.ref->add(present_ref);
+    for (size_t i = 0; i < $4.nElements; i++) {
+      $$.ref->add($4.elements[i]);
+    }
+    Free($4.elements);
     $$.ref->set_location(infile, @$);
   }
 | FunctionInstance optExtendedFieldReference

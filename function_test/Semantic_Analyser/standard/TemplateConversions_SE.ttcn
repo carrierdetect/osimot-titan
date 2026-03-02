@@ -1,0 +1,39 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module TemplateConversions_SE { //^In TTCN-3 module//
+
+type record Rec {
+  integer num,
+  charstring str optional
+}
+
+template integer t1 := omit;
+template integer t2 := t1.present; //^In template definition// //Presentness conversion cannot be used on an omit value//
+
+template (omit) boolean t3 := true;
+template (value) boolean t4 := t3.present;
+  
+const charstring c1 := "ab";
+const charstring c2 := c1.present; //^In constant definition// //Presentness conversion is not allowed in this context//
+  
+function f() { //^In function definition//
+  var template Rec vt1 := { 1, * };
+  var template (present) charstring vt2 := vt1.str.present;
+  
+  var charstring v1 := "ab";
+  var charstring v2 := v1.present; //^In variable definition// //Presentness conversion is not allowed in this context//
+  
+  var charstring v3 := valueof(vt1).str.present; //^In variable definition// //^In the operand of operation// //Presentness conversion is not allowed in this context//
+}
+
+
+}

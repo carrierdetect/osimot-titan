@@ -1,0 +1,6 @@
+templateConversions
+templateConversions.exe
+templateConversions*.cc
+templateConversions*.hh
+templateConversions*.log
+

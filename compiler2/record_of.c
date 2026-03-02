@@ -5278,6 +5278,55 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "}\n\n", name, name, name);
    }
 
+  /* present conversion */
+  def = mputprintf(def, "const %s_template to_present() const;\n", name);
+
+  src = mputprintf(src, "const %s_template %s_template::to_present() const\n"
+    "{\n"
+    "%s_template ret_val;\n"
+    "switch (template_selection) {\n"
+    "case ANY_OR_OMIT:\n"
+    "ret_val = %s_template(ANY_VALUE);\n"
+    "break;\n"
+    "case VALUE_LIST:\n"
+    "case COMPLEMENTED_LIST:\n"
+    "case CONJUNCTION_MATCH: {\n"
+    "unsigned int nof_items = 0;\n"
+    "for (unsigned int i = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "++nof_items;\n"
+    "}\n"
+    "}\n"
+    "if (nof_items == 0) {\n"
+    "TTCN_error(\"Presentness conversion cannot be used on a value list containing only omit values\");\n"
+    "}\n"
+    "if (nof_items == 1) {\n"
+    "for (unsigned int i = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "return value_list.list_value[i].to_present();\n"
+    "}\n"
+    "}\n"
+    "}\n"
+    "ret_val.set_type(template_selection, nof_items);\n"
+    "for (unsigned int i = 0, j = 0; i < value_list.n_values; ++i) {\n"
+    "if (value_list.list_value[i].template_selection != OMIT_VALUE) {\n"
+    "ret_val.list_item(j++) = value_list.list_value[i].to_present();\n"
+    "}\n"
+    "}\n"
+    "break; }\n"
+    "case OMIT_VALUE:\n"
+    "TTCN_error(\"Presentness conversion cannot be used on an omit value\");\n"
+    "default:\n"
+    "ret_val = *this;\n"
+    "if (ret_val.is_ifpresent) {\n"
+    "ret_val.is_ifpresent = FALSE;\n"
+    "}\n"
+    "break;\n"
+    "}\n"
+    "ret_val.copy_length_restriction(length_restriction_type, length_restriction);\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, name, name);
+
   /* value list and set handling operators */
   def = mputstr(def,
     "void set_type(template_sel template_type, unsigned int list_length);\n");
@@ -6126,6 +6175,16 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
     "{\n"
     "%s ret_val;\n"
     "valueofv(&ret_val);\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, name);
+
+  /* present conversion */
+  def = mputprintf(def, "const %s_template to_present() const;\n", name);
+
+  src = mputprintf(src, "const %s_template %s_template::to_present() const\n"
+    "{\n"
+    "%s_template ret_val;\n"
+    "to_presentv(ret_val);\n"
     "return ret_val;\n"
     "}\n\n", name, name, name);
 
