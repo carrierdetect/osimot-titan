@@ -1231,6 +1231,42 @@ testcase tc_value_extraction_empty_record() runs on CT {
   setverdict(pass);
 }
 
+type function f_type(in integer p) return integer;
+
+function f_inst(in integer p) return integer { return p; }
+
+template f_type t_func := refers(f_inst);
+
+template f_type t_func_p := t_func.present;
+
+const f_type c_func_v := t_func.value;
+const f_type c_func_exp := refers(f_inst);
+
+testcase tc_conversions_func_inst() runs on CT {
+  if (log2str(t_func_p) != log2str(t_func)) {
+    setverdict(fail, "#1: ", t_func_p, ", exp: ", t_func);
+  }
+  if (c_func_v != c_func_exp) {
+    setverdict(fail, "#2: ", c_func_v, ", exp: ", c_func_exp);
+  }
+
+  var template f_type vt_func := refers(f_inst);
+
+  var template f_type vt_func_p := t_func.present;
+
+  var f_type v_func_v := t_func.value;
+  var f_type v_func_exp := refers(f_inst);
+  
+  if (log2str(vt_func_p) != log2str(vt_func)) {
+    setverdict(fail, "#3: ", vt_func_p, ", exp: ", vt_func);
+  }
+  if (v_func_v != v_func_exp) {
+    setverdict(fail, "#4: ", v_func_v, ", exp: ", v_func_exp);
+  }
+  
+  setverdict(pass);
+}
+
 testcase tc_present_conversion_negtest() runs on CT {
   var template integer vt1 := omit;
   

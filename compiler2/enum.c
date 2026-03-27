@@ -1720,14 +1720,14 @@ void defEnumTemplate(const enum_def *edef, output_struct *output)
     "}\n"
     "}\n\n", name, name, name, name, name);
 
-    /* value extraction */
-    def = mputprintf(def, "const %s to_value() const;\n", name);
+  /* value extraction */
+  def = mputprintf(def, "const %s to_value() const;\n", name);
 
-    src = mputprintf(src, "const %s %s_template::to_value() const\n"
-      "{\n"
-      "if (template_selection == SPECIFIC_VALUE) return single_value;\n"
-      "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
-      "}\n\n", name, name, dispname);
+  src = mputprintf(src, "const %s %s_template::to_value() const\n"
+    "{\n"
+    "if (template_selection == SPECIFIC_VALUE) return single_value;\n"
+    "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+    "}\n\n", name, name, dispname);
 
   /* value list handling operators */
   def = mputstr
