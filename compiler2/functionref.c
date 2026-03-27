@@ -606,6 +606,7 @@ void defFunctionrefTemplate(const funcref_def *fdef, output_struct *output)
       "void valueofv(Base_Type* value) const;\n"
       "void set_value(template_sel other_value);\n"
       "void copy_value(const Base_Type* other_value);\n"
+      "void to_valuev(Base_Type* value) const;\n"
       "Base_Template* clone() const;\n"
       "const TTCN_Typedescriptor_t* get_descriptor() const;\n"
       "boolean matchv(const Base_Type* other_value, boolean legacy) const;\n"
@@ -617,6 +618,8 @@ void defFunctionrefTemplate(const funcref_def *fdef, output_struct *output)
         "{ *this = other_value; }\n"
       "void %s_template::copy_value(const Base_Type* other_value) "
         "{ *this = *(static_cast<const %s*>(other_value)); }\n"
+      "void %s_template::to_valuev(Base_Type* value) const "
+        "{ *(static_cast<%s*>(value)) = to_value(); }"
       "Base_Template* %s_template::clone() const "
         "{ return new %s_template(*this); }\n"
       "const TTCN_Typedescriptor_t* %s_template::get_descriptor() const "
@@ -629,6 +632,7 @@ void defFunctionrefTemplate(const funcref_def *fdef, output_struct *output)
         " { log_match(*(static_cast<const %s*>(match_value)), legacy); }\n",
       name, name,
       name,
+      name, name,
       name, name,
       name, name,
       name, name,

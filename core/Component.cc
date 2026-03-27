@@ -679,6 +679,14 @@ const COMPONENT_template COMPONENT_template::to_present() const
   }
 }
 
+const component COMPONENT_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific component reference template.");
+}
+
 void COMPONENT_template::set_type(template_sel template_type,
     unsigned int list_length)
 {

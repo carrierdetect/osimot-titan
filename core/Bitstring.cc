@@ -2449,6 +2449,14 @@ const BITSTRING_template BITSTRING_template::to_present() const
   return result;
 }
 
+const BITSTRING BITSTRING_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific bitstring template.");
+}
+
 int BITSTRING_template::lengthof() const
 {
   int min_length;

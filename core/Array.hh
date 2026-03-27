@@ -1614,6 +1614,7 @@ public:
   VALUE_ARRAY<T_value_type, array_size, index_offset> valueof() const;
 
   const TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset> to_present() const;
+  const VALUE_ARRAY<T_value_type, array_size, index_offset> to_value() const;
 
   void set_type(template_sel template_type, unsigned int list_length);
   TEMPLATE_ARRAY& list_item(unsigned int list_index);
@@ -1635,6 +1636,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<VALUE_ARRAY<T_value_type, array_size, index_offset>*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const VALUE_ARRAY<T_value_type, array_size, index_offset>*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<VALUE_ARRAY<T_value_type, array_size, index_offset>*>(value)) = to_value(); }
   Base_Template* clone() const { return new TEMPLATE_ARRAY(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { TTCN_error("Internal error: TEMPLATE_ARRAY<>::get_descriptor() called."); }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const VALUE_ARRAY<T_value_type, array_size, index_offset>*>(other_value)), legacy); }
@@ -2376,6 +2378,21 @@ const TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset>
   }
   result.copy_length_restriction(length_restriction_type, length_restriction);
   return result;
+}
+
+template <typename T_value_type, typename T_template_type,
+          unsigned int array_size, int index_offset>
+const VALUE_ARRAY<T_value_type, array_size, index_offset>
+  TEMPLATE_ARRAY<T_value_type, T_template_type, array_size, index_offset>::to_value() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific array template.");
+  }
+  VALUE_ARRAY<T_value_type, array_size, index_offset> ret_val;
+  for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
+    ret_val[elem_count] = single_value.value_elements[elem_count]->to_value();
+  }
+  return ret_val;
 }
 
 template <typename T_value_type, typename T_template_type,

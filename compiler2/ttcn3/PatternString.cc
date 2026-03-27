@@ -147,7 +147,7 @@ namespace Ttcn {
       return;
     Ttcn::FieldOrArrayRefs* t_subrefs = ref->get_subrefs();
     Type* ref_type = ass->get_Type()->get_type_refd_last()->get_field_type(
-      t_subrefs, expected_value, NULL, false);
+      t_subrefs, expected_value, NULL, false, false);
     Type::typetype_t tt;
     switch (pstr_type) {
       case PatternString::CSTR_PATTERN:
@@ -514,9 +514,9 @@ namespace Ttcn {
      * CHARSTRING::operator+(const CHARSTRING&) ) */
     string s;
     if (pattern_type == CSTR_PATTERN)
-      s = "CHARSTRING_template(STRING_PATTERN, (CHARSTRING)";
+      s = "CHARSTRING_template(" + p_mod->add_charstring_literal(orig_str) + ", (CHARSTRING)";
     else
-      s = "UNIVERSAL_CHARSTRING_template(STRING_PATTERN, (CHARSTRING)";
+      s = "UNIVERSAL_CHARSTRING_template(" + p_mod->add_charstring_literal(orig_str) + ", (CHARSTRING)";
     size_t nof_elems = elems.size();
     if (nof_elems > 0) {
       // the pattern is not empty

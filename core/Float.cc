@@ -1936,6 +1936,14 @@ const FLOAT_template FLOAT_template::to_present() const
   }
 }
 
+const FLOAT FLOAT_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific float template.");
+}
+
 void FLOAT_template::log() const
 {
   switch (template_selection) {

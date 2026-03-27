@@ -1996,8 +1996,8 @@ namespace Ttcn {
       case Ttcn::FieldOrArrayRef::PRESENT_CONV:
         t = t->convert_to_present(ref, *ref, silent);
         break;
-      case Ttcn::FieldOrArrayRef::VALUE_CONV:
-        // todo
+      case Ttcn::FieldOrArrayRef::VALUE_EXTR:
+        t = t->extract_value(ref, *ref, silent);
         break;
       default:
         FATAL_ERROR("Template::get_refd_sub_template()");
@@ -2465,11 +2465,99 @@ namespace Ttcn {
     }
     result->set_fullname(get_fullname() + string(".present"));
     result->set_my_scope(my_scope);
+    if (my_governor == NULL) {
+      FATAL_ERROR("Template::convert_to_present()");
+    }
+    result->set_my_governor(my_governor);
     if (length_restriction != NULL && result->length_restriction == NULL) {
       result->length_restriction = length_restriction->clone();
     }
     if (subref != NULL) {
       subref->set_templ(result);
+    }
+    return result;
+  }
+
+  Template* Template::extract_value(FieldOrArrayRef* subref, const Location& loc, bool silent)
+  {
+    Template* result = NULL;
+    if (subref != NULL) {
+      result = subref->get_templ();
+    } 
+    if (result != NULL) {
+      return result;
+    }
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      result = new Template(u.specific_value->clone());
+      break;
+    case CSTR_PATTERN:
+    case USTR_PATTERN:
+      result = new Template(new Value(Value::V_CSTR, new string(u.pstring->get_orig_str())));
+      break;
+    case TEMPLATE_LIST: {
+      Values* vs = new Values;
+      size_t nof_ts = u.templates->get_nof_ts();
+      for (size_t i = 0; i < nof_ts; ++i) {
+        Template* t_extr = u.templates->get_t_byIndex(i)->extract_value(NULL, loc, silent);
+        vs->add_v(t_extr->get_Value());
+        delete t_extr;
+      }
+      result = new Template(new Value(Value::V_SEQOF, vs, NULL));
+      break; }
+    case NAMED_TEMPLATE_LIST: {
+      NamedValues* nvs = new NamedValues;
+      size_t nof_nts = u.named_templates->get_nof_nts();
+      for (size_t i = 0; i < nof_nts; ++i) {
+        NamedTemplate* nt = u.named_templates->get_nt_byIndex(i);
+        if (nt->is_function()) {
+          FATAL_ERROR("Template::extract_value()");
+        }
+        Template* t_extr = nt->get_template()->extract_value(NULL, loc, silent);
+        NamedValue* nv = new NamedValue(nt->get_name().clone(), t_extr->get_Value());
+        delete t_extr;
+        nv->set_location(*nt);
+        nvs->add_nv(nv);
+      }
+      result = new Template(new Value(Value::V_SEQ, nvs, NULL));
+      result->u.specific_value->set_genname(get_genname_own());
+      break; }
+    case INDEXED_TEMPLATE_LIST: {
+      Values* ivs = new Values(true);
+      size_t nof_its = u.indexed_templates->get_nof_its();
+      for (size_t i = 0; i < nof_its; ++i) {
+        IndexedTemplate* it = u.indexed_templates->get_it_byIndex(i);
+        Template* t_extr = it->get_template()->extract_value(NULL, loc, silent);
+        IndexedValue* iv = new IndexedValue(it->get_index().clone(), t_extr->get_Value());
+        delete t_extr;
+        iv->set_location(*it);
+        ivs->add_iv(iv);
+      }
+      result = new Template(new Value(Value::V_SEQOF, new Values, ivs));
+      break; }
+    case OMIT_VALUE:
+      if (subref == NULL) {
+        result = new Template(new Value(Value::V_OMIT));
+        break;
+      }
+      // else fall through
+    default:
+      loc.error("Value extraction cannot be used on %s", get_templatetype_str());
+      return NULL;
+    }
+    result->set_fullname(get_fullname() + string(".value"));
+    result->set_my_scope(my_scope);
+    if (my_governor == NULL) {
+      FATAL_ERROR("Template::extract_value()");
+    }
+    result->set_my_governor(my_governor);
+    result->set_location(*this);
+    if (subref != NULL) {
+      subref->set_templ(result);
+      result->u.specific_value->set_my_governor(my_governor);
+    }
+    if (get_code_section() != CS_UNKNOWN) {
+      result->set_code_section(get_code_section());
     }
     return result;
   }
@@ -3760,7 +3848,7 @@ end:
       if (t) {
         ReferenceChain refch(ref, "While checking template restriction");
         t = t->get_field_type(ref->get_subrefs(), Type::EXPECTED_TEMPLATE,
-                              &refch, true, true);
+                              &refch, true, true, true);
         if (t) is_optional = false;
       }
     }
@@ -5578,6 +5666,9 @@ end:
         break;
       case FieldOrArrayRef::PRESENT_CONV:
         expr->expr = mputstr(expr->expr, ".to_present()");
+        break;
+      case FieldOrArrayRef::VALUE_EXTR:
+        expr->expr = mputstr(expr->expr, ".to_value()");
         break;
       default:
         FATAL_ERROR("Template::generate_rearrange_init_code_refd");

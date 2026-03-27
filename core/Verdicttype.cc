@@ -733,6 +733,14 @@ const VERDICTTYPE_template VERDICTTYPE_template::to_present() const
   }
 }
 
+const VERDICTTYPE VERDICTTYPE_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific verdict template.");
+}
+
 void VERDICTTYPE_template::set_type(template_sel template_type,
     unsigned int list_length)
 {

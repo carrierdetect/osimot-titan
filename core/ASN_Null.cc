@@ -623,6 +623,14 @@ const ASN_NULL_template ASN_NULL_template::to_present() const
   }
 }
 
+const ASN_NULL ASN_NULL_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return ASN_NULL_VALUE;
+  }
+  TTCN_error("Performing a value extraction on a non-specific ASN.1 NULL template.");
+}
+
 void ASN_NULL_template::set_type(template_sel template_type,
    unsigned int list_length)
 {

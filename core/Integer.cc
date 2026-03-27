@@ -3097,6 +3097,15 @@ const INTEGER_template INTEGER_template::to_present() const
   }
 }
 
+const INTEGER INTEGER_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return likely(int_val.native_flag) ?
+      INTEGER(int_val.val.native) : INTEGER(BN_dup(int_val.val.openssl));
+  }
+  TTCN_error("Performing a value extraction on a non-specific integer template.");
+}
+
 void INTEGER_template::set_type(template_sel template_type,
   unsigned int list_length)
 {

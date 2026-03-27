@@ -1474,7 +1474,7 @@ CHARSTRING regexp(const CHARSTRING& instr, const CHARSTRING& expression,
   if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_UNQUALIFIED)) {
     TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
     TTCN_Logger::log_event_str("regexp(): POSIX ERE equivalent of ");
-    CHARSTRING_template(STRING_PATTERN, expression, nocase).log();
+    CHARSTRING_template(expression, expression, nocase).log();
     TTCN_Logger::log_event_str(" is: ");
     CHARSTRING(posix_str).log();
     TTCN_Logger::end_event();
@@ -1588,7 +1588,7 @@ UNIVERSAL_CHARSTRING regexp(const UNIVERSAL_CHARSTRING& instr,
   if (TTCN_Logger::log_this_event(TTCN_Logger::DEBUG_UNQUALIFIED)) {
     TTCN_Logger::begin_event(TTCN_Logger::DEBUG_UNQUALIFIED);
     TTCN_Logger::log_event_str("regexp(): POSIX ERE equivalent of ");
-    CHARSTRING_template(STRING_PATTERN, expression_str, nocase).log();
+    CHARSTRING_template(expression_str, expression_str, nocase).log();
     TTCN_Logger::log_event_str(" is: ");
     CHARSTRING(posix_str).log();
     TTCN_Logger::end_event();

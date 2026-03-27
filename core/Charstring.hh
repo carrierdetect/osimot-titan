@@ -450,6 +450,7 @@ private:
       char min_value, max_value;
     } value_range;
     mutable struct {
+      CHARSTRING* initial_value;
       boolean regexp_init;
       regex_t posix_regexp;
       boolean nocase;
@@ -491,7 +492,7 @@ public:
    * @param p_str pattern string
    * @param p_nocase case sensitivity (FALSE = case sensitive)
    */
-  CHARSTRING_template(template_sel p_sel, const CHARSTRING& p_str,
+  CHARSTRING_template(const CHARSTRING& p_str_initial, const CHARSTRING& p_str_converted,
     boolean p_nocase = FALSE);
   /// Copy constructor
   CHARSTRING_template(const CHARSTRING_template& other_value);
@@ -526,6 +527,7 @@ public:
   const CHARSTRING& valueof() const;
 
   const CHARSTRING_template to_present() const;
+  const CHARSTRING to_value() const;
 
   int lengthof() const;
 
@@ -557,6 +559,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<CHARSTRING*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const CHARSTRING*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<CHARSTRING*>(value)) = to_value(); }
   Base_Template* clone() const { return new CHARSTRING_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &CHARSTRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const CHARSTRING*>(other_value)), legacy); }

@@ -309,6 +309,9 @@ class Base_Class_Template : public Base_Template {
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Base_Class_Template::copy_value called");
   }
+  void to_valuev(Base_Type*) const {
+    TTCN_error("Internal error: Base_Class_Template::to_valuev called");
+  }
   Base_Template* clone() const {
     TTCN_error("Internal error: Base_Class_Template::clone called");
     return NULL;
@@ -344,6 +347,9 @@ class Base_Record_Of_Class_Template : public Base_Record_Of_Template {
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Base_Record_Of_Class_Template::copy_value called");
   }
+  void to_valuev(Base_Type*) const {
+    TTCN_error("Internal error: Base_Record_Of_Class_Template::to_valuev called");
+  }
   Base_Template* clone() const {
     TTCN_error("Internal error: Base_Record_Of_Class_Template::clone called");
     return NULL;
@@ -378,6 +384,9 @@ class Restricted_Length_Class_Template : public Restricted_Length_Template {
   }
   void copy_value(const Base_Type*) {
     TTCN_error("Internal error: Restricted_Length_Class_Template::copy_value called");
+  }
+  void to_valuev(Base_Type*) const {
+    TTCN_error("Internal error: Restricted_Length_Class_Template::to_valuev called");
   }
   Base_Template* clone() const {
     TTCN_error("Internal error: Restricted_Length_Class_Template::clone called");

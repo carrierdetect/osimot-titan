@@ -1151,6 +1151,21 @@ public:
     return ADDRESS_TYPE<T_value>(ptr->valueof());
   }
 
+  const ADDRESS_TEMPLATE<T_template, T_value> to_present() const
+  {
+    if (ptr == NULL) {
+      return ADDRESS_TEMPLATE<T_template, T_value>(NULL_VALUE);
+    }
+    return ptr->to_present();
+  }
+
+  ADDRESS_TYPE<T_value> to_value() const {
+    if (ptr == NULL) {
+      return ADDRESS_TYPE<T_value>(NULL_VALUE);
+    }
+    return ADDRESS_TYPE<T_value>(ptr->to_value());
+  }
+
   boolean match_address(const T_value* p_ptr, boolean legacy = FALSE) const {
     if (p_ptr == NULL && (this->ptr == NULL ||
         ptr->get_selection() == ANY_VALUE || ptr->get_selection() == ANY_OR_OMIT)) {
@@ -1257,6 +1272,10 @@ public:
 
   Base_Template* clone() const {
     return new ADDRESS_TEMPLATE<T_template, T_value>(*this);
+  }
+
+  void to_valuev(Base_Type* value) const {
+    *(static_cast< ADDRESS_TYPE<T_value>* >(value)) = to_value();
   }
 
   const TTCN_Typedescriptor_t* get_descriptor() const {

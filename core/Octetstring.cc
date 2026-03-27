@@ -2558,6 +2558,14 @@ const OCTETSTRING_template OCTETSTRING_template::to_present() const
   return result;
 }
 
+const OCTETSTRING OCTETSTRING_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific octetstring template.");
+}
+
 int OCTETSTRING_template::lengthof() const
 {
   int min_length;

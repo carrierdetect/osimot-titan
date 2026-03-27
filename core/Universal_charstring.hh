@@ -609,6 +609,7 @@ private:
       universal_char min_value, max_value;
     } value_range;
     mutable struct {
+      CHARSTRING* initial_value;
       boolean regexp_init;
       regex_t posix_regexp;
       boolean nocase;
@@ -645,7 +646,7 @@ public:
     (const CHARSTRING_template& other_value);
   UNIVERSAL_CHARSTRING_template
     (const UNIVERSAL_CHARSTRING_template& other_value);
-  UNIVERSAL_CHARSTRING_template(template_sel p_sel, const CHARSTRING& p_str,
+  UNIVERSAL_CHARSTRING_template(const CHARSTRING& p_str_initial, const CHARSTRING& p_str_converted,
     boolean p_nocase = FALSE);
   UNIVERSAL_CHARSTRING_template(UNIVERSAL_CHARSTRING_template* p_precondition,
     UNIVERSAL_CHARSTRING_template* p_implied_template);
@@ -696,6 +697,7 @@ public:
   const UNIVERSAL_CHARSTRING& valueof() const;
 
   const UNIVERSAL_CHARSTRING_template to_present() const;
+  const UNIVERSAL_CHARSTRING to_value() const;
 
   int lengthof() const;
 
@@ -729,6 +731,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<UNIVERSAL_CHARSTRING*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const UNIVERSAL_CHARSTRING*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<UNIVERSAL_CHARSTRING*>(value)) = to_value(); }
   Base_Template* clone() const { return new UNIVERSAL_CHARSTRING_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &UNIVERSAL_CHARSTRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const UNIVERSAL_CHARSTRING*>(other_value)), legacy); }

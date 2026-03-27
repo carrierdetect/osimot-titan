@@ -1191,6 +1191,14 @@ const BOOLEAN_template BOOLEAN_template::to_present() const
   }
 }
 
+const BOOLEAN BOOLEAN_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific boolean template.");
+}
+
 void BOOLEAN_template::set_type(template_sel template_type,
   unsigned int list_length)
 {

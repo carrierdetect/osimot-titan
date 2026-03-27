@@ -273,6 +273,7 @@ public:
   double valueof() const;
 
   const FLOAT_template to_present() const;
+  const FLOAT to_value() const;
 
   void log() const;
   void log_match(const FLOAT& match_value, boolean legacy = FALSE) const;
@@ -289,6 +290,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<FLOAT*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const FLOAT*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<FLOAT*>(value)) = to_value(); }
   Base_Template* clone() const { return new FLOAT_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &FLOAT_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const FLOAT*>(other_value)), legacy); }

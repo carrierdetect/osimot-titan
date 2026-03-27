@@ -5327,6 +5327,20 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "return ret_val;\n"
     "}\n\n", name, name, name, name);
 
+    /* value extraction */
+    def = mputprintf(def, "const %s to_value() const;\n", name);
+
+    src = mputprintf(src, "const %s %s_template::to_value() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) "
+        "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+      "%s ret_val;\n"
+      "ret_val.set_size(single_value.n_elements);\n"
+      "for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) "
+        "ret_val[elem_count] = single_value.value_elements[elem_count]->to_value();\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, dispname, name);
+
   /* value list and set handling operators */
   def = mputstr(def,
     "void set_type(template_sel template_type, unsigned int list_length);\n");
@@ -6184,7 +6198,17 @@ void defRecordOfTemplate2(const struct_of_def *sdef, output_struct *output)
   src = mputprintf(src, "const %s_template %s_template::to_present() const\n"
     "{\n"
     "%s_template ret_val;\n"
-    "to_presentv(ret_val);\n"
+    "to_present_internal(ret_val);\n"
+    "return ret_val;\n"
+    "}\n\n", name, name, name);
+
+  /* value extraction */
+  def = mputprintf(def, "const %s to_value() const;\n", name);
+
+  src = mputprintf(src, "const %s %s_template::to_value() const\n"
+    "{\n"
+    "%s ret_val;\n"
+    "to_valuev(&ret_val);\n"
     "return ret_val;\n"
     "}\n\n", name, name, name);
 

@@ -1693,7 +1693,7 @@ namespace Common {
         case Assignment::A_TYPE:
         case Assignment::A_VS:
           u.ref.type_refd = ass->get_Type()->get_field_type(
-            u.ref.ref->get_subrefs(), EXPECTED_DYNAMIC_VALUE, refch, false);
+            u.ref.ref->get_subrefs(), EXPECTED_DYNAMIC_VALUE, refch, false, false);
           if (!u.ref.type_refd) goto error;
           break;
           //case Assignment::A_VS:
@@ -1832,8 +1832,8 @@ namespace Common {
 
   Type *Type::get_field_type(Ttcn::FieldOrArrayRefs *subrefs,
     expected_value_t expected_index, ReferenceChain *refch,
-    bool present_conv_allowed, bool interrupt_if_optional,
-    Assignment** last_method, size_t nof_subrefs)
+    bool present_conv_allowed, bool value_extr_allowed,
+    bool interrupt_if_optional, Assignment** last_method, size_t nof_subrefs)
   {
     if (!subrefs) return this;
     bool silent = subrefs->is_checked();
@@ -1945,7 +1945,7 @@ namespace Common {
               }
               new_fields.clear();
               return get_field_type(subrefs, expected_index, refch, present_conv_allowed,
-                interrupt_if_optional, last_method, nof_subrefs);
+                value_extr_allowed, interrupt_if_optional, last_method, nof_subrefs);
             }
             else {
               CompField* def_alt = t->get_default_alternative();
@@ -1954,7 +1954,7 @@ namespace Common {
                   def_alt->get_name().get_dispname().c_str(), t->get_typename().c_str());
                 subrefs->insert_field_name(i, new Identifier(def_alt->get_name()));
                 return get_field_type(subrefs, expected_index, refch, present_conv_allowed,
-                  interrupt_if_optional, last_method, nof_subrefs);
+                  value_extr_allowed, interrupt_if_optional, last_method, nof_subrefs);
               }
               if (!silent) {
                 ref->error("Reference to non-existent field `%s' in type `%s'",
@@ -2121,7 +2121,7 @@ namespace Common {
               def_alt->get_name().get_dispname().c_str(), t->get_typename().c_str());
             subrefs->insert_field_name(i, new Identifier(def_alt->get_name()));
             return get_field_type(subrefs, expected_index, refch, present_conv_allowed,
-              interrupt_if_optional, last_method, nof_subrefs);
+              value_extr_allowed, interrupt_if_optional, last_method, nof_subrefs);
           }
           /* otherwise fall through */ }
         default:
@@ -2241,7 +2241,10 @@ namespace Common {
           ref->error("Presentness conversion is not allowed in this context");
         }
         break;
-      case Ttcn::FieldOrArrayRef::VALUE_CONV:
+      case Ttcn::FieldOrArrayRef::VALUE_EXTR:
+        if (!silent && !value_extr_allowed) {
+          ref->error("Value extraction is not allowed in this context");
+        }
         break;
       default:
         FATAL_ERROR("Type::get_field_type(): invalid reference type");
@@ -6057,7 +6060,7 @@ namespace Common {
           if (quals != NULL && quals->get_nof_qualifiers() != 0) {
             for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
               Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(quals->get_qualifier(j));
-              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT, NULL, false);
+              Type* field_type = get_field_type(qual, Type::EXPECTED_CONSTANT, NULL, false, false);
               if (field_type != NULL) {
                 if (field_type->my_scope != my_scope) {
                   qual->warning("Extension attribute '%s' is ignored, because it refers "
@@ -7413,7 +7416,7 @@ namespace Common {
             for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
               Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(
                 quals->get_qualifier(j));
-              if (get_field_type(qual, EXPECTED_CONSTANT, NULL, false) == target_type) {
+              if (get_field_type(qual, EXPECTED_CONSTANT, NULL, false, false) == target_type) {
                 return true;
               }
             }

@@ -3470,6 +3470,28 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n"
     "}\n\n", name, name, name, name, name);
 
+  /* value extraction */
+  def = mputprintf(def, "const %s to_value() const;\n", name);
+
+  src = mputprintf(src, "const %s %s_template::to_value() const\n"
+    "{\n"
+    "if (template_selection != SPECIFIC_VALUE) "
+      "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+    "%s ret_val;\n"
+    "switch (single_value.union_selection) {\n", name, name, dispname, name);
+  for (i = 0; i < sdef->nElements; i++) {
+    src = mputprintf(src,
+      "case %s_%s: ret_val.%s() = single_value.field_%s->to_value(); break;\n",
+      selection_prefix, sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
+  }
+  src = mputprintf(src,
+    "default:\n"
+    "TTCN_error(\"Internal error: Invalid selector in a specific value when "
+      "performing value extraction on a template of union type %s.\");\n"
+    "}\n"
+    "return ret_val;\n"
+    "}\n\n", dispname);
+
   /* list_item(int) function */
   def = mputprintf(def, "%s_template& list_item(unsigned int list_index) "
     "const;\n", name);
@@ -3637,6 +3659,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
       "void valueofv(Base_Type* value) const;\n"
       "void set_value(template_sel other_value);\n"
       "void copy_value(const Base_Type* other_value);\n"
+      "void to_valuev(Base_Type* value) const;\n"
       "Base_Template* clone() const;\n"
       "const TTCN_Typedescriptor_t* get_descriptor() const;\n"
       "boolean matchv(const Base_Type* other_value, boolean legacy) const;\n"
@@ -3648,6 +3671,8 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
         "{ *this = other_value; }\n"
       "void %s_template::copy_value(const Base_Type* other_value) "
         "{ *this = *(static_cast<const %s*>(other_value)); }\n"
+      "void %s_template::to_valuev(Base_Type* value) const "
+        "{ *(static_cast<%s*>(value)) = to_value(); }"
       "Base_Template* %s_template::clone() const "
         "{ return new %s_template(*this); }\n"
       "const TTCN_Typedescriptor_t* %s_template::get_descriptor() const "
@@ -3660,6 +3685,7 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
         " { log_match(*(static_cast<const %s*>(match_value)), legacy); }\n",
       name, name,
       name,
+      name, name,
       name, name,
       name, name,
       name, name,

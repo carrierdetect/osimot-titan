@@ -164,6 +164,7 @@ public:
   boolean match(const EMBEDDED_PDV_identification& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification valueof() const;
   const EMBEDDED_PDV_identification_template to_present() const;
+  const EMBEDDED_PDV_identification to_value() const;
   EMBEDDED_PDV_identification_template& list_item(unsigned int list_index) const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_syntaxes_template& syntaxes();
@@ -192,6 +193,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const EMBEDDED_PDV_identification*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification*>(value)) = to_value(); }
   Base_Template* clone() const { return new EMBEDDED_PDV_identification_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &EMBEDDED_PDV_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const EMBEDDED_PDV_identification*>(other_value)), legacy); }
@@ -294,6 +296,7 @@ public:
   boolean match(const EMBEDDED_PDV_identification_syntaxes& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification_syntaxes valueof() const;
   const EMBEDDED_PDV_identification_syntaxes_template to_present() const;
+  const EMBEDDED_PDV_identification_syntaxes to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_syntaxes_template& list_item(unsigned int list_index) const;
   OBJID_template& abstract();
@@ -314,6 +317,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification_syntaxes*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const EMBEDDED_PDV_identification_syntaxes*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification_syntaxes*>(value)) = to_value(); }
   Base_Template* clone() const { return new EMBEDDED_PDV_identification_syntaxes_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &EMBEDDED_PDV_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const EMBEDDED_PDV_identification_syntaxes*>(other_value)), legacy); }
@@ -416,6 +420,7 @@ public:
   boolean match(const EMBEDDED_PDV_identification_context__negotiation& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV_identification_context__negotiation valueof() const;
   const EMBEDDED_PDV_identification_context__negotiation_template to_present() const;
+  const EMBEDDED_PDV_identification_context__negotiation to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_identification_context__negotiation_template& list_item(unsigned int list_index) const;
   INTEGER_template& presentation__context__id();
@@ -436,6 +441,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification_context__negotiation*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const EMBEDDED_PDV_identification_context__negotiation*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<EMBEDDED_PDV_identification_context__negotiation*>(value)) = to_value(); }
   Base_Template* clone() const { return new EMBEDDED_PDV_identification_context__negotiation_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &EMBEDDED_PDV_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const EMBEDDED_PDV_identification_context__negotiation*>(other_value)), legacy); }
@@ -542,6 +548,7 @@ public:
   boolean match(const EMBEDDED_PDV& other_value, boolean legacy = FALSE) const;
   EMBEDDED_PDV valueof() const;
   const EMBEDDED_PDV_template to_present() const;
+  const EMBEDDED_PDV to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   EMBEDDED_PDV_template& list_item(unsigned int list_index) const;
   EMBEDDED_PDV_identification_template& identification();
@@ -564,6 +571,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<EMBEDDED_PDV*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const EMBEDDED_PDV*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<EMBEDDED_PDV*>(value)) = to_value(); }
   Base_Template* clone() const { return new EMBEDDED_PDV_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &EMBEDDED_PDV_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const EMBEDDED_PDV*>(other_value)), legacy); }

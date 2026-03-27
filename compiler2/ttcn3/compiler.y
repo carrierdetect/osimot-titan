@@ -2053,12 +2053,12 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 106
+%expect 107
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (106 S/R):
+XXX Source of conflicts (107 S/R):
 
 1.) 14 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
@@ -2081,6 +2081,7 @@ The situations are the following:
 - var template t v <here> [
 - var t v := ref.function(...)<subrefs> <here> [
 - var template t v := ref.present <subrefs> <here> [
+- var t v := ref.value <subrefs> <here> [
 - var template t v := decmatch (...) ref <here> [
 - var t v := valueof(...)<subrefs> <here> [
 - var t v := this.field <here> [
@@ -9411,6 +9412,20 @@ Reference: // 490 ValueReference
     FieldOrArrayRef* present_ref = new FieldOrArrayRef(true);
     present_ref->set_location(infile, @3);
     $$.ref->add(present_ref);
+    for (size_t i = 0; i < $4.nElements; i++) {
+      $$.ref->add($4.elements[i]);
+    }
+    Free($4.elements);
+    $$.ref->set_location(infile, @$);
+  }
+| IDentifier '.' ValueKeyword optExtendedFieldReference
+  {
+    $$.is_ref = true;
+    $$.can_be_enum = false;
+    $$.ref = new Ttcn::Reference($1);
+    FieldOrArrayRef* value_ref = new FieldOrArrayRef(false);
+    value_ref->set_location(infile, @3);
+    $$.ref->add(value_ref);
     for (size_t i = 0; i < $4.nElements; i++) {
       $$.ref->add($4.elements[i]);
     }

@@ -3954,7 +3954,7 @@ namespace Common {
         if (u.expr.subrefs2 != NULL) {
           Type* t = u.expr.ti1->get_expr_governor(Type::EXPECTED_TEMPLATE);
           if (t != NULL) {
-            t = t->get_type_refd_last()->get_field_type(u.expr.subrefs2, exp_val, NULL, false);
+            t = t->get_type_refd_last()->get_field_type(u.expr.subrefs2, exp_val, NULL, false, false);
             return t->get_type_refd_last()->get_typetype();
           }
           return Type::T_UNDEF;
@@ -4417,7 +4417,7 @@ namespace Common {
         goto error;
       } // end switch
       tmp_type=tmp_type->get_field_type(u.ref.ref->get_subrefs(), exp_val, NULL,
-        exp_val == Type::EXPECTED_TEMPLATE);
+        exp_val == Type::EXPECTED_TEMPLATE, ass->is_template());
       if(!tmp_type) goto error;
       return tmp_type; }
     case V_EXPR:
@@ -4429,7 +4429,7 @@ namespace Common {
       	Type *tmp_type = u.expr.ti1->get_expr_governor(exp_val ==
           Type::EXPECTED_DYNAMIC_VALUE ? Type::EXPECTED_TEMPLATE : exp_val);
         if (u.expr.v_optype == OPTYPE_VALUEOF && tmp_type != NULL) {
-          tmp_type = tmp_type->get_field_type(u.expr.subrefs2, exp_val, NULL, false);
+          tmp_type = tmp_type->get_field_type(u.expr.subrefs2, exp_val, NULL, false, false);
         }
         return tmp_type;
       }
@@ -5342,7 +5342,7 @@ namespace Common {
     if (!t_ass) goto error;
     if (t_ass->get_asstype() == Assignment::A_TYPE) {
       Type *t_type = t_ass->get_Type()->get_field_type(u.expr.r1->get_subrefs(),
-        Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
+        Type::EXPECTED_DYNAMIC_VALUE, NULL, false, false);
       if (!t_type) goto error;
       t_type = t_type->get_type_refd_last();
       if (t_type->get_typetype() == Type::T_COMPONENT ||
@@ -5521,7 +5521,7 @@ namespace Common {
       case Assignment::A_PAR_VAL_OUT:
       case Assignment::A_PAR_VAL_INOUT: {
         ret_val=t_ass->get_Type()
-          ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
+          ->get_field_type(ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE, NULL, false, false);
         if(!ret_val) goto error;
         Type* t_type=ret_val->get_type_refd_last();
         if (t_type->get_typetype() == Type::T_CHOICE_T) {
@@ -6727,8 +6727,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
                 ref->insert_field_name(new_fields[i]);
               }
               new_fields.clear();
-              new_gov = t_governor->get_field_type(ref->get_subrefs(), exp_val, refch, NULL,
-                u.expr.v_optype != OPTYPE_ISCHOSEN_V);
+              new_gov = t_governor->get_field_type(ref->get_subrefs(), exp_val, refch,
+                u.expr.v_optype != OPTYPE_ISCHOSEN_V, u.expr.v_optype != OPTYPE_ISCHOSEN_V);
             }
             else {
               CompField* def_alt = t_governor->get_default_alternative();
@@ -7026,7 +7026,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         ref->error("Reference to '%s' cannot be used.", t_ass->get_assname());
         goto error;
       }
-      t_type = t_ass->get_Type()->get_field_type(t_subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
+      t_type = t_ass->get_Type()->get_field_type(t_subrefs, Type::EXPECTED_DYNAMIC_VALUE,
+        NULL, false, false);
       if (!t_type) {
         goto error;
       }
@@ -7079,7 +7080,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         ref->error("Reference to '%s' cannot be used.", t_ass->get_assname());
         goto error;
       }
-      t_type = t_ass->get_Type()->get_field_type(t_subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false);
+      t_type = t_ass->get_Type()->get_field_type(t_subrefs, Type::EXPECTED_DYNAMIC_VALUE, NULL, false, false);
       if (!t_type) {
         goto error;
       }
@@ -7184,7 +7185,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     }
     t_ass = u.ref.ref->get_refd_assignment();
     if (!t_ass) goto error;
-    t_type = t_ass->get_Type()->get_field_type(subrefs, exp_val, NULL, false);
+    t_type = t_ass->get_Type()->get_field_type(subrefs, exp_val, NULL, false, false);
     if (!t_type) goto error;
     t_type = t_type->get_type_refd_last();
     switch (t_type->get_typetype()) {
@@ -7455,7 +7456,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     } // end switch
 
     t_type = t_ass->get_Type()->get_field_type(t_subrefs, exp_val, NULL,
-      exp_val == Type::EXPECTED_TEMPLATE);
+      exp_val == Type::EXPECTED_TEMPLATE, t_ass->is_template());
     if (!t_type) goto error;
     t_type = t_type->get_type_refd_last();
 
@@ -10358,7 +10359,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         if (governor == NULL) {
           governor = u.expr.ti1->get_expr_governor(exp_val);
           if (governor != NULL) governor = governor->get_type_refd_last()->
-            get_field_type(u.expr.subrefs2, exp_val, NULL, false);
+            get_field_type(u.expr.subrefs2, exp_val, NULL, false, false);
           if (governor != NULL) governor = governor->get_type_refd_last();
         }
         if (governor == NULL) governor = v1->get_my_governor()->get_type_refd_last();
@@ -10762,10 +10763,32 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           case Assignment::A_FUNCTION_RTEMP:
           case Assignment::A_EXT_FUNCTION_RTEMP:
           case Assignment::A_CONTROL_RTEMP:
-            u.ref.ref->error("Reference to a value was expected instead of a "
-              "call of %s, which returns a template",
-              ass->get_description().c_str());
-            set_valuetype(V_ERROR);
+            if (u.ref.ref->get_subrefs() != NULL &&
+                u.ref.ref->get_subrefs()->has_value_extraction()) {
+              u.ref.refd_last = this;
+            }
+            else {
+              u.ref.ref->error("Reference to a value was expected instead of a "
+                "call of %s, which returns a template",
+                ass->get_description().c_str());
+              set_valuetype(V_ERROR);
+            }
+            break;
+          case Assignment::A_TEMPLATE:
+          case Assignment::A_MODULEPAR_TEMP:
+          case Assignment::A_VAR_TEMPLATE:
+          case Assignment::A_PAR_TEMPL_IN:
+          case Assignment::A_PAR_TEMPL_INOUT:
+          case Assignment::A_PAR_TEMPL_OUT:
+            if (u.ref.ref->get_subrefs() != NULL &&
+                u.ref.ref->get_subrefs()->has_value_extraction()) {
+              u.ref.refd_last = this;
+            }
+            else {
+              u.ref.ref->error("Reference to a value was expected instead of %s",
+                ass->get_description().c_str());
+              set_valuetype(V_ERROR);
+            }
             break;
           case Assignment::A_TYPE:
             if (ass->get_Type()->get_type_refd_last()->get_typetype() == Type::T_CLASS) {
@@ -11137,9 +11160,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           ref->error("Presentness conversion is not allowed in this context");
         }
         return NULL;
-      case Ttcn::FieldOrArrayRef::VALUE_CONV:
+      case Ttcn::FieldOrArrayRef::VALUE_EXTR:
         if (!silent) {
-          ref->error("Value conversion is not allowed in this context");
+          ref->error("Value extraction is not allowed in this context");
         }
         return NULL;
       default:

@@ -1745,6 +1745,37 @@ const EXTERNAL_identification_template EXTERNAL_identification_template::to_pres
   }
 }
 
+const EXTERNAL_identification EXTERNAL_identification_template::to_value() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific EXTERNAL.identification template.");
+  }
+  EXTERNAL_identification ret_val;
+  switch (single_value.union_selection) {
+  case EXTERNAL_identification::ALT_syntaxes:
+    ret_val.syntaxes() = single_value.field_syntaxes->to_value();
+    break;
+  case EXTERNAL_identification::ALT_syntax:
+    ret_val.syntax() = single_value.field_syntax->to_value();
+    break;
+  case EXTERNAL_identification::ALT_presentation__context__id:
+    ret_val.presentation__context__id() = single_value.field_presentation__context__id->to_value();
+    break;
+  case EXTERNAL_identification::ALT_context__negotiation:
+    ret_val.context__negotiation() = single_value.field_context__negotiation->to_value();
+    break;
+  case EXTERNAL_identification::ALT_transfer__syntax:
+    ret_val.transfer__syntax() = single_value.field_transfer__syntax->to_value();
+    break;
+  case EXTERNAL_identification::ALT_fixed:
+    ret_val.fixed() = single_value.field_fixed->to_value();
+    break;
+  default:
+    TTCN_error("Internal error: Invalid selector in a specific value when performing value extraction on a template of union type EXTERNAL.identification.");
+  }
+  return ret_val;
+}
+
 EXTERNAL_identification_template& EXTERNAL_identification_template::list_item(unsigned int list_index) const
 {
   if (template_selection != VALUE_LIST && template_selection != COMPLEMENTED_LIST) TTCN_error("Internal error: Accessing a list element of a non-list template of union type EXTERNAL.identification.");
@@ -2673,6 +2704,17 @@ const EXTERNAL_identification_syntaxes_template EXTERNAL_identification_syntaxes
   }
 }
 
+const EXTERNAL_identification_syntaxes EXTERNAL_identification_syntaxes_template::to_value() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific EXTERNAL.identification.syntaxes template.");
+  }
+  EXTERNAL_identification_syntaxes ret_val;
+  ret_val.abstract() = single_value->field_abstract.to_value();
+  ret_val.transfer() = single_value->field_transfer.to_value();
+  return ret_val;
+}
+
 void EXTERNAL_identification_syntaxes_template::set_type(template_sel template_type, unsigned int list_length)
 {
   if (template_type != VALUE_LIST && template_type != COMPLEMENTED_LIST)
@@ -3371,6 +3413,17 @@ const EXTERNAL_identification_context__negotiation_template EXTERNAL_identificat
     }
     return result; }
   }
+}
+
+const EXTERNAL_identification_context__negotiation EXTERNAL_identification_context__negotiation_template::to_value() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific EXTERNAL.identification.context-negotiation template.");
+  }
+  EXTERNAL_identification_context__negotiation ret_val;
+  ret_val.presentation__context__id() = single_value->field_presentation__context__id.to_value();
+  ret_val.transfer__syntax() = single_value->field_transfer__syntax.to_value();
+  return ret_val;
 }
 
 void EXTERNAL_identification_context__negotiation_template::set_type(template_sel template_type, unsigned int list_length)
@@ -4341,6 +4394,19 @@ const EXTERNAL_template EXTERNAL_template::to_present() const
     }
     return result; }
   }
+}
+
+const EXTERNAL EXTERNAL_template::to_value() const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific EXTERNAL template.");
+  }
+  EXTERNAL ret_val;
+  ret_val.identification() = single_value->field_identification.to_value();
+  if (single_value->field_data__value__descriptor.is_omit()) ret_val.data__value__descriptor() = OMIT_VALUE;
+  else ret_val.data__value__descriptor() = single_value->field_data__value__descriptor.to_value();
+  ret_val.data__value() = single_value->field_data__value.to_value();
+  return ret_val;
 }
 
 void EXTERNAL_template::set_type(template_sel template_type, unsigned int list_length)

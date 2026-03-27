@@ -501,6 +501,14 @@ const DEFAULT_template DEFAULT_template::to_present() const
   }
 }
 
+const DEFAULT DEFAULT_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific default template.");
+}
+
 void DEFAULT_template::set_type(template_sel template_type,
     unsigned int list_length)
 {

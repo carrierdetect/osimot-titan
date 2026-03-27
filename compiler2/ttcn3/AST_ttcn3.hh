@@ -230,7 +230,7 @@ namespace Ttcn {
   /** Helper class for the Ttcn::Reference */
   class FieldOrArrayRef : public Node, public Location {
   public:
-    enum reftype { FIELD_REF, ARRAY_REF, FUNCTION_REF, PRESENT_CONV, VALUE_CONV };
+    enum reftype { FIELD_REF, ARRAY_REF, FUNCTION_REF, PRESENT_CONV, VALUE_EXTR };
   private:
     reftype ref_type; ///< reference type
     /** The stored reference. Owned and destroyed by FieldOrArrayRef */
@@ -246,8 +246,8 @@ namespace Ttcn {
           };
         };
       } ff; ///< field or function
-      Value *arp; ///< value of the index (in case of ARRAY_REF) / result of conversion (in case of VALUE_CONV)
-      Template* templ; ///< result of conversion, used by PRESENT_CONV
+      Value *arp; ///< value of the index (in case of ARRAY_REF)
+      Template* templ; ///< result of conversion, used by PRESENT_CONV and VALUE_EXTR
     } u;
     /** Copy constructor for clone() only */
     FieldOrArrayRef(const FieldOrArrayRef& p);
@@ -268,7 +268,6 @@ namespace Ttcn {
     /** Returns the value.
      * @pre reftype is ARRAY_REF, or else FATAL_ERROR */
     Value* get_val() const;
-    void set_val(Value* p_result);
     Template* get_templ() const;
     void set_templ(Template* p_result);
     ParsedActualParameters* get_parsed_pars() const;
@@ -343,6 +342,7 @@ namespace Ttcn {
       * by going through one or more embedded fields (i.e. the subreference is a promoted field). */
     void insert_field_name(size_t p_idx, Identifier* p_name);
     bool has_present_conversion() const;
+    bool has_value_extraction() const;
   };
 
   /**

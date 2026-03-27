@@ -1249,7 +1249,7 @@ void Record_Of_Template::replace_(int index, int len,
   delete this_value;
 }
 
-void Record_Of_Template::to_presentv(Record_Of_Template& p_result) const
+void Record_Of_Template::to_present_internal(Record_Of_Template& p_result) const
 {
   switch (template_selection) {
   case ANY_OR_OMIT:
@@ -1270,7 +1270,7 @@ void Record_Of_Template::to_presentv(Record_Of_Template& p_result) const
     if (nof_items == 1) {
       for (int i = 0; i < value_list.n_values; ++i) {
         if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-          value_list.list_value[i]->to_presentv(p_result);
+          value_list.list_value[i]->to_present_internal(p_result);
           return;
         }
       }
@@ -1278,7 +1278,7 @@ void Record_Of_Template::to_presentv(Record_Of_Template& p_result) const
     p_result.set_type(template_selection, nof_items);
     for (int i = 0, j = 0; i < value_list.n_values; ++i) {
       if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+        value_list.list_value[i]->to_present_internal(*p_result.value_list.list_value[j++]);
       }
     }
     break; }
@@ -1291,6 +1291,17 @@ void Record_Of_Template::to_presentv(Record_Of_Template& p_result) const
     }
   }
   p_result.copy_length_restriction(length_restriction_type, length_restriction);
+}
+
+void Record_Of_Template::to_valuev(Base_Type* value) const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific %s template.", get_descriptor()->name);
+  }
+  Record_Of_Type* recof_value = static_cast<Record_Of_Type*>(value);
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    single_value.value_elements[i]->to_valuev(recof_value->get_at(i));
+  }
 }
 
 Base_Template* Record_Of_Template::get_at(int index_value)
@@ -2358,7 +2369,7 @@ void Set_Of_Template::replace_(int index, int len,
   delete this_value;
 }
 
-void Set_Of_Template::to_presentv(Set_Of_Template& p_result) const
+void Set_Of_Template::to_present_internal(Set_Of_Template& p_result) const
 {
   switch (template_selection) {
   case ANY_OR_OMIT:
@@ -2379,7 +2390,7 @@ void Set_Of_Template::to_presentv(Set_Of_Template& p_result) const
     if (nof_items == 1) {
       for (int i = 0; i < value_list.n_values; ++i) {
         if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-          value_list.list_value[i]->to_presentv(p_result);
+          value_list.list_value[i]->to_present_internal(p_result);
           return;
         }
       }
@@ -2387,7 +2398,7 @@ void Set_Of_Template::to_presentv(Set_Of_Template& p_result) const
     p_result.set_type(template_selection, nof_items);
     for (int i = 0, j = 0; i < value_list.n_values; ++i) {
       if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+        value_list.list_value[i]->to_present_internal(*p_result.value_list.list_value[j++]);
       }
     }
     break; }
@@ -2400,6 +2411,17 @@ void Set_Of_Template::to_presentv(Set_Of_Template& p_result) const
     }
   }
   p_result.copy_length_restriction(length_restriction_type, length_restriction);
+}
+
+void Set_Of_Template::to_valuev(Base_Type* value) const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific %s template.", get_descriptor()->name);
+  }
+  Record_Of_Type* setof_value = static_cast<Record_Of_Type*>(value);
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    single_value.value_elements[i]->to_valuev(setof_value->get_at(i));
+  }
 }
 
 Set_Of_Template::Set_Of_Template(): err_descr(NULL)
@@ -4135,7 +4157,7 @@ const Base_Template* Record_Template::get_at(int index_value) const
   return single_value.value_elements[index_value];
 }
 
-void Record_Template::to_presentv(Record_Template& p_result) const
+void Record_Template::to_present_internal(Record_Template& p_result) const
 {
   switch (template_selection) {
   case ANY_OR_OMIT:
@@ -4156,7 +4178,7 @@ void Record_Template::to_presentv(Record_Template& p_result) const
     if (nof_items == 1) {
       for (int i = 0; i < value_list.n_values; ++i) {
         if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-          value_list.list_value[i]->to_presentv(p_result);
+          value_list.list_value[i]->to_present_internal(p_result);
           return;
         }
       }
@@ -4164,7 +4186,7 @@ void Record_Template::to_presentv(Record_Template& p_result) const
     p_result.set_type(template_selection, nof_items);
     for (int i = 0, j = 0; i < value_list.n_values; ++i) {
       if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+        value_list.list_value[i]->to_present_internal(*p_result.value_list.list_value[j++]);
       }
     }
     break; }
@@ -4176,6 +4198,31 @@ void Record_Template::to_presentv(Record_Template& p_result) const
       p_result.is_ifpresent = FALSE;
     }
     break; }
+  }
+}
+
+void Record_Template::to_valuev(Base_Type* value) const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific %s template.", get_descriptor()->name);
+  }
+  Record_Type* rec_value = static_cast<Record_Type*>(value);
+  const int* optional_indexes = rec_value->get_optional_indexes();
+  int next_optional_idx = 0;
+  for (int i = 0; i < single_value.n_elements; ++i) {
+    if (optional_indexes != NULL && (optional_indexes[next_optional_idx] == i)) {
+      if (single_value.value_elements[i]->get_selection() == OMIT_VALUE) {
+        rec_value->get_at(i)->set_to_omit();
+      }
+      else {
+        rec_value->get_at(i)->set_to_present();
+        single_value.value_elements[i]->to_valuev(rec_value->get_at(i)->get_opt_value());
+      }
+      ++next_optional_idx;
+    }
+    else {
+      single_value.value_elements[i]->to_valuev(rec_value->get_at(i));
+    }
   }
 }
 
@@ -4887,7 +4934,7 @@ void Empty_Record_Template::set_value(template_sel other_value)
   set_selection(other_value);
 }
 
-void Empty_Record_Template::to_presentv(Empty_Record_Template& p_result) const
+void Empty_Record_Template::to_present_internal(Empty_Record_Template& p_result) const
 {
   switch (template_selection) {
   case ANY_OR_OMIT:
@@ -4908,7 +4955,7 @@ void Empty_Record_Template::to_presentv(Empty_Record_Template& p_result) const
     if (nof_items == 1) {
       for (int i = 0; i < value_list.n_values; ++i) {
         if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-          value_list.list_value[i]->to_presentv(p_result);
+          value_list.list_value[i]->to_present_internal(p_result);
           return;
         }
       }
@@ -4916,7 +4963,7 @@ void Empty_Record_Template::to_presentv(Empty_Record_Template& p_result) const
     p_result.set_type(template_selection, nof_items);
     for (int i = 0, j = 0; i < value_list.n_values; ++i) {
       if (value_list.list_value[i]->template_selection != OMIT_VALUE) {
-        value_list.list_value[i]->to_presentv(*p_result.value_list.list_value[j++]);
+        value_list.list_value[i]->to_present_internal(*p_result.value_list.list_value[j++]);
       }
     }
     break; }
@@ -4929,6 +4976,15 @@ void Empty_Record_Template::to_presentv(Empty_Record_Template& p_result) const
     }
     break; }
   }
+}
+
+void Empty_Record_Template::to_valuev(Base_Type* value) const
+{
+  if (template_selection != SPECIFIC_VALUE) {
+    TTCN_error("Performing a value extraction on a non-specific %s template.", get_descriptor()->name);
+  }
+  Empty_Record_Type* empty_rec_value = static_cast<Empty_Record_Type*>(value);
+  empty_rec_value->set_null();
 }
 
 Base_Template* Empty_Record_Template::clone() const

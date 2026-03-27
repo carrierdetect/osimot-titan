@@ -817,7 +817,7 @@ void Type::chk_encodings()
                 for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
                   Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(
                     quals->get_qualifier(j));
-                  Type* t = get_field_type(qual, EXPECTED_CONSTANT, NULL, false);
+                  Type* t = get_field_type(qual, EXPECTED_CONSTANT, NULL, false, false);
                   if (t != NULL) {
                     if (t->my_scope != my_scope) {
                       qual->warning("Encode attribute is ignored, because it "
@@ -974,7 +974,7 @@ void Type::chk_variants()
             for (size_t j = 0; j < quals->get_nof_qualifiers(); ++j) {
               Ttcn::Qualifier* qual = const_cast<Ttcn::Qualifier*>(
                 quals->get_qualifier(j));
-              Type* t = get_field_type(qual, EXPECTED_CONSTANT, NULL, false);
+              Type* t = get_field_type(qual, EXPECTED_CONSTANT, NULL, false, false);
               if (t != NULL) {
                 if (t->my_scope != my_scope) {
                   qual->warning("Variant attribute is ignored, because it refers "
@@ -4655,7 +4655,8 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
   case Assignment::A_PAR_TEMPL_IN:
   case Assignment::A_PAR_TEMPL_OUT:
   case Assignment::A_PAR_TEMPL_INOUT:
-    if (expected_value != EXPECTED_TEMPLATE) {
+    if (expected_value != EXPECTED_TEMPLATE &&
+        (ref->get_subrefs() == NULL || !ref->get_subrefs()->has_value_extraction())) {
       value->error("Reference to a value was expected instead of %s",
                    ass->get_description().c_str());
       error_flag = true;
@@ -4708,7 +4709,8 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     // No break
   case Assignment::A_EXT_FUNCTION_RTEMP:
   case Assignment::A_CONTROL_RTEMP:
-    if (expected_value != EXPECTED_TEMPLATE) {
+    if (expected_value != EXPECTED_TEMPLATE &&
+        (ref->get_subrefs() == NULL || !ref->get_subrefs()->has_value_extraction())) {
       value->error("Reference to a value was expected instead of a call of "
                    "%s, which returns a template",
                    ass->get_description().c_str());
@@ -4757,7 +4759,8 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
     ref->get_my_scope()->chk_system_clause(ass, *ref, "call", in_control_part);
   }
   if (!governor)
-    governor = ass->get_Type()->get_field_type(ref->get_subrefs(), expected_value, NULL, false);
+    governor = ass->get_Type()->get_field_type(ref->get_subrefs(), expected_value, NULL,
+      false, ass->is_template());
   if (!governor) {
     value->set_valuetype(Value::V_ERROR);
     return self_ref;

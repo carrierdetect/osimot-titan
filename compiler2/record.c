@@ -6710,6 +6710,28 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
       "}\n"
       "}\n\n", name, name, name, name, name);
 
+    /* value extraction */
+    def = mputprintf(def, "const %s to_value() const;\n", name);
+
+    src = mputprintf(src, "const %s %s_template::to_value() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) "
+        "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+      "%s ret_val;\n", name, name, dispname, name);
+    for (i = 0; i < sdef->nElements; i++) {
+      if (sdef->elements[i].isOptional) {
+        src = mputprintf(src,
+          "if (single_value->field_%s.is_omit()) ret_val.%s() = OMIT_VALUE;\n"
+          "else ",
+          sdef->elements[i].name, sdef->elements[i].name);
+      }
+      src = mputprintf(src, "ret_val.%s() = single_value->field_%s.to_value();\n",
+        sdef->elements[i].name, sdef->elements[i].name);
+    }
+    src = mputstr(src,
+      "return ret_val;\n"
+      "}\n\n");
+
     /* void set_type(template_sel, int) function */
     def = mputstr(def,
 	"void set_type(template_sel template_type, "
@@ -8107,6 +8129,15 @@ static void defEmptyRecordTemplate(const char *name, const char *dispname,
       "}\n"
       "}\n\n", name, name, name, name, name);
 
+    /* value extraction */
+    def = mputprintf(def, "const %s to_value() const;\n", name);
+
+    src = mputprintf(src, "const %s %s_template::to_value() const\n"
+      "{\n"
+      "if (template_selection == SPECIFIC_VALUE) return NULL_VALUE;\n"
+      "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+      "}\n\n", name, name, dispname);
+
     /* void set_type(template_sel, int) function */
     def = mputstr(def,
       "void set_type(template_sel template_type, "
@@ -9057,7 +9088,17 @@ void defRecordTemplate2(const struct_def *sdef, output_struct *output)
     src = mputprintf(src, "const %s_template %s_template::to_present() const\n"
       "{\n"
       "%s_template ret_val;\n"
-      "to_presentv(ret_val);\n"
+      "to_present_internal(ret_val);\n"
+      "return ret_val;\n"
+      "}\n\n", name, name, name);
+
+    /* value extraction */
+    def = mputprintf(def, "const %s to_value() const;\n", name);
+
+    src = mputprintf(src, "const %s %s_template::to_value() const\n"
+      "{\n"
+      "%s ret_val;\n"
+      "to_valuev(&ret_val);\n"
       "return ret_val;\n"
       "}\n\n", name, name, name);
 

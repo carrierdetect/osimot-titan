@@ -162,6 +162,7 @@ public:
   boolean match(const CHARACTER_STRING_identification& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification valueof() const;
   const CHARACTER_STRING_identification_template to_present() const;
+  const CHARACTER_STRING_identification to_value() const;
   CHARACTER_STRING_identification_template& list_item(unsigned int list_index) const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_syntaxes_template& syntaxes();
@@ -190,6 +191,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const CHARACTER_STRING_identification*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification*>(value)) = to_value(); }
   Base_Template* clone() const { return new CHARACTER_STRING_identification_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &CHARACTER_STRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const CHARACTER_STRING_identification*>(other_value)), legacy); }
@@ -292,6 +294,7 @@ public:
   boolean match(const CHARACTER_STRING_identification_syntaxes& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification_syntaxes valueof() const;
   const CHARACTER_STRING_identification_syntaxes_template to_present() const;
+  const CHARACTER_STRING_identification_syntaxes to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_syntaxes_template& list_item(unsigned int list_index) const;
   OBJID_template& abstract();
@@ -312,6 +315,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification_syntaxes*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const CHARACTER_STRING_identification_syntaxes*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification_syntaxes*>(value)) = to_value(); }
   Base_Template* clone() const { return new CHARACTER_STRING_identification_syntaxes_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &CHARACTER_STRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const CHARACTER_STRING_identification_syntaxes*>(other_value)), legacy); }
@@ -414,6 +418,7 @@ public:
   boolean match(const CHARACTER_STRING_identification_context__negotiation& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING_identification_context__negotiation valueof() const;
   const CHARACTER_STRING_identification_context__negotiation_template to_present() const;
+  const CHARACTER_STRING_identification_context__negotiation to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_identification_context__negotiation_template& list_item(unsigned int list_index) const;
   INTEGER_template& presentation__context__id();
@@ -434,6 +439,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification_context__negotiation*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const CHARACTER_STRING_identification_context__negotiation*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<CHARACTER_STRING_identification_context__negotiation*>(value)) = to_value(); }
   Base_Template* clone() const { return new CHARACTER_STRING_identification_context__negotiation_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &CHARACTER_STRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const CHARACTER_STRING_identification_context__negotiation*>(other_value)), legacy); }
@@ -543,6 +549,7 @@ public:
   boolean match(const CHARACTER_STRING& other_value, boolean legacy = FALSE) const;
   CHARACTER_STRING valueof() const;
   const CHARACTER_STRING_template to_present() const;
+  const CHARACTER_STRING to_value() const;
   void set_type(template_sel template_type, unsigned int list_length);
   CHARACTER_STRING_template& list_item(unsigned int list_index) const;
   CHARACTER_STRING_identification_template& identification();
@@ -565,6 +572,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<CHARACTER_STRING*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const CHARACTER_STRING*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<CHARACTER_STRING*>(value)) = to_value(); }
   Base_Template* clone() const { return new CHARACTER_STRING_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &CHARACTER_STRING_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const CHARACTER_STRING*>(other_value)), legacy); }

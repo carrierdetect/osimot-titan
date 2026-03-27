@@ -57,6 +57,8 @@ namespace Ttcn {
     
     bool nocase;
 
+    string orig_str;
+
   public:
     PatternString(): Node(), my_scope(0), cstr_value(0),
       pattern_type(CSTR_PATTERN), nocase(false) { }
@@ -102,6 +104,9 @@ namespace Ttcn {
     bool get_nocase() const { return nocase; }
 
     bool contains_compvar();
+
+    void set_orig_str(const string& str) { orig_str = str; }
+    const string& get_orig_str() const { return orig_str; }
   };
 
 } // namespace Ttcn

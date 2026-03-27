@@ -213,6 +213,7 @@ public:
   boolean valueof() const;
 
   const BOOLEAN_template to_present() const;
+  const BOOLEAN to_value() const;
 
   void set_type(template_sel template_type, unsigned int list_length);
   BOOLEAN_template& list_item(unsigned int list_index);
@@ -232,6 +233,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<BOOLEAN*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const BOOLEAN*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<BOOLEAN*>(value)) = to_value(); }
   Base_Template* clone() const { return new BOOLEAN_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &BOOLEAN_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const BOOLEAN*>(other_value)), legacy); }

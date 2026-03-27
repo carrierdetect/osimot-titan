@@ -2021,6 +2021,14 @@ const HEXSTRING_template HEXSTRING_template::to_present() const
   return result;
 }
 
+const HEXSTRING HEXSTRING_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific hexstring template.");
+}
+
 int HEXSTRING_template::lengthof() const
 {
   int min_length;

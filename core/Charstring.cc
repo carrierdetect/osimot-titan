@@ -2756,6 +2756,7 @@ void CHARSTRING_template::clean_up()
     break;
   case STRING_PATTERN:
     if (pattern_value.regexp_init) regfree(&pattern_value.posix_regexp);
+    delete pattern_value.initial_value;
     break;
   case DECODE_MATCH:
     if (dec_match->ref_count > 1) {
@@ -2793,6 +2794,7 @@ void CHARSTRING_template::copy_template(const CHARSTRING_template& other_value)
   case STRING_PATTERN:
     pattern_value.regexp_init = FALSE;
     pattern_value.nocase = other_value.pattern_value.nocase;
+    pattern_value.initial_value = new CHARSTRING(*other_value.pattern_value.initial_value);
     /* no break */
   case SPECIFIC_VALUE:
     single_value = other_value.single_value;
@@ -2871,15 +2873,14 @@ CHARSTRING_template::CHARSTRING_template(const OPTIONAL<CHARSTRING>& other_value
   }
 }
 
-CHARSTRING_template::CHARSTRING_template(template_sel p_sel,
-                                         const CHARSTRING& p_str,
+CHARSTRING_template::CHARSTRING_template(const CHARSTRING& p_str_initial,
+                                         const CHARSTRING& p_str_converted,
                                          boolean p_nocase /* = FALSE */)
-  : Restricted_Length_Template(STRING_PATTERN), single_value(p_str)
+  : Restricted_Length_Template(STRING_PATTERN)
 {
-  if(p_sel!=STRING_PATTERN)
-    TTCN_error("Internal error: Initializing a charstring pattern template "
-               "with invalid selection.");
-  pattern_value.regexp_init=FALSE;
+  pattern_value.initial_value = new CHARSTRING(p_str_initial);
+  single_value = p_str_converted;
+  pattern_value.regexp_init = FALSE;
   pattern_value.nocase = p_nocase;
 }
 
@@ -3250,6 +3251,18 @@ const CHARSTRING_template CHARSTRING_template::to_present() const
   }
   result.copy_length_restriction(length_restriction_type, length_restriction);
   return result;
+}
+
+const CHARSTRING CHARSTRING_template::to_value() const
+{
+  if (template_selection == SPECIFIC_VALUE) {
+    return single_value;
+  }
+  if (template_selection == STRING_PATTERN) {
+    return *pattern_value.initial_value;
+  }
+  TTCN_error("Performing a value extraction on a non-specific and non-pattern "
+    "charstring template.");
 }
 
 int CHARSTRING_template::lengthof() const
@@ -3696,6 +3709,7 @@ void CHARSTRING_template::set_param(Module_Param& param) {
   } break;
   case Module_Param::MP_Pattern:
     clean_up();
+    pattern_value.initial_value = new CHARSTRING(mp->get_pattern());
     single_value = CHARSTRING(mp->get_pattern());
     pattern_value.regexp_init = FALSE;
     pattern_value.nocase = mp->get_nocase();
@@ -3719,6 +3733,7 @@ void CHARSTRING_template::set_param(Module_Param& param) {
       result = operand1 + operand2;
       if (is_pattern) {
         clean_up();
+        pattern_value.initial_value = new CHARSTRING(result);
         single_value = result;
         pattern_value.regexp_init = FALSE;
         pattern_value.nocase = nocase;

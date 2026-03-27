@@ -346,6 +346,7 @@ public:
   INTEGER valueof() const;
 
   const INTEGER_template to_present() const;
+  const INTEGER to_value() const;
 
   /** Sets the template type.
    *
@@ -412,6 +413,7 @@ public:
   void valueofv(Base_Type* value) const { *(static_cast<INTEGER*>(value)) = valueof(); }
   void set_value(template_sel other_value) { *this = other_value; }
   void copy_value(const Base_Type* other_value) { *this = *(static_cast<const INTEGER*>(other_value)); }
+  void to_valuev(Base_Type* value) const { *(static_cast<INTEGER*>(value)) = to_value(); }
   Base_Template* clone() const { return new INTEGER_template(*this); }
   const TTCN_Typedescriptor_t* get_descriptor() const { return &INTEGER_descr_; }
   boolean matchv(const Base_Type* other_value, boolean legacy) const { return match(*(static_cast<const INTEGER*>(other_value)), legacy); }

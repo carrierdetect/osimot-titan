@@ -694,6 +694,7 @@ PatternString* parse_pattern(const char *str, const Location& p_loc)
   PatternString *ps = yylex(p_loc.get_filename(), p_loc.get_first_line(),
     p_loc.get_first_column() + 1);
   pstring_yylex_destroy();
+  ps->set_orig_str(string(str));
 
   return ps;
 }

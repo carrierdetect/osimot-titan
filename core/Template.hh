@@ -144,6 +144,7 @@ public:
   virtual void valueofv(Base_Type* value) const = 0;
   virtual void set_value(template_sel other_value) = 0;
   virtual void copy_value(const Base_Type* other_value) = 0;
+  virtual void to_valuev(Base_Type* value) const = 0;
 
   virtual Base_Template* clone() const = 0;
   virtual const TTCN_Typedescriptor_t* get_descriptor() const = 0;
@@ -406,7 +407,8 @@ protected:
   void replace_(int index, int len, const Set_Of_Template* repl, Record_Of_Type* rec_of) const;
   void replace_(int index, int len, const Record_Of_Type* repl, Record_Of_Type* rec_of) const;
 
-  void to_presentv(Set_Of_Template& p_result) const;
+  void to_present_internal(Set_Of_Template& p_result) const;
+  void to_valuev(Base_Type* value) const;
 
 public:
   void log() const;
@@ -560,7 +562,8 @@ protected:
   void replace_(int index, int len, const Record_Of_Template* repl, Record_Of_Type* rec_of) const;
   void replace_(int index, int len, const Record_Of_Type* repl, Record_Of_Type* rec_of) const;
 
-  void to_presentv(Record_Of_Template& p_result) const;
+  void to_present_internal(Record_Of_Template& p_result) const;
+  void to_valuev(Base_Type* value) const;
 
 public:
   int size_of() const { return size_of(TRUE); }
@@ -664,7 +667,8 @@ protected:
 
   virtual Base_Template* get_any_value_field(int /*field_index*/) const = 0;
 
-  void to_presentv(Record_Template& p_result) const;
+  void to_present_internal(Record_Template& p_result) const;
+  void to_valuev(Base_Type* value) const;
 
 public:
   Base_Template* clone() const;
@@ -732,7 +736,8 @@ protected:
   /** create an instance by calling the default constructor */
   virtual Empty_Record_Template* create() const = 0;
 
-  void to_presentv(Empty_Record_Template& p_result) const;
+  void to_present_internal(Empty_Record_Template& p_result) const;
+  void to_valuev(Base_Type* value) const;
 
 public:
   Base_Template* clone() const;

@@ -686,8 +686,9 @@ namespace Common {
      * a return value) */
     Type *get_field_type(Ttcn::FieldOrArrayRefs *subrefs,
       expected_value_t expected_index, ReferenceChain *refch = 0,
-      bool present_conv_allowed = true, bool interrupt_if_optional = false,
-      Assignment** last_method = NULL, size_t nof_subrefs = UINT_MAX);
+      bool present_conv_allowed = true, bool value_extr_allowed = true, 
+      bool interrupt_if_optional = false, Assignment** last_method = NULL,
+      size_t nof_subrefs = UINT_MAX);
     /** subrefs must point to an existing field, get_field_type() should be used
       * to check. subrefs_array will be filled with the indexes of the fields,
       * type_array will be filled with types whose field indexes were collected,

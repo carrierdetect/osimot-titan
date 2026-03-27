@@ -400,6 +400,7 @@ namespace Ttcn {
     Template* get_refd_array_template(Value *array_index, bool usedInIsbound,
                                       ReferenceChain *refch, bool silent);
     Template* convert_to_present(FieldOrArrayRef* subref, const Location& loc, bool silent);
+    Template* extract_value(FieldOrArrayRef* subref, const Location& loc, bool silent);
 
     bool compile_time() const;
   public:
