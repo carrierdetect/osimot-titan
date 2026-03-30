@@ -5326,7 +5326,8 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
     "ret_val.copy_length_restriction(length_restriction_type, length_restriction);\n"
     "return ret_val;\n"
     "}\n\n", name, name, name, name);
-
+  
+  if (!sdef->containsClass) {
     /* value extraction */
     def = mputprintf(def, "const %s to_value() const;\n", name);
 
@@ -5340,6 +5341,7 @@ void defRecordOfTemplate1(const struct_of_def *sdef, output_struct *output)
         "ret_val[elem_count] = single_value.value_elements[elem_count]->to_value();\n"
       "return ret_val;\n"
       "}\n\n", name, name, dispname, name);
+  }
 
   /* value list and set handling operators */
   def = mputstr(def,

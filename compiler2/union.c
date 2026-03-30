@@ -3470,27 +3470,29 @@ void defUnionTemplate(const struct_def *sdef, output_struct *output)
     "}\n"
     "}\n\n", name, name, name, name, name);
 
-  /* value extraction */
-  def = mputprintf(def, "const %s to_value() const;\n", name);
+  if (!sdef->containsClass) {
+    /* value extraction */
+    def = mputprintf(def, "const %s to_value() const;\n", name);
 
-  src = mputprintf(src, "const %s %s_template::to_value() const\n"
-    "{\n"
-    "if (template_selection != SPECIFIC_VALUE) "
-      "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
-    "%s ret_val;\n"
-    "switch (single_value.union_selection) {\n", name, name, dispname, name);
-  for (i = 0; i < sdef->nElements; i++) {
+    src = mputprintf(src, "const %s %s_template::to_value() const\n"
+      "{\n"
+      "if (template_selection != SPECIFIC_VALUE) "
+        "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+      "%s ret_val;\n"
+      "switch (single_value.union_selection) {\n", name, name, dispname, name);
+    for (i = 0; i < sdef->nElements; i++) {
+      src = mputprintf(src,
+        "case %s_%s: ret_val.%s%s() = single_value.field_%s->to_value(); break;\n",
+        selection_prefix, sdef->elements[i].name, at_field, sdef->elements[i].name, sdef->elements[i].name);
+    }
     src = mputprintf(src,
-      "case %s_%s: ret_val.%s() = single_value.field_%s->to_value(); break;\n",
-      selection_prefix, sdef->elements[i].name, sdef->elements[i].name, sdef->elements[i].name);
+      "default:\n"
+      "TTCN_error(\"Internal error: Invalid selector in a specific value when "
+        "performing value extraction on a template of union type %s.\");\n"
+      "}\n"
+      "return ret_val;\n"
+      "}\n\n", dispname);
   }
-  src = mputprintf(src,
-    "default:\n"
-    "TTCN_error(\"Internal error: Invalid selector in a specific value when "
-      "performing value extraction on a template of union type %s.\");\n"
-    "}\n"
-    "return ret_val;\n"
-    "}\n\n", dispname);
 
   /* list_item(int) function */
   def = mputprintf(def, "%s_template& list_item(unsigned int list_index) "

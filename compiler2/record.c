@@ -6709,28 +6709,30 @@ void defRecordTemplate1(const struct_def *sdef, output_struct *output)
       "return ret_val; }\n"
       "}\n"
       "}\n\n", name, name, name, name, name);
+  
+    if (!sdef->containsClass) {
+      /* value extraction */
+      def = mputprintf(def, "const %s to_value() const;\n", name);
 
-    /* value extraction */
-    def = mputprintf(def, "const %s to_value() const;\n", name);
-
-    src = mputprintf(src, "const %s %s_template::to_value() const\n"
-      "{\n"
-      "if (template_selection != SPECIFIC_VALUE) "
-        "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
-      "%s ret_val;\n", name, name, dispname, name);
-    for (i = 0; i < sdef->nElements; i++) {
-      if (sdef->elements[i].isOptional) {
-        src = mputprintf(src,
-          "if (single_value->field_%s.is_omit()) ret_val.%s() = OMIT_VALUE;\n"
-          "else ",
+      src = mputprintf(src, "const %s %s_template::to_value() const\n"
+        "{\n"
+        "if (template_selection != SPECIFIC_VALUE) "
+          "TTCN_error(\"Performing a value extraction on a non-specific %s template.\");\n"
+        "%s ret_val;\n", name, name, dispname, name);
+      for (i = 0; i < sdef->nElements; i++) {
+        if (sdef->elements[i].isOptional) {
+          src = mputprintf(src,
+            "if (single_value->field_%s.is_omit()) ret_val.%s() = OMIT_VALUE;\n"
+            "else ",
+            sdef->elements[i].name, sdef->elements[i].name);
+        }
+        src = mputprintf(src, "ret_val.%s() = single_value->field_%s.to_value();\n",
           sdef->elements[i].name, sdef->elements[i].name);
       }
-      src = mputprintf(src, "ret_val.%s() = single_value->field_%s.to_value();\n",
-        sdef->elements[i].name, sdef->elements[i].name);
+      src = mputstr(src,
+        "return ret_val;\n"
+        "}\n\n");
     }
-    src = mputstr(src,
-      "return ret_val;\n"
-      "}\n\n");
 
     /* void set_type(template_sel, int) function */
     def = mputstr(def,
