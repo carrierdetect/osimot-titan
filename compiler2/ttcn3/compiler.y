@@ -5635,6 +5635,29 @@ AltstepDef: // 211
     $$ = new Def_Altstep($2, $4, $6, $7.mtcref, $7.systemref, sb, $12, $8);
     $$->set_location(infile, @$);
   }
+| AltstepKeyword InterleavedKeyword IDentifier '(' optAltstepFormalParList ')' optRunsOnSpec
+  AltOrTcConfigSpec optExceptionSpec optError '{' AltstepLocalDefList InterleavedGuardList optError '}'
+  optCatchBlockList optFinallyDef
+  {
+    StatementBlock *sb = new StatementBlock;
+    for (size_t i = 0; i < $12.nElements; i++) {
+      Statement *stmt = new Statement(Statement::S_DEF, $12.elements[i]);
+      stmt->set_location(*$12.elements[i]);
+      sb->add_stmt(stmt);
+    }
+    Free($12.elements);
+    for (size_t i = 0; i < $16.nElements; ++i) {
+      sb->add_catch_block($16.elements[i]);
+    }
+    Free($16.elements);
+    if ($17 != NULL) {
+      sb->set_finally_block($17);
+    }
+    $5->set_location(infile, @4);
+    $13->set_is_interleave();
+    $$ = new Def_Altstep($3, $5, $7, $8.mtcref, $8.systemref, sb, $13, $9);
+    $$->set_location(infile, @$);
+  }
 ;
 
 optAltstepFormalParList: // [214]

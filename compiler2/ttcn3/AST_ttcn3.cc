@@ -9911,6 +9911,9 @@ namespace Ttcn {
     ags->set_my_ags(ags);
     ags->set_my_laic_stmt(ags, 0);
     ags->chk();
+    if (ags->get_is_interleave()) {
+      ags->chk_allowed_interleave();
+    }
     if (!semantic_check_only) {
       fp_list->set_genname(get_genname());
       sb->set_code_section(GovernedSimple::CS_INLINE);

@@ -68,7 +68,11 @@ namespace Ttcn {
    */
   class ILT_root : public ILT {
   private:
-    Statement *il; /**< interleave */
+    bool is_altstep;
+    union {
+      Statement* il; /**< interleave */
+      AltGuards* as_il; /**< altstep interleave */
+    };
 
     string mytmpid;
     size_t tmpnum;
@@ -90,6 +94,7 @@ namespace Ttcn {
   public:
     /** Constructor; the parameter should be an InterleavedStatement */
     ILT_root(Statement *p_il, char*& p_def_glob_vars, char*& p_src_glob_vars);
+    ILT_root(AltGuards *p_as_il, char*& p_def_glob_vars, char*& p_src_glob_vars);
     virtual ~ILT_root();
     virtual ILT_root *clone() const;
     virtual ILT_root* get_my_root();

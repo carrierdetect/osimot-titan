@@ -1798,22 +1798,26 @@ namespace Ttcn {
      * Used only in alt constructs and within call statements. */
     string *label;
     bool is_altstep;
+    bool is_interleave;
     string *il_label_end; /** label for break when ags is not compiled to loop*/
+    Definition* my_def;
 
     AltGuards(const AltGuards& p);
     AltGuards& operator=(const AltGuards& p);
   public:
     AltGuards() : Node(), my_scope(0), has_repeat(false), label(0),
-                  is_altstep(false), il_label_end(0) { }
+      is_altstep(false), is_interleave(false), il_label_end(0), my_def(NULL) { }
     virtual ~AltGuards();
     virtual AltGuards* clone() const;
     void add_ag(AltGuard *p_ag);
     size_t get_nof_ags() const {return ags.size();}
     AltGuard *get_ag_byIndex(size_t p_i) const {return ags[p_i];}
     virtual void set_my_scope(Scope *p_scope);
+    Scope* get_my_scope() const { return my_scope; }
     virtual void set_fullname(const string& p_fullname);
     void set_my_sb(StatementBlock *p_sb, size_t p_index);
     void set_my_def(Definition *p_def);
+    Definition* get_my_def() const { return my_def; }
     /** Sets the ags pointer of all embedded repeat statements to \a p_ags. */
     void set_my_ags(AltGuards *p_ags);
     void set_my_laic_stmt(AltGuards *p_ags, Statement *p_loop_stmt);
@@ -1825,6 +1829,8 @@ namespace Ttcn {
     string* get_label() const { return label; }
     void set_is_altstep () { is_altstep = true; }
     bool get_is_altstep () { return is_altstep; }
+    void set_is_interleave() { is_interleave = true; }
+    bool get_is_interleave() { return is_interleave; }
     void set_il_label_end (const char *lbl) {
       il_label_end = new string (lbl); }
     const string* get_il_label_end () { return il_label_end; }
@@ -1847,6 +1853,7 @@ namespace Ttcn {
     /** Generates the equivalent C++ code for the branches of an altstep,
      * appends it to \a str and returns the resulting string. */
     char *generate_code_altstep(char *str, char*& def_glob_vars, char*& src_glob_vars);
+    void ilt_generate_code_altstep(ILT *ilt);
     /** Generates the equivalent C++ code for the response and
      *  exception handling part of a call statement, appends it to \a
      *  str and returns the resulting string. Parameter \a loc

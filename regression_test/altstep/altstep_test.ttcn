@@ -217,6 +217,147 @@ testcase tc_altstep_invoke() runs on CT2 {
   }
 }
 
+type component CT3 {
+  port PT pt;
+  port PT pt2;
+  timer tmr;
+  timer tmr2;
+  var boolean pt_received := false;
+  var boolean pt2_received := false;
+  var boolean tmr_timed_out := false;
+  var boolean tmr2_timed_out := false;
+}
+
+altstep interleave as_int() runs on CT3 {
+  var integer v_int;
+  [] pt2.receive(integer: ?) -> value v_int {
+    pt2_received := true;
+    if (v_int != 2) {
+      setverdict(fail, "Invalid message received in altstep interleave: ", v_int);
+    }
+  }
+  [] tmr2.timeout { tmr2_timed_out := true; }
+}
+
+testcase tc_altstep_interleave_standalone() runs on CT3 {
+  connect(self:pt2, self:pt2);
+  
+  pt2.send(2);
+  tmr2.start(0.2);
+  as_int();
+  if (not pt2_received) {
+    setverdict(fail, "Failed to receive message in altstep interleave");
+  }
+  if (not tmr2_timed_out) {
+    setverdict(fail, "Failed to reach timeout in altstep interleave");
+  }
+  setverdict(pass);
+}
+
+testcase tc_altstep_interleave_in_alt() runs on CT3 {
+  connect(self:pt, self:pt);
+  connect(self:pt2, self:pt2);
+  
+  var integer v_int;
+  
+  pt.send(1);
+  tmr.start(0.2);
+  pt2.send(2);
+  tmr2.start(0.2);
+  alt {
+    [] pt.receive(integer: ?) -> value v_int {
+      pt_received := true;
+      if (v_int != 1) {
+        setverdict(fail, "Invalid message received in alt: ", v_int);
+      }
+    }
+    [] tmr.timeout { setverdict(fail, "Timer in alt timed out"); }
+    [] as_int();
+  }
+  
+  if (pt2_received) {
+    setverdict(fail, "Message was received in altstep interleave");
+  }
+  if (tmr2_timed_out) {
+    setverdict(fail, "Timer in altstep interleave timed out");
+  }
+  setverdict(pass);
+}
+
+testcase tc_altstep_interleave_in_alt2() runs on CT3 {
+  connect(self:pt2, self:pt2);
+  
+  tmr.start(0.4);
+  pt2.send(2);
+  tmr2.start(0.2);
+  alt {
+    [] tmr.timeout { setverdict(fail, "Timer in alt timed out"); }
+    [] as_int();
+  }
+  
+  if (not pt2_received) {
+    setverdict(fail, "Failed to receive message in altstep interleave");
+  }
+  if (not tmr2_timed_out) {
+    setverdict(fail, "Failed to reach timeout in altstep interleave");
+  }
+  setverdict(pass);
+}
+
+testcase tc_altstep_interleave_default() runs on CT3 {
+  connect(self:pt2, self:pt2);
+  
+  var default v_def := activate(as_int());
+  
+  tmr.start(0.4);
+  pt2.send(2);
+  tmr2.start(0.2);
+  alt {
+    [] tmr.timeout { setverdict(fail, "Timer in alt timed out"); }
+  }
+  
+  if (not pt2_received) {
+    setverdict(fail, "Failed to receive message in altstep interleave");
+  }
+  if (not tmr2_timed_out) {
+    setverdict(fail, "Failed to reach timeout in altstep interleave");
+  }
+  setverdict(pass);
+}
+
+testcase tc_altstep_interleave_default2() runs on CT3 {
+  connect(self:pt, self:pt);
+  connect(self:pt2, self:pt2);
+  
+  var default v_def := activate(as_int());
+  var integer v_int;
+  
+  pt.send(1);
+  tmr.start(0.4);
+  pt2.send(2);
+  tmr2.start(0.2);
+  interleave {
+    [] pt.receive(integer: ?) -> value v_int {
+      pt_received := true;
+      if (v_int != 1) {
+        setverdict(fail, "Invalid message received in interleave: ", v_int);
+      }
+    }
+    [] tmr.timeout { setverdict(fail, "Timer in interleave timed out"); }
+  }
+  
+  if (not pt_received) {
+    setverdict(fail, "Failed to receive message in interleave");
+  }
+  if (not pt2_received) {
+    setverdict(fail, "Failed to receive message in altstep interleave");
+  }
+  if (not tmr2_timed_out) {
+    setverdict(fail, "Failed to reach timeout in altstep interleave");
+  }
+  setverdict(pass);
+}
+
 control {
   execute(tc_altstep());
   execute(tc_altstep_activate());
@@ -225,6 +366,11 @@ control {
   execute(tc_altstep_recursive());
   execute(tc_altstep_var_unbound_init());
   execute(tc_altstep_invoke());
+  execute(tc_altstep_interleave_standalone());
+  execute(tc_altstep_interleave_in_alt());
+  execute(tc_altstep_interleave_in_alt2());
+  execute(tc_altstep_interleave_default());
+  execute(tc_altstep_interleave_default2());
 }
 
 }

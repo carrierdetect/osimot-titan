@@ -646,7 +646,13 @@ namespace Ttcn {
       str = stmts[i]->generate_code(str, def_glob_vars, src_glob_vars);
     }
     if (alt_guards != NULL && exception_handling == EH_NONE) {
-      str = alt_guards->generate_code_altstep(str, def_glob_vars, src_glob_vars);
+      if (alt_guards->get_is_interleave()) {
+        ILT_root ilt(alt_guards, def_glob_vars, src_glob_vars);
+        str = ilt.generate_code(str, false);
+      }
+      else {
+        str = alt_guards->generate_code_altstep(str, def_glob_vars, src_glob_vars);
+      }
     }
     if (exception_handling == EH_OOP_CATCH && alt_guards != NULL) {
       // we are in an altstep's statement block
@@ -15314,6 +15320,7 @@ error:
 
   void AltGuards::set_my_def(Definition *p_def)
   {
+    my_def = p_def;
     for(size_t i=0; i<ags.size(); i++)
       ags[i]->set_my_def(p_def);
   }
@@ -15727,6 +15734,24 @@ error:
     }
     if (!has_else_branch) str = mputstr(str, "return ret_val;\n");
     return str;
+  }
+
+  void AltGuards::ilt_generate_code_altstep(ILT *ilt)
+  {
+    const string& mytmpid = ilt->get_my_tmpid();
+    size_t goto_label_num = static_cast<size_t>(-1);
+    char*& out_branches = ilt->get_out_branches();
+    out_branches = my_def->update_location_object(out_branches);
+    for (size_t i = 0; i < get_nof_ags(); i++) {
+      AltGuard* ag = get_ag_byIndex(i);
+      if (ag->get_type() != AltGuard::AG_OP) {
+        FATAL_ERROR("AltGuards::ilt_generate_code_altstep()");
+      }
+      size_t state_var = ilt->get_new_state_var(true);
+      size_t state_var_val = ilt->get_new_state_var_val(state_var);
+      ilt->add_branch(new ILT_branch(ILT_branch::BT_IL, ag, string(""),
+        state_var, state_var_val, goto_label_num));
+    }
   }
 
   char* AltGuards::generate_code_call_body(char *str, char*& def_glob_vars, char*& src_glob_vars,

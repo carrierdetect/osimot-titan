@@ -49,7 +49,7 @@ namespace Ttcn {
   // =================================
 
   ILT_root::ILT_root(Statement *p_il, char*& p_def_glob_vars, char*& p_src_glob_vars)
-    : il(p_il), tmpnum(0), c_l(0), c_b(0), out_def_glob_vars(p_def_glob_vars)
+    : is_altstep(false), il(p_il), tmpnum(0), c_l(0), c_b(0), out_def_glob_vars(p_def_glob_vars)
     , out_src_glob_vars(p_src_glob_vars)
   {
     if(!p_il || p_il->get_statementtype()!=Statement::S_INTERLEAVE)
@@ -59,6 +59,20 @@ namespace Ttcn {
     out_statevars=memptystr();
     out_code=memptystr();
     out_branches=memptystr();
+  }
+
+  ILT_root::ILT_root(AltGuards *p_as_il, char*& p_def_glob_vars, char*& p_src_glob_vars)
+    : is_altstep(true), as_il(p_as_il), tmpnum(0), c_l(0), c_b(0), out_def_glob_vars(p_def_glob_vars)
+    , out_src_glob_vars(p_src_glob_vars)
+  {
+    if (p_as_il == NULL || !p_as_il->get_is_interleave()) {
+      FATAL_ERROR("ILT_root::ILT_root()");
+    }
+    mytmpid = p_as_il->get_my_scope()->get_scope_mod_gen()->get_temporary_id();
+    out_def = memptystr();
+    out_statevars = memptystr();
+    out_code = memptystr();
+    out_branches = memptystr();
   }
 
   ILT_root::~ILT_root()
@@ -146,7 +160,16 @@ namespace Ttcn {
   char* ILT_root::generate_code(char *str, bool p_nodefault_modifier)
   {
     // everything starts here: the top-level interleave statement
-    il->ilt_generate_code(this);
+    Location* loc;
+    if (is_altstep) {
+      as_il->ilt_generate_code_altstep(this);
+      loc = as_il->get_my_def();
+    }
+    else {
+      il->ilt_generate_code(this);
+      loc = il;
+    }
+    bool try_altsteps = !p_nodefault_modifier && !is_altstep;
     // generating code for the branches
     for(size_t i=0; i<branches.size(); i++)
       branches[i]->ilt_generate_code(this);
@@ -158,29 +181,31 @@ namespace Ttcn {
     str=mputstr(str, out_statevars);
     // the alt status flags: definition
     str=mputprintf(str, "alt_status %s_alt_flag[%lu];\n",
-                   mytmpid.c_str(), static_cast<unsigned long>(c_b+1) );
+                   mytmpid.c_str(), static_cast<unsigned long>(c_b + (try_altsteps ? 1 : 0)) );
     // the definitions
     str=mputstr(str, out_def);
     // the core of the interleave
     str=mputprintf(str, "%s:\n"
                    "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
-                   " %s_alt_flag[tmp_i]=ALT_UNCHECKED;\n"
-                   "%s_alt_flag[%lu]=ALT_MAYBE;\n"
-                   "TTCN_Snapshot::take_new(FALSE);\n"
-                   "for( ; ; ) {\n" // (2)
-                   "if(", mytmpid.c_str(),
-                   static_cast<unsigned long>( c_b ), mytmpid.c_str(),
-                   mytmpid.c_str(), static_cast<unsigned long>( c_b ));
+                   " %s_alt_flag[tmp_i]=ALT_UNCHECKED;\n",
+                   mytmpid.c_str(), static_cast<unsigned long>( c_b ), mytmpid.c_str());
+    if (try_altsteps) {
+      str = mputprintf(str, "%s_alt_flag[%lu]=ALT_MAYBE;\n",
+        mytmpid.c_str(), static_cast<unsigned long>( c_b ));
+    }
+    str = mputprintf(str, "%s"
+                     "for( ; ; ) {\n" // (2)
+                     "if(", is_altstep ? "" : "TTCN_Snapshot::take_new(FALSE);\n");
     // checking for final condition
     for(size_t i=0; i<branches.size(); i++) {
       ILT_branch *b=branches[i];
       str=mputprintf(str, "%s%s_state[%lu]==1",
         i?" && ":"", mytmpid.c_str(), static_cast<unsigned long>( b->get_my_state_var() ));
     }
-    str=mputstr(str, ") break;\n");
+    str=mputprintf(str, ") %s;\n", is_altstep ? "return ALT_YES" : "break");
     // the altsteps :)
     str=mputstr(str, out_code);
-    if (!p_nodefault_modifier) {
+    if (try_altsteps) {
       // checking defaults
       str=mputprintf(str, "if(%s_alt_flag[%lu]==ALT_MAYBE) {\n"
                     "%s_alt_flag[%lu]=TTCN_Default::try_altsteps();\n"
@@ -195,19 +220,25 @@ namespace Ttcn {
                     mytmpid.c_str(), static_cast<unsigned long>( c_b ),
                     mytmpid.c_str());
     }
-    str=il->update_location_object(str);
+    str=loc->update_location_object(str);
     // checking deadlock
     str=mputprintf(str, "for(size_t tmp_i=0; tmp_i<%lu; tmp_i++)"
                    " if(%s_alt_flag[tmp_i]!=ALT_NO) goto %s_newsnapshot;\n",
-                   static_cast<unsigned long>(c_b+1), mytmpid.c_str(), mytmpid.c_str());
-    str = mputstr(str, "TTCN_error(\"None of the branches can be chosen in the "
-      "interleave statement in file ");
-    str = Code::translate_string(str, il->get_filename());
-    size_t first_line = il->get_first_line(), last_line = il->get_last_line();
-    if (first_line < last_line) str = mputprintf(str,
-      " between lines %lu and %lu", first_line, last_line);
-    else str = mputprintf(str, ", line %lu", first_line);
-    str = mputprintf(str, ".\");\n"
+                   static_cast<unsigned long>(c_b + (try_altsteps ? 1 : 0)), mytmpid.c_str(), mytmpid.c_str());
+    if (is_altstep) {
+      str = mputstr(str, "return ALT_NO;\n");
+    }
+    else {
+      str = mputstr(str, "TTCN_error(\"None of the branches can be chosen in the "
+        "interleave statement in file ");
+      str = Code::translate_string(str, loc->get_filename());
+      size_t first_line = loc->get_first_line(), last_line = loc->get_last_line();
+      if (first_line < last_line) str = mputprintf(str,
+        " between lines %lu and %lu", first_line, last_line);
+      else str = mputprintf(str, ", line %lu", first_line);
+      str = mputstr(str, ".\");\n");
+    }
+    str = mputprintf(str,
       "%s_newsnapshot:\n"
       "TTCN_Snapshot::take_new(TRUE);\n"
       "continue;\n", mytmpid.c_str());
