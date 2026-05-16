@@ -1,0 +1,233 @@
+/******************************************************************************
+* Copyright (c) 2000-2025 Ericsson Telecom AB
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*
+* Contributors:
+*   Baranyi, Botond
+*
+******************************************************************************/
+
+module notImplementedFunction {
+
+type port PT message {
+  inout integer
+}
+with { extension "internal" }
+
+type component CT {}
+
+type record Rec {
+  integer num,
+  charstring str
+}
+
+type record of integer IntList;
+
+template charstring t_not_impl_error := pattern "*Not-implemented function reached.";
+
+function f1(in integer p := ???) return integer { return p; }
+function f2(in Rec p := { num := ???("num"), str := "xy" }) {}
+
+testcase tc_not_impl() runs on CT {
+  @try {
+    ???
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#1: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var boolean v := ???;
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#2: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var integer v := 1 + ???;
+    setverdict(fail, "#3: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#3: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var Rec v := { num := 2, str := ??? };
+    setverdict(fail, "#4: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#4: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var IntList v := { 1, 2, ??? };
+    setverdict(fail, "#5: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#5: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var template Rec vt := { num := ???, str := ? };
+    setverdict(fail, "#6: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#6: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var template IntList v := { 1, 2, (5..???) };
+    setverdict(fail, "#7: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#7: invalid error message: ", msg);
+    }
+  }
+  
+  log(f1(2)); // no error, if the default value isn't used
+  
+  @try {
+    log(f1());
+    setverdict(fail, "#8: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#8: invalid error message: ", msg);
+    }
+  }
+  
+  var @lazy charstring v_lazy := ???;
+  @try {
+    log(v_lazy);
+    setverdict(fail, "#9: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#9: invalid error message: ", msg);
+    }
+  }
+  
+  setverdict(pass);
+}
+
+testcase tc_not_impl_with_param() runs on CT {
+  @try {
+    ???("par");
+    setverdict(fail, "#1: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#1: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var boolean v := ???("par");
+    setverdict(fail, "#2: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#2: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var integer v := 1 + ???("par");
+    setverdict(fail, "#3: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#3: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var Rec v := { num := 2, str := ???("par") };
+    setverdict(fail, "#4: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#4: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var IntList v := { 1, 2, ???("par") };
+    setverdict(fail, "#5: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#5: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var template Rec vt := { num := ???("par"), str := ? };
+    setverdict(fail, "#6: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#6: invalid error message: ", msg);
+    }
+  }
+  
+  @try {
+    var template IntList v := { 1, 2, (5..???("par")) };
+    setverdict(fail, "#7: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#7: invalid error message: ", msg);
+    }
+  }
+  
+  f2({ 2, "xy" }); // no error, if the default value isn't used
+  
+  @try {
+    f2(-);
+    setverdict(fail, "#8: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#8: invalid error message: ", msg);
+    }
+  }
+  
+  var @fuzzy charstring v_fuzzy := ???("par");
+  @try {
+    log(v_fuzzy);
+    setverdict(fail, "#9: error expected");
+  }
+  @catch (msg) {
+    if (not match(msg, t_not_impl_error)) {
+      setverdict(fail, "#9: invalid error message: ", msg);
+    }
+  }
+  
+  setverdict(pass);
+}
+
+control {
+  execute(tc_not_impl());
+  execute(tc_not_impl_with_param());
+}
+
+}

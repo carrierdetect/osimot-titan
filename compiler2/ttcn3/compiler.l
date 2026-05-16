@@ -526,6 +526,7 @@ while		RETURN(WhileKeyword);
 with		RETURN(WithKeyword);
 xor		RETURN(XorKeyword);
 xor4b		RETURN(Xor4bKeyword);
+"???"		RETURN(NotImplementedIdentifier);
 
   /* condition-based keywords
    * (can be switched to identifiers with a command line option) */

@@ -1872,6 +1872,8 @@ namespace Common {
     case A_FUNCTION_RVAL:
     case A_FUNCTION_RTEMP:
       return "function";
+    case A_FUNCTION_NOT_IMPL:
+      return "not-implemented function";
     case A_EXT_FUNCTION:
     case A_EXT_FUNCTION_RVAL:
     case A_EXT_FUNCTION_RTEMP:
@@ -1911,7 +1913,9 @@ namespace Common {
   string Assignment::get_description()
   {
     string ret_val(get_assname());
-    ret_val += " `";
+    if (asstype != A_FUNCTION_NOT_IMPL) {
+      ret_val += " `";
+    }
     switch (asstype) {
     case A_PAR_VAL:
     case A_PAR_VAL_IN:
@@ -1939,7 +1943,9 @@ namespace Common {
       // the rest is always global
       ret_val += get_fullname();
     }
-    ret_val += "'";
+    if (asstype != A_FUNCTION_NOT_IMPL) {
+      ret_val += "'";
+    }
     return ret_val;
   }
 

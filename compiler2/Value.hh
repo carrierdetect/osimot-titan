@@ -899,6 +899,7 @@ namespace Common {
     bool is_string_type(Type::expected_value_t exp_val);
 
     bool contains_compvar();
+    bool contains_not_impl_func();
     bool has_out_par();
     void set_force_gen_temp();
     void chk_lazyfuzzy_par();
@@ -1167,6 +1168,7 @@ namespace Common {
     static void generate_code(expression_struct *expr, TemplateInstance* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy);
     static void generate_code(expression_struct *expr, Template* temp, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy);
     static void generate_code_param_class(expression_struct *expr, expression_struct& param_expr, const string& param_id, const string& type_name, boolean lazy);
+    static void generate_code_not_impl(expression_struct* expr, const string& param_id, const string& type_name, boolean lazy);
     static void generate_code_ap_default_ref(expression_struct *expr, Ttcn::Reference* ref, Scope* scope, boolean lazy);
     static void generate_code_ap_default_value(expression_struct *expr, Value* value, Scope* scope, boolean lazy);
     static void generate_code_ap_default_ti(expression_struct *expr, TemplateInstance* ti, Scope* scope, boolean lazy);

@@ -139,6 +139,7 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar() const;
+    bool contains_not_impl_func() const;
     void chk_lazyfuzzy_par() const;
 
     FormalPar* get_my_formalpar() const { return my_formalpar; }
@@ -189,6 +190,8 @@ namespace Ttcn {
     size_t get_nof_pars() const { return params.size(); }
     void add(ActualPar* p) { params.add(p); }
     ActualPar* get_par(size_t i) const { return params[i]; }
+    bool contains_not_impl_defval() const;
+
     /** Checks the embedded recursions within the values and template
      * instances of actual parameters. */
     void chk_recursions(ReferenceChain& refch);
@@ -460,6 +463,7 @@ namespace Ttcn {
     void chk_defpar_in_class(bool default_ctor, bool in_base_call, bool in_method);
     void chk_class_member(ClassTypeBody* p_class);
     bool contains_compvar();
+    bool contains_not_impl_func();
     bool has_out_par();
     void chk_lazyfuzzy_par();
     virtual bool has_single_expr();
@@ -2180,6 +2184,7 @@ namespace Ttcn {
     virtual Common::Assignment *get_ass_bySRef(Common::Ref_simple *p_ref);
     virtual bool has_ass_withId(const Identifier& p_id);
     Def_Function_Base::is_identical_result is_identical(const FormalParList* p_other);
+    bool defpars_contain_not_impl_func() const;
     /** Checks the parameter list, which belongs to definition of type
      * \a deftype. */
     void chk(Definition::asstype_t deftype);
@@ -2245,6 +2250,22 @@ namespace Ttcn {
     char *generate_shadow_objects(char *str) const;
     char* generate_code_set_unbound(char* str) const;
     void dump(unsigned level) const;
+  };
+
+  class NotImplementedFunction : public Definition {
+    FormalParList* fp_list;
+    static NotImplementedFunction* instance_ptr;
+    
+    NotImplementedFunction();
+    NotImplementedFunction(const NotImplementedFunction&);
+    ~NotImplementedFunction();
+  public:
+    static NotImplementedFunction* get_instance();
+    static void delete_instance();
+    FormalParList* get_FormalParList() { return fp_list; }
+    Definition* clone() const;
+    void chk();
+    Common::Type* get_Type();
   };
 
 } // namespace Ttcn

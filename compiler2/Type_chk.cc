@@ -4739,6 +4739,8 @@ bool Type::chk_this_refd_value(Value *value, Common::Assignment *lhs, expected_v
       return self_ref;
     }
     break;
+  case Assignment::A_FUNCTION_NOT_IMPL:
+    break; // allowed in call cases
   default:
     value->error("Reference to a %s was expected instead of %s",
                  expected_value == EXPECTED_TEMPLATE
@@ -7145,6 +7147,7 @@ bool Type::chk_this_template_generic(Template *t, namedbool incomplete_allowed,
       case Assignment::A_FUNCTION_RTEMP:
       case Assignment::A_EXT_FUNCTION_RTEMP:
       case Assignment::A_CONTROL_RTEMP:
+      case Assignment::A_FUNCTION_NOT_IMPL:
       case Assignment::A_TEMPLATE: {
         if (ref->has_parameters()) {
           Ttcn::Reference* ref_pard = dynamic_cast<Ttcn::Reference*>(ref);

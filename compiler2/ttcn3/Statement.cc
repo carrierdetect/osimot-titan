@@ -3822,6 +3822,7 @@ namespace Ttcn {
     case Common::Assignment::A_FUNCTION:
     case Common::Assignment::A_FUNCTION_RVAL:
     case Common::Assignment::A_FUNCTION_RTEMP:
+    case Common::Assignment::A_FUNCTION_NOT_IMPL:
     case Common::Assignment::A_EXT_FUNCTION:
     case Common::Assignment::A_EXT_FUNCTION_RVAL:
     case Common::Assignment::A_EXT_FUNCTION_RTEMP:
@@ -3952,9 +3953,10 @@ error:
     my_sb->chk_mtc_clause(t_ass, *ref_pard, "call", in_control_part);
     my_sb->chk_system_clause(t_ass, *ref_pard, "call", in_control_part);
     
-    if (t_ass->get_Type())
+    if (t_ass->get_Type() != NULL && t_ass->get_asstype() != Definition::A_FUNCTION_NOT_IMPL) {
       ref_pard->warning("The value returned by %s is not used",
 	      t_ass->get_description().c_str());
+    }
   }
 
   void Statement::chk_block()
@@ -13022,6 +13024,8 @@ error:
 	}
       }
       break; }
+    case Common::Assignment::A_FUNCTION_NOT_IMPL:
+      break;
     case Common::Assignment::A_TIMER:
     case Common::Assignment::A_PORT: {
       ArrayDimensions *t_dims = t_ass->get_Dimensions();
@@ -13290,7 +13294,10 @@ error:
     switch(logargtype) {
     case L_TI: {
       ti->get_Template()->unset_gen_ref_func_call_op();
-      if (ti->is_only_specific_value()) {
+      if (ti->contains_not_impl_func()) {
+        expr->expr = mputstr(expr->expr, "TTCN_not_impl();\n");
+      }
+      else if (ti->is_only_specific_value()) {
         // use the embedded specific value for code generation
         ti->get_Template()->get_specific_value()->generate_code_log(expr);
       } else {
@@ -13318,7 +13325,7 @@ error:
       if (ref_expr.preamble != NULL) {
         expr->preamble = mputstr(expr->preamble, ref_expr.preamble);
       }
-      if (force_gen_temp) {
+      if (force_gen_temp && !ref->contains_not_impl_func()) {
         // either this log argument or a different value/template in the expression
         // is a reference to a function call with 'out' parameters,
         // so we need to use a temporary for this reference
@@ -13337,7 +13344,9 @@ error:
         }
       }
       Code::free_expr(&ref_expr);
-      expr->expr = mputstr(expr->expr, ".log()");
+      if (!ref->contains_not_impl_func()) {
+        expr->expr = mputstr(expr->expr, ".log()");
+      }
       break; }
     case L_STR: {
       size_t str_len = cstr->size();
@@ -15738,7 +15747,6 @@ error:
 
   void AltGuards::ilt_generate_code_altstep(ILT *ilt)
   {
-    const string& mytmpid = ilt->get_my_tmpid();
     size_t goto_label_num = static_cast<size_t>(-1);
     char*& out_branches = ilt->get_out_branches();
     out_branches = my_def->update_location_object(out_branches);

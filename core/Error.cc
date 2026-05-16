@@ -480,3 +480,10 @@ TTCN_Error::~TTCN_Error()
 {
   Free(error_msg);
 }
+
+#ifndef TITAN_ASN1ENC
+void TTCN_not_impl()
+{
+  TTCN_error("Not-implemented function reached.");
+}
+#endif

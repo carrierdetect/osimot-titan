@@ -56,4 +56,8 @@ extern void TTCN_pattern_warning(const char *warning_msg, ...)
 typedef TTCN_Error ASN_Error;
 #endif
 
+#ifndef TITAN_ASN1ENC
+void TTCN_not_impl();
+#endif
+
 #endif

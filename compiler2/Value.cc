@@ -4377,6 +4377,7 @@ namespace Common {
       case Assignment::A_VAR_TEMPLATE:
       case Assignment::A_FUNCTION_RVAL:
       case Assignment::A_FUNCTION_RTEMP:
+      case Assignment::A_FUNCTION_NOT_IMPL:
       case Assignment::A_EXT_FUNCTION_RVAL:
       case Assignment::A_EXT_FUNCTION_RTEMP:
       case Assignment::A_CONTROL_RVAL:
@@ -4825,7 +4826,7 @@ namespace Common {
                                         const char *opname,
                                         const Location *loc)
   {
-    if(tt==Type::T_BOOL) return;
+    if(tt==Type::T_BOOL || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be boolean value",
                  opnum, opname);
@@ -4837,7 +4838,7 @@ namespace Common {
                                        const char *opname,
                                        const Location *loc)
   {
-    if(tt==Type::T_INT) return;
+    if(tt==Type::T_INT || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be integer value",
                  opnum, opname);
@@ -4849,7 +4850,7 @@ namespace Common {
                                          const char *opname,
                                          const Location *loc)
   {
-    if(tt==Type::T_REAL) return;
+    if(tt==Type::T_REAL || tt==Type::T_ANY_T) return;
     else if(tt==Type::T_INT)
       loc->error("%s operand of operation `%s' should be float value."
                  " Perhaps you missed an int2float() conversion function"
@@ -4869,6 +4870,7 @@ namespace Common {
     switch(tt) {
     case Type::T_INT:
     case Type::T_REAL:
+    case Type::T_ANY_T:
       return;
     default:
       break;
@@ -4889,6 +4891,7 @@ namespace Common {
     case Type::T_INT:
     case Type::T_REAL:
     case Type::T_ENUM_T:
+    case Type::T_ANY_T:
       return;
     default:
       break;
@@ -4910,7 +4913,7 @@ namespace Common {
       set_valuetype(V_ERROR);
       return;
     }
-    if (!t->is_list_type(allow_array)) {
+    if (!t->is_list_type(allow_array) && t->get_typetype() != Type::T_ANY_T) {
       loc->error("%s operand of operation `%s' should be a string, "
                  "`record of'%s `set of'%s value", opnum, opname,
                  allow_array ? "," : " or", allow_array ? " or array" : "");
@@ -4951,6 +4954,7 @@ namespace Common {
     case Type::T_BSTR:
     case Type::T_HSTR:
     case Type::T_OSTR:
+    case Type::T_ANY_T:
       return;
     default:
       break;
@@ -4969,6 +4973,7 @@ namespace Common {
     switch(tt) {
     case Type::T_CSTR:
     case Type::T_USTR:
+    case Type::T_ANY_T:
       return;
     default:
       break;
@@ -4985,7 +4990,7 @@ namespace Common {
                                         const char *opname,
                                         const Location *loc)
   {
-    if(tt==Type::T_CSTR) return;
+    if(tt==Type::T_CSTR || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be charstring value",
                  opnum, opname);
@@ -5001,6 +5006,7 @@ namespace Common {
     case Type::T_BSTR:
     case Type::T_HSTR:
     case Type::T_OSTR:
+    case Type::T_ANY_T:
       return;
     default:
       break;
@@ -5016,7 +5022,7 @@ namespace Common {
                                         const char *opname,
                                         const Location *loc)
   {
-    if(tt==Type::T_BSTR) return;
+    if(tt==Type::T_BSTR || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be bitstring value",
                  opnum, opname);
@@ -5028,7 +5034,7 @@ namespace Common {
                                         const char *opname,
                                         const Location *loc)
   {
-    if(tt==Type::T_HSTR) return;
+    if(tt==Type::T_HSTR || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be hexstring value",
                  opnum, opname);
@@ -5040,7 +5046,7 @@ namespace Common {
                                         const char *opname,
                                         const Location *loc)
   {
-    if(tt==Type::T_OSTR) return;
+    if(tt==Type::T_OSTR || tt==Type::T_ANY_T) return;
     if(tt!=Type::T_ERROR)
       loc->error("%s operand of operation `%s' should be octetstring value",
                  opnum, opname);
@@ -5057,7 +5063,7 @@ namespace Common {
       set_valuetype(V_ERROR);
       return;
     }
-    if(tt1==tt2) return;
+    if(tt1==tt2 || tt1==Type::T_ANY_T || tt2==Type::T_ANY_T) return;
     error("The operands of operation `%s' should be of same type", opname);
     set_valuetype(V_ERROR);
   }
@@ -5074,7 +5080,7 @@ namespace Common {
 	  set_valuetype(V_ERROR);
 	  return;
 	}
-	if(tt1==tt2) return;
+	if(tt1==tt2|| tt1==Type::T_ANY_T || tt2==Type::T_ANY_T) return;
 	error("The %s and %s operands of operation `%s' should be of same type",
 	  opnum1, opnum2, opname);
 	set_valuetype(V_ERROR);
@@ -7411,6 +7417,8 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       default:
         break;
       }
+      break;
+    case Assignment::A_FUNCTION_NOT_IMPL:
       break;
     case Assignment::A_FUNCTION_RTEMP:
     case Assignment::A_EXT_FUNCTION_RTEMP:
@@ -10740,6 +10748,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
           case Assignment::A_VAR:
           case Assignment::A_EXCEPTION:
           case Assignment::A_FUNCTION_RVAL:
+          case Assignment::A_FUNCTION_NOT_IMPL:
           case Assignment::A_EXT_FUNCTION_RVAL:
           case Assignment::A_CONTROL_RVAL:
           case Assignment::A_PAR_VAL_IN:
@@ -13765,8 +13774,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       FATAL_ERROR("Value::operator==");
 
     // Not-A-Value is not equal to anything (NaN analogy:)
-    if ( (left->valuetype==V_ERROR) || (right->valuetype==V_ERROR) )
+    if (left->valuetype == V_ERROR || right->valuetype == V_ERROR) {
       return false;
+    }
 
     switch (left->valuetype) {
     case V_NULL:
@@ -14220,6 +14230,175 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         return u.expr.t1->contains_compvar();
       case OPTYPE_MATCH:
         return u.expr.v1->contains_compvar() && u.expr.t2->contains_compvar();
+      default:
+        return false;
+      }
+    default:
+      return false;
+    }
+  }
+
+  bool Value::contains_not_impl_func()
+  {
+    switch (valuetype) {
+    case V_REFD:
+      return u.ref.ref->contains_not_impl_func();
+    case V_SEQ:
+    case V_SET:
+      for (size_t i = 0; i < u.se.nvs->get_nof_nvs(); ++i) {
+        if (u.se.nvs->get_nv_byIndex(i)->get_value()->contains_not_impl_func()) {
+          return true;
+        }
+      }
+      return false;
+    case V_SEQOF:
+    case V_SETOF:
+    case V_ARRAY:
+      if (u.seof.ivs != NULL) {
+        for (size_t i = 0; i < u.seof.ivs->get_nof_ivs(); ++i) {
+          if (u.seof.ivs->get_iv_byIndex(i)->get_value()->contains_not_impl_func()) {
+            return true;
+          }
+        }
+      }
+      for (size_t i = 0; i < u.seof.vs->get_nof_vs(); ++i) {
+        if (u.seof.vs->get_v_byIndex(i)->contains_not_impl_func()) {
+          return true;
+        }
+      }
+      return false;
+    case V_CHOICE:
+      return u.choice.alt_value->contains_not_impl_func();
+    case V_EXPR:
+      switch (u.expr.v_optype) {
+      case OPTYPE_UNARYPLUS:
+      case OPTYPE_UNARYMINUS:
+      case OPTYPE_NOT:
+      case OPTYPE_NOT4B:
+      case OPTYPE_BIT2HEX:
+      case OPTYPE_BIT2INT:
+      case OPTYPE_BIT2OCT:
+      case OPTYPE_BIT2STR:
+      case OPTYPE_BSON2JSON:
+      case OPTYPE_CBOR2JSON:
+      case OPTYPE_CHAR2INT:
+      case OPTYPE_CHAR2OCT:
+      case OPTYPE_FLOAT2INT:
+      case OPTYPE_FLOAT2STR:
+      case OPTYPE_HEX2BIT:
+      case OPTYPE_HEX2INT:
+      case OPTYPE_HEX2OCT:
+      case OPTYPE_HEX2STR:
+      case OPTYPE_INT2CHAR:
+      case OPTYPE_INT2FLOAT:
+      case OPTYPE_INT2STR:
+      case OPTYPE_INT2UNICHAR:
+      case OPTYPE_JSON2BSON:
+      case OPTYPE_JSON2CBOR:
+      case OPTYPE_OCT2BIT:
+      case OPTYPE_OCT2CHAR:
+      case OPTYPE_OCT2HEX:
+      case OPTYPE_OCT2INT:
+      case OPTYPE_OCT2STR:
+      case OPTYPE_STR2BIT:
+      case OPTYPE_STR2FLOAT:
+      case OPTYPE_STR2HEX:
+      case OPTYPE_STR2INT:
+      case OPTYPE_STR2OCT:
+      case OPTYPE_UNICHAR2INT:
+      case OPTYPE_UNICHAR2CHAR:
+      case OPTYPE_ENUM2INT:
+      case OPTYPE_ISCHOSEN_V:
+      case OPTYPE_GET_STRINGENCODING:
+      case OPTYPE_REMOVE_BOM:
+      case OPTYPE_DECODE_BASE64:
+        return u.expr.v1->contains_not_impl_func();
+      case OPTYPE_DECODE:
+        return u.expr.r1->contains_not_impl_func() || u.expr.r2->contains_not_impl_func() ||
+          (u.expr.v3 != NULL && u.expr.v3->contains_not_impl_func()) ||
+          (u.expr.v4 != NULL && u.expr.v4->contains_not_impl_func());
+      case OPTYPE_HOSTID:
+        return u.expr.v1 != NULL && u.expr.v1->contains_not_impl_func();
+      case OPTYPE_ADD:
+      case OPTYPE_SUBTRACT:
+      case OPTYPE_MULTIPLY:
+      case OPTYPE_DIVIDE:
+      case OPTYPE_MOD:
+      case OPTYPE_REM:
+      case OPTYPE_CONCAT:
+      case OPTYPE_EQ:
+      case OPTYPE_LT:
+      case OPTYPE_GT:
+      case OPTYPE_NE:
+      case OPTYPE_GE:
+      case OPTYPE_LE:
+      case OPTYPE_AND:
+      case OPTYPE_OR:
+      case OPTYPE_XOR:
+      case OPTYPE_AND4B:
+      case OPTYPE_OR4B:
+      case OPTYPE_XOR4B:
+      case OPTYPE_SHL:
+      case OPTYPE_SHR:
+      case OPTYPE_ROTL:
+      case OPTYPE_ROTR:
+      case OPTYPE_INT2BIT:
+      case OPTYPE_INT2HEX:
+      case OPTYPE_INT2OCT:
+        return u.expr.v1->contains_not_impl_func() || u.expr.v2->contains_not_impl_func();
+      case OPTYPE_UNICHAR2OCT: // v1 [v2]
+      case OPTYPE_OCT2UNICHAR:
+      case OPTYPE_ENCODE_BASE64:
+        return u.expr.v1->contains_not_impl_func() ||
+          (u.expr.v2 != NULL && u.expr.v2->contains_not_impl_func());
+      case OPTYPE_SUBSTR:
+      case OPTYPE_ENCODE:
+        return u.expr.ti1->contains_not_impl_func() ||
+          (u.expr.v2 != NULL && u.expr.v2->contains_not_impl_func()) ||
+          (u.expr.v3 != NULL && u.expr.v3->contains_not_impl_func());
+      case OPTYPE_REGEXP:
+        return u.expr.ti1->contains_not_impl_func() || u.expr.t2->contains_not_impl_func() ||
+          u.expr.v3->contains_not_impl_func();
+      case OPTYPE_DECOMP:
+        return u.expr.v1->contains_not_impl_func() || u.expr.v2->contains_not_impl_func() ||
+          u.expr.v3->contains_not_impl_func();
+      case OPTYPE_REPLACE:
+        return u.expr.ti1->contains_not_impl_func() || u.expr.v2->contains_not_impl_func() ||
+          u.expr.v3->contains_not_impl_func() || u.expr.ti4->contains_not_impl_func();
+      case OPTYPE_ISTEMPLATEKIND:
+        return u.expr.ti1->contains_not_impl_func() || u.expr.v2->contains_not_impl_func();
+      case OPTYPE_VALUEOF:
+        if (u.expr.subrefs2 != NULL) {
+          for (size_t i = 0; i < u.expr.subrefs2->get_nof_refs(); ++i) {
+            Ttcn::FieldOrArrayRef* subref = u.expr.subrefs2->get_ref(i);
+            if (subref->get_type() == Ttcn::FieldOrArrayRef::ARRAY_REF &&
+                subref->get_val()->contains_not_impl_func()) {
+              return true;
+            }
+          }
+        }
+        // fall through
+      case OPTYPE_LENGTHOF:
+      case OPTYPE_SIZEOF:
+      case OPTYPE_ISVALUE:
+      case OPTYPE_ISBOUND:
+      case OPTYPE_ISPRESENT:
+      case OPTYPE_TTCN2STRING:
+        return u.expr.ti1->contains_not_impl_func();
+      case OPTYPE_ENCVALUE_UNICHAR:
+        return u.expr.ti1->contains_not_impl_func() ||
+          (u.expr.v2 != NULL && u.expr.v2->contains_not_impl_func()) ||
+          (u.expr.v3 != NULL && u.expr.v3->contains_not_impl_func()) ||
+          (u.expr.v4 != NULL && u.expr.v4->contains_not_impl_func());
+      case OPTYPE_DECVALUE_UNICHAR:
+        return u.expr.r1->contains_not_impl_func() || u.expr.r2->contains_not_impl_func() ||
+          (u.expr.v3 != NULL && u.expr.v3->contains_not_impl_func()) ||
+          (u.expr.v4 != NULL && u.expr.v4->contains_not_impl_func()) ||
+          (u.expr.v5 != NULL && u.expr.v5->contains_not_impl_func());
+      case OPTYPE_ISCHOSEN_T:
+        return u.expr.t1->contains_not_impl_func();
+      case OPTYPE_MATCH:
+        return u.expr.v1->contains_not_impl_func() && u.expr.t2->contains_not_impl_func();
       default:
         return false;
       }
@@ -15006,6 +15185,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::generate_code_expr(expression_struct *expr)
   {
+    if (contains_not_impl_func()) {
+      FATAL_ERROR("Value::generate_code_expr()");
+    }
     if (!legacy_out_param2 && has_out_par()) {
       set_force_gen_temp();
     }
@@ -15153,6 +15335,9 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   char *Value::generate_code_init(char *str, const char *name, string err_descr_prefix)
   {
     if (get_code_generated()) return str;
+    if (contains_not_impl_func()) {
+      return mputstr(str, "TTCN_not_impl();\n");
+    }
     string name_addr(name);
     if (my_governor != NULL && my_governor->is_address()) {
       name_addr += string("()");
@@ -15528,6 +15713,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::generate_code_log(expression_struct *expr)
   {
+    if (contains_not_impl_func()) {
+      expr->expr = mputstr(expr->expr, "TTCN_not_impl();\n");
+      return;
+    }
     if (explicit_cast_needed()) {
       char *expr_backup = expr->expr;
       expr->expr = NULL;
@@ -15551,6 +15740,10 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
   void Value::generate_code_log_match(expression_struct *expr)
   {
+    if (contains_not_impl_func()) {
+      expr->expr = mputstr(expr->expr, "TTCN_not_impl();\n");
+      return;
+    }
     if (valuetype != V_EXPR || u.expr.v_optype != OPTYPE_MATCH)
       FATAL_ERROR("Value::generate_code_log_match()");
     // Maybe, it's a more general problem, but for complete GCC 3.0.4
@@ -19557,6 +19750,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
 
     void LazyFuzzyParamData::generate_code(expression_struct *expr, Value* value, Scope* scope, boolean lazy) {
       if (depth<=0) FATAL_ERROR("LazyFuzzyParamData::generate_code()");
+      if (value->contains_not_impl_func()) {
+        string param_id = value->get_temporary_id();
+        string type_name = value->get_my_governor()->get_genname_value(scope);
+        generate_code_not_impl(expr, param_id, type_name, lazy);
+        return;
+      }
       if (depth>1) {
         // if a function with lazy parameter(s) was called inside a lazy parameter then don't generate code for
         // lazy parameter inside a lazy parameter, call the function as a normal call
@@ -19620,6 +19819,12 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     void LazyFuzzyParamData::generate_code(expression_struct *expr, bool is_ti, Temp_or_TempInst u, template_restriction_t gen_restriction_check, Scope* scope, boolean lazy) {
       if (depth<=0) FATAL_ERROR("LazyFuzzyParamData::generate_code()");
       Template* temp = is_ti ? u.ti->get_Template() : u.t;
+      if (temp->contains_not_impl_func()) {
+        string param_id = temp->get_temporary_id();
+        string type_name = temp->get_my_governor()->get_genname_template(scope);
+        generate_code_not_impl(expr, param_id, type_name, lazy);
+        return;
+      }
       if (depth>1) {
         // if a function with lazy parameter(s) was called inside a lazy parameter then don't generate code for
         // lazy parameter inside a lazy parameter, call the function as a normal call
@@ -19716,6 +19921,27 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         ";\n"
         "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
         type_name.c_str(), param_id.c_str(), param_id.c_str());
+      // the instance of the local class Lazy_Fuzzy_Expr_tmp_xxx is used as the actual parameter
+      expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
+    }
+
+    void LazyFuzzyParamData::generate_code_not_impl(expression_struct* expr, const string& param_id, const string& type_name, boolean lazy) {
+      expr->preamble = mputprintf(expr->preamble,
+        "class Lazy_Fuzzy_Expr_%s : public Lazy_Fuzzy_Expr< %s > {\n"
+        "public:\n"
+        "Lazy_Fuzzy_Expr_%s(): Lazy_Fuzzy_Expr< %s >(%s) {}\n"
+        "private:\n"
+        "virtual void eval_expr() {\n"
+        "TTCN_not_impl();\n"
+        "}\n"
+        "};\n"
+        "Lazy_Fuzzy_Expr_%s* %s_expr = new Lazy_Fuzzy_Expr_%s;\n"
+        "Lazy_Fuzzy_Var< %s > %s(%s_expr);\n",
+        param_id.c_str(), type_name.c_str(),
+        param_id.c_str(), type_name.c_str(), lazy ? "FALSE" : "TRUE",
+        param_id.c_str(), param_id.c_str(), param_id.c_str(),
+        type_name.c_str(), param_id.c_str(), param_id.c_str());
+
       // the instance of the local class Lazy_Fuzzy_Expr_tmp_xxx is used as the actual parameter
       expr->expr = mputprintf(expr->expr, "%s", param_id.c_str());
     }

@@ -729,6 +729,7 @@ public:
     virtual bool getUsedInIsbound() {return false;}
     virtual void setUsedInIsbound() {}
     virtual bool contains_compvar() { return false; }
+    virtual bool contains_not_impl_func() { return false; }
     virtual bool has_out_par() { return false; }
     /** Returns whether the reference can be represented by an in-line C++
      *  expression. */
@@ -763,7 +764,8 @@ public:
       REF_SUPER, // reference to the superclass
       REF_THIS,  // reference to the current class object
       REF_VALUE, // reference to the value being matched in a dynamic template
-      REF_CONTROL // reference to a control function
+      REF_CONTROL, // reference to a control function
+      REF_NOT_IMPL // reference to a not-implemented function
     };
     enum refside_t {
       REF_SIDE_ERROR = 0, // indicates that an error related to the reference side or visibility has already been reported

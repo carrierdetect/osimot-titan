@@ -1540,6 +1540,7 @@ int main(int argc, char *argv[])
   }
 
   Ttcn::ClassTypeBody::object_method_cleanup();
+  Ttcn::NotImplementedFunction::delete_instance();
 
   if (Kflag) {
     while (tcov_files != NULL) {

@@ -534,6 +534,7 @@ namespace Common {
       A_FUNCTION,       /**< function without return type (TTCN-3) */
       A_FUNCTION_RVAL,  /**< function that returns a value (TTCN-3) */
       A_FUNCTION_RTEMP, /**< function that returns a template (TTCN-3) */
+      A_FUNCTION_NOT_IMPL, /**< hypothetical function, that not-implemented function references refer to (TTCN-3) */
       A_EXT_FUNCTION,   /**< external function without return type (TTCN-3) */
       A_EXT_FUNCTION_RVAL,  /**< ext. func that returns a value (TTCN-3) */
       A_EXT_FUNCTION_RTEMP, /**< ext. func that returns a template (TTCN-3) */

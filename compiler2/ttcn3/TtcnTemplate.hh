@@ -508,6 +508,7 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    bool contains_not_impl_func();
     bool has_out_par();
     void set_force_gen_temp();
     void chk_lazyfuzzy_par();
@@ -701,6 +702,7 @@ namespace Ttcn {
     void chk_class_member(ClassTypeBody* p_class);
 
     bool contains_compvar();
+    bool contains_not_impl_func();
     bool has_out_par();
     void set_force_gen_temp();
     void chk_lazyfuzzy_par();

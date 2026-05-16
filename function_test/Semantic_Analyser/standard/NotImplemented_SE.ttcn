@@ -1,0 +1,30 @@
+/******************************************************************************
+ * Copyright (c) 2000-2025 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module NotImplemented_SE { //^In TTCN-3 module//
+
+function f1( //^In function definition// //^In formal parameter list//
+  in integer p1 := ???,
+  inout integer p2 := ???, //^In parameter// //^In default value// //Reference to a variable or value parameter was expected for an `inout' value parameter instead of not-implemented function//
+  out integer p3 := ???, //^In parameter// //^In default value// //Reference to a variable or value parameter was expected for an `out' value parameter instead of not-implemented function//
+  in template integer pt1 := ???("first"),
+  inout template integer pt2 := ???("second"), //^In parameter// //^In default value// //Reference to a template variable or template parameter was expected for an `inout' template parameter instead of not-implemented function//
+  out template integer pt3 := ???("third")) //^In parameter// //^In default value// //Reference to a template variable or template parameter was expected for an `out' template parameter instead of not-implemented function//
+{}
+
+function f() { //^In function definition//
+  alt { //^In alt construct//
+    [] ???.receive(?) -> value ??? {} //^In guard operation// //^In receive statement// //Reference to a port or port parameter was expected instead of not-implemented function// //^In value redirect// //^In redirect// //Reference to a variable or value parameter was expected instead of not-implemented function//
+    [] ???.timeout {} //^In guard operation// //^In timeout statement// //Reference to a timer or timer parameter was expected instead of not-implemented function//
+  }
+}
+
+}

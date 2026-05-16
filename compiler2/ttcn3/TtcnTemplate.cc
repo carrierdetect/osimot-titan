@@ -3103,6 +3103,7 @@ end:
         case Common::Assignment::A_EXT_FUNCTION:   /**< external function without return type (TTCN-3) */
         case Common::Assignment::A_EXT_FUNCTION_RVAL:  /**< ext. func that returns a value (TTCN-3) */
         case Common::Assignment::A_EXT_FUNCTION_RTEMP: /**< ext. func that returns a template (TTCN-3) */
+        case Common::Assignment::A_FUNCTION_NOT_IMPL:
           break;
         case Common::Assignment::A_TEMPLATE:       /**< template (TTCN-3) */
           if (derived_reference->get_parlist() != NULL) {
@@ -3714,6 +3715,9 @@ end:
           }
         } // switch(typetype)
         break; }
+
+      case Common::Assignment::A_FUNCTION_NOT_IMPL:
+        break;
 
       default:
         FATAL_ERROR("harbinger asst %d", asst);
@@ -4569,6 +4573,89 @@ end:
     }
   }
 
+  bool Template::contains_not_impl_func()
+  {
+    if (derived_reference != NULL && derived_reference->contains_not_impl_func()) {
+      return true;
+    }
+    if (length_restriction != NULL) {
+      if (length_restriction->get_is_range()) {
+        if (length_restriction->get_lower_value()->contains_not_impl_func() ||
+            (length_restriction->get_upper_value() != NULL &&
+             length_restriction->get_upper_value()->contains_not_impl_func())) {
+          return true;
+        }
+      }
+      else if (length_restriction->get_single_value()->contains_not_impl_func()) {
+        return true;
+      }
+    }
+    switch (templatetype) {
+    case SPECIFIC_VALUE:
+      return u.specific_value->contains_not_impl_func();
+    case TEMPLATE_REFD:
+      return u.ref.ref->contains_not_impl_func();
+    case TEMPLATE_INVOKE:
+      if (u.invoke.ap_list != NULL) {
+        for (size_t i = 0; i < u.invoke.ap_list->get_nof_pars(); i++) {
+          if (u.invoke.ap_list->get_par(i)->contains_not_impl_func()) {
+            return true;
+          }
+        }
+      }
+      return u.invoke.v->contains_not_impl_func();
+    case TEMPLATE_LIST:
+    case VALUE_LIST:
+    case COMPLEMENTED_LIST:
+    case SUPERSET_MATCH:
+    case SUBSET_MATCH:
+    case PERMUTATION_MATCH:
+    case CONJUNCTION_MATCH:
+      for (size_t i = 0; i < u.templates->get_nof_ts(); i++) {
+        if (u.templates->get_t_byIndex(i)->contains_not_impl_func()) {
+          return true;
+        }
+      }
+      return false;
+    case NAMED_TEMPLATE_LIST:
+      for (size_t i = 0; i < u.named_templates->get_nof_nts(); i++) {
+        if (u.named_templates->get_nt_byIndex(i)->get_template()->contains_not_impl_func()) {
+          return true;
+        }
+      }
+      return false;
+    case INDEXED_TEMPLATE_LIST:
+      for (size_t i = 0; i <u.indexed_templates->get_nof_its(); i++) {
+        if (u.indexed_templates->get_it_byIndex(i)->get_template()->contains_not_impl_func()) {
+          return true;
+        }
+      }
+      return false;
+    case VALUE_RANGE:
+      return (u.value_range->get_min_v() != NULL && u.value_range->get_min_v()->contains_not_impl_func()) ||
+        (u.value_range->get_max_v() != NULL && u.value_range->get_max_v()->contains_not_impl_func());
+    case DECODE_MATCH:
+      return (u.dec_match.str_enc != NULL && u.dec_match.str_enc->contains_not_impl_func()) ||
+        u.dec_match.target->contains_not_impl_func();
+    case TEMPLATE_CONCAT:
+      if (!use_runtime_2) {
+        FATAL_ERROR("Template::contains_not_impl_func()");
+      }
+      return u.concat.op1->contains_not_impl_func() || u.concat.op2->contains_not_impl_func();
+      break;
+    case IMPLICATION_MATCH:
+      return u.implication.precondition->contains_not_impl_func() ||
+        u.implication.implied_template->contains_not_impl_func();
+    case DYNAMIC_MATCH:
+      return false; // todo
+    case OMIT_OPERATION:
+    case PRESENT_OPERATION:
+      return u.op.ti->contains_not_impl_func();
+    default:
+      return false;
+    }
+  }
+
   bool Template::has_out_par()
   {
     if (derived_reference != NULL && derived_reference->has_out_par()) {
@@ -5206,6 +5293,9 @@ end:
 
   char *Template::generate_code_init(char *str, const char *name)
   {
+    if (contains_not_impl_func()) {
+      return mputstr(str, "TTCN_not_impl();\n");
+    }
     if (get_code_generated()) return str;
     set_code_generated();
     if (!legacy_out_param2 && has_out_par()) {
@@ -7721,6 +7811,11 @@ compile_time:
   bool TemplateInstance::contains_compvar()
   {
     return template_body->contains_compvar();
+  }
+
+  bool TemplateInstance::contains_not_impl_func()
+  {
+    return template_body->contains_not_impl_func();
   }
 
   bool TemplateInstance::has_out_par()

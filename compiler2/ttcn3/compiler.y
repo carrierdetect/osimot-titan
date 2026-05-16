@@ -845,6 +845,7 @@ static const string anyname("anytype");
 %token WithKeyword
 %token XorKeyword
 %token Xor4bKeyword
+%token NotImplementedIdentifier
 
 /* modifier keywords */
 %token NocaseKeyword
@@ -2053,20 +2054,20 @@ DynamicMatch
 %left '*' '/' ModKeyword RemKeyword
 %left UnarySign
 
-%expect 107
+%expect 111
 
 %start GrammarRoot
 
 /*
-XXX Source of conflicts (107 S/R):
+XXX Source of conflicts (111 S/R):
 
-1.) 14 conflicts in one state
+1.) 15 conflicts in one state
 The Expression after 'return' keyword is optional in ReturnStatement.
-For 14 tokens the parser cannot decide whether the token is a part of
+For 15 tokens the parser cannot decide whether the token is a part of
 the return expression (shift) or it is the beginning of the next statement
 (reduce).
 
-2.) 20 distinct states, each with one conflict caused by token '['
+2.) 22 distinct states, each with one conflict caused by token '['
 The local definitions in altsteps can be followed immediately by the guard
 expression. When the parser sees the '[' token it cannot decide whether it
 belongs to the local definition as array dimension or array subreference
@@ -2093,6 +2094,8 @@ The situations are the following:
 - var t v := ref[-]<subrefs> <here> [
 - var t v := omit(templ)<subrefs> <here> [
 - var t v := present(templ)<subrefs> <here> [
+- var t v := ??? <subrefs> <here> [
+- var t v := ???("par") <subrefs> <here> [
 
 3.) 1 conflict
 The '{' character after the 'objid' keyword can be the beginning of an
@@ -2110,9 +2113,9 @@ non-standard language extension.
 6.) 1 conflict in FriendModuleDef
 FriendModuleDef contains optSemicolon, which causes 1 conflict
 
-7.) 32 conflicts in one state
+7.) 33 conflicts in one state
 In the DecodedContentMatch rule a SingleExpression encased in round brackets is
-followed by an in-line template. For 32 tokens (after the ')' ) the parser cannot
+followed by an in-line template. For 33 tokens (after the ')' ) the parser cannot
 decide whether the token is the beginning of the in-line template (shift) or
 the brackets are only part of the SingleExpression itself and the conflicting
 token is the next segment in the expression (reduce).
@@ -9524,6 +9527,29 @@ Reference: // 490 ValueReference
     $$.ref = new Ttcn::Reference(Ref_simple::REF_VALUE);
     for (size_t i = 0; i < $2.nElements; i++) $$.ref->add($2.elements[i]);
     Free($2.elements);
+    $$.ref->set_location(infile, @$);
+  }
+| NotImplementedIdentifier optExtendedFieldReference
+  {
+    $$.is_ref = true;
+    $$.can_be_enum = false;
+    $$.ref = new Ttcn::Reference(Ref_simple::REF_NOT_IMPL);
+    for (size_t i = 0; i < $2.nElements; i++) {
+      $$.ref->add($2.elements[i]);
+    }
+    Free($2.elements);
+    $$.ref->set_location(infile, @$);
+  }
+| NotImplementedIdentifier '(' optFunctionActualParList ')' optExtendedFieldReference
+  {
+    $3->set_location(infile, @2, @4);
+    $$.is_ref = true;
+    $$.can_be_enum = false;
+    $$.ref = new Ttcn::Reference(NULL, NULL, $3, Ref_simple::REF_NOT_IMPL);
+    for (size_t i = 0; i < $5.nElements; i++) {
+      $$.ref->add($5.elements[i]);
+    }
+    Free($5.elements);
     $$.ref->set_location(infile, @$);
   }
 ;
