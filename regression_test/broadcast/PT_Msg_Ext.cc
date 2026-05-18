@@ -2,7 +2,7 @@
 // TTCN-3 Compiler of the TTCN-3 Test Executor version 11.0.0
 // for Botond Baranyi (ebotbar@seliiuvd10571) on Wed May 14 15:41:17 2025
 
-// Copyright (c) 2000-2025 Ericsson Telecom AB
+// Copyright (c) 2000-2026 Ericsson Telecom AB
 
 // You may modify this file. Complete the body of empty functions and
 // add your member functions here.

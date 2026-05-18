@@ -2,7 +2,7 @@
 // TTCN-3 Compiler of the TTCN-3 Test Executor version 7/CAX 105 7730 R2A
 // for Global Warning (james00@GlobalWarning1) on Tue Nov 10 10:57:42 2020
 
-// Copyright (c) 2000-2025 Ericsson Telecom AB
+// Copyright (c) 2000-2026 Ericsson Telecom AB
 
 // You may modify this file. Add your attributes and prototypes of your
 // member functions here.
