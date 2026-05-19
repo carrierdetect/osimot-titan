@@ -1,13 +1,13 @@
 ---
 Author: Elemer Lelik, Lenard Nagy
-Version: 11.1.0
-Date: 2025-05-28
+Version: 11.2.0
+Date: 2026-05-20
 
 ---
 = Release Notes for TITAN TTCN-3 Test Executor
 :author: Elemer Lelik, Lenard Nagy
-:revnumber: 11.1.0
-:revdate: 2025-05-28
+:revnumber: 11.2.0
+:revdate: 2026-05-20
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
@@ -26,6 +26,17 @@ The document is organized as follows: <<what-s-new-in-this-version,What's new in
 
 [[what-s-new-in-this-version]]
 = What’s new in this version?
+
+[[version-11-2-0]]
+== Version 11.2.0
+
+This release contains some new features and bugfixes:
+
+* C++ compiler
+  ** https://gitlab.eclipse.org/eclipse/titan/titan.core/-/issues/?sort=created_date&state=closed&label_name%5B%5D=Release%2011.2.0&first_page_size=20[Bugfixes and improvements]
+
+* Language Server & NextGen Plug-Ins (VS Code, Theia, LS Eclipse)
+  ** Bugfixes in https://gitlab.eclipse.org/eclipse/titan/titan.EclipsePlug-ins/-/issues/?sort=created_date&state=closed&label_name%5B%5D=Release%2011.2.0&first_page_size=20[Eclipse Plug-Ins], https://gitlab.eclipse.org/eclipse/titan/titan.vs-code-extension/-/issues/?sort=created_date&state=closed&label_name%5B%5D=Release%2011.2.0&first_page_size=20[VSCode extension] and https://gitlab.eclipse.org/eclipse/titan/titan.language-server/-/issues/?sort=created_date&state=closed&label_name%5B%5D=Release%2011.2.0&first_page_size=20[Language Server​]
 
 [[version-11-1-0]]
 == Version 11.1.0

@@ -1,13 +1,13 @@
 ---
 Author: Arpad Lovassy
-Version: 11.1.0
-Date: 2025-05-28
+Version: 11.2.0
+Date: 2026-05-20
 
 ---
 = Titan Executor API User Guide
 :author: Arpad Lovassy
-:revnumber: 11.1.0
-:revdate: 2025-05-28
+:revnumber: 11.2.0
+:revdate: 2026-05-20
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
