@@ -319,6 +319,14 @@ Disables attribute checks for `encvalue` and `decvalue`. Must be used together w
 +
 The single dash character as command line argument has a special meaning: it controls the selective code generation. After the list of all TTCN-3 and ASN.1 modules a subset of these files can be given separated by a dash. This option instructs the compiler to parse all modules, perform the semantic analysis on the entire module hierarchy, but generate code only for those modules that are listed after the dash again. It is not allowed to specify a file name after the dash that was not present in the list before the dash. If the single dash is not present in the command line the compiler will generate code for all modules.
 
+* `--legacy-template-subrefs`
++
+Enable legacy handling of non-specific template subreferences. Details can be found <<referencing-elements-of-non-specific-templates, here>>.
+
+* `--legacy-out2`
++
+Enforce legacy behaviour (2nd version) for `out` function parameters (`out` parameters will behave as `inout` parameters, and are set to `unbound` at the start of the function).
+
 * `--ttcn2json`
 +
 This option is obsolete. Use `--generate-json` for more flexibility.
@@ -523,6 +531,19 @@ Enforces legacy behaviour for `out` function parameters (`out` parameters will b
 * `-z file`
 +
 Enables code coverage and profiling in the TTCN-3 files listed in the `file` argument. The TTCN-3 files in the list must be separated by new lines and must also appear among the makefile generator’s arguments (this switch is ignored if the -t option is present).
+
+* `--legacy-per`
++
+Disables the generation of PER encoder/decoder routines for all ASN.1 types, and allows the user to implement these routines manually (legacy behavior).
+
+* `--legacy-template-subrefs`
++
+Enable legacy handling of non-specific template subreferences. Details can be found <<referencing-elements-of-non-specific-templates, here>>.
+
+* `--legacy-out2`
++
+Enforce legacy behaviour (2nd version) for `out` function parameters (`out` parameters will behave as `inout` parameters, and are set to `unbound` at the start of the function).
+
 +
 If any of the source (TTCN-3, ASN.1, user-written {cpp}) files does not exist or cannot be accessed, `ttcn3_makefilegen` exits with an error.
 +

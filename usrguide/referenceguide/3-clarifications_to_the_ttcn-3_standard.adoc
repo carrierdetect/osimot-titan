@@ -259,3 +259,48 @@ var OuterUni x := ...
 // x.a refers to x.MidUni1.InnerUni.a
 // x.b refers to x.MidUni1.b
 ----
+
+== Handling of `out` parameters
+
+There are currently three different ways the TTCN-3 compiler can handle `out` function parameters:
+
+1. `out` parameters behave exactly like `inout` parameters. This is the oldest version, that can be activated with the legacy command line switch `--legacy-out`.
+2. `out` parameters behave like `inout` parameters, but are set to `unbound` at the start of the function. This is the second/previous version, that can be activated with the legacy command line switch `--legacy-out2`.
+3. `out` formal parameters start as unbound at the beginning of the function, but their content at the end of the function is only passed back to the actual parameter if it has been initialized (i.e. is bound). This version also allows `out` actual parameters to be omitted (like `in` parameters with default values), in which case the final value of the formal parameter is not passed back anywhere. This is the version described by the current TTCN-3 standard, and the version that's active by default.
+
+Example:
+[source]
+----
+function f(out integer p1, out integer p2) {
+  log(p1); // version1: 1, version2: <unbound>, version3: <unbound>
+  log(p2); // version1: 2, version2: <unbound>, version3: <unbound>
+
+  p1 := 6;
+}
+
+function f2() {
+  var integer x1 := 1;
+  var integer x2 := 2;
+
+  f(x1, x2);
+
+  log(x1); // version1: 6, version2: 6, version3: 6
+  log(x2); // version1: 2, version2: <unbound>, version3: 2
+
+  f(x1, -); // only allowed in version3
+}
+----
+
+[[referencing-elements-of-non-specific-templates]]
+== Referencing elements of non-specific templates
+
+Accessing fields and elements of non-specific templates is handled according to chapter 15.6 of the TTCN-3 standard, with the exception, that AnyElementsOrNone (`*`) can only have length restrictions in the Function Test runtime.
+
+The command line option `--legacy-template-subrefs` can be used to enable legacy handling of fields/elements of non-specific templates, which results in the following changes:
+
+* accessing a field of a non-specific `record`, `set` or `union` template on the right hand side is always successful, and sets the template to a specific value;
+* accessing a field of a non-specific `record`, `set` or `union` template on the left hand side always causes a runtime error;
+* accessing an element of a `record of`, `set of` or array template on the right hand side is always successful, if the template is a specific value, omit value, AnyValue (`?`), AnyValueOrNone (`*`) or uninitialized, and sets the template to a specific value containing only uninitialized elements;
+* accessing an element of a non-specific `record of`, `set of` or array template on the left hand side always causes a runtime error;
+* AnyElementsOrNone (`\*`) is considered as one element inside a `record of`, `set of` or array template, and accessing it returns an AnyValueOrNone (`*`) template of the element's type;
+* elements inside a permutation can be accessed as if they were regular elements.
