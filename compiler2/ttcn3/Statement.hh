@@ -993,6 +993,8 @@ namespace Ttcn {
       ASS_UNKNOWN,  ///< unknown assignment
       ASS_VAR,      ///< variable assignment
       ASS_TEMPLATE, ///< template assignment
+      ASS_INCREMENT, ///< integer variable incrementation
+      ASS_DECREMENT, ///< integer variable decrementation
       ASS_ERROR     ///< erroneous
     };
 
@@ -1018,6 +1020,7 @@ namespace Ttcn {
     Assignment(Reference *p_ref, Template *p_templ);
     /** Creates a new variable assignment. */
     Assignment(Reference *p_ref, Value *p_val);
+    Assignment(Reference *p_ref, bool p_incr);
     virtual ~Assignment();
     virtual Assignment *clone() const;
     virtual void set_my_scope(Scope *p_scope);
@@ -1028,6 +1031,7 @@ namespace Ttcn {
     void chk_unknown_ass();
     void chk_var_ass();
     void chk_template_ass();
+    void chk_incr_decr_ass();
     void chk_template_restriction();
   public:
     void chk();

@@ -1066,12 +1066,8 @@ NULL RETURN(NullValue);
 "<@"		RETURN(RL);
 "@>"		RETURN(_RR);
 
-"++" |
-"--" {
-  fill_location();
-  Location loc(infile, yylloc);
-  loc.error("Operator `%s' is reserved for future use", yytext);
-}
+"++"		RETURN(INCR);
+"--"		RETURN(DECR);
 
 	/* Invalid operators */
 

@@ -403,6 +403,10 @@ testcase tc_property() runs on CT {
   if (v_rect.height != 26) {
     setverdict(fail, "#7: ", v_rect.height);
   }
+  v_rect.height++;
+  if (v_rect.height != 27) {
+    setverdict(fail, "#8: ", v_rect.height);
+  }
   setverdict(pass);
 }
 

@@ -994,6 +994,8 @@ static const string anyname("anytype");
 %token RL "<@"
 %token _RR "@>" /* Name clash with bn.h:292 */
 %token ClassCastingSymbol "=>"
+%token INCR "++"
+%token DECR "--"
 
 /*********************************************************************
  * Semantic types of nonterminals
@@ -10736,6 +10738,16 @@ Assignment: // 594
   VariableRef AssignmentChar TemplateBody
   { 
     $$ = new Ttcn::Assignment($1, $3); 
+    $$->set_location(infile, @$);
+  }
+| VariableRef INCR
+  {
+    $$ = new Ttcn::Assignment($1, true); 
+    $$->set_location(infile, @$);
+  }
+| VariableRef DECR
+  {
+    $$ = new Ttcn::Assignment($1, false); 
     $$->set_location(infile, @$);
   }
 ;

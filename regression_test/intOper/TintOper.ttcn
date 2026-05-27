@@ -1199,61 +1199,102 @@ testcase tc_runtimeExprEval() runs on intOper_comptype {
   }
 }
 
-  testcase tc_simple_integer_unbound() runs on intOper_comptype {
-    var integer vl_i;
-    if(ispresent(vl_i)){setverdict(fail)} else {setverdict(pass)} //fail
-  }
+testcase tc_simple_integer_unbound() runs on intOper_comptype {
+  var integer vl_i;
+  if(ispresent(vl_i)){setverdict(fail)} else {setverdict(pass)} //fail
+}
 
-  testcase tc_simple_integer_value() runs on intOper_comptype {
-    var integer vl_i:=5;
-    if(ispresent(vl_i)) {setverdict(pass)} else {setverdict(fail)} //pass,
-  }
+testcase tc_simple_integer_value() runs on intOper_comptype {
+  var integer vl_i:=5;
+  if(ispresent(vl_i)) {setverdict(pass)} else {setverdict(fail)} //pass,
+}
 
-  testcase tc_simple_integer_templ_asterix() runs on intOper_comptype {
-    var template integer vtl_i :=*;
-    if(ispresent( vtl_i )) {setverdict(fail)}else {setverdict(pass)};
-  }
+testcase tc_simple_integer_templ_asterix() runs on intOper_comptype {
+  var template integer vtl_i :=*;
+  if(ispresent( vtl_i )) {setverdict(fail)}else {setverdict(pass)};
+}
 
-  testcase tc_simple_integer_templ_qm() runs on intOper_comptype {
-    var template integer vtl_i :=?;
-    if(ispresent( vtl_i )) {setverdict(pass)}else {setverdict(fail)};
-  }
+testcase tc_simple_integer_templ_qm() runs on intOper_comptype {
+  var template integer vtl_i :=?;
+  if(ispresent( vtl_i )) {setverdict(pass)}else {setverdict(fail)};
+}
 
-  testcase tc_simple_integer_templ_value() runs on intOper_comptype {
-    var template integer vtl_i:=5;
-    if(ispresent( vtl_i )) {setverdict(pass)}else {setverdict(fail)};
-  }
+testcase tc_simple_integer_templ_value() runs on intOper_comptype {
+  var template integer vtl_i:=5;
+  if(ispresent( vtl_i )) {setverdict(pass)}else {setverdict(fail)};
+}
 
-  testcase tc_runtimeExprEval_ispresent() runs on intOper_comptype {
-    var template integer vt_i:= t_i(1,2);
-    var integer vl_i:=1, vl_j:=0;
-    if(ispresent(vt_i)) {setverdict(pass)} else {setverdict(fail)};
-    if(ispresent(t_i(1,2))) {setverdict(pass)} else {setverdict(fail)};
-    if(ispresent(t_i(1,2*vl_i))) {setverdict(pass)} else {setverdict(fail)};
-    //if(ispresent(t_i(1,2/vl_j))) {setverdict(pass)} else {setverdict(fail)}; //DTE
+testcase tc_runtimeExprEval_ispresent() runs on intOper_comptype {
+  var template integer vt_i:= t_i(1,2);
+  var integer vl_i:=1, vl_j:=0;
+  if(ispresent(vt_i)) {setverdict(pass)} else {setverdict(fail)};
+  if(ispresent(t_i(1,2))) {setverdict(pass)} else {setverdict(fail)};
+  if(ispresent(t_i(1,2*vl_i))) {setverdict(pass)} else {setverdict(fail)};
+  //if(ispresent(t_i(1,2/vl_j))) {setverdict(pass)} else {setverdict(fail)}; //DTE
+}
+
+testcase tc_int_overflow() runs on intOper_comptype {
+  var integer a := 2147483647;
+  var integer b := a + 55;
+  if (b != 2147483702) {
+    setverdict(fail, "integer addition overflow: ", b);
   }
-  
-  testcase tc_int_overflow() runs on intOper_comptype {
-    var integer a := 2147483647;
-    var integer b := a + 55;
-    if (b != 2147483702) {
-      setverdict(fail, "integer addition overflow: ", b);
-    }
-    a := a + 1;
-    if (a != 2147483648) {
-      setverdict(fail, "integer incrementation overflow: ", a);
-    }
-    a := -2147483648;
-    b := -100 + a;
-    if (b != -2147483748) {
-      setverdict(fail, "integer addition underflow: ", b);
-    }
-    a := a - 1;
-    if (a != -2147483649) {
-      setverdict(fail, "integer decrementation underflow: ", a);
-    }
-    setverdict(pass);
+  a := a + 1;
+  if (a != 2147483648) {
+    setverdict(fail, "integer incrementation overflow: ", a);
   }
+  a := -2147483648;
+  b := -100 + a;
+  if (b != -2147483748) {
+    setverdict(fail, "integer addition underflow: ", b);
+  }
+  a := a - 1;
+  if (a != -2147483649) {
+    setverdict(fail, "integer decrementation underflow: ", a);
+  }
+  setverdict(pass);
+}
+
+function f_incr_decr(in integer p1, inout integer p2, out integer p3) {
+  p1++;
+  if (p1 != 3) {
+    setverdict(fail, "#3: ", p1);
+  }
+  p2--;
+  p3 := 3;
+  p3++;
+}
+
+type record Rec {
+  integer num,
+  charstring str
+}
+
+testcase tc_incr_decr() runs on intOper_comptype {
+  var integer x := 1;
+  x++;
+  if (x != 2) {
+    setverdict(fail, "#1: ", x);
+  }
+  var integer y := 6;
+  y--;
+  if (y != 5) {
+    setverdict(fail, "#2: ", y);
+  }
+  f_incr_decr(2, x, y);
+  if (x != 1) {
+    setverdict(fail, "#4: ", x);
+  }
+  if (y != 4) {
+    setverdict(fail, "#5: ", y);
+  }
+  var Rec r := { 2, "x" };
+  r.num--;
+  if (r != { num := 1, str := "x" }) {
+    setverdict(fail, "#6: ", r);
+  }
+  setverdict(pass);
+}
 
 control {
   const integer cl_1:=2;
@@ -1322,6 +1363,7 @@ control {
   execute(tc_simple_integer_templ_value());
   execute(tc_runtimeExprEval_ispresent());
   execute(tc_int_overflow());
+  execute(tc_incr_decr());
 }
 
 }

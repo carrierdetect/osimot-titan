@@ -10092,6 +10092,15 @@ error:
     if(!ref || !val) FATAL_ERROR("Ttcn::Assignment::Assignment");
   }
 
+  Assignment::Assignment(Reference *p_ref, bool p_incr)
+    : asstype(p_incr ? ASS_INCREMENT : ASS_DECREMENT), ref(p_ref), val(NULL), self_ref(false),
+      template_restriction(TR_NONE), gen_restriction_check(false), in_constructor(false)
+  {
+    if (ref == NULL) {
+      FATAL_ERROR("Ttcn::Assignment::Assignment");
+    }
+  }
+
   Assignment::~Assignment()
   {
     switch(asstype) {
@@ -10103,6 +10112,10 @@ error:
     case ASS_VAR:
       delete ref;
       delete val;
+      break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      delete ref;
       break;
     case ASS_ERROR:
       break;
@@ -10128,6 +10141,10 @@ error:
       ref->set_my_scope(p_scope);
       val->set_my_scope(p_scope);
       break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      ref->set_my_scope(p_scope);
+      break;
     case ASS_ERROR:
       break;
     default:
@@ -10147,6 +10164,10 @@ error:
     case ASS_VAR:
       ref->set_fullname(p_fullname);
       val->set_fullname(p_fullname);
+      break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      ref->set_fullname(p_fullname);
       break;
     case ASS_ERROR:
       break;
@@ -10175,6 +10196,13 @@ error:
     case ASS_TEMPLATE:
       ref->dump(level+1);
       templ->dump(level+1);
+      break;
+
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      DEBUG(level, asstype == ASS_INCREMENT ?
+        "incrementation (++)" : "decrementation (--)");
+      ref->dump(level + 1);
       break;
     }
   }
@@ -10440,6 +10468,33 @@ error:
     return;
   }
 
+  void Assignment::chk_incr_decr_ass()
+  {
+    Type* type = ref->chk_variable_ref();
+    Common::Assignment* refd_ass = ref->get_refd_assignment();
+    if (refd_ass == NULL) {
+      FATAL_ERROR("Assignment::chk_incr_decr_ass()");
+    }
+    if (type == NULL) {
+      goto error;
+    }
+    if (type->get_typetype_ttcn3() != Type::T_INT) {
+      ref->error("Reference to an integer was expected for %scrementation statement",
+        asstype == ASS_INCREMENT ? "in" : "de");
+      goto error;
+    }
+    if (refd_ass->get_eval_type() != NORMAL_EVAL) {
+      error("A lazy or fuzzy variable cannot be %scremented",
+        asstype == ASS_INCREMENT ? "in" : "de");
+      goto error;
+    }
+    ref->set_ref_side(Ref_simple::BOTH_SIDE_REF);
+    return;
+  error:
+    delete ref;
+    asstype = ASS_ERROR;
+  }
+
   void Assignment::chk()
   {
     ref->set_ref_side(Reference::LHS_REF);
@@ -10452,6 +10507,10 @@ error:
       break;
     case ASS_TEMPLATE:
       chk_template_ass();
+      break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      chk_incr_decr_ass();
       break;
     case ASS_ERROR:
       break;
@@ -10471,6 +10530,10 @@ error:
     case ASS_TEMPLATE:
       actual_parlist = ref->get_parlist();
       str = templ->rearrange_init_code(str, usage_mod);
+      break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      actual_parlist = ref->get_parlist();
       break;
     case ASS_UNKNOWN:
     case ASS_ERROR:
@@ -10495,6 +10558,10 @@ error:
     case ASS_TEMPLATE:
       ref->set_code_section(p_code_section);
       templ->set_code_section(p_code_section);
+      break;
+    case ASS_INCREMENT:
+    case ASS_DECREMENT:
+      ref->set_code_section(p_code_section);
       break;
     case ASS_UNKNOWN:
     case ASS_ERROR:
@@ -10851,6 +10918,19 @@ error:
       if (rhs_copied) {
         str = mputstr(str, "}\n");
       }
+      break; }
+    case ASS_INCREMENT:
+    case ASS_DECREMENT: {
+      expression_struct expr;
+      Code::init_expr(&expr);
+      if (in_constructor) {
+        ref->set_gen_const_prefix();
+      }
+      ref->generate_code_actualpar(&expr);
+      char* old_expr = expr.expr;
+      expr.expr = mprintf("%s(%s)", asstype == ASS_INCREMENT ? "++" : "--", old_expr);
+      Free(old_expr);
+      str = Code::merge_free_expr(str, &expr);
       break; }
     default:
       FATAL_ERROR("Ttcn::Assignment::generate_code()");
