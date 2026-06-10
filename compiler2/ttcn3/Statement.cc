@@ -911,20 +911,34 @@ namespace Ttcn {
     case S_SELECT:
       delete select.expr;
       delete select.scs;
+      if (select.varinst) {
+        delete select.init_varinst;
+      }
+      else {
+        delete select.init_ass;
+      }
       break;
     case S_SELECTUNION:
       delete select_union.expr;
       delete select_union.sus;
+      if (select_union.varinst) {
+        delete select_union.init_varinst;
+      }
+      else {
+        delete select_union.init_ass;
+      }
       break;
     case S_SELECT_CLASS:
       delete select_class.ref;
       delete select_class.sccs;
       break;
     case S_FOR:
-      if(loop.for_stmt.varinst)
-        delete loop.for_stmt.init_varinst;
-      else
-        delete loop.for_stmt.init_ass;
+      if (loop.varinst) {
+        delete loop.init_varinst;
+      }
+      else {
+        delete loop.init_ass;
+      }
       delete loop.for_stmt.finalexpr;
       delete loop.for_stmt.step;
       delete loop.block;
@@ -935,6 +949,12 @@ namespace Ttcn {
       break;
     case S_WHILE:
     case S_DOWHILE:
+      if (loop.varinst) {
+        delete loop.init_varinst;
+      }
+      else {
+        delete loop.init_ass;
+      }
       delete loop.expr;
       delete loop.block;
       if (loop.label_next)
@@ -1328,7 +1348,8 @@ namespace Ttcn {
     } // switch statementtype
   }
 
-  Statement::Statement(statementtype_t p_st, Value *p_expr, SelectCases *p_scs)
+  Statement::Statement(statementtype_t p_st, Value *p_expr, SelectCases *p_scs,
+                       Definitions* p_defs, Assignment* p_ass)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
@@ -1337,13 +1358,28 @@ namespace Ttcn {
         FATAL_ERROR("Statement::Statement()");
       select.expr=p_expr;
       select.scs=p_scs;
+      if (p_defs != NULL) {
+        if (p_ass != NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        select.varinst = true;
+        select.init_varinst = p_defs;
+      }
+      else {
+        if (p_ass == NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        select.varinst = false;
+        select.init_ass = p_ass;
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
     } // switch statementtype
   }
   
-  Statement::Statement(statementtype_t p_st, Value *p_expr, SelectUnions *p_sus)
+  Statement::Statement(statementtype_t p_st, Value *p_expr, SelectUnions *p_sus,
+                       Definitions* p_defs, Assignment* p_ass)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
@@ -1352,6 +1388,20 @@ namespace Ttcn {
         FATAL_ERROR("Statement::Statement()");
       select_union.expr=p_expr;
       select_union.sus=p_sus;
+      if (p_defs != NULL) {
+        if (p_ass != NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        select_union.varinst = true;
+        select_union.init_varinst = p_defs;
+      }
+      else {
+        if (p_ass == NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        select_union.varinst = false;
+        select_union.init_ass = p_ass;
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -1381,18 +1431,22 @@ namespace Ttcn {
   {
     switch (statementtype) {
     case S_FOR: // precisely one of p_defs, p_ass allowed
-      if (p_defs) {
+      if (p_defs != NULL) {
         // it came from a for loop which looked like this:
         // for (var integer foo:=1; foo<10; foo:=foo+1) ;
-	if (p_ass) FATAL_ERROR("Statement::Statement()");
-	loop.for_stmt.varinst = true;
-	loop.for_stmt.init_varinst = p_defs;
+        if (p_ass != NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        loop.varinst = true;
+        loop.init_varinst = p_defs;
       } else {
         // it came from a for loop which looked like this:
         // for (foo:=1; foo<10; foo:=foo+1) ;
-	if (!p_ass) FATAL_ERROR("Statement::Statement()");
-	loop.for_stmt.varinst = false;
-	loop.for_stmt.init_ass = p_ass;
+        if (p_ass == NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        loop.varinst = false;
+        loop.init_ass = p_ass;
       }
       if(!p_final || !p_step || !p_block)
         FATAL_ERROR("Statement::Statement()");
@@ -1412,8 +1466,8 @@ namespace Ttcn {
     } // switch statementtype
   }
 
-  Statement::Statement(statementtype_t p_st, Value *p_val,
-                       StatementBlock *p_block)
+  Statement::Statement(statementtype_t p_st, Value *p_val, StatementBlock *p_block,
+                       Definitions* p_defs, Assignment* p_ass)
     : statementtype(p_st), my_sb(0), nodefault_modifier(false)
   {
     switch(statementtype) {
@@ -1430,6 +1484,19 @@ namespace Ttcn {
       loop.has_cnt_in_ags=false;
       loop.iterate_once=false; // used only by do-while
       loop.is_ilt=false;
+      if (p_defs != NULL) {
+        if (p_ass != NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        loop.varinst = true;
+        loop.init_varinst = p_defs;
+      } else {
+        if (p_ass == NULL) {
+          FATAL_ERROR("Statement::Statement()");
+        }
+        loop.varinst = false;
+        loop.init_ass = p_ass;
+      }
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -2265,28 +2332,42 @@ namespace Ttcn {
       break;
     case S_IF:
       if_stmt.ics->set_my_scope(p_scope);
-      if(if_stmt.elseblock) if_stmt.elseblock->set_my_scope(p_scope);
+      if(if_stmt.elseblock) if_stmt.elseblock->set_my_scope(if_stmt.ics->get_final_scope());
       break;
     case S_SELECT:
-      select.expr->set_my_scope(p_scope);
-      select.scs->set_my_scope(p_scope);
+      if (select.varinst) {
+        select.init_varinst->set_parent_scope(p_scope);
+        select.expr->set_my_scope(select.init_varinst);
+        select.scs->set_my_scope(select.init_varinst);
+      } else {
+        select.init_ass->set_my_scope(p_scope);
+        select.expr->set_my_scope(p_scope);
+        select.scs->set_my_scope(p_scope);
+      }
       break;
     case S_SELECTUNION:
-      select_union.expr->set_my_scope(p_scope);
-      select_union.sus->set_my_scope(p_scope);
+      if (select_union.varinst) {
+        select_union.init_varinst->set_parent_scope(p_scope);
+        select_union.expr->set_my_scope(select_union.init_varinst);
+        select_union.sus->set_my_scope(select_union.init_varinst);
+      } else {
+        select_union.init_ass->set_my_scope(p_scope);
+        select_union.expr->set_my_scope(p_scope);
+        select_union.sus->set_my_scope(p_scope);
+      }
       break;
     case S_SELECT_CLASS:
       select_class.ref->set_my_scope(p_scope);
       select_class.sccs->set_my_scope(p_scope);
       break;
     case S_FOR:
-      if (loop.for_stmt.varinst) {
-        loop.for_stmt.init_varinst->set_parent_scope(p_scope);
-        loop.for_stmt.finalexpr->set_my_scope(loop.for_stmt.init_varinst);
-        loop.for_stmt.step->set_my_scope(loop.for_stmt.init_varinst);
-        loop.block->set_my_scope(loop.for_stmt.init_varinst);
+      if (loop.varinst) {
+        loop.init_varinst->set_parent_scope(p_scope);
+        loop.for_stmt.finalexpr->set_my_scope(loop.init_varinst);
+        loop.for_stmt.step->set_my_scope(loop.init_varinst);
+        loop.block->set_my_scope(loop.init_varinst);
       } else {
-        loop.for_stmt.init_ass->set_my_scope(p_scope);
+        loop.init_ass->set_my_scope(p_scope);
         loop.for_stmt.finalexpr->set_my_scope(p_scope);
         loop.for_stmt.step->set_my_scope(p_scope);
         loop.block->set_my_scope(p_scope);
@@ -2294,8 +2375,15 @@ namespace Ttcn {
       break;
     case S_WHILE:
     case S_DOWHILE:
-      loop.expr->set_my_scope(p_scope);
-      loop.block->set_my_scope(p_scope);
+      if (loop.varinst) {
+        loop.init_varinst->set_parent_scope(p_scope);
+        loop.expr->set_my_scope(loop.init_varinst);
+        loop.block->set_my_scope(loop.init_varinst);
+      } else {
+        loop.init_ass->set_my_scope(p_scope);
+        loop.expr->set_my_scope(p_scope);
+        loop.block->set_my_scope(p_scope);
+      }
       break;
     case S_ALT:
     case S_INTERLEAVE:
@@ -2594,26 +2682,46 @@ namespace Ttcn {
     case S_SELECT:
       select.expr->set_fullname(p_fullname+".expr");
       select.scs->set_fullname(p_fullname+".scs");
+      if (select.varinst) {
+        select.init_varinst->set_fullname(p_fullname+".init");
+      }
+      else {
+        select.init_ass->set_fullname(p_fullname+".init");
+      }
       break;
     case S_SELECTUNION:
       select_union.expr->set_fullname(p_fullname+".expr");
       select_union.sus->set_fullname(p_fullname+".sus");
+      if (select_union.varinst) {
+        select_union.init_varinst->set_fullname(p_fullname+".init");
+      }
+      else {
+        select_union.init_ass->set_fullname(p_fullname+".init");
+      }
       break;
     case S_SELECT_CLASS:
       select_class.ref->set_fullname(p_fullname+".ref");
       select_class.sccs->set_fullname(p_fullname+".sccs");
       break;
     case S_FOR:
-      if(loop.for_stmt.varinst)
-        loop.for_stmt.init_varinst->set_fullname(p_fullname+".init");
-      else
-        loop.for_stmt.init_ass->set_fullname(p_fullname+".init");
+      if (loop.varinst) {
+        loop.init_varinst->set_fullname(p_fullname+".init");
+      }
+      else {
+        loop.init_ass->set_fullname(p_fullname+".init");
+      }
       loop.for_stmt.finalexpr->set_fullname(p_fullname+".final");
       loop.for_stmt.step->set_fullname(p_fullname+".step");
       loop.block->set_fullname(p_fullname+".block");
       break;
     case S_WHILE:
     case S_DOWHILE:
+      if (loop.varinst) {
+        loop.init_varinst->set_fullname(p_fullname+".init");
+      }
+      else {
+        loop.init_ass->set_fullname(p_fullname+".init");
+      }
       loop.expr->set_fullname(p_fullname+".expr");
       loop.block->set_fullname(p_fullname+".block");
       break;
@@ -4042,6 +4150,14 @@ error:
   void Statement::chk_select()
   {
     Error_Context cntxt(this, "In select case statement");
+
+    if (select.varinst) {
+      select.init_varinst->chk_for();
+    }
+    else {
+      select.init_ass->chk();
+    }
+
     Type *t_gov=0;
     for(int turn=0; turn<2; turn++) {
       if(turn) select.expr->set_lowerid_to_ref();
@@ -4078,6 +4194,14 @@ error:
   void Statement::chk_select_union()
   {
     Error_Context cntxt(this, "In select union statement");
+
+    if (select_union.varinst) {
+      select_union.init_varinst->chk_for();
+    }
+    else {
+      select_union.init_ass->chk();
+    }
+
     select_union.expr->set_lowerid_to_ref();
     Type *t_gov=select_union.expr->get_expr_governor_last();
     boolean error = FALSE;
@@ -4140,8 +4264,8 @@ error:
   void Statement::chk_for()
   {
     Error_Context cntxt(this, "In for statement");
-    if (loop.for_stmt.varinst) loop.for_stmt.init_varinst->chk_for();
-    else loop.for_stmt.init_ass->chk();
+    if (loop.varinst) loop.init_varinst->chk_for();
+    else loop.init_ass->chk();
     loop.for_stmt.finalexpr->chk_expr_bool(Type::EXPECTED_DYNAMIC_VALUE);
     if(!loop.for_stmt.finalexpr->is_unfoldable()
        && !loop.for_stmt.finalexpr->get_val_bool())
@@ -4156,6 +4280,12 @@ error:
   void Statement::chk_while()
   {
     Error_Context cntxt(this, "In while statement");
+    if (loop.varinst) {
+      loop.init_varinst->chk_for();
+    }
+    else {
+      loop.init_ass->chk();
+    }
     loop.expr->chk_expr_bool(Type::EXPECTED_DYNAMIC_VALUE);
     if(!loop.expr->is_unfoldable() && !loop.expr->get_val_bool())
       loop.expr->warning("Control never reaches this code because the"
@@ -7060,24 +7190,34 @@ error:
         if_stmt.elseblock->set_code_section(p_code_section);
       break;
     case S_FOR:
-      if (!loop.for_stmt.varinst)
-        loop.for_stmt.init_ass->set_code_section(p_code_section);
+      if (!loop.varinst) {
+        loop.init_ass->set_code_section(p_code_section);
+      }
       loop.for_stmt.finalexpr->set_code_section(p_code_section);
       loop.for_stmt.step->set_code_section(p_code_section);
       loop.block->set_code_section(p_code_section);
       break;
     case S_WHILE:
     case S_DOWHILE:
+      if (!loop.varinst) {
+        loop.init_ass->set_code_section(p_code_section);
+      }
       loop.expr->set_code_section(p_code_section);
       loop.block->set_code_section(p_code_section);
       break;
     case S_SELECT:
       select.expr->set_code_section(p_code_section);
       select.scs->set_code_section(p_code_section);
+      if (!select.varinst) {
+        select.init_ass->set_code_section(p_code_section);
+      }
       break;
     case S_SELECTUNION:
       select_union.expr->set_code_section(p_code_section);
       select_union.sus->set_code_section(p_code_section);
+      if (!select_union.varinst) {
+        select_union.init_ass->set_code_section(p_code_section);
+      }
       break;
     case S_SELECT_CLASS:
       select_class.ref->set_code_section(p_code_section);
@@ -7638,13 +7778,13 @@ error:
       }
       break;
     case S_FOR:
-      if (loop.for_stmt.varinst) {
-        for (size_t i = 0; i < loop.for_stmt.init_varinst->get_nof_asss(); ++i) {
-          str = loop.for_stmt.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+      if (loop.varinst) {
+        for (size_t i = 0; i < loop.init_varinst->get_nof_asss(); ++i) {
+          str = loop.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
         }
       }
       else {
-        str = loop.for_stmt.init_ass->rearrange_init_code(str, usage_mod);
+        str = loop.init_ass->rearrange_init_code(str, usage_mod);
       }
       str = loop.for_stmt.finalexpr->rearrange_init_code(str, usage_mod);
       str = loop.for_stmt.step->rearrange_init_code(str, usage_mod);
@@ -7652,6 +7792,14 @@ error:
       break;
     case S_WHILE:
     case S_DOWHILE:
+      if (loop.varinst) {
+        for (size_t i = 0; i < loop.init_varinst->get_nof_asss(); ++i) {
+          str = loop.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      else {
+        str = loop.init_ass->rearrange_init_code(str, usage_mod);
+      }
       str = loop.expr->rearrange_init_code(str, usage_mod);
       str = loop.block->rearrange_init_code(str, usage_mod);
       break;
@@ -7667,11 +7815,27 @@ error:
         }
         str = sc->get_block()->rearrange_init_code(str, usage_mod);
       }
+      if (select.varinst) {
+        for (size_t i = 0; i < select.init_varinst->get_nof_asss(); ++i) {
+          str = select.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      else {
+        str = select.init_ass->rearrange_init_code(str, usage_mod);
+      }
       break;
     case S_SELECTUNION:
       str = select_union.expr->rearrange_init_code(str, usage_mod);
       for (size_t i = 0; i < select_union.sus->get_nof_sus(); ++i) {
         str = select_union.sus->get_su_byIndex(i)->get_block()->rearrange_init_code(str, usage_mod);
+      }
+      if (select.varinst) {
+        for (size_t i = 0; i < select.init_varinst->get_nof_asss(); ++i) {
+          str = select.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      else {
+        str = select.init_ass->rearrange_init_code(str, usage_mod);
       }
       break;
     case S_SELECT_CLASS:
@@ -8057,6 +8221,15 @@ error:
       str = update_location_object(str);
     }
     str = mputstr(str, "{\n");
+    if (select.varinst) {
+      if (debugger_active) {
+        str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
+      }
+      str = select.init_varinst->generate_code_str(str);
+    } else {
+      str = select.init_ass->update_location_object(str);
+      str = select.init_ass->generate_code(str);
+    }
     if (expr_init[0]) {
       str = mputstr(str, expr_init);
     }
@@ -8088,6 +8261,16 @@ error:
   
   char* Statement::generate_code_select_union(char *str, char*& def_glob_vars, char*& src_glob_vars)
   {
+    if (select_union.varinst) {
+      str = mputstr(str, "{\n");
+      if (debugger_active) {
+        str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
+      }
+      str = select_union.init_varinst->generate_code_str(str);
+    } else {
+      str = select_union.init_ass->update_location_object(str);
+      str = select_union.init_ass->generate_code(str);
+    }
     expression_struct expr;
     Code::init_expr(&expr);
     select_union.expr->generate_code_expr_mandatory(&expr);
@@ -8107,6 +8290,9 @@ error:
     }
     Code::free_expr(&expr);
     Free(loc);
+    if (select_union.varinst) {
+      str = mputstr(str, "}\n");
+    }
     return str;
   }
   
@@ -8135,15 +8321,15 @@ error:
     /** \todo initial does not have its own location */
     // statements in initial may have side effects
     // generate code for them anyway
-    if (loop.for_stmt.varinst) {
+    if (loop.varinst) {
       str = mputstr(str, "{\n");
       if (debugger_active) {
         str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
       }
-      str = loop.for_stmt.init_varinst->generate_code_str(str);
+      str = loop.init_varinst->generate_code_str(str);
     } else {
-      str = loop.for_stmt.init_ass->update_location_object(str);
-      str = loop.for_stmt.init_ass->generate_code(str);
+      str = loop.init_ass->update_location_object(str);
+      str = loop.init_ass->generate_code(str);
     }
     // check whether the final expression is constant
     bool final_is_true = false, final_is_false = false;
@@ -8179,12 +8365,24 @@ error:
       str = loop.for_stmt.step->generate_code(str);
       str = mputstr(str, "}\n");
     }
-    if (loop.for_stmt.varinst) str = mputstr(str, "}\n");
+    if (loop.varinst) {
+      str = mputstr(str, "}\n");
+    }
     return str;
   }
 
   char *Statement::generate_code_while(char *str, char*& def_glob_vars, char*& src_glob_vars)
   {
+    if (loop.varinst) {
+      str = mputstr(str, "{\n");
+      if (debugger_active) {
+        str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
+      }
+      str = loop.init_varinst->generate_code_str(str);
+    } else {
+      str = loop.init_ass->update_location_object(str);
+      str = loop.init_ass->generate_code(str);
+    }
     // check whether the expression is constant
     bool condition_always_true = false, condition_always_false = false;
     if (!loop.expr->is_unfoldable()) {
@@ -8211,6 +8409,9 @@ error:
         str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
       }
       str = loop.block->generate_code(str, def_glob_vars, src_glob_vars);
+      str = mputstr(str, "}\n");
+    }
+    if (loop.varinst) {
       str = mputstr(str, "}\n");
     }
     return str;
@@ -8450,6 +8651,16 @@ error:
   {
     char*& str=ilt->get_out_branches();
     str=update_location_object(str);
+    if (select.varinst) {
+      char *genname = mprintf("%s_d%lu_", ilt->get_my_tmpid().c_str(),
+        static_cast<unsigned long>( ilt->get_new_tmpnum() ));
+      select.init_varinst->set_genname(string(genname));
+      Free(genname);
+      select.init_varinst->ilt_generate_code(ilt);
+    }
+    else {
+      str = select.init_ass->generate_code(str);
+    }
     const string& tmp_prefix = my_sb->get_scope_mod_gen()->get_temporary_id();
     char *expr_init=memptystr();
     char *expr_name=select.expr->generate_code_tmp(0, expr_init);
@@ -8483,6 +8694,16 @@ error:
   void Statement::ilt_generate_code_select_union(ILT *ilt)
   {
     char*& str = ilt->get_out_branches();
+    if (select_union.varinst) {
+      char *genname = mprintf("%s_d%lu_", ilt->get_my_tmpid().c_str(),
+        static_cast<unsigned long>( ilt->get_new_tmpnum() ));
+      select_union.init_varinst->set_genname(string(genname));
+      Free(genname);
+      select_union.init_varinst->ilt_generate_code(ilt);
+    }
+    else {
+      str = select_union.init_ass->generate_code(str);
+    }
     expression_struct expr;
     Code::init_expr(&expr);
     select_union.expr->generate_code_expr(&expr);
@@ -8580,13 +8801,16 @@ error:
     str = update_location_object(str);
     // statements in initial may have side effects
     // generate code for them anyway
-    if (loop.for_stmt.varinst) {
+    if (loop.varinst) {
       char *genname = mprintf("%s_d%lu_", ilt->get_my_tmpid().c_str(),
-	static_cast<unsigned long>( ilt->get_new_tmpnum() ));
-      loop.for_stmt.init_varinst->set_genname(string(genname));
+        static_cast<unsigned long>( ilt->get_new_tmpnum() ));
+      loop.init_varinst->set_genname(string(genname));
       Free(genname);
-      loop.for_stmt.init_varinst->ilt_generate_code(ilt);
-    } else str = loop.for_stmt.init_ass->generate_code(str);
+      loop.init_varinst->ilt_generate_code(ilt);
+    }
+    else {
+      str = loop.init_ass->generate_code(str);
+    }
     // check whether the final expression is constant
     bool final_is_true = false, final_is_false = false;
     if (!loop.for_stmt.finalexpr->is_unfoldable()) {
@@ -8631,6 +8855,16 @@ error:
   void Statement::ilt_generate_code_while(ILT *ilt)
   {
     char*& str = ilt->get_out_branches();
+    if (loop.varinst) {
+      char *genname = mprintf("%s_d%lu_", ilt->get_my_tmpid().c_str(),
+        static_cast<unsigned long>( ilt->get_new_tmpnum() ));
+      loop.init_varinst->set_genname(string(genname));
+      Free(genname);
+      loop.init_varinst->ilt_generate_code(ilt);
+    }
+    else {
+      str = loop.init_ass->generate_code(str);
+    }
     // Location need not be set here; the location is set for the expression.
     // check whether the expression is constant
     bool expr_is_true = false, expr_is_false = false;
@@ -10471,11 +10705,12 @@ error:
   void Assignment::chk_incr_decr_ass()
   {
     Type* type = ref->chk_variable_ref();
-    Common::Assignment* refd_ass = ref->get_refd_assignment();
-    if (refd_ass == NULL) {
-      FATAL_ERROR("Assignment::chk_incr_decr_ass()");
-    }
+    Common::Assignment* refd_ass;
     if (type == NULL) {
+      goto error;
+    }
+    refd_ass = ref->get_refd_assignment();
+    if (refd_ass == NULL) {
       goto error;
     }
     if (type->get_typetype_ttcn3() != Type::T_INT) {
@@ -13653,17 +13888,38 @@ error:
   // ===== IfClause
   // =================================
 
-  IfClause::IfClause(Value *p_expr, StatementBlock *p_block)
+  IfClause::IfClause(Value *p_expr, StatementBlock *p_block, Definitions* p_defs, Assignment* p_ass)
     : expr(p_expr), block(p_block)
   {
-    if(!expr || !block)
+    if (expr == NULL || block == NULL) {
       FATAL_ERROR("IfClause::IfClause()");
+    }
+    if (p_defs != NULL) {
+      if (p_ass != NULL) {
+        FATAL_ERROR("IfClause::IfClause()");
+      }
+      varinst = true;
+      init_varinst = p_defs;
+    }
+    else {
+      if (p_ass == NULL) {
+        FATAL_ERROR("IfClause::IfClause()");
+      }
+      varinst = false;
+      init_ass = p_ass;
+    }
   }
 
   IfClause::~IfClause()
   {
     delete expr;
     delete block;
+    if (varinst) {
+      delete init_varinst;
+    }
+    else {
+      delete init_ass;
+    }
   }
 
   IfClause *IfClause::clone() const
@@ -13671,10 +13927,25 @@ error:
     FATAL_ERROR("IfClause::clone");
   }
 
+  Definitions* IfClause::get_varinst() const
+  {
+    if (!varinst) {
+      FATAL_ERROR("IfClause::get_varinst()");
+    }
+    return init_varinst;
+  }
+
   void IfClause::set_my_scope(Scope *p_scope)
   {
-    expr->set_my_scope(p_scope);
-    block->set_my_scope(p_scope);
+    if (varinst) {
+      init_varinst->set_parent_scope(p_scope);
+      expr->set_my_scope(init_varinst);
+      block->set_my_scope(init_varinst);
+    } else {
+      init_ass->set_my_scope(p_scope);
+      expr->set_my_scope(p_scope);
+      block->set_my_scope(p_scope);
+    }
   }
 
   void IfClause::set_fullname(const string& p_fullname)
@@ -13682,6 +13953,12 @@ error:
     Node::set_fullname(p_fullname);
     expr->set_fullname(p_fullname+".expr");
     block->set_fullname(p_fullname+".block");
+    if (varinst) {
+      init_varinst->set_fullname(p_fullname+".init");
+    }
+    else {
+      init_ass->set_fullname(p_fullname+".init");
+    }
   }
 
   bool IfClause::has_receiving_stmt() const
@@ -13694,6 +13971,12 @@ error:
     Error_Context cntxt(this, "In if statement");
     if(unreach) warning("Control never reaches this code because of"
                         " previous effective condition(s)");
+    if (varinst) {
+      init_varinst->chk_for();
+    }
+    else {
+      init_ass->chk();
+    }
     expr->chk_expr_bool(Type::EXPECTED_DYNAMIC_VALUE);
     if(!expr->is_unfoldable()) {
       if(expr->get_val_bool()) unreach=true;
@@ -13708,6 +13991,9 @@ error:
   {
     expr->set_code_section(p_code_section);
     block->set_code_section(p_code_section);
+    if (!varinst) {
+      init_ass->set_code_section(p_code_section);
+    }
   }
 
   char* IfClause::generate_code(char *str, char*& def_glob_vars, char*& src_glob_vars,
@@ -13720,9 +14006,16 @@ error:
     }
     if (!eachfalse) str = mputstr(str, "else ");
     if (!unreach) {
-      if (!eachfalse) {
-	str = mputstr(str, "{\n");
-	blockcount++;
+      if (!eachfalse || varinst) {
+        str = mputstr(str, "{\n");
+        blockcount++;
+      }
+      if (varinst) {
+        str = init_varinst->generate_code_str(str);
+      }
+      else {
+        str = init_ass->update_location_object(str);
+        str = init_ass->generate_code(str);
       }
       str = expr->update_location_object(str);
       str = expr->generate_code_tmp(str, "if (", blockcount);
@@ -13753,6 +14046,13 @@ error:
       label=mprintf("%s_l%lu",
                     ilt->get_my_tmpid().c_str(),
                     static_cast<unsigned long>( ilt->get_new_label_num() ));
+      if (varinst) {
+        str = init_varinst->generate_code_str(str);
+      }
+      else {
+        str = init_ass->update_location_object(str);
+        str = init_ass->generate_code(str);
+      }
       str=expr->update_location_object(str);
       str=expr->generate_code_tmp(str, "if(!", blockcount);
       str=mputprintf(str, ") goto %s;\n", label);
@@ -13807,8 +14107,13 @@ error:
 
   void IfClauses::set_my_scope(Scope *p_scope)
   {
-    for(size_t i=0; i<ics.size(); i++)
+    for (size_t i = 0; i < ics.size(); i++) {
       ics[i]->set_my_scope(p_scope);
+      if (ics[i]->has_varinst()) {
+        p_scope = ics[i]->get_varinst();
+      }
+    }
+    final_scope = p_scope;
   }
 
   void IfClauses::set_fullname(const string& p_fullname)

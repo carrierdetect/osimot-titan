@@ -11728,7 +11728,12 @@ Step: // 627
 WhileStatement: // 628
   WhileKeyword '(' BooleanExpression ')' StatementBlock
 {
-  $$=new Statement(Statement::S_WHILE, $3, $5);
+  $$=new Statement(Statement::S_WHILE, $3, $5, new Definitions, NULL);
+  $$->set_location(infile, @$);
+}
+| WhileKeyword '(' Initial ';' BooleanExpression ')' StatementBlock
+{
+  $$=new Statement(Statement::S_WHILE, $5, $7, $3.defs, $3.ass);
   $$->set_location(infile, @$);
 }
 ;
@@ -11737,7 +11742,7 @@ DoWhileStatement: // 630
   DoKeyword StatementBlock
   WhileKeyword '(' BooleanExpression ')'
   {
-    $$=new Statement(Statement::S_DOWHILE, $5, $2);
+    $$=new Statement(Statement::S_DOWHILE, $5, $2, new Definitions, NULL);
     $$->set_location(infile, @$);
   }
 ;
@@ -11747,11 +11752,22 @@ ConditionalConstruct: // 632
   StatementBlock
   seqElseIfClause optElseClause
   {
-    IfClause *ic=new IfClause($3, $5);
+    IfClause *ic=new IfClause($3, $5, new Definitions, NULL);
     ic->set_location(infile, @1, @5);
     $6->add_front_ic(ic);
     $$=new Statement(Statement::S_IF, $6, $7,
                      $7 ? new Location(infile, @7) : 0);
+    $$->set_location(infile, @$);
+  }
+| IfKeyword '(' Initial ';' BooleanExpression ')'
+  StatementBlock
+  seqElseIfClause optElseClause
+  {
+    IfClause *ic=new IfClause($5, $7, $3.defs, $3.ass);
+    ic->set_location(infile, @1, @7);
+    $8->add_front_ic(ic);
+    $$=new Statement(Statement::S_IF, $8, $9,
+                     $9 ? new Location(infile, @9) : 0);
     $$->set_location(infile, @$);
   }
 ;
@@ -11768,7 +11784,12 @@ seqElseIfClause:
 ElseIfClause: // 634
   ElseKeyword IfKeyword '(' BooleanExpression ')' StatementBlock
   {
-    $$=new IfClause($4, $6);
+    $$=new IfClause($4, $6, new Definitions, NULL);
+    $$->set_location(infile, @$);
+  }
+| ElseKeyword IfKeyword '(' Initial ';' BooleanExpression ')' StatementBlock
+  {
+    $$=new IfClause($6, $8, $4.defs, $4.ass);
     $$->set_location(infile, @$);
   }
 ;
@@ -11781,14 +11802,19 @@ optElseClause: // [636]
 SelectCaseConstruct: // 637
   SelectKeyword '(' Expression optError ')' SelectCaseBody
   {
-    $$=new Statement(Statement::S_SELECT, $3, $6);
+    $$=new Statement(Statement::S_SELECT, $3, $6, new Definitions, NULL);
+    $$->set_location(infile, @$);
+  }
+| SelectKeyword '(' Initial ';' Expression optError ')' SelectCaseBody
+  {
+    $$=new Statement(Statement::S_SELECT, $5, $8, $3.defs, $3.ass);
     $$->set_location(infile, @$);
   }
 | SelectKeyword '(' error ')' SelectCaseBody
   {
     Value *v = new Value(Value::V_ERROR);
     v->set_location(infile, @3);
-    $$=new Statement(Statement::S_SELECT, v, $5);
+    $$=new Statement(Statement::S_SELECT, v, $5, new Definitions, NULL);
     $$->set_location(infile, @$);
   }
 ;
@@ -11897,14 +11923,19 @@ IdentifierListOrPredefType:
 SelectUnionConstruct:
   SelectKeyword UnionKeyword '(' SingleExpression optError ')' SelectUnionBody
   {
-    $$=new Statement(Statement::S_SELECTUNION, $4, $7);
+    $$=new Statement(Statement::S_SELECTUNION, $4, $7, new Definitions, NULL);
+    $$->set_location(infile, @$);
+  }
+| SelectKeyword UnionKeyword '(' Initial ';' SingleExpression optError ')' SelectUnionBody
+  {
+    $$=new Statement(Statement::S_SELECTUNION, $6, $9, $4.defs, $4.ass);
     $$->set_location(infile, @$);
   }
 | SelectKeyword UnionKeyword '(' error ')' SelectUnionBody
   {
     Value *v = new Value(Value::V_ERROR);
     v->set_location(infile, @3);
-    $$=new Statement(Statement::S_SELECTUNION, v, $6);
+    $$=new Statement(Statement::S_SELECTUNION, v, $6, new Definitions, NULL);
     $$->set_location(infile, @$);
   }
 ;

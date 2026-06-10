@@ -7736,7 +7736,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     } // switch
     if (!my_scope) FATAL_ERROR("Value::chk_expr_dynamic_part()");
-    my_sb = dynamic_cast<Ttcn::StatementBlock*>(my_scope);
+    my_sb = my_scope->get_statementblock_scope();
     if (!my_sb) {
       error("Operation `%s' is allowed only within statements",
 	get_opname());
@@ -9509,8 +9509,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       break;
     case OPTYPE_TESTCASENAME: { // -
       if (!my_scope) FATAL_ERROR("Value::evaluate_value()");
-      Ttcn::StatementBlock *my_sb =
-        dynamic_cast<Ttcn::StatementBlock *>(my_scope);
+      Ttcn::StatementBlock *my_sb = my_scope->get_statementblock_scope();
       if (!my_sb) break;
       Ttcn::Definition *my_def = my_sb->get_my_def();
       if (my_def != NULL) {
@@ -10558,8 +10557,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       }
       if (!my_scope)
 	FATAL_ERROR("Value::evaluate_macro(): my_scope is not set");
-      Ttcn::StatementBlock *my_sb =
-	dynamic_cast<Ttcn::StatementBlock*>(my_scope);
+      Ttcn::StatementBlock *my_sb = my_scope->get_statementblock_scope();
       if (!my_sb) {
 	error("Usage of macro %%testcaseId is allowed only within the "
 	  "statement blocks of functions, altsteps and testcases");

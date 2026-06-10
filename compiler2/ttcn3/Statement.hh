@@ -451,14 +451,14 @@ namespace Ttcn {
         union {
           Value *expr;
           struct {
-            bool varinst;
-            union {
-              Assignment *init_ass;
-              Definitions *init_varinst;
-            };
             Value *finalexpr;
             Assignment *step;
           } for_stmt;
+        };
+        bool varinst;
+        union {
+          Assignment* init_ass;
+          Definitions* init_varinst;
         };
         StatementBlock *block;
         string *label_next; /**< label for continue, left as 0 if not needed */
@@ -479,11 +479,21 @@ namespace Ttcn {
       struct {
         Value *expr;
         SelectCases *scs;
+        bool varinst;
+        union {
+          Assignment* init_ass;
+          Definitions* init_varinst;
+        };
       } select;
       
       struct {
         Value *expr;
         SelectUnions *sus;
+        bool varinst;
+        union {
+          Assignment* init_ass;
+          Definitions* init_varinst;
+        };
       } select_union;
       
       struct {
@@ -584,16 +594,19 @@ namespace Ttcn {
     Statement(statementtype_t p_st, IfClauses *p_ics, StatementBlock *p_block,
               Location *p_loc);
     /** Constructor used by S_SELECT */
-    Statement(statementtype_t p_st, Value *p_expr, SelectCases *p_scs);
+    Statement(statementtype_t p_st, Value *p_expr, SelectCases *p_scs,
+              Definitions* p_defs, Assignment* p_ass);
     /** Constructor used by S_SELECTUNION */
-    Statement(statementtype_t p_st, Value *p_expr, SelectUnions *p_sus);
+    Statement(statementtype_t p_st, Value *p_expr, SelectUnions *p_sus,
+              Definitions* p_defs, Assignment* p_ass);
     /** Constructor used by S_SELECT_CLASS */
     Statement(statementtype_t p_st, Reference *p_ref, SelectClassCases *p_sccs);
     /** Constructor used by S_FOR */
     Statement(statementtype_t p_st, Definitions *p_defs, Assignment *p_ass,
               Value *p_final, Assignment *p_step, StatementBlock *p_block);
     /** Constructor used by S_WHILE, S_DOWHILE */
-    Statement(statementtype_t p_st, Value *p_val, StatementBlock *p_block);
+    Statement(statementtype_t p_st, Value *p_val, StatementBlock *p_block,
+              Definitions* p_defs, Assignment* p_ass);
     /** Constructor used by S_ALT and S_INTERLEAVE */
     Statement(statementtype_t p_st, AltGuards *p_ags, bool p_nodefault_modifier);
     /** Constructor used by S_RETURN */
@@ -1411,13 +1424,20 @@ namespace Ttcn {
   private:
     Value *expr; /**< conditional expression */
     StatementBlock *block;
+    bool varinst;
+    union {
+      Assignment* init_ass;
+      Definitions* init_varinst;
+    };
 
     IfClause(const IfClause& p);
     IfClause& operator=(const IfClause& p);
   public:
-    IfClause(Value *p_expr, StatementBlock *p_block);
+    IfClause(Value *p_expr, StatementBlock *p_block, Definitions* p_defs, Assignment* p_ass);
     virtual ~IfClause();
     virtual IfClause *clone() const;
+    bool has_varinst() const { return varinst; }
+    Definitions* get_varinst() const;
     virtual void set_my_scope(Scope *p_scope);
     virtual void set_fullname(const string& p_fullname);
     Value *get_expr() const { return expr; }
@@ -1444,11 +1464,12 @@ namespace Ttcn {
   class IfClauses : public Node {
   private:
     vector<IfClause> ics;
+    Scope* final_scope;
 
     IfClauses(const IfClauses& p);
     IfClauses& operator=(const IfClauses& p);
   public:
-    IfClauses() : Node() { }
+    IfClauses() : Node(), final_scope(NULL) { }
     virtual ~IfClauses();
     virtual IfClauses* clone() const;
     /// Called to add an "else-if" to a chain of "else-if"s
@@ -1458,6 +1479,7 @@ namespace Ttcn {
     size_t get_nof_ics() const {return ics.size();}
     IfClause *get_ic_byIndex(size_t p_i) const {return ics[p_i];}
     virtual void set_my_scope(Scope *p_scope);
+    Scope* get_final_scope() const { return final_scope; }
     virtual void set_fullname(const string& p_fullname);
     void set_my_sb(StatementBlock *p_sb, size_t p_index);
     void set_my_def(Definition *p_def);

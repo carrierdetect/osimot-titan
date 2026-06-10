@@ -1,0 +1,107 @@
+/******************************************************************************
+* Copyright (c) 2000-2026 Ericsson Telecom AB
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*
+* Contributors:
+*   Baranyi, Botond
+*
+******************************************************************************/
+
+module statements {
+
+type component CT {}
+
+type union Uni {
+  integer i,
+  charstring cs
+}
+
+testcase tc_initializers() runs on CT {
+  for (var integer x := 0; x < 10; x++) {
+    if (x >= 10) {
+      setverdict(fail, "#1: ", x);
+    }
+  }
+  
+  var integer y := 3;
+  for (y := 0; y < 10; y++) {
+    if (y >= 10) {
+      setverdict(fail, "#2: ", y);
+    }
+  }
+  
+  while (var integer x := 0; x < 10) {
+    if (x >= 10) {
+      setverdict(fail, "#3: ", x);
+    }
+    x++;
+  }
+  
+  while (y := 0; y < 10) {
+    if (y >= 10) {
+      setverdict(fail, "#4: ", y);
+    }
+    y++;
+  }
+  
+  select (var integer x := y - 4; x) {
+    case (2, 4, 6, 8) {
+      log(x); // check if x can be reached from within the block
+    }
+    case else {
+      setverdict(fail, "#5: ", x);
+    }
+  }
+  
+  select (y := y - 6; y) {
+    case (2, 4, 6, 8) {
+      log(y);
+    }
+    case else {
+      setverdict(fail, "#6: ", y);
+    }
+  }
+  
+  select union (var Uni x := { i := y }; x) {
+    case (i) {
+      if (x != { i := 4 }) {
+        setverdict(fail, "#7: ", x);
+      }
+    }
+    case (cs) {
+      setverdict(fail, "#8: ", x);
+    }
+  }
+  
+  var Uni z := { cs := "abc" };
+  select union (z := { i := y }; z) {
+    case (i) {
+      if (z != { i := 4 }) {
+        setverdict(fail, "#9: ", z);
+      }
+    }
+    case (cs) {
+      setverdict(fail, "#10: ", z);
+    }
+  }
+  
+  if (var integer x := 2; y - x < 1) {
+    setverdict(fail, "#11: ", x);
+  }
+  else if (x--; y - x < 5) {
+    log(x);
+  }
+  else {
+    setverdict(fail, "#12: ", x);
+  }
+  setverdict(pass);
+}
+
+control {
+  execute(tc_initializers());
+}
+
+}

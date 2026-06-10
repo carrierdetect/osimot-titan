@@ -53,7 +53,7 @@ nondeterministicDefaultParam predefFunction2 realtime portTranslationCentralStor
 locale references unicharstrToCharstr map_param reverseOrderInit \
 controlFunction lazyFuzzyVar any_type_param portReference timerReference \
 paramDefval paramOut altstep broadcast templateSubrefs templateOperations templateConversions \
-notImplementedFunction
+notImplementedFunction statements
 
 ifdef DYN
 DIRS += loggerplugin junitlogger 
