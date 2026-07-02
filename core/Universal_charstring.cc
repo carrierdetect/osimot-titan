@@ -5429,6 +5429,7 @@ void UNIVERSAL_CHARSTRING_template::encode_text(Text_Buf& text_buf) const
     break; }
   case STRING_PATTERN:
     text_buf.push_int(pattern_value.nocase);
+    pattern_value.initial_value->encode_text(text_buf);
     pattern_string->encode_text(text_buf);
     break;
   default:
@@ -5479,6 +5480,8 @@ void UNIVERSAL_CHARSTRING_template::decode_text(Text_Buf& text_buf)
   case STRING_PATTERN:
     pattern_value.regexp_init = FALSE;
     pattern_value.nocase = text_buf.pull_int().get_val();
+    pattern_value.initial_value = new CHARSTRING;
+    pattern_value.initial_value->decode_text(text_buf);
     pattern_string = new CHARSTRING;
     pattern_string->decode_text(text_buf);
     break;
