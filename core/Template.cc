@@ -3607,6 +3607,7 @@ void Set_Of_Template::decode_text(Text_Buf& text_buf)
       TTCN_error("Text decoder: Negative size was received for a template of "
                  "type %s.", get_descriptor()->name);
     single_value.value_elements = (Base_Template**)allocate_pointers(single_value.n_elements);
+    init_element_length_restrictions(single_value.n_elements);
     for (int elem_count = 0; elem_count < single_value.n_elements; elem_count++) {
       single_value.value_elements[elem_count] = create_elem();
       single_value.value_elements[elem_count]->decode_text(text_buf);
