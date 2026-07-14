@@ -11692,6 +11692,34 @@ ForStatement: // 623
     $$ = new Statement(Statement::S_FOR, $3.defs, $3.ass, $5, $7, $10);
     $$->set_location(infile, @$);
   }
+| ForKeyword '(' Reference InParKeyword Expression optError ')'
+  StatementBlock
+  {
+    Ttcn::Reference* iter_ref;
+    if ($3.is_ref) {
+      iter_ref = $3.ref;
+    }
+    else {
+      iter_ref = new Ttcn::Reference($3.id);
+      iter_ref->set_location(infile, @3);
+    }
+    $$ = new Statement(Statement::S_FOR_RANGE, iter_ref, $5, $8);
+    $$->set_location(infile, @$);
+  }
+| ForKeyword '(' Initial InParKeyword Expression optError ')'
+  StatementBlock
+  {
+    // something like:
+    // ForKeyword '(' VarKeyword TypeOrNestedTypeDef Reference InParKeyword Expression optError ')'
+    // would cause parsing conflicts with the regular for loop
+    if ($3.defs == NULL || $3.ass != NULL || $3.defs->get_nof_raw_asss() != 1 ||
+        $3.defs->get_raw_ass_byIndex(0)->get_asstype() != Definition::A_VAR ||
+        $3.defs->get_raw_ass_byIndex(0)->has_initial_value()) {
+      ttcn3_error("invalid syntax for range-based loop");
+    }
+    $$ = new Statement(Statement::S_FOR_RANGE, $3.defs, $3.ass, $5, NULL, $8);
+    $$->set_location(infile, @$);
+  }
 ;
 
 Initial: // 625

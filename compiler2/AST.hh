@@ -607,6 +607,7 @@ namespace Common {
     virtual Setting* get_Setting();
     virtual Type *get_Type();
     virtual Value *get_Value();
+    virtual bool has_initial_value() const { return false; }
     virtual Ttcn::Template *get_Template();
     virtual param_eval_t get_eval_type() const;
     /** @} */

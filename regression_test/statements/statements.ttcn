@@ -12,7 +12,16 @@
 
 module statements {
 
-type component CT {}
+type port PT message {
+  inout integer
+}
+with { extension "internal" }
+
+type component CT {
+  port PT pt;
+  var integer vc_counter := 0;
+  var charstring vc_cs := "abcd";
+}
 
 type union Uni {
   integer i,
@@ -100,8 +109,208 @@ testcase tc_initializers() runs on CT {
   setverdict(pass);
 }
 
+type record of integer IntList;
+type integer Array[4];
+
+function f_cs_once() runs on CT return charstring {
+  vc_counter++;
+  return vc_cs;
+}
+
+testcase tc_range_based_loop() runs on CT {
+  var integer i := 0;
+  var charstring v_cs := "abcdef";
+  for (var charstring x in v_cs) {
+    if (x != v_cs[i]) {
+      setverdict(fail, "test #1: expr = ", v_cs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var charstring x in "abcdef") {
+    if (x != v_cs[i]) {
+      setverdict(fail, "test #2: expr = ", v_cs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var universal charstring v_ucs := "abc" & char(0, 0, 1, 117) & "x";
+  for (var universal charstring x in v_ucs) {
+    if (x != v_ucs[i]) {
+      setverdict(fail, "test #3: expr = ", v_ucs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var universal charstring x in "abc" & char(0, 0, 1, 117) & "x") {
+    if (x != v_ucs[i]) {
+      setverdict(fail, "test #4: expr = ", v_ucs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var bitstring v_bs := '10110'B;
+  for (var bitstring x in v_bs) {
+    if (x != v_bs[i]) {
+      setverdict(fail, "test #5: expr = ", v_bs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var bitstring x in '10110'B) {
+    if (x != v_bs[i]) {
+      setverdict(fail, "test #6: expr = ", v_bs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var hexstring v_hs := '1A75FD0'H;
+  for (var hexstring x in v_hs) {
+    if (x != v_hs[i]) {
+      setverdict(fail, "test #7: expr = ", v_hs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var hexstring x in '1A75FD0'H) {
+    if (x != v_hs[i]) {
+      setverdict(fail, "test #8: expr = ", v_hs, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var octetstring v_os := '1A75FD'O;
+  for (var octetstring x in v_os) {
+    if (x != v_os[i]) {
+      setverdict(fail, "test #9: expr = ", v_os, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var octetstring x in '1A75FD'O) {
+    if (x != v_os[i]) {
+      setverdict(fail, "test #10: expr = ", v_os, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  
+  i := 0;
+  var IntList v_list := { 1, 2, 4, 8, 16, 32 };
+  for (var integer x in v_list) {
+    if (x != v_list[i]) {
+      setverdict(fail, "test #11: expr = ", v_list, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  for (var integer x in { 1, 2, 4, 8, 16, 32 }) {
+    if (x != v_list[i]) {
+      setverdict(fail, "test #12: expr = ", v_list, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var Array v_arr := { 1, 2, 3, 4 };
+  for (var integer x in v_arr) {
+    if (x != v_arr[i]) {
+      setverdict(fail, "test #13: expr = ", v_arr, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+    x := x - 10;
+  }
+  
+  i := 0;
+  var set of IntList v_list_list := { v_list, v_list };
+  for (var IntList y in v_list_list) {
+    if (y != v_list_list[i]) {
+      setverdict(fail, "test #14: expr = ", v_list, " / index = ", i, " / iter = ", y);
+    }
+    i++;
+    continue;
+  }
+  
+  i := 0;
+  var IntList v_list2 := { 1, 2, -, 4, 5, -, -, 8 };
+  for (var integer x in v_list2) {
+    if (log2str(x) != log2str(v_list2[i])) {
+      setverdict(fail, "test #15: expr = ", v_list2, " / index = ", i, " / iter = ", x);
+    }
+    i++;
+  }
+  
+  i := 0;
+  var charstring v_cs_iter;
+  for (v_cs_iter in f_cs_once()) {
+    if (v_cs_iter != vc_cs[i] or vc_counter != 1) {
+      setverdict(fail, "test #16: expr = ", vc_cs, " / index = ", i, " / iter = ", v_cs_iter,
+        " / counter = ", vc_counter);
+    }
+    i++;
+    v_cs_iter := v_cs_iter & "x";
+  }
+  
+  i := 0;
+  var IntList v_list3 := { 1, 2, 3 };
+  var IntList v_list3_orig := v_list3;
+  var IntList v_list_iter := { 2, 4 };
+  for (v_list_iter[1] in v_list3) {
+    if (v_list_iter != { 2, v_list3_orig[i] }) {
+      setverdict(fail, "test #17: expr = ", v_list3_orig, " / index = ", i, " / iter = ", v_list_iter);
+    }
+    i++;
+    if (i < lengthof(v_list3)) {
+      v_list3[i] := -10;
+    }
+  }
+  
+  const bitstring c_bs := ''B;
+  for (var bitstring x in c_bs) {
+    setverdict(fail, "test #18");
+  }
+  
+  connect(self:pt, self:pt);
+  pt.send(2);
+  timer tmr := 0.2;
+  timer tmr2 := 0.1;
+  tmr.start;
+  tmr2.start;
+  interleave {
+    [] pt.receive(integer: ?) {
+      i := 0;
+      for (var integer x in v_list) {
+        if (x != v_list[i]) {
+          setverdict(fail, "test #19: expr = ", v_list, " / index = ", i, " / iter = ", x);
+        }
+        i++;
+        if (i == 1) {
+          tmr2.timeout;
+        }
+        else {
+          continue;
+        }
+      }
+    }
+    [] tmr.timeout { }
+  }
+  
+  setverdict(pass);
+}
+
 control {
   execute(tc_initializers());
+  execute(tc_range_based_loop());
 }
 
 }

@@ -1,0 +1,37 @@
+/******************************************************************************
+ * Copyright (c) 2000-2026 Ericsson Telecom AB
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+ *
+ * Contributors:
+ *   Baranyi, Botond
+ *
+ ******************************************************************************/
+module RangeBasedLoop_SE { //^In TTCN-3 module//
+
+type record of integer IntList;
+
+function f() { //^In function definition//
+  var IntList v_list := { 1, 2, 3 };
+  for (var octetstring x in v_list) { } //^In for statement// //A value of type `octetstring' or an array type with `octetstring' elements was expected//
+  
+  var charstring v_cs := "abc";
+  for (var integer x in v_cs) { } //^In for statement// //A value of an array type with `integer' elements was expected//
+  
+  for (var integer x in nonexistent) { } //^In for statement// //There is no local or imported definition with name `nonexistent'//
+  
+  for (var integer x in { 1, 2, x }) { } //^In for statement// //^In component// //There is no local or imported definition with name `x'//
+  
+  for (x in "abc") { } //^In for statement// //There is no local or imported definition with name `x'//
+  
+  for (x in 221) { } //^In for statement// //There is no local or imported definition with name `x'// //A value of string or array type was expected//
+  
+  for (var notatype x in 221) { } //^In for statement// //^In variable definition// //There is no local or imported definition with name `notatype'// //A value of string or array type was expected//
+  
+  const bitstring c_bs := ''B;
+  for (var bitstring x in c_bs) { } //^In for statement// //Control never reaches this code because the range expression is empty//
+}
+
+}

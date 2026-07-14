@@ -226,6 +226,7 @@ namespace Ttcn {
       S_SELECTUNION, // select union
       S_SELECT_CLASS, // select class
       S_FOR, // loop
+      S_FOR_RANGE, // loop
       S_WHILE, // loop
       S_DOWHILE, // loop
       S_STOP_EXEC, // -
@@ -454,6 +455,11 @@ namespace Ttcn {
             Value *finalexpr;
             Assignment *step;
           } for_stmt;
+          struct {
+            Reference* ref;
+            Value* expr;
+            Type* expr_type;
+          } range_based;
         };
         bool varinst;
         union {
@@ -601,9 +607,11 @@ namespace Ttcn {
               Definitions* p_defs, Assignment* p_ass);
     /** Constructor used by S_SELECT_CLASS */
     Statement(statementtype_t p_st, Reference *p_ref, SelectClassCases *p_sccs);
-    /** Constructor used by S_FOR */
+    /** Constructor used by S_FOR and S_FOR_RANGE */
     Statement(statementtype_t p_st, Definitions *p_defs, Assignment *p_ass,
               Value *p_final, Assignment *p_step, StatementBlock *p_block);
+    /** Constructor used by S_FOR_RANGE */
+    Statement(statementtype_t p_st, Reference* p_ref, Value* p_expr, StatementBlock* p_block);
     /** Constructor used by S_WHILE, S_DOWHILE */
     Statement(statementtype_t p_st, Value *p_val, StatementBlock *p_block,
               Definitions* p_defs, Assignment* p_ass);
@@ -778,6 +786,7 @@ namespace Ttcn {
     void chk_select_union();
     void chk_select_class();
     void chk_for();
+    void chk_for_range();
     void chk_while();
     void chk_do_while();
     void chk_break();
@@ -922,6 +931,7 @@ namespace Ttcn {
     char *generate_code_select_union(char *str, char*& def_glob_vars, char*& src_glob_vars);
     char *generate_code_select_class(char *str, char*& def_glob_vars, char*& src_glob_vars);
     char *generate_code_for(char *str, char*& def_glob_vars, char*& src_glob_vars);
+    char* generate_code_for_range(char* str, char*& def_glob_vars, char*& src_glob_vars);
     char *generate_code_while(char *str, char*& def_glob_vars, char*& src_glob_vars);
     char *generate_code_dowhile(char *str, char*& def_glob_vars, char*& src_glob_vars);
     char *generate_code_break(char *str);
@@ -938,6 +948,7 @@ namespace Ttcn {
     void ilt_generate_code_select_class(ILT *ilt);
     void ilt_generate_code_call(ILT *ilt);
     void ilt_generate_code_for(ILT *ilt);
+    void ilt_generate_code_for_range(ILT* ilt);
     void ilt_generate_code_while(ILT *ilt);
     void ilt_generate_code_dowhile(ILT *ilt);
     char *generate_code_return(char *str);

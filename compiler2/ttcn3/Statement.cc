@@ -947,6 +947,19 @@ namespace Ttcn {
       if (loop.il_label_end)
         delete loop.il_label_end;
       break;
+    case S_FOR_RANGE:
+      delete loop.init_varinst;
+      delete loop.range_based.ref;
+      delete loop.range_based.expr;
+      delete loop.range_based.expr_type;
+      delete loop.block;
+      if (loop.label_next) {
+        delete loop.label_next;
+      }
+      if (loop.il_label_end) {
+        delete loop.il_label_end;
+      }
+      break;
     case S_WHILE:
     case S_DOWHILE:
       if (loop.varinst) {
@@ -1460,6 +1473,55 @@ namespace Ttcn {
       loop.has_cnt_in_ags=false;
       loop.iterate_once=false; // not used by for
       loop.is_ilt=false;
+      break;
+    case S_FOR_RANGE:
+      if (p_final == NULL || p_step != NULL || p_block == NULL ||
+          p_defs == NULL || p_ass != NULL) {
+        FATAL_ERROR("Statement::Statement()");
+      }
+      loop.varinst = true;
+      loop.init_varinst = p_defs;
+      loop.range_based.ref = NULL;
+      loop.range_based.expr = p_final;
+      loop.range_based.expr_type = NULL;
+      loop.block = p_block;
+      loop.label_next = NULL;
+      loop.il_label_end = NULL;
+      loop.has_cnt = false;
+      loop.has_brk = false;
+      loop.has_cnt_in_ags = false;
+      loop.iterate_once = false; // not used by for
+      loop.is_ilt = false;
+      break;
+    default:
+      FATAL_ERROR("Statement::Statement()");
+    } // switch statementtype
+  }
+
+  Statement::Statement(statementtype_t p_st, Reference* p_ref, Value* p_expr,
+                       StatementBlock* p_block)
+    : statementtype(p_st), my_sb(0), nodefault_modifier(false)
+  {
+    switch (statementtype) {
+    case S_FOR_RANGE:
+      if (p_ref == NULL || p_expr == NULL || p_block == NULL) {
+        FATAL_ERROR("Statement::Statement()");
+      }
+      // this bool is set to false for the range-based loop variant with no iterator definition
+      // (it does not indicate whether the union has 'init_varinst' selected, since neither are selected)
+      loop.varinst = false;
+      loop.init_varinst = NULL;
+      loop.range_based.ref = p_ref;
+      loop.range_based.expr = p_expr;
+      loop.range_based.expr_type = NULL;
+      loop.block = p_block;
+      loop.label_next = NULL;
+      loop.il_label_end = NULL;
+      loop.has_cnt = false;
+      loop.has_brk = false;
+      loop.has_cnt_in_ags = false;
+      loop.iterate_once = false; // not used by for
+      loop.is_ilt = false;
       break;
     default:
       FATAL_ERROR("Statement::Statement()");
@@ -2163,7 +2225,9 @@ namespace Ttcn {
     case S_SELECT: return "select-case";
     case S_SELECTUNION: return "select-union";
     case S_SELECT_CLASS: return "select-class";
-    case S_FOR: return "for";
+    case S_FOR:
+    case S_FOR_RANGE:
+      return "for";
     case S_WHILE: return "while";
     case S_DOWHILE: return "do-while";
     case S_BREAK: return "break";
@@ -2283,6 +2347,7 @@ namespace Ttcn {
     case S_BLOCK:
       return block;
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       return loop.block;
@@ -2370,6 +2435,18 @@ namespace Ttcn {
         loop.init_ass->set_my_scope(p_scope);
         loop.for_stmt.finalexpr->set_my_scope(p_scope);
         loop.for_stmt.step->set_my_scope(p_scope);
+        loop.block->set_my_scope(p_scope);
+      }
+      break;
+    case S_FOR_RANGE:
+      if (loop.varinst) {
+        loop.init_varinst->set_parent_scope(p_scope);
+        loop.range_based.expr->set_my_scope(p_scope);
+        loop.block->set_my_scope(loop.init_varinst);
+      }
+      else {
+        loop.range_based.ref->set_my_scope(p_scope);
+        loop.range_based.expr->set_my_scope(p_scope);
         loop.block->set_my_scope(p_scope);
       }
       break;
@@ -2714,6 +2791,16 @@ namespace Ttcn {
       loop.for_stmt.step->set_fullname(p_fullname+".step");
       loop.block->set_fullname(p_fullname+".block");
       break;
+    case S_FOR_RANGE:
+      if (loop.varinst) {
+        loop.init_varinst->set_fullname(p_fullname + ".iter");
+      }
+      else {
+        loop.range_based.ref->set_fullname(p_fullname + ".iter");
+      }
+      loop.range_based.expr->set_fullname(p_fullname + ".expr");
+      loop.block->set_fullname(p_fullname + ".block");
+      break;
     case S_WHILE:
     case S_DOWHILE:
       if (loop.varinst) {
@@ -3020,6 +3107,7 @@ namespace Ttcn {
       select_class.sccs->set_my_sb(p_sb, p_index);
       break;
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       loop.block->set_my_sb(p_sb, p_index);
@@ -3056,6 +3144,7 @@ namespace Ttcn {
       select_class.sccs->set_my_def(p_def);
       break;
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       loop.block->set_my_def(p_def);
@@ -3092,6 +3181,7 @@ namespace Ttcn {
       select_class.sccs->set_my_ags(p_ags);
       break;
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       loop.block->set_my_ags(p_ags);
@@ -3200,6 +3290,7 @@ namespace Ttcn {
     case S_SELECT_CLASS:
       return select_class.sccs->has_return();
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
       if (loop.block->has_return() == StatementBlock::RS_NO)
 	return StatementBlock::RS_NO;
@@ -3327,6 +3418,7 @@ namespace Ttcn {
     case S_SELECT_CLASS:
       return select_class.sccs->has_receiving_stmt();
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       return loop.block->has_receiving_stmt();
@@ -3456,6 +3548,9 @@ namespace Ttcn {
       break;
     case S_FOR:
       chk_for();
+      break;
+    case S_FOR_RANGE:
+      chk_for_range();
       break;
     case S_WHILE:
       chk_while();
@@ -3707,6 +3802,7 @@ namespace Ttcn {
       select_class.sccs->chk_allowed_interleave();
       break;
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       loop.block->chk_allowed_interleave();
@@ -4274,6 +4370,120 @@ error:
          " final conditional expression evals to false");
     loop.for_stmt.step->chk();
     loop.block->set_my_laic_stmt(0, this);
+    loop.block->chk();
+  }
+  
+  void Statement::chk_for_range()
+  {
+    Error_Context cntxt(this, "In for statement");
+    Type* iter_type = NULL;
+    const Identifier* iter_name = NULL;
+    if (loop.varinst) {
+      loop.init_varinst->chk_for();
+      // the parser has already made sure that there is exactly 1 variable definition
+      // in loop.init_varinst with no initial value
+      iter_type = loop.init_varinst->get_ass_byIndex(0)->get_Type();
+      iter_name = &loop.init_varinst->get_ass_byIndex(0)->get_id();
+    }
+    else {
+      Common::Assignment* refd_ass = loop.range_based.ref->get_refd_assignment_last();
+      if (refd_ass != NULL) {
+        iter_type = refd_ass->get_Type();
+        if (loop.range_based.ref->get_subrefs() != NULL) {
+          iter_type = iter_type->get_type_refd_last()->get_field_type(
+            loop.range_based.ref->get_subrefs(), Type::EXPECTED_DYNAMIC_VALUE);
+        }
+        iter_name = loop.range_based.ref->get_id();
+      }
+    }
+    loop.range_based.expr->set_lowerid_to_ref();
+    Type::typetype_t tt = Type::get_typetype_ttcn3(loop.range_based.expr->get_expr_returntype(
+      Type::EXPECTED_DYNAMIC_VALUE, true));
+    Type* expr_type = NULL;
+    bool expr_type_error = false;
+    switch (tt) {
+    case Type::T_SEQOF:
+    case Type::T_SETOF:
+    case Type::T_ARRAY:
+      expr_type = loop.range_based.expr->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE);
+      if (expr_type == NULL) {
+        FATAL_ERROR("Statement::chk_for_range()");
+      }
+      if (iter_type != NULL && !iter_type->is_identical(expr_type->get_ofType())) {
+        expr_type_error = true;
+        expr_type = NULL;
+      }
+      break;
+    case Type::T_UNDEF:
+      if (iter_type != NULL && iter_name != NULL) {
+        // create a new 'record of iter_type' type for 'chk_this_value' to use
+        expr_type = new Type(Type::T_SEQOF, iter_type->clone());
+        expr_type->set_genname(string("_T_range_based_loop_"), iter_name->get_dispname());
+        expr_type->set_my_scope(my_sb);
+        expr_type->set_fullname(get_fullname() + ".expr_type");
+        expr_type->chk_spontaneous();
+        loop.range_based.expr_type = expr_type;
+      }
+      break;
+    case Type::T_BSTR:
+    case Type::T_HSTR:
+    case Type::T_OSTR:
+    case Type::T_CSTR:
+    case Type::T_USTR:
+      if (iter_type != NULL) {
+        if (tt != iter_type->get_typetype_ttcn3()) {
+          expr_type_error = true;
+        }
+        else {
+          expr_type = iter_type;
+        }
+      }
+      break;
+    case Type::T_ERROR:
+      break;
+    default:
+      expr_type_error = true;
+      break;
+    }
+    if (expr_type_error) {
+      if (iter_type != NULL && iter_type->get_typetype() != Type::T_ERROR) {
+        bool iter_is_string = false;
+        switch (iter_type->get_typetype_ttcn3()) {
+        case Type::T_BSTR:
+        case Type::T_HSTR:
+        case Type::T_OSTR:
+        case Type::T_CSTR:
+        case Type::T_USTR:
+          iter_is_string = true;
+          break;
+        default:
+          break;
+        }
+        char* error_str = mcopystr("A value of ");
+        if (iter_is_string) {
+          error_str = mputprintf(error_str, "type `%s' or ", iter_type->get_typename().c_str());
+        }
+        error_str = mputprintf(error_str, "an array type with `%s' elements was expected",
+          iter_type->get_typename().c_str());
+        loop.range_based.expr->error("%s", error_str);
+        Free(error_str);
+      }
+      else {
+        loop.range_based.expr->error("A value of string or array type was expected");
+      }
+    }
+    if (expr_type != NULL) {
+      loop.range_based.expr->set_my_governor(expr_type);
+      expr_type->chk_this_value(loop.range_based.expr, NULL, Type::EXPECTED_DYNAMIC_VALUE,
+        INCOMPLETE_ALLOWED, OMIT_NOT_ALLOWED, SUB_CHK);
+      if (!loop.range_based.expr->is_unfoldable() && 
+          loop.range_based.expr->get_value_refd_last()->get_nof_comps() == 0) {
+        loop.range_based.expr->warning("Control never reaches this code because "
+          "the range expression is empty");
+      }
+    }
+    
+    loop.block->set_my_laic_stmt(NULL, this);
     loop.block->chk();
   }
 
@@ -7197,6 +7407,13 @@ error:
       loop.for_stmt.step->set_code_section(p_code_section);
       loop.block->set_code_section(p_code_section);
       break;
+    case S_FOR_RANGE:
+      if (!loop.varinst) {
+        loop.range_based.ref->set_code_section(p_code_section);
+      }
+      loop.range_based.expr->set_code_section(p_code_section);
+      loop.block->set_code_section(p_code_section);
+      break;
     case S_WHILE:
     case S_DOWHILE:
       if (!loop.varinst) {
@@ -7485,6 +7702,7 @@ error:
     case S_SELECTUNION:
     case S_SELECT_CLASS:
     case S_FOR:
+    case S_FOR_RANGE:
     case S_WHILE:
     case S_DOWHILE:
       // conditional and loop statements do not need single location setting
@@ -7540,6 +7758,9 @@ error:
       break;
     case S_FOR:
       str=generate_code_for(str, def_glob_vars, src_glob_vars);
+      break;
+    case S_FOR_RANGE:
+      str = generate_code_for_range(str, def_glob_vars, src_glob_vars);
       break;
     case S_WHILE:
       str=generate_code_while(str, def_glob_vars, src_glob_vars);
@@ -7790,6 +8011,18 @@ error:
       str = loop.for_stmt.step->rearrange_init_code(str, usage_mod);
       str = loop.block->rearrange_init_code(str, usage_mod);
       break;
+    case S_FOR_RANGE:
+      if (loop.varinst) {
+        for (size_t i = 0; i < loop.init_varinst->get_nof_asss(); ++i) {
+          str = loop.init_varinst->get_ass_byIndex(i)->rearrange_init_code(str, usage_mod);
+        }
+      }
+      else {
+        str = loop.range_based.ref->rearrange_init_code(str, usage_mod);
+      }
+      str = loop.range_based.expr->rearrange_init_code(str, usage_mod);
+      str = loop.block->rearrange_init_code(str, usage_mod);
+      break;
     case S_WHILE:
     case S_DOWHILE:
       if (loop.varinst) {
@@ -7988,6 +8221,9 @@ error:
       break;
     case S_FOR:
       ilt_generate_code_for(ilt);
+      break;
+    case S_FOR_RANGE:
+      ilt_generate_code_for_range(ilt);
       break;
     case S_WHILE:
       ilt_generate_code_while(ilt);
@@ -8368,6 +8604,64 @@ error:
     if (loop.varinst) {
       str = mputstr(str, "}\n");
     }
+    return str;
+  }
+  
+  char* Statement::generate_code_for_range(char* str, char*& def_glob_vars, char*& src_glob_vars)
+  {
+    str = mputstr(str, "{\n");
+    if (debugger_active) {
+      str = mputstr(str, "TTCN3_Debug_Scope debug_scope;\n");
+    }
+    expression_struct_t iter_expr;
+    Code::init_expr(&iter_expr);
+    if (loop.varinst) {
+      str = loop.init_varinst->generate_code_str(str);
+      iter_expr.expr = mcopystr(loop.init_varinst->get_ass_byIndex(0)->get_id().get_name().c_str());
+    }
+    else {
+      loop.range_based.ref->generate_code(&iter_expr);
+    }
+    if (!loop.range_based.expr->is_unfoldable() && 
+        loop.range_based.expr->get_value_refd_last()->get_nof_comps() == 0) {
+      str = mputstr(str, "/* never occurs */;\n");
+    }
+    else {
+      if (loop.has_cnt) {
+        loop.label_next =
+          new string(my_sb->get_scope_mod_gen()->get_temporary_id());
+      }
+      str = update_location_object(str);
+      string tmp_id_expr = my_sb->get_scope_mod_gen()->get_temporary_id();
+      str = mputprintf(str, "%s %s;\n",
+        loop.range_based.expr->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE)->get_genname_value(my_sb).c_str(),
+        tmp_id_expr.c_str());
+      str = loop.range_based.expr->generate_code_init(str, tmp_id_expr.c_str());
+      string tmp_id_counter = my_sb->get_scope_mod_gen()->get_temporary_id();
+      string tmp_id_len = my_sb->get_scope_mod_gen()->get_temporary_id();
+      str = mputprintf(str,
+        "int %s = %s.lengthof();\n"
+        "for (int %s = 0; %s < %s; ++%s) {\n"
+        "%s"
+        "if (%s[%s].is_bound()) %s = %s[%s];\n"
+        "else %s.clean_up();\n"
+        "%s",
+        tmp_id_len.c_str(), tmp_id_expr.c_str(),
+        tmp_id_counter.c_str(), tmp_id_counter.c_str(), tmp_id_len.c_str(), tmp_id_counter.c_str(),
+        iter_expr.preamble != NULL ? iter_expr.preamble : "",
+        tmp_id_expr.c_str(), tmp_id_counter.c_str(),
+        iter_expr.expr, tmp_id_expr.c_str(), tmp_id_counter.c_str(),
+        iter_expr.expr, iter_expr.postamble != NULL ? iter_expr.postamble : "");
+      str = loop.block->generate_code(str, def_glob_vars, src_glob_vars);
+      if (loop.label_next) {
+        // need a primary expression between the label and the closing brackets
+        str = mputprintf(str,
+          "%s: void(0);\n", loop.label_next->c_str());
+      }
+      str = mputstr(str, "}\n");
+    }
+    Code::free_expr(&iter_expr);
+    str = mputstr(str, "}\n");
     return str;
   }
 
@@ -8850,6 +9144,78 @@ error:
         str = mputprintf(str, "%send:\n", label_prefix);
       Free(label_prefix);
     }
+  }
+
+  void Statement::ilt_generate_code_for_range(ILT* ilt)
+  {
+    char*& str = ilt->get_out_branches();
+    expression_struct_t iter_expr;
+    Code::init_expr(&iter_expr);
+    if (loop.varinst) {
+      char* genname = mprintf("%s_d%lu_", ilt->get_my_tmpid().c_str(),
+        static_cast<unsigned long>(ilt->get_new_tmpnum()));
+      loop.init_varinst->set_genname(string(genname));
+      Free(genname);
+      iter_expr.expr = mcopystr(loop.init_varinst->get_ass_byIndex(0)->get_genname_from_scope(my_sb).c_str());
+      loop.init_varinst->ilt_generate_code(ilt);
+    }
+    else {
+      loop.range_based.ref->generate_code(&iter_expr);
+    }
+    if (!loop.range_based.expr->is_unfoldable() && 
+        loop.range_based.expr->get_value_refd_last()->get_nof_comps() == 0) {
+      str = mputstr(str, "/* never occurs */;\n");
+    }
+    else {
+      str = update_location_object(str);
+      string tmp_id_expr = my_sb->get_scope_mod_gen()->get_temporary_id();
+      char*& def_str = ilt->get_out_def();
+      def_str = mputprintf(def_str, "%s %s;\n",
+        loop.range_based.expr->get_expr_governor(Type::EXPECTED_DYNAMIC_VALUE)->get_genname_value(my_sb).c_str(),
+        tmp_id_expr.c_str());
+      str = loop.range_based.expr->generate_code_init(str, tmp_id_expr.c_str());
+      string tmp_id_counter = my_sb->get_scope_mod_gen()->get_temporary_id();
+      string tmp_id_len = my_sb->get_scope_mod_gen()->get_temporary_id();
+      char* label_prefix = mprintf("%s_l%lu_", ilt->get_my_tmpid().c_str(),
+        static_cast<unsigned long>(ilt->get_new_label_num()));
+      def_str = mputprintf(def_str,
+        "int %s;\n"
+        "int %s = 0;\n",
+        tmp_id_len.c_str(),
+        tmp_id_counter.c_str());
+      str = mputprintf(str,
+        "%s = %s.lengthof();\n"
+        "%sbegin:\n"
+        "%s"
+        "if (%s >= %s) goto %send;\n"
+        "if (%s[%s].is_bound()) %s = %s[%s];\n"
+        "else %s.clean_up();\n"
+        "%s", tmp_id_len.c_str(), tmp_id_expr.c_str(), label_prefix,
+        iter_expr.preamble != NULL ? iter_expr.preamble : "",
+        tmp_id_counter.c_str(), tmp_id_len.c_str(), label_prefix,
+        tmp_id_expr.c_str(), tmp_id_counter.c_str(),
+        iter_expr.expr, tmp_id_expr.c_str(), tmp_id_counter.c_str(),
+        iter_expr.expr, iter_expr.postamble != NULL ? iter_expr.postamble : "");
+      loop.is_ilt = true;
+      if (loop.has_brk) {
+        loop.il_label_end = new string(label_prefix);
+        *loop.il_label_end += "end";
+      }
+      if (loop.has_cnt) {
+        loop.label_next = new string(label_prefix);
+        *loop.label_next += "next";
+      }
+      loop.block->ilt_generate_code(ilt);
+      if (loop.label_next != NULL) {
+        str = mputprintf(str, "%snext:\n", label_prefix);
+      }
+      str = mputprintf(str,
+        "++%s;\n"
+        "goto %sbegin;\n"
+        "%send:\n", tmp_id_counter.c_str(), label_prefix, label_prefix);
+      Free(label_prefix);
+    }
+    Code::free_expr(&iter_expr);
   }
 
   void Statement::ilt_generate_code_while(ILT *ilt)
@@ -10227,8 +10593,7 @@ error:
           select_class.sccs->set_parent_path(p_path);
           break;
         case S_FOR:
-          loop.block->set_parent_path(p_path);
-          break;
+        case S_FOR_RANGE:
         case S_WHILE:
         case S_DOWHILE:
           loop.block->set_parent_path(p_path);

@@ -1301,6 +1301,7 @@ namespace Ttcn {
     virtual Type *get_Type();
     virtual Value* get_Value();
     virtual Value* steal_Value();
+    virtual bool has_initial_value() const { return initial_value != NULL; }
     virtual bool is_internal() const { return internal; }
     virtual void chk();
     virtual bool chk_identical(Definition *p_def);

@@ -569,8 +569,6 @@ namespace Common {
     static map<typetype_t, Type> *pooltypes;
     /** Drops the elements of \a pooltypes */
     static void destroy_pooltypes();
-    /** Returns the TTCN-3 equivalent of \a p_tt. */
-    static typetype_t get_typetype_ttcn3(typetype_t p_tt);
     
     /** Fills the list parameter with the types that have an empty coding table.
       * The types considered are the type itself and its field and element types.
@@ -641,6 +639,8 @@ namespace Common {
     virtual Type* clone() const;
     /** Return the type of type. */
     typetype_t get_typetype() const { return typetype; }
+    /** Returns the TTCN-3 equivalent of \a p_tt. */
+    static typetype_t get_typetype_ttcn3(typetype_t p_tt);
     /** Returns the TTCN-3 equivalent of \a typetype. */
     typetype_t get_typetype_ttcn3() const
       { return get_typetype_ttcn3(typetype); }
