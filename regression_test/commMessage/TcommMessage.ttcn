@@ -1612,6 +1612,60 @@ testcase commMessageHaltPort() runs on commMessage_comp1 {
   }
 }
 
+
+function f_behaviorTemplPattern(template charstring pt_cs, template universal charstring pt_ucs)
+  runs on commMessage_comp1
+{
+  var template charstring vt_cs := pattern "*1";
+  var template universal charstring vt_ucs := pattern "*1";
+  if (log2str(vt_cs) != log2str(pt_cs)) {
+    setverdict(fail, "Expected charstring template: ", vt_cs, ", got: ", pt_cs);
+  }
+  if (log2str(vt_ucs) != log2str(pt_ucs)) {
+    setverdict(fail, "Expected universal charstring template: ", vt_ucs, ", got: ", pt_ucs);
+  }
+}
+
+
+testcase tc_templatePatternToPtc() runs on commMessage_comp1 system commMessage_comp1
+{
+  var commMessage_comp1 v_ptc := commMessage_comp1.create;
+
+  var template charstring vt_cs := pattern "*1";
+  var template universal charstring vt_ucs := pattern "*1";
+  v_ptc.start(f_behaviorTemplPattern(vt_cs, vt_ucs));
+  v_ptc.done;
+  setverdict(pass);
+}
+
+type record RecSO {
+  SO s
+}
+
+type set of integer SO;
+
+
+function f_behaviorTemplSetof(template RecSO pt) runs on commMessage_comp1
+{
+  var template RecSO vt := { s := { 1, 2, 3 } }
+  if (log2str(vt) != log2str(pt)) {
+    setverdict(fail, "Expected: ", vt, ", got: ", pt);
+  }
+}
+
+
+testcase tc_templateSetofToPtc() runs on commMessage_comp1 system commMessage_comp1
+{
+  var commMessage_comp1 v_ptc := commMessage_comp1.create;
+
+  var template RecSO vt := { s := { 1, 2, 3 } }
+  v_ptc.start(f_behaviorTemplSetof(vt));
+  v_ptc.done;
+  setverdict(pass);
+}
+
+
+
 control {
  execute(commMessageIntegerEncode());
  execute(commMessageValue());
@@ -1655,5 +1709,7 @@ control {
  execute(commMessageBehaviorFunctionParams());
  execute(tc_bug_532060());
  execute(commMessageHaltPort());
+ execute(tc_templatePatternToPtc());
+ execute(tc_templateSetofToPtc());
 }
 }
