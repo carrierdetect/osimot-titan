@@ -308,7 +308,7 @@ const real_limit_t real_limit_t::maximum(make_ttcn3float(REAL_INFINITY));
 
 void real_limit_t::check_value() const
 {
-  if (value!=value) FATAL_ERROR("real_limit_t::check_value(): cannot be NaN");
+  if (isnan(value.value)) FATAL_ERROR("real_limit_t::check_value(): cannot be NaN");
   if ( (value==-REAL_INFINITY) && (type==LOWER) ) FATAL_ERROR("real_limit_t::check_value(): cannot be -infinity.lower");
   if ( (value==REAL_INFINITY) && (type==UPPER) ) FATAL_ERROR("real_limit_t::check_value(): cannot be infinity.upper");
 }
@@ -423,7 +423,7 @@ bool convert_int_to_size(const RangeListConstraint<int_limit_t>& int_range, Rang
 
 bool RealRangeListConstraint::is_element(const ttcn3float& r) const
 {
-  if (r!=r) // this is a NaN value
+  if (isnan(r.value)) // this is a NaN value
     return has_nan;
   else
     return rlc.is_element(real_limit_t(r));

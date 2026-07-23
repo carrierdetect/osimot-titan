@@ -359,7 +359,7 @@ SubtypeConstraint* SubtypeConstraint::create_from_asn_value(Type* type, Value* v
   case Value::V_REAL: {
     if (st_t!=ST_FLOAT) FATAL_ERROR("SubtypeConstraint::create_from_asn_value()");
     ttcn3float r = v->get_val_Real();
-    if (r!=r) stc->float_st = new RealRangeListConstraint(true);
+    if (isnan(r.value)) stc->float_st = new RealRangeListConstraint(true);
     else stc->float_st = new RealRangeListConstraint(real_limit_t(r));
   } break;
   case Value::V_BOOL:
@@ -636,11 +636,11 @@ SubtypeConstraint* SubtypeConstraint::create_from_asn_range(
   case ST_FLOAT: {
     if (((vmin!=NULL) && (vmin->get_valuetype()!=Value::V_REAL)) ||
         ((vmax!=NULL) && (vmax->get_valuetype()!=Value::V_REAL))) return NULL;
-    if ((vmin!=NULL) && (vmin->get_val_Real()!=vmin->get_val_Real())) {
+    if ((vmin!=NULL) && isnan(vmin->get_val_Real().value)) {
       loc->error("lower boundary cannot be NOT-A-NUMBER in REAL value range constraint");
       return NULL;
     }
-    if ((vmax!=NULL) && (vmax->get_val_Real()!=vmax->get_val_Real())) {
+    if ((vmax!=NULL) && isnan(vmax->get_val_Real().value)) {
       loc->error("upper boundary cannot be NOT-A-NUMBER in REAL value range constraint");
       return NULL;
     }
@@ -2438,7 +2438,7 @@ bool SubType::add_ttcn_single(Value *val, size_t restriction_index)
   case Value::V_REAL: {
     if (subtype!=ST_FLOAT) FATAL_ERROR("SubType::add_ttcn_single()");
     ttcn3float r = v->get_val_Real();
-    if (r!=r) {
+    if (isnan(r.value)) {
       if (float_st==NULL) float_st = new RealRangeListConstraint(true);
       else *float_st = *float_st + RealRangeListConstraint(true);
     } else {
@@ -2620,11 +2620,11 @@ bool SubType::add_ttcn_range(Value *min, bool min_exclusive,
   case ST_FLOAT: {
     if (((vmin!=NULL) && (vmin->get_valuetype()!=Value::V_REAL)) ||
         ((vmax!=NULL) && (vmax->get_valuetype()!=Value::V_REAL))) return false;
-    if ((vmin!=NULL) && (vmin->get_val_Real()!=vmin->get_val_Real())) {
+    if ((vmin!=NULL) && isnan(vmin->get_val_Real().value)) {
       my_owner->error("lower boundary cannot be not_a_number in float subtype range");
       return false;
     }
-    if ((vmax!=NULL) && (vmax->get_val_Real()!=vmax->get_val_Real())) {
+    if ((vmax!=NULL) && isnan(vmax->get_val_Real().value)) {
       my_owner->error("upper boundary cannot be not_a_number in float subtype range");
       return false;
     }

@@ -7912,7 +7912,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
         }
         chk_expr_operandtype_int_float(tt1, the, opname, v1);
         if (tt1 == Type::T_REAL && v1->get_valuetype() == Value::V_REAL &&
-            v1->get_val_Real() != v1->get_val_Real()) {
+            isnan(v1->get_val_Real().value)) {
             if (u.expr.v_optype == OPTYPE_UNARYPLUS) {
               v1->error("`+not_a_number' is not allowed");
             } else {

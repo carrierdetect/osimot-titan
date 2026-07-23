@@ -1161,6 +1161,8 @@ void Type::generate_code_jsondescriptor(output_struct *target)
       Code::free_cdef(&cdef);
       def_val = mprintf("{ JD_STANDARD, NULL, &%s }", v->get_lhs_name().c_str());
       break; }
+    default:
+      FATAL_ERROR("Type::generate_code_jsondescriptor()");
     }
     
     char* enum_texts_name;

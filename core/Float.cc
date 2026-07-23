@@ -1544,8 +1544,7 @@ boolean operator==(double double_value, const FLOAT& other_value)
 {
   other_value.must_bound("Unbound right operand of float comparison.");
   return double_value == other_value.float_value || // check if they're both NaN
-    (double_value != double_value &&
-     other_value.float_value != other_value.float_value);
+    (isnan(double_value) && isnan(other_value.float_value.value));
 }
 
 boolean operator<(double double_value, const FLOAT& other_value)

@@ -1788,6 +1788,7 @@ int Record_Of_Template::n_elem() const
   case CONJUNCTION_MATCH:
   case IMPLICATION_MATCH:
   case DYNAMIC_MATCH:
+  case NULL_ADDRESS:
     break;
   }
   TTCN_error("Performing n_elem() operation on an uninitialized/unsupported "
@@ -3220,6 +3221,7 @@ int Set_Of_Template::size_of(boolean is_size) const
   case CONJUNCTION_MATCH:
   case IMPLICATION_MATCH:
   case DYNAMIC_MATCH:
+  case NULL_ADDRESS:
     TTCN_error("Performing %sof() operation on an uninitialized/unsupported "
                "template of type %s.", op_name, get_descriptor()->name);
   }
@@ -3250,6 +3252,7 @@ int Set_Of_Template::n_elem() const
   case CONJUNCTION_MATCH:
   case IMPLICATION_MATCH:
   case DYNAMIC_MATCH:
+  case NULL_ADDRESS:
     break;
   }
   TTCN_error("Performing n_elem() operation on an uninitialized/unsupported "

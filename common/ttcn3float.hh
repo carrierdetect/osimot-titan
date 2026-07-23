@@ -126,9 +126,9 @@ struct ttcn3float {
     }
   }
 
-  bool operator==(double d) const {
+  bool operator==(const double d) const {
     if (isnan(value)) {
-      return !!isnan(d); // TTCN-3 special: NaN is bigger than anything except NaN
+      return !!isnan(d); // TTCN-3 special: NaN is equal to itself
     }
     else if (isnan(d)) {
       return false;
@@ -140,6 +140,9 @@ struct ttcn3float {
       return value == d;
     }
   }
+
+  bool operator!=(const double d) const { return !(*this == d); }
+
 public:
   double value;
 };
