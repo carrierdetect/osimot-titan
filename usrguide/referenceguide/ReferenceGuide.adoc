@@ -1,13 +1,13 @@
 ---
 Author: Jenő Balaskó, Botond Baranyi, Ádám Knapp
-Version: 11.2.0
-Date: 2026-05-20
+Version: 11.2.1
+Date: 2026-08-05
 
 ---
 = Programmers' Technical Reference Guide for the TITAN TTCN-3 Toolset
 :author: Jenő Balaskó, Botond Baranyi, Ádám Knapp
-:revnumber: 11.2.0
-:revdate: 2026-05-20
+:revnumber: 11.2.1
+:revdate: 2026-08-05
 :title-logo-image: images/titan_logo.png
 :sectnums:
 :doctype: book
