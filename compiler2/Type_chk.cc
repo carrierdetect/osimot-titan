@@ -3307,9 +3307,16 @@ void Type::chk_oer() {
     case T_SEQ_A: {
       // These asn1 types are sequences but don't need any checking.
       // It could screw up XER coding for example.
-      if (t->get_typename().find("CHARACTER STRING", 0) != t->get_typename().size() ||
-          t->get_typename().find("EMBEDDED PDV", 0) != t->get_typename().size() ||
-          t->get_typename().find("@EXTERNAL", 0) != t->get_typename().size()) {
+      /* string::find() is a FATAL_ERROR when the position is not inside the
+       * string, so an empty name aborts the compiler here rather than being
+       * the no-match it plainly is.  A type can have an empty name: an
+       * instantiation of a parameterised type whose dummy reference did not
+       * resolve has one, and X.420's IPMSExtension is such a type. */
+      const string& t_typename = t->get_typename();
+      if (t_typename.empty() ||
+          t_typename.find("CHARACTER STRING", 0) != t_typename.size() ||
+          t_typename.find("EMBEDDED PDV", 0) != t_typename.size() ||
+          t_typename.find("@EXTERNAL", 0) != t_typename.size()) {
         break;
       }
       oerattrib->extendable = t->u.secho.ctss->has_ellipsis();
