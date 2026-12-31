@@ -3265,6 +3265,26 @@ void Type::chk_oer() {
       // fields do not need the reordering.
       // Here a "map" called p is created which contains the good indexes of the fields.
       size_t nElements = t->get_nof_comps();
+      /* Two components of a SET with the same tag is an error in its own right
+       * -- X.680 28.6 -- and chk_tags() reports it as one.  The map below
+       * exists only to sort the components into DER order for OER, and
+       * map::add() aborts the compiler on a duplicate key, so a SET that
+       * breaks 28.6 dies here on the way to its own diagnosis.  Check first
+       * and skip the sorting instead: the ordering is meaningless for a type
+       * that will not be coded. */
+      bool dup_tags = false;
+      {
+        map<Tag, CompField> dup_check;
+        for(size_t i=0; i<nElements && !dup_tags; i++) {
+          CompField* cf=t->get_comp_byIndex(i);
+          Tag *tag = cf->get_type()->get_smallest_tag();
+          if (dup_check.has_key(*tag)) dup_tags = true;
+          else dup_check.add(*tag, cf);
+          delete tag;
+        }
+        dup_check.clear();
+      }
+      if (!dup_tags) {
       vector<CompField> se_comps;
       map<Tag, CompField> se_comps_map;
       for(size_t i=0; i<nElements; i++) {
@@ -3302,6 +3322,7 @@ void Type::chk_oer() {
       }
       se_comps.clear();
       se_comps2.clear();
+      } // if(!dup_tags)
     }
     // no break
     case T_SEQ_A: {
@@ -3416,6 +3437,35 @@ void Type::chk_per()
     size_t nof_comps = t->get_nof_comps();
     perattrib->field_order = new int[nof_comps];
     if (t->typetype == T_CHOICE_A || t->typetype == T_SET_A) {
+      if (t->typetype == T_SET_A) {
+        /* Two components of a SET with the same tag break X.680 28.6, and
+         * chk_tags() reports that.  Both maps below are keyed by tag and
+         * map::add() aborts on a duplicate key, so without this check the
+         * compiler dies here on the way to the diagnosis.  The CHOICE branch
+         * further down already gives up on PER in this situation, with a
+         * warning; a SET is no different. */
+        map<Tag, CompField> dup_check;
+        bool dup_tags = false;
+        for (size_t i = 0; i < nof_comps && !dup_tags; ++i) {
+          CompField* cf = t->get_comp_byIndex(i);
+          Tag* tag = cf->get_type()->get_smallest_tag();
+          if (dup_check.has_key(*tag)) {
+            dup_tags = true;
+            t->warning("SET components `%s' and `%s' have the same tag. "
+              "PER codec will not be generated for this type.",
+              cf->get_name().get_dispname().c_str(),
+              dup_check[*tag]->get_name().get_dispname().c_str());
+          }
+          else dup_check.add(*tag, cf);
+          delete tag;
+        }
+        dup_check.clear();
+        if (dup_tags) {
+          delete perattrib;
+          perattrib = NULL;
+          return;
+        }
+      }
       map<Tag, CompField> se_comps_map;
       if (t->typetype == T_SET_A) {
         // copied from 'generate_code_se'
