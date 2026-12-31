@@ -1127,7 +1127,14 @@ namespace Common {
       cf->set_location(*this);
       cts->add_ct(new CT_reg(cf));
     }
-    cts->set_my_scope(compsoftype->get_my_scope());
+    /* X.680 24.4: COMPONENTS OF copies the components of the referenced type,
+     * and the types of those components are whatever they are where that type
+     * is defined.  Giving the copies the scope of the COMPONENTS OF reference
+     * instead resolves their references in the module doing the copying, which
+     * then has to import every name the copied components mention -- X.411's
+     * MTSAbstractService88 does `COMPONENTS OF Controls' and imports Controls
+     * alone, as it is entitled to. */
+    cts->set_my_scope(t->get_my_scope());
     cts->set_fullname(get_fullname());
     tr_compsof_ready=true;
     // compsoftype must not be deleted because the above t->get_type_refd()
