@@ -22,6 +22,10 @@ working and build tree; patches for submission upstream are prepared separately.
   component of the same type -- X.501's `AttributeTypeAndDistinguishedValue` through
   `SupportedAttributes` -- found it nameless and aborted with `genname is not set`.
   Every X.500 edition aborted on this.
+- **X.681 clause 9.9 VariableTypeValueFieldSpec**, also never implemented: `&absent
+  &Type OPTIONAL`, the field whose type is whatever the object gives for another field of
+  the same class. X.411's `EXTENSION` class is built on it -- 40 objects, 13 using `IF
+  ABSENT` -- and did not parse at all; so is X.501's `CONTEXT` from 2005 on.
 - **Four unimplemented clones**, `CT_reg`, `ExtAndExc`, `ExtAdds` and `ExtAddGrp`, each
   a `FATAL_ERROR`. `COMPONENTS OF` clones the components of the type it expands, so a
   component whose type is an inline SEQUENCE aborted the compiler, in 8.2.0 as in
@@ -37,7 +41,12 @@ in stock 11.2.1 and in this tree before these fixes, and now completes. Titan's 
 X.880 ROSE is byte-identical apart from the version banner. A wrong-typed setting is
 still refused.
 
-What remains unfixed -- `INSTANCE OF`, variable-type field specs, and the aborts that now
+A 78-module X.400 plus X.500 closure, which aborted in every build before this work,
+reports 51 errors -- and all 51 come from one line of X.411, `DEFAULT NULL:NULL`, the
+X.680 open type value notation that Titan parses in no form. Remove that one default by
+hand and the same closure reports 7, all of them X.420's copy of the same construct.
+
+What remains unfixed -- that open type notation, `INSTANCE OF`, and the aborts that now
 lead the corpus, `map::add(): key already exists` in 29 editions among them -- is in the
 [issues](../../issues).
 
