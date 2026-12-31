@@ -5,8 +5,7 @@ branched at tag **11.2.1** (`72277bcc`, 5 August 2026). Not an Eclipse Foundatio
 artefact, and not endorsed by or affiliated with the Titan project. Upstream history
 and release tags are present; upstream's own README follows below unchanged.
 
-It exists so that the [osimot](https://github.com/carrierdetect/osimot) OSI conformance
-suite can build an ASN.1 compiler that accepts published ITU text, rather than narrowing
+It exists so that the osimot OSI conformance suite can build an ASN.1 compiler that accepts published ITU text, rather than narrowing
 the text to suit the compiler. `main` is 11.2.1 plus the commits listed here. This is a
 working and build tree; patches for submission upstream are prepared separately.
 
