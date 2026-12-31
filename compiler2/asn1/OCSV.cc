@@ -379,11 +379,13 @@ namespace Asn {
         fs->set_location(*setting);
       }
       break;}
-    case OCS_setting::S_VS:
-      NOTSUPP("ValueSet settings");
-      prev_success=false;
-      return;
-      break;
+    case OCS_setting::S_VS: {
+      Constraint *setting=parse_valueset();
+      if(setting) {
+        fs=new FieldSetting_VS(p.get_id()->clone(), setting);
+        fs->set_location(*setting);
+      }
+      break;}
     case OCS_setting::S_O: {
       Object *setting=parse_object();
       if(setting) {
@@ -625,6 +627,37 @@ namespace Asn {
     if(tb->get_at(pos2)->get_token()==TOK_Block)
       pos2++;
     return pos2-pos;
+  }
+
+  size_t OCSV_Parser::is_valueset(size_t pos)
+  {
+    /* A value set is a `{...}' block, the same single token as an object set:
+     * which of the two it is was settled by the field spec, not here. */
+    size_t pos2=pos;
+    if(tb->get_at(pos2)->get_token()==TOK_Block)
+      pos2++;
+    return pos2-pos;
+  }
+
+  Constraint* OCSV_Parser::parse_valueset()
+  {
+    if(!is_valueset(0)) return 0;
+    /* The block's OWN Block is taken, not a new buffer wrapping the block
+     * token: the grammar's `KW_Block_ValueSet ElementSetSpecs' wants the
+     * contents of the braces, where `KW_Block_ObjectSet ObjectSet' wants the
+     * braces too.  Wrapping, as get_first_n() does, makes ElementSetSpecs see
+     * a nested block and read it as a TableConstraint -- which is the error
+     * `TableConstraint can only be applied to ObjectClassFieldType' that this
+     * produced before the block was unwrapped. */
+    Token *token=tb->pop_front_token();
+    YYSTYPE semval;
+    token->steal_semval(semval);
+    delete token;
+    Block *block=semval.block;
+    if(!block) return 0;
+    Node *node=block->parse(KW_Block_ValueSet);
+    delete block;
+    return dynamic_cast<Constraint*>(node);
   }
 
   Block* OCSV_Parser::get_first_n(size_t n)

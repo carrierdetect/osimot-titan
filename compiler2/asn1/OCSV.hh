@@ -74,11 +74,13 @@ namespace Asn {
     size_t is_value(size_t pos);
     size_t is_object(size_t pos);
     size_t is_objectset(size_t pos);
+    size_t is_valueset(size_t pos);
     Block* get_first_n(size_t n);
     Type* parse_type();
     Value* parse_value();
     Object* parse_object();
     ObjectSet* parse_objectset();
+    Constraint* parse_valueset();
   };
 
 } // namespace Asn

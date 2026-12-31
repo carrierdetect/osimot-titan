@@ -19,6 +19,7 @@
 #include "../Type.hh"
 #include "../Value.hh"
 #include "../Code.hh"
+#include "../Constraint.hh"
 
 namespace Asn {
 
@@ -31,6 +32,7 @@ namespace Asn {
   class FieldSpec_Error;
   class FieldSpec_T;
   class FieldSpec_V_FT;
+  class FieldSpec_VS_FT;
   /*
   class FieldSpec_V_VT;
   class FieldSpec_VS_FT;
@@ -51,6 +53,7 @@ namespace Asn {
   class FieldSetting;
   class FieldSetting_Type;
   class FieldSetting_Value;
+  class FieldSetting_VS;
   class FieldSetting_O;
   class FieldSetting_OS;
   class Obj_defn;
@@ -254,18 +257,44 @@ namespace Asn {
     virtual void generate_code(output_struct *target);
   };
 
+  /**
+   * Class to represent a FixedTypeValueSetFieldSpec.
+   *
+   * X.681 clause 9.6: the field holds a SET of values of the governing type,
+   * not one value -- `&InvokePriority Priority OPTIONAL' against X.880's
+   * `&invokePriority'.  A value set is a governing type carrying one more
+   * subtype constraint, which is how Ass_VS represents a ValueSet assignment,
+   * so the setting is kept as the parsed Constraint and applied to a clone of
+   * the governor when the field is checked.
+   */
+  class FieldSpec_VS_FT : public FieldSpec {
+  private:
+    Type *fixtype; /**< the governing type */
+    Block *block_defvalueset; /**< DEFAULT value set, unparsed */
+    Type *defvalueset; /**< DEFAULT value set, built by chk() */
+
+    FieldSpec_VS_FT(const FieldSpec_VS_FT& p);
+  public:
+    FieldSpec_VS_FT(Identifier *p_id, Type *p_fixtype, bool p_is_optional,
+                    Block *p_block_defvalueset);
+    virtual ~FieldSpec_VS_FT();
+    virtual FieldSpec_VS_FT* clone() const
+    {return new FieldSpec_VS_FT(*this);}
+    virtual void set_fullname(const string& p_fullname);
+    virtual void set_my_oc(OC_defn *p_oc);
+    virtual bool has_default() {return block_defvalueset!=0;}
+    virtual Setting* get_default();
+    Type* get_type() {return fixtype;}
+    virtual void chk();
+    virtual void generate_code(output_struct *target);
+  };
+
   /*
 
   / **
    * Class to represent a VariableTypeValueFieldSpec.
    * /
   class FieldSpec_V_VT : public FieldSpec {
-  };
-
-  / **
-   * Class to represent a FixedTypeValueSetFieldSpec.
-   * /
-  class FieldSpec_VS_FT : public FieldSpec {
   };
 
   / **
@@ -516,9 +545,11 @@ namespace Asn {
     virtual void set_fullname(const string& p_fullname);
     Identifier& get_name() {return *name;}
     virtual Setting* get_setting() =0;
-    void set_my_scope(Scope *p_scope);
-    void set_genname(const string& p_prefix,
-                     const string& p_suffix);
+    /* virtual so that a setting whose Setting is not built until chk() can
+     * intercept them: the base versions dereference get_setting(). */
+    virtual void set_my_scope(Scope *p_scope);
+    virtual void set_genname(const string& p_prefix,
+                             const string& p_suffix);
     virtual void chk(FieldSpec *p_fspec) =0;
     virtual void generate_code(output_struct *target) =0;
     virtual void dump(unsigned level) const =0;
@@ -557,6 +588,39 @@ namespace Asn {
     virtual FieldSetting_Value* clone() const
     {return new FieldSetting_Value(*this);}
     virtual Value* get_setting() {return setting;}
+    virtual void chk(FieldSpec *p_fspec);
+    virtual void generate_code(output_struct *target);
+    virtual void dump(unsigned level) const;
+  };
+
+  /**
+   * Class to represent a value set FieldSetting.
+   *
+   * The setting for a FixedTypeValueSetFieldSpec: `PRIORITY {5}' or
+   * `PRIORITY {5 | 7}'.  Held as the Constraint parsed from the block, because
+   * the governing type is not known until chk() is given the field spec.
+   */
+  class FieldSetting_VS : public FieldSetting {
+  private:
+    Constraint *block_setting; /**< the parsed value set constraint */
+    Type *setting; /**< governor + constraint, built by chk() */
+    /* Stashed until chk() builds the Type they belong to. */
+    Scope *vs_scope;
+    string vs_genname_prefix;
+    string vs_genname_suffix;
+    bool vs_genname_set;
+
+    FieldSetting_VS(const FieldSetting_VS& p);
+  public:
+    FieldSetting_VS(Identifier *p_name, Constraint *p_setting);
+    virtual ~FieldSetting_VS();
+    virtual FieldSetting_VS* clone() const
+    {return new FieldSetting_VS(*this);}
+    virtual Type* get_setting() {return setting;}
+    virtual void set_fullname(const string& p_fullname);
+    virtual void set_my_scope(Scope *p_scope);
+    virtual void set_genname(const string& p_prefix,
+                             const string& p_suffix);
     virtual void chk(FieldSpec *p_fspec);
     virtual void generate_code(output_struct *target);
     virtual void dump(unsigned level) const;
