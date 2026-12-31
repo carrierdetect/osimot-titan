@@ -523,7 +523,7 @@ void yynote(const char *s)
 %type <ref> RefdUpper RefdLower RefdLower_reg
   Dflt_RefdLower Dflt_RefdLower_reg
 %type <fieldspec> FieldSpec TypeFieldSpec FixedTypeValueFieldSpec
-  UndefFieldSpec ValueSetFieldSpec
+  UndefFieldSpec ValueSetFieldSpec VariableTypeValueFieldSpec
 %type <fieldspecs> FieldSpecList
 %type <block> Dflt_Block
 %type <id> Dflt_LowerId
@@ -3146,8 +3146,8 @@ FieldSpec:
   TypeFieldSpec {$$=$1;}
 | FixedTypeValueFieldSpec {$$=$1;}
 | ValueSetFieldSpec {$$=$1;}
-/*
 | VariableTypeValueFieldSpec {$$=$1;}
+/*
 | FixedTypeValueSetFieldSpec {$$=$1;}
 | VariableTypeValueSetFieldSpec {$$=$1;}
 | ObjectFieldSpec {$$=$1;}
@@ -3539,6 +3539,18 @@ ValueSetFieldSpec:
 
 /** \todo PardUpper as governor can be either Type or OC reference
  * the respective rules of FixedTypeValueFieldSpec should be moved here */
+/* X.681 clause 9.9: `&absent &Type', a value field governed by another field
+ * of the same class.  The governing field name is kept as written and resolved
+ * per object; see FieldSpec_V_VT. */
+VariableTypeValueFieldSpec:
+  TOK_ampLowerIdentifier FieldNameUpper
+  {$$=new FieldSpec_V_VT($1, $2, false, 0);}
+| TOK_ampLowerIdentifier FieldNameUpper KW_OPTIONAL
+  {$$=new FieldSpec_V_VT($1, $2, true, 0);}
+| TOK_ampLowerIdentifier FieldNameUpper Dflt_Block
+  {$$=new FieldSpec_V_VT($1, $2, false, $3);}
+;
+
 UndefFieldSpec:
 /* &lower */
   TOK_ampLowerIdentifier SimplDefdUpper

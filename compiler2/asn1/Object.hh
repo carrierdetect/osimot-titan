@@ -27,15 +27,15 @@ namespace Asn {
 
   class OC_defn;
   class OC_refd;
+  class FieldName; /**< in Ref.hh: the governor of a variable type field */
   class FieldSpec;
   class FieldSpec_Undef;
   class FieldSpec_Error;
   class FieldSpec_T;
   class FieldSpec_V_FT;
   class FieldSpec_VS_FT;
-  /*
   class FieldSpec_V_VT;
-  class FieldSpec_VS_FT;
+  /*
   class FieldSpec_VS_VT;
   */
   class FieldSpec_O;
@@ -291,13 +291,40 @@ namespace Asn {
     virtual void generate_code(output_struct *target);
   };
 
-  /*
-
-  / **
+  /**
    * Class to represent a VariableTypeValueFieldSpec.
-   * /
+   *
+   * X.681 clause 9.9: the field holds one value, of whatever type the object
+   * gives for another field of the same class -- X.411's
+   * `&absent &Type OPTIONAL' against `&Type', and X.501's
+   * `&defaultValue &Type OPTIONAL' in CONTEXT.  There is no type to check at
+   * class level, so this holds only the name of the governing field; the
+   * governing type is resolved per object, in OC_defn::chk_this_obj().
+   */
   class FieldSpec_V_VT : public FieldSpec {
+  private:
+    FieldName *governor; /**< name of the field that governs this one */
+    Block *block_defvalue; /**< DEFAULT value, unparsed */
+    Identifier *governor_id; /**< single component of governor, if it has one */
+
+    FieldSpec_V_VT(const FieldSpec_V_VT& p);
+  public:
+    FieldSpec_V_VT(Identifier *p_id, FieldName *p_governor,
+                   bool p_is_optional, Block *p_block_defvalue);
+    virtual ~FieldSpec_V_VT();
+    virtual FieldSpec_V_VT* clone() const
+    {return new FieldSpec_V_VT(*this);}
+    virtual bool has_default() {return block_defvalue!=0;}
+    virtual Setting* get_default();
+    /** The field this one is governed by, or 0 if the name is not a single
+     * component this class defines as a type field. */
+    FieldSpec* get_governor_fs();
+    const FieldName* get_governor() const {return governor;}
+    virtual void chk();
+    virtual void generate_code(output_struct *target);
   };
+
+  /*
 
   / **
    * Class to represent a VariableTypeValueSetFieldSpec.
@@ -582,6 +609,10 @@ namespace Asn {
   class FieldSetting_Value : public FieldSetting {
   private:
     Value *setting;
+    /** For a VariableTypeValueFieldSpec: the governing type, taken from this
+     * object's setting for the field named by the field spec.  Not owned, and
+     * 0 for a FixedTypeValueFieldSpec, whose governor is in the class. */
+    Type *vt_governor;
 
     FieldSetting_Value(const FieldSetting_Value& p);
   public:
@@ -590,6 +621,7 @@ namespace Asn {
     virtual FieldSetting_Value* clone() const
     {return new FieldSetting_Value(*this);}
     virtual Value* get_setting() {return setting;}
+    void set_vt_governor(Type *p_governor) {vt_governor=p_governor;}
     virtual void chk(FieldSpec *p_fspec);
     virtual void generate_code(output_struct *target);
     virtual void dump(unsigned level) const;
