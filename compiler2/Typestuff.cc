@@ -367,13 +367,27 @@ namespace Common {
     for (size_t i = 0; i < cts2_size; i++) {
       chk_comp_field(cts2->get_comp_byIndex(i), type_name, comp_name);
     }
+    // Name every component, and give it its parent, before checking any of
+    // them. Checking one component can follow a reference chain back into a
+    // later component of the same type -- an open type constrained by an
+    // object set whose objects refer back to this type, as X.501's
+    // AttributeTypeAndDistinguishedValue does through SupportedAttributes --
+    // and Type::set_gen_coder_functions() then walks every component of the
+    // enclosing type, resolving each. Naming the components one at a time,
+    // interleaved with checking them, leaves every component after the
+    // current one nameless, and that walk then aborts with "genname is not
+    // set" in Setting::get_genname_own().
+    for (size_t i=0; i<comps_v.size(); i++) {
+      CompField *cf=comps_v[i];
+      Type *type=cf->get_type();
+      type->set_genname(my_type->get_genname_own(), cf->get_name().get_name());
+      type->set_parent_type(my_type);
+    }
     for (size_t i=0; i<comps_v.size(); i++) {
       CompField *cf=comps_v[i];
       const Identifier& id = cf->get_name();
       const char *dispname = id.get_dispname().c_str();
       Type *type=cf->get_type();
-      type->set_genname(my_type->get_genname_own(), id.get_name());
-      type->set_parent_type(my_type);
       {
         Error_Context cntxt(cf, "In type of %s %s `%s'",
                             type_name, comp_name, dispname);
