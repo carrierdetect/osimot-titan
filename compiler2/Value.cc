@@ -3366,6 +3366,14 @@ namespace Common {
         }
         u.se.nvs->set_my_scope(get_my_scope());
 	      u.se.nvs->set_fullname(get_fullname());
+        /* The V_SEQ case above ends with this line, and V_SET needs it just as
+         * much: before the conversion the union held u.val_Block, so without it
+         * u.se.vs keeps that pointer and reads as a non-null Values*.  Anything
+         * that then copies the value -- CompField::clone() on a component with
+         * a DEFAULT, by way of COMPONENTS OF -- clones the garbage and
+         * segfaults.  X.511's CommonArguments, `serviceControls [30]
+         * ServiceControls DEFAULT {}', is such a component. */
+        u.se.vs = NULL;
         break;}
       case V_OID: {
         Node *node=t_block->parse(KW_Block_OIDValue);
