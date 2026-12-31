@@ -175,7 +175,7 @@ namespace Common {
     vector<ExtAdd> eas;
     // The number of ExtAddGrps
     int num_of_groups;
-    /** Copy constructor not implemented */
+    /** Copy constructor, for clone(). */
     ExtAdds(const ExtAdds& p);
     /** Assignment disabled */
     ExtAdds& operator=(const ExtAdds& p);
@@ -204,7 +204,7 @@ namespace Common {
     /** optional exception specification */
     ExcSpec *excSpec;
     ExtAdds *eas;
-    /** Copy constructor not implemented */
+    /** Copy constructor, for clone(). */
     ExtAndExc(const ExtAndExc& p);
     /** Assignment disabled */
     ExtAndExc& operator=(const ExtAndExc& p);
@@ -238,7 +238,7 @@ namespace Common {
     CTs *cts;
     // Needed for oer coding
     int groupnumber;
-    /** Copy constructor not implemented */
+    /** Copy constructor, for clone(). */
     ExtAddGrp(const ExtAddGrp& p);
     /** Assignment disabled */
     ExtAddGrp& operator=(const ExtAddGrp& p);

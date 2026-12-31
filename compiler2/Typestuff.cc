@@ -689,9 +689,15 @@ namespace Common {
     eas.clear();
   }
 
+  ExtAdds::ExtAdds(const ExtAdds& p)
+    : Node(p), eas(), num_of_groups(p.num_of_groups)
+  {
+    for(size_t i=0; i<p.eas.size(); i++) eas.add(p.eas[i]->clone());
+  }
+
   ExtAdds *ExtAdds::clone() const
   {
-    FATAL_ERROR("ExtAdds::clone");
+    return new ExtAdds(*this);
   }
 
   void ExtAdds::set_fullname(const string& p_fullname)
@@ -812,9 +818,16 @@ namespace Common {
     delete eas;
   }
 
+  ExtAndExc::ExtAndExc(const ExtAndExc& p)
+    : Node(p)
+  {
+    excSpec=p.excSpec?p.excSpec->clone():0;
+    eas=p.eas->clone();
+  }
+
   ExtAndExc *ExtAndExc::clone() const
   {
-    FATAL_ERROR("ExtAndExc::clone");
+    return new ExtAndExc(*this);
   }
 
   void ExtAndExc::set_fullname(const string& p_fullname)
@@ -863,9 +876,16 @@ namespace Common {
     delete cts;
   }
 
+  ExtAddGrp::ExtAddGrp(const ExtAddGrp& p)
+    : ExtAdd(p), groupnumber(p.groupnumber)
+  {
+    versionnumber=p.versionnumber?p.versionnumber->clone():0;
+    cts=p.cts->clone();
+  }
+
   ExtAddGrp *ExtAddGrp::clone() const
   {
-    FATAL_ERROR("ExtAddGrp::clone");
+    return new ExtAddGrp(*this);
   }
 
   void ExtAddGrp::set_fullname(const string& p_fullname)
