@@ -332,6 +332,7 @@ namespace Asn {
        get_dispname().c_str());
     enum { UNKNOWN_SETTING, OC, OS, O } curr = UNKNOWN_SETTING;
     OC_defn *t_oc=0;
+    OC_defn *head_oc=0;
     OS_defn *t_os=0;
     Obj_defn *t_o=0;
     OS_defn *fromobjs = 0; // temporary storage
@@ -367,6 +368,15 @@ namespace Asn {
             get_dispname().c_str());
       goto error;
     } // switch st
+
+    /* The class at the head of the reference.  t_oc walks on through the
+     * middle part below, so an open type or ObjectClassFieldType built at the
+     * end of a multi-component field name would otherwise know only the
+     * innermost class -- and a table constraint's object set is of this one.
+     * X.880 writes `OPERATION.&Errors.&ParameterType({operation})', where
+     * {operation} holds OPERATION objects and &ParameterType belongs to
+     * ERROR. */
+    head_oc = t_oc;
 
     /* the middle part */
     for(size_t i=0; i<nof_fields-1; i++) {
@@ -499,6 +509,7 @@ namespace Asn {
         case FieldSpec::FS_T: {
           Type *opentype = new Type(Type::T_OPENTYPE, t_oc, curr_fn);
           opentype->set_location(*this);
+          if(nof_fields>1) opentype->set_oc_path(head_oc, fn->clone());
 	  setting = opentype;
           break; }
         case FieldSpec::FS_V_FT: {
@@ -507,6 +518,7 @@ namespace Asn {
           Type *ocft =
 	    new Type(Type::T_OCFT, tmp_fspec->get_type(), t_oc, curr_fn);
           ocft->set_location(*this);
+          if(nof_fields>1) ocft->set_oc_path(head_oc, fn->clone());
 	  setting = ocft;
           break;}
         case FieldSpec::FS_V_VT:

@@ -152,13 +152,13 @@ namespace Asn {
     if(consdtype->get_typetype()==Type::T_OCFT) {
       // componentrelationconstraint ignored for this...
       oc_fieldname=&consdtype->get_oc_fieldname();
-      os->set_my_governor(consdtype->get_my_oc());
+      os->set_my_governor(get_os_governor());
       os->chk();
     }
     else if(consdtype->get_typetype()==Type::T_OPENTYPE) {
       consdtype->set_my_tableconstraint(this);
       oc_fieldname=&consdtype->get_oc_fieldname();
-      os->set_my_governor(consdtype->get_my_oc());
+      os->set_my_governor(get_os_governor());
       os->chk();
       if(ans) {
         // componentrelationconstraint...
@@ -266,13 +266,32 @@ namespace Asn {
            * open type can hold. */
           t_ot->set_opentype_extensible();
         }
+        /* The objects the last field is looked up in.  With a
+         * multi-component field name they are not the objects of the
+         * constraining set: that set is of the class at the head, and each
+         * step of the path reaches further objects through an object or
+         * object set field.  X.501 writes
+         * `OPERATIONAL-BINDING.&both.&EstablishParam({OpBindingSet}{@bindingType})',
+         * where OpBindingSet holds OPERATIONAL-BINDING objects, &both is an
+         * OP-BIND-ROLE object field, and &EstablishParam belongs to
+         * OP-BIND-ROLE. */
+        vector<Obj_defn> t_objs_v;
         Objects *objs=os->get_refd_last()->get_objs();
-        for(size_t i=0; i<objs->get_nof_objs(); i++) {
-          Obj_defn *obj=objs->get_obj_byIndex(i);
+        FieldName *t_path=get_effective_fieldpath();
+        for(size_t i=0; i<objs->get_nof_objs(); i++)
+          collect_objects_along_fieldpath
+            (objs->get_obj_byIndex(i)->get_refd_last(), t_path, t_objs_v);
+        for(size_t i=0; i<t_objs_v.size(); i++) {
+          Obj_defn *obj=t_objs_v[i];
           if(!obj->has_fs_withName_dflt(*oc_fieldname))
             continue;
           t_type=dynamic_cast<Type*>
             (obj->get_setting_byName_dflt(*oc_fieldname));
+          /* An object reached along the field path may have a field of this
+           * name that is not a type at all -- the path leads wherever the
+           * objects lead, and only the class at its end is known to have a
+           * type field here. */
+          if(!t_type) continue;
 	  bool is_strange;
 	  const Common::Identifier& altname = t_type->get_otaltname(is_strange);
           if(!t_ot->has_comp_withName(altname)) {
@@ -288,6 +307,7 @@ namespace Asn {
 		"open type `%s'", dispname_str, t_ot->get_fullname().c_str());
           } // t_ot ! has the type
         } // for i (objs)
+        t_objs_v.clear();
         t_ot->set_fullname(t_ot->get_fullname());
         t_ot->chk();
       } // if ans
@@ -299,6 +319,42 @@ namespace Asn {
     }
 
   } // member function
+
+  OC_defn *TableConstraint::get_os_governor() const
+  {
+    /* With a single-component field name the object set is of the class the
+     * field belongs to, and there is nothing to decide.
+     *
+     * With a multi-component one, published text supplies either -- X.832
+     * writes both in one module.  A set of objects of the class at the head,
+     * which the field path is then walked from:
+     *
+     *   SECURITY-EXCHANGE.&SE-Items.&itemId({ValidSEs}{@seIdentifier})
+     *
+     * or a set that already holds objects of the last field's class, reached
+     * by the caller:
+     *
+     *   SECURITY-EXCHANGE.&SE-Items.&itemId({ValidSEs.&SE-Items})
+     *
+     * so the set itself says which of the two classes to check it against.
+     * Where it cannot say -- an element built from an object set field does
+     * not resolve to a governed set this early, and that is the second shape
+     * above -- the class the last field belongs to is the answer, which is
+     * also what Titan has always assumed. */
+    OC_defn *t_head=consdtype->get_oc_head();
+    OC_defn *t_inner=consdtype->get_my_oc();
+    if(!t_head || t_head==t_inner) return t_inner;
+    OC_defn *t_elem=os->get_refd_last()->get_element_governor();
+    return (t_elem==0 || t_elem==t_inner) ? t_inner : t_head;
+  }
+
+  FieldName *TableConstraint::get_effective_fieldpath() const
+  {
+    if(consdtype->get_typetype()!=Type::T_OPENTYPE
+       && consdtype->get_typetype()!=Type::T_OCFT) return 0;
+    return get_os_governor()==consdtype->get_oc_head()
+      ? consdtype->get_oc_fieldpath() : 0;
+  }
 
   void TableConstraint::parse_blocks()
   {

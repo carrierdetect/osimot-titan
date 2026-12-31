@@ -701,6 +701,16 @@ namespace Asn {
   /**
    * Class to represent ObjectDefinition.
    */
+  /** Follows the intermediate components of a multi-component field name from
+   * one object, and collects the objects in which the last component is to be
+   * looked up.  For `&both.&EstablishParam' over an OPERATIONAL-BINDING object
+   * that is the one OP-BIND-ROLE object its &both field holds; an object set
+   * field, such as X.880's &Errors, yields every object in the set.  An object
+   * that does not have one of the fields contributes nothing, and with a
+   * single-component field name the object itself is the answer. */
+  void collect_objects_along_fieldpath(Obj_defn *p_obj, FieldName *p_path,
+                                       vector<Obj_defn>& p_result);
+
   class Obj_defn : public Object {
   private:
     Block *block;
@@ -840,6 +850,7 @@ namespace Asn {
     bool extensible;
     /** Guards the walk in is_extensible() against a reference cycle. */
     bool asking_extensible;
+    bool asking_governor;
 
     OS_defn(const OS_defn& p);
   public:
@@ -853,6 +864,12 @@ namespace Asn {
     /** True if this set carries an extension marker, or takes its objects from
      * one that does. */
     bool is_extensible();
+    /** The class of the objects this set holds, where that can be told without
+     * checking the set, and 0 otherwise.  An element that refers to another
+     * set carries its own governor: a set built from an object set field, as
+     * X.832's `{ValidSEs.&SE-Items}' is, holds objects of that field's class
+     * rather than of the class at the head of the reference. */
+    OC_defn *get_element_governor();
     virtual OS_defn* get_refd_last(ReferenceChain *refch=0);
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);

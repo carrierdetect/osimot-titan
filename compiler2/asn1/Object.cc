@@ -2233,6 +2233,36 @@ namespace Asn {
     objs->add_o(o);
   }
 
+  void collect_objects_along_fieldpath(Obj_defn *p_obj, FieldName *p_path,
+                                       vector<Obj_defn>& p_result)
+  {
+    size_t nof_steps = p_path ? p_path->get_nof_fields() : 1;
+    vector<Obj_defn> t_curr;
+    t_curr.add(p_obj);
+    for(size_t step=0; step+1<nof_steps; step++) {
+      const Identifier *step_id = p_path->get_field_byIndex(step);
+      vector<Obj_defn> t_next;
+      for(size_t i=0; i<t_curr.size(); i++) {
+        Obj_defn *t_obj = t_curr[i];
+        if(!t_obj->has_fs_withName_dflt(*step_id)) continue;
+        Setting *t_setting = t_obj->get_setting_byName_dflt(*step_id);
+        if(ObjectSet *t_os = dynamic_cast<ObjectSet*>(t_setting)) {
+          Objects *t_objs = t_os->get_refd_last()->get_objs();
+          for(size_t j=0; j<t_objs->get_nof_objs(); j++)
+            t_next.add(t_objs->get_obj_byIndex(j)->get_refd_last());
+        }
+        else if(Object *t_o = dynamic_cast<Object*>(t_setting)) {
+          t_next.add(t_o->get_refd_last());
+        }
+      }
+      t_curr.clear();
+      for(size_t i=0; i<t_next.size(); i++) t_curr.add(t_next[i]);
+      t_next.clear();
+    }
+    for(size_t i=0; i<t_curr.size(); i++) p_result.add(t_curr[i]);
+    t_curr.clear();
+  }
+
   void OSEV_objcollctr::visit_OS_refd(OS_refd& p)
   {
     visit_ObjectSet(p);
@@ -2309,14 +2339,14 @@ namespace Asn {
 
   OS_defn::OS_defn()
     : ObjectSet(), block(0), objs(0), is_generated(false), extensible(false),
-      asking_extensible(false)
+      asking_extensible(false), asking_governor(false)
   {
     oses=new vector<OS_Element>();
   }
 
   OS_defn::OS_defn(Block *p_block)
     : ObjectSet(), block(p_block), objs(0), is_generated(false),
-      extensible(false), asking_extensible(false)
+      extensible(false), asking_extensible(false), asking_governor(false)
   {
     if(!p_block)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
@@ -2325,7 +2355,7 @@ namespace Asn {
 
   OS_defn::OS_defn(Objects *p_objs)
     : ObjectSet(), block(0), objs(p_objs), is_generated(false),
-      extensible(false), asking_extensible(false)
+      extensible(false), asking_extensible(false), asking_governor(false)
   {
     if(!p_objs)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
@@ -2334,7 +2364,7 @@ namespace Asn {
 
   OS_defn::OS_defn(const OS_defn& p)
     : ObjectSet(p), objs(0), is_generated(false), extensible(p.extensible),
-      asking_extensible(false)
+      asking_extensible(false), asking_governor(false)
   {
     block=p.block?p.block->clone():0;
     oses=new vector<OS_Element>();
@@ -2383,6 +2413,30 @@ namespace Asn {
       }
     }
     asking_extensible = false;
+    return ret;
+  }
+
+  OC_defn* OS_defn::get_element_governor()
+  {
+    if (asking_governor) return 0; // a cycle; reported elsewhere
+    if (block) parse_block();
+    asking_governor = true;
+    OC_defn *ret = 0;
+    for (size_t i = 0; i < oses->size() && ret == 0; i++) {
+      if (OS_refd *ose_refd = dynamic_cast<OS_refd*>((*oses)[i])) {
+        OS_defn *refd_last = ose_refd->get_refd_last();
+        if (refd_last != 0 && refd_last != this) {
+          ObjectClass *t_oc = refd_last->get_my_governor();
+          if (t_oc != 0) ret = t_oc->get_refd_last();
+        }
+      }
+      else if (Obj_refd *ose_obj = dynamic_cast<Obj_refd*>((*oses)[i])) {
+        Obj_defn *refd_last = ose_obj->get_refd_last();
+        ObjectClass *t_oc = refd_last != 0 ? refd_last->get_my_governor() : 0;
+        if (t_oc != 0) ret = t_oc->get_refd_last();
+      }
+    }
+    asking_governor = false;
     return ret;
   }
 

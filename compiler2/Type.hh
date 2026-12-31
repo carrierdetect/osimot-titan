@@ -65,6 +65,7 @@ namespace Asn {
   class TagCollection;
   class Block;
   class OC_defn;
+  class FieldName;
   class TableConstraint;
 } // namespace Asn
 
@@ -373,6 +374,15 @@ namespace Common {
      * took them from an object set with an extension marker, which leaves the
      * open type open to a type no listed object supplies. */
     bool opentype_extensible;
+    /** For an open type or ObjectClassFieldType written with a
+     * multi-component field name -- X.880's `OPERATION.&Errors.&ParameterType'
+     * -- the class at the head of the reference and the whole path.  Both are
+     * 0 for the single-component case, where the head class is the oc_defn of
+     * the union arm and the path is its oc_fieldname alone.  A table
+     * constraint's object set is of the head class; the path says how to reach
+     * the objects the last field is looked up in. */
+    Asn::OC_defn *oc_head;
+    Asn::FieldName *oc_fieldpath;
     bool code_generated;
     bool embed_values_possible;
     bool use_nil_possible;
@@ -1015,6 +1025,11 @@ namespace Common {
     bool get_is_opentype_outermost() const {return opentype_outermost;}
     void set_opentype_extensible() {opentype_extensible=true;}
     bool get_is_opentype_extensible() const {return opentype_extensible;}
+    /** Records the head class and the whole field path; takes ownership of
+     * p_path. */
+    void set_oc_path(Asn::OC_defn *p_head, Asn::FieldName *p_path);
+    Asn::OC_defn *get_oc_head() const {return oc_head;}
+    Asn::FieldName *get_oc_fieldpath() const {return oc_fieldpath;}
     /** Adds one more alternative to an open type whose alternatives are
      * already in, for a value that names a type no object supplies.  Only
      * sound where the object set is extensible. */

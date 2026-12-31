@@ -436,6 +436,8 @@ namespace Common {
   {
     init();
     if (p.w_attrib_path != NULL) FATAL_ERROR("Type::Type()");
+    oc_head = p.oc_head;
+    oc_fieldpath = p.oc_fieldpath ? p.oc_fieldpath->clone() : 0;
     tags=p.tags?p.tags->clone():0;
     if(p.constraints) {
       constraints=p.constraints->clone();
@@ -659,6 +661,8 @@ namespace Common {
     has_opentypes = false;
     opentype_outermost = false;
     opentype_extensible = false;
+    oc_head = 0;
+    oc_fieldpath = 0;
     code_generated = false;
     embed_values_possible = false;
     use_nil_possible = false;
@@ -1253,6 +1257,17 @@ namespace Common {
   Type::~Type()
   {
     clean_up();
+    delete oc_fieldpath;
+    oc_fieldpath = 0;
+  }
+
+  void Type::set_oc_path(Asn::OC_defn *p_head, Asn::FieldName *p_path)
+  {
+    if (typetype != T_OPENTYPE && typetype != T_OCFT)
+      FATAL_ERROR("Type::set_oc_path()");
+    delete oc_fieldpath;
+    oc_head = p_head;
+    oc_fieldpath = p_path;
   }
 
   void Type::free_pools()

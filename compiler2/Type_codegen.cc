@@ -1809,22 +1809,49 @@ Opentype_t *Type::generate_code_ot(stringpool& pool)
     =u.secho.my_tableconstraint->get_oc_fieldname();
   Objects *objs
     =u.secho.my_tableconstraint->get_os()->get_refd_last()->get_objs();
-  ot->oal.nElements = objs->get_nof_objs();
+  /* Each object of the constraining set is paired with the object that carries
+   * the open type field.  With a single-component field name that is the
+   * object itself; with a multi-component one the field belongs to a class
+   * further in and the path says how to reach it, so the alternative comes
+   * from the object at the end of the path while the values the decoder
+   * switches on come from the object at the head, where the component relation
+   * constraint points.  X.501 writes
+   * `OPERATIONAL-BINDING.&both.&EstablishParam({OpBindingSet}{@bindingType})':
+   * &EstablishParam is read from the OP-BIND-ROLE object in &both, &id from
+   * the OPERATIONAL-BINDING object itself. */
+  FieldName *t_path = u.secho.my_tableconstraint->get_effective_fieldpath();
+  vector<Obj_defn> head_objs, field_objs;
+  for(size_t i=0; i<objs->get_nof_objs(); i++) {
+    Obj_defn *t_head=objs->get_obj_byIndex(i)->get_refd_last();
+    vector<Obj_defn> t_reached;
+    collect_objects_along_fieldpath(t_head, t_path, t_reached);
+    for(size_t j=0; j<t_reached.size(); j++) {
+      head_objs.add(t_head);
+      field_objs.add(t_reached[j]);
+    }
+    t_reached.clear();
+  }
+  ot->oal.nElements = head_objs.size();
   ot->oal.elements = (OpentypeAlternative_t*)
     Malloc(ot->oal.nElements * sizeof(*ot->oal.elements));
   size_t nElements_missing=0;
   Value **val_prev=(Value**)
     Malloc(ans->get_nof_ans()*sizeof(*val_prev));
   boolean differs_from_prev=TRUE;
-  for(size_t i=0; i<objs->get_nof_objs(); i++) {
-    Obj_defn *obj=objs->get_obj_byIndex(i);
-    if(!obj->has_fs_withName_dflt(*oc_fieldname_t)) {
+  for(size_t i=0; i<head_objs.size(); i++) {
+    Obj_defn *obj=head_objs[i];
+    Obj_defn *field_obj=field_objs[i];
+    if(!field_obj->has_fs_withName_dflt(*oc_fieldname_t)) {
+      nElements_missing++;
+      continue;
+    }
+    Type *t_type=dynamic_cast<Type*>
+      (field_obj->get_setting_byName_dflt(*oc_fieldname_t));
+    if(!t_type) { // not a type field: see TableConstraint::chk()
       nElements_missing++;
       continue;
     }
     OpentypeAlternative_t *oa_t = ot->oal.elements + i - nElements_missing;
-    Type *t_type=dynamic_cast<Type*>
-      (obj->get_setting_byName_dflt(*oc_fieldname_t));
     bool is_strange;
     const Identifier& altname = t_type->get_otaltname(is_strange);
     oa_t->alt = pool.add(altname.get_name());
@@ -1853,6 +1880,8 @@ Opentype_t *Type::generate_code_ot(stringpool& pool)
     } //j
     differs_from_prev=FALSE;
   } // i
+  head_objs.clear();
+  field_objs.clear();
   Free(val_prev);
   ot->oal.nElements -= nElements_missing;
   ot->oal.elements = (OpentypeAlternative_t*)

@@ -35,6 +35,7 @@ namespace Asn {
   class Block;
   class ObjectSet;
   class FieldName;
+  class OC_defn;
 
 
   /**
@@ -107,6 +108,12 @@ namespace Asn {
     const Identifier* get_oc_fieldname() const {return oc_fieldname;}
     const char* get_name() const { return "table constraint"; }
     const Constraint* get_tableconstraint() const { return this; }
+    /** The class the constraining object set must be of. */
+    OC_defn *get_os_governor() const;
+    /** The field path to walk from the objects of the constraining set to the
+     * objects that carry the last field, and 0 when there is nothing to walk
+     * because the set already holds objects of the last field's class. */
+    FieldName *get_effective_fieldpath() const;
   private:
     void parse_blocks();
   };
