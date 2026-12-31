@@ -260,6 +260,12 @@ namespace Asn {
         Type *t_ot=consdtype; // opentype
         DEBUG(1, "Adding alternatives to open type `%s'",
               t_ot->get_fullname().c_str());
+        if (os->get_refd_last()->is_extensible()) {
+          /* X.682: the extension marker says the object set may hold objects
+           * that are not listed, so the alternatives below are not all the
+           * open type can hold. */
+          t_ot->set_opentype_extensible();
+        }
         Objects *objs=os->get_refd_last()->get_objs();
         for(size_t i=0; i<objs->get_nof_objs(); i++) {
           Obj_defn *obj=objs->get_obj_byIndex(i);

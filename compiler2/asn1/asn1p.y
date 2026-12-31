@@ -3673,12 +3673,15 @@ ObjectSetElements:
 
 ObjectSetSpec:
   ObjectSetSpec0 {$$=$1;}
-| ObjectSetSpec0 "," TOK_Ellipsis {$$=$1;}
+| ObjectSetSpec0 "," TOK_Ellipsis {$$=$1; $$->set_extensible();}
 | TOK_Ellipsis
-  {$$=new OS_defn(); $$->set_location(asn1_infile, @1.first_line);}
-| TOK_Ellipsis "," ObjectSetSpec0 {$$=$3;}
+  {
+    $$=new OS_defn(); $$->set_extensible();
+    $$->set_location(asn1_infile, @1.first_line);
+  }
+| TOK_Ellipsis "," ObjectSetSpec0 {$$=$3; $$->set_extensible();}
 | ObjectSetSpec0 "," TOK_Ellipsis "," ObjectSetSpec0
-  {$$=$1; $$->steal_oses($5);}
+  {$$=$1; $$->steal_oses($5); $$->set_extensible();}
 ;
 
 /*

@@ -275,7 +275,6 @@ void Type::chk_opentype_defaults()
       CompField *cf = get_comp_byIndex(i);
       Type *cf_type = cf->get_type();
       Value *defval = cf->get_defval();
-      if (defval != NULL) fprintf(stderr, "DIAG sweep `%s' comp `%s' defval vt=%d\n", get_fullname().c_str(), cf->get_name().get_dispname().c_str(), (int)defval->get_valuetype());
       if (defval != NULL && defval->get_valuetype() == Value::V_CHOICE &&
           defval->get_alt_type() != NULL) {
         /* Written in the open type value notation, and checked against the
@@ -287,17 +286,27 @@ void Type::chk_opentype_defaults()
             !ot->has_comp_withName(defval->get_alt_name())) {
           Error_Context cntxt(cf, "In default value of component `%s'",
             cf->get_name().get_dispname().c_str());
-          if (ot->get_nof_comps() == 0) {
+          if (ot->get_is_opentype_extensible()) {
+            /* The object set is extensible, so the alternatives are not all
+             * the open type can hold.  X.411 and X.420 rely on this: their
+             * extension object sets are extensible, several of them hold
+             * nothing but the marker, and every one of them writes
+             * `DEFAULT NULL:NULL'. */
+            ot->add_opentype_alternative(defval->get_alt_type(),
+              defval->get_alt_name());
+          }
+          else if (ot->get_nof_comps() == 0) {
             defval->error("Type `%s' cannot be the default of this component:"
               " the open type has no alternatives, having no table constraint"
               " to take them from",
               defval->get_alt_type()->get_typename().c_str());
+            defval->set_valuetype(Value::V_ERROR);
           } else {
             defval->error("Type `%s' is not one of the alternatives of open"
               " type `%s'", defval->get_alt_type()->get_typename().c_str(),
               ot->get_fullname().c_str());
+            defval->set_valuetype(Value::V_ERROR);
           }
-          defval->set_valuetype(Value::V_ERROR);
         }
       }
       cf_type->chk_opentype_defaults();
@@ -5647,11 +5656,22 @@ bool Type::chk_this_value_Choice(Value *value, Common::Assignment *lhs,
           out_inout_par_allowed, implicit_omit, str_elem, class_member_init);
         return self_ref;
       }
-      value->error("Type `%s' is not one of the alternatives of open type"
-                   " `%s'", alt_type->get_typename().c_str(),
-                   get_fullname().c_str());
-      value->set_valuetype(Value::V_ERROR);
-      break;
+      if (opentype_extensible) {
+        /* The object set carries an extension marker, so objects it does not
+         * list may exist and this type may well be one of theirs.  Give the
+         * open type an alternative to hold the value: nothing selects it on
+         * the wire, where the alternative is chosen by the identifier of the
+         * governing component, and without it there is nowhere to put the
+         * value. */
+        add_opentype_alternative(alt_type, alt_id);
+      }
+      else {
+        value->error("Type `%s' is not one of the alternatives of open type"
+                     " `%s'", alt_type->get_typename().c_str(),
+                     get_fullname().c_str());
+        value->set_valuetype(Value::V_ERROR);
+        break;
+      }
     }
     value->resolve_opentype_alt(alt_id);
   }

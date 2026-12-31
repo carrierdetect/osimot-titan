@@ -834,6 +834,12 @@ namespace Asn {
     vector<OS_Element> *oses;
     Objects *objs;
     bool is_generated;
+    /** True if the object set was written with an extension marker.  X.682:
+     * the marker says other objects may exist, so a table constraint over such
+     * a set does not close the type it constrains. */
+    bool extensible;
+    /** Guards the walk in is_extensible() against a reference cycle. */
+    bool asking_extensible;
 
     OS_defn(const OS_defn& p);
   public:
@@ -843,6 +849,10 @@ namespace Asn {
     virtual ~OS_defn();
     virtual OS_defn* clone() const {return new OS_defn(*this);}
     void steal_oses(OS_defn *other_os);
+    void set_extensible() {extensible=true;}
+    /** True if this set carries an extension marker, or takes its objects from
+     * one that does. */
+    bool is_extensible();
     virtual OS_defn* get_refd_last(ReferenceChain *refch=0);
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);

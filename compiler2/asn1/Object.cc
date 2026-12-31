@@ -2306,13 +2306,15 @@ namespace Asn {
   // =================================
 
   OS_defn::OS_defn()
-    : ObjectSet(), block(0), objs(0), is_generated(false)
+    : ObjectSet(), block(0), objs(0), is_generated(false), extensible(false),
+      asking_extensible(false)
   {
     oses=new vector<OS_Element>();
   }
 
   OS_defn::OS_defn(Block *p_block)
-    : ObjectSet(), block(p_block), objs(0), is_generated(false)
+    : ObjectSet(), block(p_block), objs(0), is_generated(false),
+      extensible(false), asking_extensible(false)
   {
     if(!p_block)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
@@ -2320,7 +2322,8 @@ namespace Asn {
   }
 
   OS_defn::OS_defn(Objects *p_objs)
-    : ObjectSet(), block(0), objs(p_objs), is_generated(false)
+    : ObjectSet(), block(0), objs(p_objs), is_generated(false),
+      extensible(false), asking_extensible(false)
   {
     if(!p_objs)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
@@ -2328,7 +2331,8 @@ namespace Asn {
   }
 
   OS_defn::OS_defn(const OS_defn& p)
-    : ObjectSet(p), objs(0), is_generated(false)
+    : ObjectSet(p), objs(0), is_generated(false), extensible(p.extensible),
+      asking_extensible(false)
   {
     block=p.block?p.block->clone():0;
     oses=new vector<OS_Element>();
@@ -2352,7 +2356,32 @@ namespace Asn {
       FATAL_ERROR("Asn::OS_defn::steal_oses()");
     oses->replace(oses->size(), 0, other_os->oses);
     other_os->oses->clear();
+    if (other_os->extensible) extensible = true;
     delete other_os;
+  }
+
+  bool OS_defn::is_extensible()
+  {
+    if (extensible) return true;
+    if (asking_extensible) return false; // a cycle; reported elsewhere
+    if (block) parse_block();
+    asking_extensible = true;
+    bool ret = false;
+    for (size_t i = 0; i < oses->size(); i++) {
+      /* A set that takes its objects from an extensible one is itself open:
+       * `{{MTSBindExtensions}}', as X.411 passes it, is a set of one reference
+       * to a set whose marker is the one that matters. */
+      OS_refd *ose_refd = dynamic_cast<OS_refd*>((*oses)[i]);
+      if (ose_refd == NULL) continue;
+      OS_defn *refd_last = ose_refd->get_refd_last();
+      if (refd_last != NULL && refd_last != this &&
+          refd_last->is_extensible()) {
+        ret = true;
+        break;
+      }
+    }
+    asking_extensible = false;
+    return ret;
   }
 
   OS_defn* OS_defn::get_refd_last(ReferenceChain *refch)
@@ -2423,6 +2452,7 @@ namespace Asn {
 		delete oses;
 		oses=tmp->oses;
 		tmp->oses=new vector<OS_Element>();
+		if (tmp->extensible) extensible=true;
 		delete tmp;
     }else{
     	delete block; block=0;

@@ -369,6 +369,10 @@ namespace Common {
     bool raw_length_calculated;
     bool has_opentypes;
     bool opentype_outermost;
+    /** T_OPENTYPE: true if the table constraint that put the alternatives in
+     * took them from an object set with an extension marker, which leaves the
+     * open type open to a type no listed object supplies. */
+    bool opentype_extensible;
     bool code_generated;
     bool embed_values_possible;
     bool use_nil_possible;
@@ -1009,6 +1013,12 @@ namespace Common {
     bool get_has_opentypes() const {return has_opentypes;}
     void set_opentype_outermost() {opentype_outermost=true;}
     bool get_is_opentype_outermost() const {return opentype_outermost;}
+    void set_opentype_extensible() {opentype_extensible=true;}
+    bool get_is_opentype_extensible() const {return opentype_extensible;}
+    /** Adds one more alternative to an open type whose alternatives are
+     * already in, for a value that names a type no object supplies.  Only
+     * sound where the object set is extensible. */
+    void add_opentype_alternative(Type *p_alt_type, const Identifier& p_name);
     /** If \a value is an undef lowerid, then this member decides
      * whether it is a reference or a lowerid value (e.g., enum, named
      * number). */

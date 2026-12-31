@@ -658,6 +658,7 @@ namespace Common {
     raw_length_calculated = false;
     has_opentypes = false;
     opentype_outermost = false;
+    opentype_extensible = false;
     code_generated = false;
     embed_values_possible = false;
     use_nil_possible = false;
@@ -6714,6 +6715,29 @@ namespace Common {
       FATAL_ERROR("Type::get_comp_byName()");
       return 0;
     } // switch
+  }
+
+  void Type::add_opentype_alternative(Type *p_alt_type,
+                                     const Identifier& p_name)
+  {
+    if (typetype != T_OPENTYPE) FATAL_ERROR("Type::add_opentype_alternative()");
+    if (p_alt_type == NULL) FATAL_ERROR("NULL parameter");
+    /* The same shape TableConstraint::chk() builds an alternative in, and then
+     * the four things CompFieldMap::chk() would have done for it had it been
+     * there when the open type was checked.  The referenced type is borrowed,
+     * not owned, as it is there. */
+    Type *otype = new Type(T_REFDSPEC, p_alt_type);
+    otype->set_my_scope(get_my_scope());
+    otype->set_location(*p_alt_type);
+    CompField *cf = new CompField(p_name.clone(), otype);
+    cf->set_location(*p_alt_type);
+    add_comp(cf);
+    set_fullname(get_fullname());
+    otype->set_genname(get_genname_own(), p_name.get_name());
+    otype->set_parent_type(this);
+    otype->chk();
+    otype->chk_embedded(true, "embedded into another type");
+    if (otype->is_component_internal()) u.secho.component_internal = true;
   }
 
   void Type::add_comp(CompField *p_cf)
