@@ -662,6 +662,7 @@ namespace Common {
     has_opentypes = false;
     opentype_outermost = false;
     opentype_extensible = false;
+    opentype_constrained = false;
     oc_head = 0;
     oc_fieldpath = 0;
     code_generated = false;
@@ -4789,6 +4790,14 @@ namespace Common {
         t1->typetype == T_ANY_T || t2->typetype == T_ANY_T) {
       return true;
     }
+    /* An open type that no table constraint reached is ANY, and ANY is an
+     * octetstring: the value is the encoding itself.  See
+     * Type::is_unconstrained_opentype. */
+    if (t1->is_unconstrained_opentype() || t2->is_unconstrained_opentype()) {
+      typetype_t tt1 = t1->is_unconstrained_opentype() ? T_ANY : t1->typetype;
+      typetype_t tt2 = t2->is_unconstrained_opentype() ? T_ANY : t2->typetype;
+      return (tt1 == T_ANY || tt1 == T_OSTR) && (tt2 == T_ANY || tt2 == T_OSTR);
+    }
     bool is_type_comp;
     switch (t1->typetype) {
     // Unambiguous built-in types.
@@ -6762,6 +6771,12 @@ namespace Common {
     } // switch
   }
 
+  bool Type::is_unconstrained_opentype()
+  {
+    return typetype == T_OPENTYPE && !opentype_constrained
+      && !opentype_extensible && get_nof_comps() == 0;
+  }
+
   void Type::add_opentype_alternative(Type *p_alt_type,
                                      const Identifier& p_name)
   {
@@ -8303,6 +8318,13 @@ namespace Common {
       return string("OBJID");
     case T_ANY:
       return string("ASN_ANY");
+    case T_OPENTYPE:
+      /* With no table constraint there is nothing to say what the open type
+       * holds, so it is ANY: see Type::is_unconstrained_opentype.  X.226's
+       * `single-ASN1-type [0] ABSTRACT-SYNTAX.&Type' and X.228's
+       * `OPEN.&Type' are both written this way. */
+      if (t->is_unconstrained_opentype()) return string("ASN_ANY");
+      return t->get_genname_own(p_scope);
     case T_VERDICT:
       return string("VERDICTTYPE");
     case T_COMPONENT:

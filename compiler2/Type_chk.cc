@@ -4586,9 +4586,23 @@ bool Type::chk_this_value(Value *value, Common::Assignment *lhs, expected_value_
   case T_ANY:
     chk_this_value_Any(value);
     break;
+  case T_OPENTYPE:
+    if (is_unconstrained_opentype()
+        && value->get_valuetype() != Value::V_CHOICE
+        && value->get_valuetype() != Value::V_OPENTYPE) {
+      /* Nothing said what this open type holds, so it is ANY and its value is
+       * the encoding itself: see Type::is_unconstrained_opentype.  A value in
+       * the open type notation -- `Type : Value', which parses as V_CHOICE
+       * with an alternative type -- is left to the alternatives, because the
+       * table constraint that supplies them may not have been processed yet:
+       * component defaults are checked before it runs, which is how X.411 and
+       * X.420 write `DEFAULT NULL:NULL'. */
+      chk_this_value_Any(value);
+      break;
+    }
+    // no break
   case T_CHOICE_A:
   case T_CHOICE_T:
-  case T_OPENTYPE:
   case T_ANYTYPE:
     self_ref = chk_this_value_Choice(value, lhs, expected_value, omit_allowed,
       sub_chk, incomplete_allowed, out_inout_par_allowed, implicit_omit,
@@ -7748,9 +7762,19 @@ bool Type::chk_this_template(Template *t, namedbool incomplete_allowed,
   case T_ENUM_T:
     t_last->chk_this_template_Enum(t);
     break;
+  case T_OPENTYPE:
+    if (t_last->is_unconstrained_opentype()
+        && t->get_templatetype() != Ttcn::Template::NAMED_TEMPLATE_LIST) {
+      /* ANY: the value is the encoding itself.  See
+       * Type::is_unconstrained_opentype.  A template in the assignment
+       * notation is left to the alternatives, for the reason given in
+       * chk_this_value. */
+      t_last->chk_this_template_builtin(t);
+      break;
+    }
+    // no break
   case T_CHOICE_A:
   case T_CHOICE_T:
-  case T_OPENTYPE:
   case T_ANYTYPE:
     self_ref = t_last->chk_this_template_Choice(t, incomplete_allowed, allow_omit,
       allow_any_or_omit, sub_chk, out_inout_par_allowed, implicit_omit, class_member_init, allow_object_instance, lhs);

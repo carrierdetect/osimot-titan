@@ -374,6 +374,9 @@ namespace Common {
      * took them from an object set with an extension marker, which leaves the
      * open type open to a type no listed object supplies. */
     bool opentype_extensible;
+    /** T_OPENTYPE: true once a table constraint has had its say about this
+     * open type, whether or not that left it with any alternatives. */
+    bool opentype_constrained;
     /** For an open type or ObjectClassFieldType written with a
      * multi-component field name -- X.880's `OPERATION.&Errors.&ParameterType'
      * -- the class at the head of the reference and the whole path.  Both are
@@ -1044,6 +1047,13 @@ namespace Common {
     bool get_is_opentype_outermost() const {return opentype_outermost;}
     void set_opentype_extensible() {opentype_extensible=true;}
     bool get_is_opentype_extensible() const {return opentype_extensible;}
+    void set_opentype_constrained() {opentype_constrained=true;}
+    /** An open type that no table constraint ever reached: X.681 leaves it
+     *  open to any type at all, and nothing says which.  Generated as ASN.1's
+     *  ANY, which keeps the encoding whole; a union with no alternatives,
+     *  which is what it would otherwise be, can hold nothing and decodes
+     *  nothing. */
+    bool is_unconstrained_opentype();
     /** Records the head class and the whole field path; takes ownership of
      * p_path. */
     void set_oc_path(Asn::OC_defn *p_head, Asn::FieldName *p_path);

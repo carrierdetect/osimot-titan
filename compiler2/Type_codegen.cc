@@ -72,9 +72,15 @@ void Type::generate_code(output_struct *target)
     case T_ENUM_T:
       generate_code_Enum(target);
       break;
+    case T_OPENTYPE:
+      if (is_unconstrained_opentype()) {
+        /* ANY, not a union with no alternatives. */
+        generate_code_alias(target);
+        break;
+      }
+      // no break
     case T_CHOICE_A:
     case T_CHOICE_T:
-    case T_OPENTYPE:
     case T_ANYTYPE:
       generate_code_Choice(target);
       break;

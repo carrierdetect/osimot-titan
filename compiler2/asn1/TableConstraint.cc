@@ -292,6 +292,10 @@ namespace Asn {
         Type *t_ot=consdtype; // opentype
         DEBUG(1, "Adding alternatives to open type `%s'",
               t_ot->get_fullname().c_str());
+        /* Even if the object set turns out to hold nothing this open type is
+         * no longer an unconstrained one: something said what it may hold. */
+        if(t_ot->get_typetype()==Type::T_OPENTYPE)
+          t_ot->set_opentype_constrained();
         if (os->get_refd_last()->is_extensible()) {
           /* X.682: the extension marker says the object set may hold objects
            * that are not listed, so the alternatives below are not all the
