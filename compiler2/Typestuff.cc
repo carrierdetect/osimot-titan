@@ -1122,19 +1122,30 @@ namespace Common {
     cts=new CTs;
     size_t n_comps=t->get_nof_root_comps();
     for(size_t i=0; i<n_comps; i++) {
-      CompField *cf=t->get_root_comp_byIndex(i)->clone();
+      CompField *orig_cf=t->get_root_comp_byIndex(i);
+      CompField *cf=orig_cf->clone();
       cf->get_type()->cut_auto_tags();
       cf->set_location(*this);
-      cts->add_ct(new CT_reg(cf));
+      CT_reg *ct=new CT_reg(cf);
+      /* X.680 24.4: COMPONENTS OF copies the components of the referenced type,
+       * and the types of those components are whatever they are where that type
+       * is defined.  Giving the copies the scope of the COMPONENTS OF reference
+       * instead resolves their references in the module doing the copying, which
+       * then has to import every name the copied components mention -- X.411's
+       * MTSAbstractService88 does `COMPONENTS OF Controls' and imports Controls
+       * alone, as it is entitled to.
+       *
+       * Each copy keeps the scope of the component it was copied from, not the
+       * referenced type's own scope: where that type reached a component
+       * through a COMPONENTS OF of its own, the component was defined in a
+       * third module and belongs to that one still.  X.501's
+       * DSAOperationalAttributeTypes writes `COMPONENTS OF SupplierOrConsumer'
+       * over its own `COMPONENTS OF AccessPoint', and AccessPoint comes from
+       * X.518. */
+      Scope *orig_scope=orig_cf->get_type()->get_my_scope();
+      ct->set_my_scope(orig_scope ? orig_scope : t->get_my_scope());
+      cts->add_ct(ct);
     }
-    /* X.680 24.4: COMPONENTS OF copies the components of the referenced type,
-     * and the types of those components are whatever they are where that type
-     * is defined.  Giving the copies the scope of the COMPONENTS OF reference
-     * instead resolves their references in the module doing the copying, which
-     * then has to import every name the copied components mention -- X.411's
-     * MTSAbstractService88 does `COMPONENTS OF Controls' and imports Controls
-     * alone, as it is entitled to. */
-    cts->set_my_scope(t->get_my_scope());
     cts->set_fullname(get_fullname());
     tr_compsof_ready=true;
     // compsoftype must not be deleted because the above t->get_type_refd()
