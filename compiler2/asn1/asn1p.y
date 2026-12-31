@@ -523,7 +523,7 @@ void yynote(const char *s)
 %type <ref> RefdUpper RefdLower RefdLower_reg
   Dflt_RefdLower Dflt_RefdLower_reg
 %type <fieldspec> FieldSpec TypeFieldSpec FixedTypeValueFieldSpec
-  UndefFieldSpec
+  UndefFieldSpec ValueSetFieldSpec
 %type <fieldspecs> FieldSpecList
 %type <block> Dflt_Block
 %type <id> Dflt_LowerId
@@ -3145,6 +3145,7 @@ FieldSpecList:
 FieldSpec:
   TypeFieldSpec {$$=$1;}
 | FixedTypeValueFieldSpec {$$=$1;}
+| ValueSetFieldSpec {$$=$1;}
 /*
 | VariableTypeValueFieldSpec {$$=$1;}
 | FixedTypeValueSetFieldSpec {$$=$1;}
@@ -3448,6 +3449,91 @@ FixedTypeValueFieldSpec:
     Type *t=new Type(Type::T_REFD, fo);
     t->set_location(asn1_infile, @2.first_line);
     $$=new FieldSpec_V_FT($1, t, $5, false, $6);
+  }
+;
+
+/* X.681 clause 9.6, FixedTypeValueSetFieldSpec, for the governor shapes that
+ * UndefFieldSpec cannot carry.  `&Upper <reference>' stays with UndefFieldSpec,
+ * where only the semantic analyser can tell a class from a type; the forms
+ * below are unambiguously types, so the field spec is built here.
+ * SimplUpper_FromObjs is written out in its parts for the same reason
+ * FixedTypeValueFieldSpec writes it out: `&Upper SimplDefdUpper' is already an
+ * UndefFieldSpec, and the parser must not have to decide before it sees the dot. */
+ValueSetFieldSpec:
+/* governor is a built-in, constrained or tagged type */
+  TOK_ampUpperIdentifier Type_reg
+  {$$=new FieldSpec_VS_FT($1, $2, false, 0);}
+| TOK_ampUpperIdentifier Type_reg KW_OPTIONAL
+  {$$=new FieldSpec_VS_FT($1, $2, true, 0);}
+| TOK_ampUpperIdentifier Type_reg Dflt_Block
+  {$$=new FieldSpec_VS_FT($1, $2, false, $3);}
+/* governor is an ObjectClassFieldType: SimplUpper_FromObjs, written out */
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameLower
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, 0);
+  }
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameLower KW_OPTIONAL
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, true, 0);
+  }
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameLower Dflt_Block
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, $5);
+  }
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameUpper
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, 0);
+  }
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameUpper KW_OPTIONAL
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, true, 0);
+  }
+| TOK_ampUpperIdentifier SimplDefdUpper "." FieldNameUpper Dflt_Block
+  {
+    FromObj *fo=new FromObj($2, $4);
+    fo->set_location(asn1_infile, @2.first_line);
+    Type *t=new Type(Type::T_REFD, fo);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, $5);
+  }
+/* governor is a parameterised ObjectClassFieldType */
+| TOK_ampUpperIdentifier PardUpper_FromObjs
+  {
+    Type *t=new Type(Type::T_REFD, $2);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, 0);
+  }
+| TOK_ampUpperIdentifier PardUpper_FromObjs KW_OPTIONAL
+  {
+    Type *t=new Type(Type::T_REFD, $2);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, true, 0);
+  }
+| TOK_ampUpperIdentifier PardUpper_FromObjs Dflt_Block
+  {
+    Type *t=new Type(Type::T_REFD, $2);
+    t->set_location(asn1_infile, @2.first_line);
+    $$=new FieldSpec_VS_FT($1, t, false, $3);
   }
 ;
 

@@ -775,6 +775,7 @@ namespace Asn {
     : FieldSpec(p)
   {
     fixtype=p.fixtype->clone();
+    pristine=0;
     block_defvalueset=p.block_defvalueset?p.block_defvalueset->clone():0;
     defvalueset=0;
   }
@@ -783,7 +784,8 @@ namespace Asn {
                                    bool p_is_optional,
                                    Block *p_block_defvalueset)
     : FieldSpec(FS_VS_FT, p_id, p_is_optional),
-      fixtype(p_fixtype), block_defvalueset(p_block_defvalueset),
+      fixtype(p_fixtype), pristine(0),
+      block_defvalueset(p_block_defvalueset),
       defvalueset(0)
   {
     if(!p_fixtype)
@@ -794,6 +796,7 @@ namespace Asn {
   FieldSpec_VS_FT::~FieldSpec_VS_FT()
   {
     delete fixtype;
+    delete pristine;
     delete block_defvalueset;
     delete defvalueset;
   }
@@ -819,6 +822,14 @@ namespace Asn {
   {
     if(checked) return;
     checked=true;
+    /* A copy taken BEFORE the governor is checked.  A setting needs a type it
+     * can constrain and check; a copy taken afterwards carries
+     * Setting::checked, so its chk() returns before the constraint is looked
+     * at.  Where the governor is written as a reference FieldSetting_VS
+     * rebuilds it from that reference, which is impossible when the governor
+     * is a built-in type written out in the class, so keep one pristine
+     * copy here. */
+    pristine=fixtype->clone();
     fixtype->set_genname(my_oc->get_genname_own(), id->get_name());
     fixtype->chk();
     if(block_defvalueset) {
@@ -1548,12 +1559,14 @@ namespace Asn {
     Type *gov=t_fspec->get_type();
     Reference *gov_ref=
       (gov->get_typetype()==Type::T_REFD) ? gov->get_Reference() : 0;
-    if(!gov_ref) {
+    Type *gov_pristine=t_fspec->get_pristine();
+    if(!gov_ref && !gov_pristine) {
       error("Cannot resolve the governing type of this value set");
       return; /* the placeholder from the constructor stands */
     }
     delete setting;
-    setting=new Type(Type::T_REFD, gov_ref->clone());
+    setting=gov_ref ? new Type(Type::T_REFD, gov_ref->clone())
+                    : gov_pristine->clone();
     setting->set_ownertype(Type::OT_FIELDSETTING, this);
     setting->set_fullname(get_fullname());
     /* The GOVERNING TYPE is written in the object class's module and must

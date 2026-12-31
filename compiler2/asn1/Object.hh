@@ -270,6 +270,7 @@ namespace Asn {
   class FieldSpec_VS_FT : public FieldSpec {
   private:
     Type *fixtype; /**< the governing type */
+    Type *pristine; /**< unchecked copy of the governor, for settings */
     Block *block_defvalueset; /**< DEFAULT value set, unparsed */
     Type *defvalueset; /**< DEFAULT value set, built by chk() */
 
@@ -285,6 +286,7 @@ namespace Asn {
     virtual bool has_default() {return block_defvalueset!=0;}
     virtual Setting* get_default();
     Type* get_type() {return fixtype;}
+    Type* get_pristine() {return pristine;}
     virtual void chk();
     virtual void generate_code(output_struct *target);
   };
