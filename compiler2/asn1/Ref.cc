@@ -32,7 +32,7 @@ namespace Asn {
 
   Ref_pard::Ref_pard(Ref_defd_simple *p_refds, Block *p_block)
     : Ref_defd(), ref_parass(p_refds), block(p_block),
-      refd_ass_is_not_pard(false), asss(0), ref_ds(0)
+      refd_ass_is_not_pard(false), asss(0), ref_ds(0), my_type(0)
   {
     if (!p_refds || !p_block)
       FATAL_ERROR("NULL parameter: Asn::Ref_pard::Ref_pard()");
@@ -40,7 +40,7 @@ namespace Asn {
 
   Ref_pard::Ref_pard(const Ref_pard& p)
     : Ref_defd(p), refd_ass_is_not_pard(p.refd_ass_is_not_pard),
-      asss(0), ref_ds(0)
+      asss(0), ref_ds(0), my_type(0)
   {
     ref_parass = p.ref_parass->clone();
     block=p.block?p.block->clone():0;
@@ -179,6 +179,31 @@ namespace Asn {
         // substitution of missing parameters (for error recovery)
         if(!tmp_ass) tmp_ass=new Ass_Error(tmp_id.clone(), 0);
         tmp_ass->set_location(*this);
+        /* An actual parameter was written at the reference, not at the
+         * definition, so whatever in it looks outwards -- a component relation
+         * constraint's @-notation first of all -- must look at the type the
+         * reference is written in, and not at the parameterised type's own
+         * surroundings.  X.420's PKCS7 writes
+         *
+         *   EncryptedContentInfo ::= SEQUENCE {
+         *     contentType       PKCS7-CONTENT-TYPE.&id({PKCS7ContentTable}),
+         *     ...
+         *     encryptedContent
+         *       [0] ENCRYPTED{PKCS7-CONTENT-TYPE.&Type(
+         *                       {PKCS7ContentTable}{@.contentType})} OPTIONAL}
+         *
+         * where `@.contentType' is a component of the SEQUENCE that holds the
+         * component the reference is written in.  Nothing inside ENCRYPTED's
+         * own definition can see it, and the parameter's type is the root of
+         * an assignment of its own, so the search for a textually enclosing
+         * SEQUENCE or SET used to run out at once and report that the parent
+         * type could not be determined.  Giving the parameter the type that
+         * holds the reference as its parent puts the search back where X.682
+         * 10.7 says the @-notation is written. */
+        if(my_type) {
+          Ass_T *tmp_ass_t=dynamic_cast<Ass_T*>(tmp_ass);
+          if(tmp_ass_t) tmp_ass_t->set_right_pard_parent_type(my_type);
+        }
         asss->add_ass(tmp_ass);
       } // for i
 

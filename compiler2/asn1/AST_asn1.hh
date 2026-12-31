@@ -556,6 +556,9 @@ namespace Asn {
     virtual void set_right_scope(Scope *p_scope);
     virtual Setting* get_Setting() {return get_Type();}
     virtual Type* get_Type();
+    /** Records where the type on the right was written, without checking it:
+     *  get_Type() checks, and this has to be known before that check. */
+    void set_right_pard_parent_type(Common::Type *p_parent_type);
     virtual void chk();
     virtual void generate_code(output_struct *target, bool clean_up = false);
     virtual void generate_code(CodeGenHelper& cgh);

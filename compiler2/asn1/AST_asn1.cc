@@ -1722,6 +1722,11 @@ namespace Asn {
     right->set_my_scope(p_scope);
   }
 
+  void Ass_T::set_right_pard_parent_type(Common::Type *p_parent_type)
+  {
+    if(right) right->set_pard_parent_type(p_parent_type);
+  }
+
   Type* Ass_T::get_Type()
   {
     if(ass_pard) {

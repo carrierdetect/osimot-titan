@@ -44,6 +44,10 @@ namespace Asn {
     bool refd_ass_is_not_pard;
     Assignments *asss;
     Ref_defd_simple *ref_ds; /**< name of the instantiated stuff */
+    /** The type this reference is written in, or 0.  Set by the T_REFD
+     *  constructor; its parent type is read when the reference is
+     *  instantiated, which is late enough for that parent to be known. */
+    Common::Type *my_type;
 
     Ref_pard(const Ref_pard& p);
   public:
@@ -53,6 +57,7 @@ namespace Asn {
     virtual Ref_pard *clone() const;
     virtual void set_fullname(const string& p_fullname);
     virtual void set_my_scope(Scope *p_scope);
+    virtual void set_my_type(Common::Type *p_my_type) {my_type=p_my_type;}
     virtual bool get_is_erroneous();
     virtual string get_dispname();
     /** Instantiates the reference. */

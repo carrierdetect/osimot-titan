@@ -556,6 +556,7 @@ namespace Common {
       break;
     case T_REFD:
       u.ref.ref=p.u.ref.ref->clone();
+      u.ref.ref->set_my_type(this);
       u.ref.type_refd=0;
       u.ref.component_internal = false;
       break;
@@ -669,6 +670,7 @@ namespace Common {
     use_order_possible = false;
     raw_length = -1;
     parent_type = 0;
+    pard_parent_type = 0;
     tags = 0;
     constraints = 0;
     w_attrib_path = 0;
@@ -1154,6 +1156,7 @@ namespace Common {
     if (p_tt != T_REFD || !p_ref) FATAL_ERROR("Type::Type()");
     init();
     u.ref.ref=p_ref;
+    p_ref->set_my_type(this);
     u.ref.type_refd=0;
     u.ref.component_internal = false;
   }

@@ -389,6 +389,8 @@ namespace Common {
     bool use_order_possible;
     int raw_length;
     Type *parent_type;
+    /** @see set_pard_parent_type() */
+    Type *pard_parent_type;
     Tags *tags;
     Constraints *constraints;
     /// The type's attributes (with context)
@@ -1024,6 +1026,18 @@ namespace Common {
   public:
     void set_parent_type(Type *p_parent_type) {parent_type=p_parent_type;}
     Type* get_parent_type() const {return parent_type;}
+    /** Where an actual parameter was written: the type holding the
+     *  parameterised reference.  Deliberately not parent_type -- a type with a
+     *  parent is not a root for chk_table_constraints(), and an actual
+     *  parameter is the root of an assignment of its own and has to stay one,
+     *  or its own table constraint is never checked at all. */
+    void set_pard_parent_type(Type *p_type) {pard_parent_type=p_type;}
+    Type* get_pard_parent_type() const {return pard_parent_type;}
+    /** The enclosing type for the purpose of a component relation
+     *  constraint's @-notation: the structural parent where there is one, and
+     *  otherwise the type the actual parameter was written in. */
+    Type* get_textual_parent_type() const
+      {return parent_type ? parent_type : pard_parent_type;}
     void set_has_opentypes() {has_opentypes=true;}
     bool get_has_opentypes() const {return has_opentypes;}
     void set_opentype_outermost() {opentype_outermost=true;}

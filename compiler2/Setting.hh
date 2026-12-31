@@ -698,6 +698,13 @@ public:
     virtual string get_dispname() =0;
     virtual void set_my_scope(Scope *p_scope);
     Scope *get_my_scope() const { return my_scope; }
+    /** Tells the reference which type holds it, as the T_REFD constructor
+     *  tells a port type body.  Only a parameterised ASN.1 reference does
+     *  anything with it: instantiating one has to know where the reference was
+     *  written, because that is where its actual parameters were written too.
+     *  The type is recorded, not read, at construction time -- what the
+     *  instantiation wants from it is the parent type, and that is set later. */
+    virtual void set_my_type(Type *) {}
     virtual bool get_is_erroneous();
     /** Returns the referenced stuff. Returns NULL if the referenced
      *  stuff does not exists. */

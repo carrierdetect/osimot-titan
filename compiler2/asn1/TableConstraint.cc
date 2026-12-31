@@ -162,13 +162,45 @@ namespace Asn {
       os->chk();
       if(ans) {
         // componentrelationconstraint...
+        /* An actual parameter is the root of an assignment of its own, so the
+         * climb towards an enclosing SEQUENCE or SET has to leave it through
+         * the type that holds the parameterised reference -- that is what
+         * get_textual_parent_type() is for.  It is only sound where the
+         * parameterised type puts nothing structural around the parameter.
+         * X.420's
+         *
+         *   ENCRYPTED{ToBeEnciphered} ::= OCTET STRING
+         *     (CONSTRAINED BY {-- ... -- ToBeEnciphered})
+         *
+         * mentions its parameter in a user-defined constraint and nowhere
+         * else, so the open type stays where it was written and PKCS7's
+         * `{PKCS7ContentTable}{@.contentType}' means what it says.  A
+         * SEQUENCE-shaped wrapper holds the parameter one level deeper, where
+         * X.683's substitution would want one more dot -- and, more to the
+         * point, no code is generated to descend into an instance looking for
+         * an open type, so accepting it would leave the open type undecoded
+         * with nothing said.  Refuse it instead, and say which it is. */
+        if(!my_type->get_parent_type() && my_type->get_pard_parent_type()) {
+          Type *inst=my_type->get_pard_parent_type()->get_type_refd_last();
+          Type::typetype_t it=inst?inst->get_typetype():Type::T_UNDEF;
+          if(inst && (inst->is_secho() || it==Type::T_SEQOF || it==Type::T_SETOF
+                      || it==Type::T_SEQ_T || it==Type::T_SET_T
+                      || it==Type::T_CHOICE_T)) {
+            my_type->error("Invalid use of ComponentRelationConstraint:"
+                           " the parameterized type `%s' puts the parameter"
+                           " inside a constructed type, so the components the"
+                           " @-notation names are not where it is written",
+                           inst->get_fullname().c_str());
+            return;
+          }
+        }
         // search for the outermost textually enclosing seq, set or choice
         Type *outermostparent=0;
         Type *t_type=my_type;
         do {
           if(t_type->is_secho())
             outermostparent=t_type;
-        } while((t_type=t_type->get_parent_type()));
+        } while((t_type=t_type->get_textual_parent_type()));
         if(!outermostparent) {
           my_type->error("Invalid use of ComponentRelationConstraint"
                          " (cannot determine parent type)");
@@ -178,7 +210,7 @@ namespace Asn {
         // set has_opentypes for enclosing types
         t_type=my_type;
         do {
-          t_type=t_type->get_parent_type();
+          t_type=t_type->get_textual_parent_type();
           t_type->set_has_opentypes();
         } while(t_type!=outermostparent);
         // checking of atnotations
@@ -190,7 +222,7 @@ namespace Asn {
             // start at the innermost textually enclosing SEQ or SET
             parent=my_type;
             do {
-              parent = parent->get_parent_type();
+              parent = parent->get_textual_parent_type();
               if (parent->get_typetype() == Common::Type::T_SEQ_A ||
                   parent->get_typetype() == Common::Type::T_SET_A) {
                 break;
@@ -201,7 +233,7 @@ namespace Asn {
             } while (parent != outermostparent);
             // ... then move up one level in the structure hierarchy for each "." after "@."
             for(int level=an->get_levels(); level>1; level--) {
-              parent=parent->get_parent_type();
+              parent=parent->get_textual_parent_type();
               if(!parent) {
                 my_type->error("Too many dots. This component has only"
                                " %d parents.", an->get_levels()-level);
