@@ -606,6 +606,11 @@ namespace Common {
          EnumItems *p_eis1, bool p_ellipsis, EnumItems *p_eis2);
     /// Construct a TTCN3 sequence, set or choice
     Type(typetype_t p_tt, CompFieldMap *p_cfm);
+    /** Construct an ASN.1 sequence, set or choice from components that are
+     * already built, where the other ASN.1 constructor takes a Block to be
+     * parsed on demand.  For notation with no source text of its own to
+     * tokenise: the X.681 Annex C.1 expansion of INSTANCE OF. */
+    Type(typetype_t p_tt, CTs_EE_CTs *p_ctss);
     /** Construct a type with an embedded type: a record-of, set-of,
     * or a special reference (involved in: ASN.1 table constraint,
     * TTCN3 (ext)const definition, module parameter, variable instance) */

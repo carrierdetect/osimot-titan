@@ -1007,6 +1007,33 @@ namespace Common {
     } // switch
   }
 
+  Type::Type(typetype_t p_tt, CTs_EE_CTs *p_ctss)
+    : Governor(S_T), typetype(p_tt)
+  {
+    if (!p_ctss) FATAL_ERROR("NULL parameter");
+    init();
+    switch(p_tt) {
+    case T_SEQ_A:
+    case T_SET_A:
+      u.secho.tr_compsof_ready=false;
+      // no break
+    case T_CHOICE_A:
+      u.secho.cfm = 0;
+      u.secho.block = 0;
+      u.secho.ctss = p_ctss;
+      u.secho.field_by_name = 0;
+      u.secho.component_internal = false;
+      u.secho.has_single_charenc = false;
+      // the rest of what parse_block_Se() would have done: the full name and
+      // the scope arrive later, through set_fullname() and set_my_scope(),
+      // both of which pass them on to ctss.
+      p_ctss->set_my_type(this);
+      break;
+    default:
+      FATAL_ERROR("Type::Type()");
+    } // switch
+  }
+
   Type::Type(typetype_t p_tt,
              EnumItems *p_eis1, bool p_ellipsis, EnumItems *p_eis2)
     : Governor(S_T), typetype(p_tt)

@@ -100,6 +100,60 @@ void yynote(const char *s)
   loc.note("%s", s);
 }
 
+/** X.681 Annex C.1: `INSTANCE OF Class' stands for the sequence
+
+      SEQUENCE {
+        type-id  Class.&id,
+        value    [0] EXPLICIT Class.&Type
+      }
+
+ * which is what this builds.  Annex C.2 requires Class to hold an &id and a
+ * &Type field -- TYPE-IDENTIFIER, or a class of that shape -- and a class
+ * holding neither fails the ordinary field lookup with `no field with name
+ * ...', which is the diagnosis to want in any case.
+ *
+ * It is built as an AST rather than as tokens for a Block because there is no
+ * source text left to tokenise: the class reference is already parsed, and
+ * writing it back out as tokens would mean re-serialising a reference.
+ *
+ * The tag is EXPLICIT, as the standard writes it.  The component it tags is an
+ * open type, and a tag on an open type is explicit whatever the module's
+ * tagging default says, so this is the same encoding in all three
+ * environments -- which is the point of the construct. */
+static Common::Type *instance_of_type(Asn::Ref_defd *p_class, int p_line)
+{
+  FieldName *fn_id=new FieldName();
+  fn_id->add_field(new Identifier(Identifier::ID_ASN, string("&id")));
+  FromObj *fo_id=new FromObj(p_class, fn_id);
+  fo_id->set_location(asn1_infile, p_line);
+  Type *t_id=new Type(Type::T_REFD, fo_id);
+  t_id->set_location(asn1_infile, p_line);
+  CompField *cf_id=new CompField
+    (new Identifier(Identifier::ID_ASN, string("type-id")), t_id);
+  cf_id->set_location(asn1_infile, p_line);
+
+  FieldName *fn_type=new FieldName();
+  fn_type->add_field(new Identifier(Identifier::ID_ASN, string("&Type")));
+  FromObj *fo_type=new FromObj(p_class->clone(), fn_type);
+  fo_type->set_location(asn1_infile, p_line);
+  Type *t_value=new Type(Type::T_REFD, fo_type);
+  t_value->set_location(asn1_infile, p_line);
+  Tag *tag=new Tag(Tag::TAG_EXPLICIT, Tag::TAG_CONTEXT, (Int)0);
+  tag->set_location(asn1_infile, p_line);
+  t_value->add_tag(tag);
+  CompField *cf_value=new CompField
+    (new Identifier(Identifier::ID_ASN, string("value")), t_value);
+  cf_value->set_location(asn1_infile, p_line);
+
+  CTs *cts=new CTs();
+  cts->add_ct(new CT_reg(cf_id));
+  cts->add_ct(new CT_reg(cf_value));
+  CTs_EE_CTs *ctss=new CTs_EE_CTs(cts, 0, 0);
+  Type *t_seq=new Type(Type::T_SEQ_A, ctss);
+  t_seq->set_location(asn1_infile, p_line);
+  return t_seq;
+}
+
 #endif /* YYBISON */
 %}
 
@@ -442,7 +496,7 @@ void yynote(const char *s)
 %type <excSpec> ExceptionIdentification ExceptionSpec
 %type <extAndExc> ExtensionAndException
 %type <type> ChoiceType SelectionType SelectionTypeType
-%type <type> SequenceType SetType
+%type <type> SequenceType SetType InstanceOfType
 %type <type> SequenceOfType SetOfType
 %type <enumitem> EnumerationItem
 %type <enumitems> Enumeration
@@ -1379,8 +1433,8 @@ BuiltinType_reg:
 | ExternalType {$$=$1;}
 | AnyType {$$=$1;}
 | UsefulType {$$=$1;}
+| InstanceOfType {$$=$1;}
   /*
-| InstanceOfType
 | ObjectClassFieldType
   */
 ;
@@ -1725,6 +1779,18 @@ SequenceType:
 SequenceType:
   KW_SEQUENCE TOK_Block
   {$$=new Type(Type::T_SEQ_A, $2);}
+;
+
+/* X.681 Annex C.1.  TYPE-IDENTIFIER needs no alternative of its own: both it
+ * and KW_TYPE_IDENTIFIER are commented out in the lexer, so it arrives as an
+ * ordinary upper identifier, and the class of that name is defined in the
+ * <internal> module, which Assignments::get_local_ass_byId() falls back to from
+ * any module. */
+InstanceOfType:
+  KW_INSTANCE KW_OF SimplDefdUpper
+  {
+    $$=instance_of_type($3, @1.first_line);
+  }
 ;
 
 ExtensionAndException:
