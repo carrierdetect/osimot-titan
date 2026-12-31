@@ -1,3 +1,44 @@
+# osimot-titan
+
+An unofficial fork of Eclipse Titan [titan.core](https://gitlab.eclipse.org/eclipse/titan/titan.core),
+branched at tag **11.2.1** (`72277bcc`, 5 August 2026). Not an Eclipse Foundation
+artefact, and not endorsed by or affiliated with the Titan project. Upstream history
+and release tags are present; upstream's own README follows below unchanged.
+
+It exists so that the [osimot](https://github.com/carrierdetect/osimot) OSI conformance
+suite can build an ASN.1 compiler that accepts published ITU text, rather than narrowing
+the text to suit the compiler. `main` is 11.2.1 plus the commits listed here. This is a
+working and build tree; patches for submission upstream are prepared separately.
+
+## What is changed
+
+- **X.681 clause 9.6 FixedTypeValueSetFieldSpec**, which Titan has never implemented:
+  `&InvokePriority Priority OPTIONAL` (X.880, CMIP), `&AdditionalASEs OBJECT IDENTIFIER
+  OPTIONAL` (Q.775, X.501, X.894), `&Rules MATCHING-RULE.&id` (X.501, 1997 to 2019).
+- **A null dereference in `OS_refd::get_refd()`**, where the equivalent object path
+  already guarded the identical call. Unreachable until something could produce a value
+  set field; with a producer, Titan's own test corpus segfaults.
+
+Measured on clean builds, stock 11.2.1 against this tree, over pristine ITU modules with
+no module patch applied: ROSE 1994 3 errors to 0, RTSE+ROSE 3 to 0, CMIP 75 to 0, the
+X.500 1997 closure 13 to 11. A sweep of 281 vendored editions improves 5 and regresses
+none; Titan's own `regression_test`, 357 modules, has no crashes and no valid module
+changed. A wrong-typed setting is still refused.
+
+What remains unfixed -- `INSTANCE OF`, variable-type field specs, and a `FATAL_ERROR`
+that stops a complete X.400 plus X.500 closure in both stock and patched builds -- is in
+the [issues](../../issues).
+
+## Building the compiler
+
+    make -C common && make -C compiler2    # common first: compiler2 needs pattern_p.hh
+
+`compiler2/compiler` is the ASN.1/TTCN-3 compiler. Note that upstream's makefiles carry
+no header dependency rules, so `make clean` is required after changing any `.hh` --
+incremental builds silently relink stale objects.
+
+---
+
 # titan.core
 
 TTCN-3 is a standardized, modular language specifically designed for testing.
