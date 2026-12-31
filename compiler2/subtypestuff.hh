@@ -23,6 +23,7 @@
 #include "Real.hh"
 #include "ustring.hh"
 #include "Setting.hh"
+#include "CompilerError.hh" // Error_Context::get_error_count()
 #include "../common/ttcn3float.hh"
 
 namespace Ttcn {
@@ -2108,7 +2109,17 @@ void StringSubtypeTreeElement<STRINGTYPE,CHARLIMITTYPE>::evaluate()
         } break;
         case CT_ALPHABET: {
           bool char_ctx = u.op.a->u.cs.a.char_context;
-          if (u.op.b->u.cs.a.char_context!=char_ctx) FATAL_ERROR("StringSubtypeTreeElement::evaluate()");
+          if (u.op.b->u.cs.a.char_context!=char_ctx) {
+            /* One side of the alphabet constraint is in character context and
+             * the other is not.  On valid input the two always agree, and this
+             * stays an assertion for it; after an error has been reported the
+             * operands can be anything, and evaluate() is documented to leave
+             * a tree it cannot reduce alone -- X.680's own
+             * ASN1-CHARACTER-MODULE reaches here once its tuple-form value has
+             * been rejected. */
+            if (Common::Error_Context::get_error_count() > 0) return;
+            FATAL_ERROR("StringSubtypeTreeElement::evaluate()");
+          }
           if (char_ctx || (elementtype==ET_INTERSECTION)) {
             RangeListConstraint<CHARLIMITTYPE>* rva = new RangeListConstraint<CHARLIMITTYPE>;
             switch (elementtype) {
