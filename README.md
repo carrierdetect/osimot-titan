@@ -17,16 +17,29 @@ working and build tree; patches for submission upstream are prepared separately.
 - **A null dereference in `OS_refd::get_refd()`**, where the equivalent object path
   already guarded the identical call. Unreachable until something could produce a value
   set field; with a producer, Titan's own test corpus segfaults.
+- **Component naming order in `CTs_EE_CTs::chk()`**: components were named one at a time
+  and each checked straight away, so a reference chain that comes back into a later
+  component of the same type -- X.501's `AttributeTypeAndDistinguishedValue` through
+  `SupportedAttributes` -- found it nameless and aborted with `genname is not set`.
+  Every X.500 edition aborted on this.
+- **Four unimplemented clones**, `CT_reg`, `ExtAndExc`, `ExtAdds` and `ExtAddGrp`, each
+  a `FATAL_ERROR`. `COMPONENTS OF` clones the components of the type it expands, so a
+  component whose type is an inline SEQUENCE aborted the compiler, in 8.2.0 as in
+  11.2.1. Twelve lines of ASN.1 reproduce it.
 
 Measured on clean builds, stock 11.2.1 against this tree, over pristine ITU modules with
 no module patch applied: ROSE 1994 3 errors to 0, RTSE+ROSE 3 to 0, CMIP 75 to 0, the
 X.500 1997 closure 13 to 11. A sweep of 281 vendored editions improves 5 and regresses
-none; Titan's own `regression_test`, 357 modules, has no crashes and no valid module
-changed. A wrong-typed setting is still refused.
+none, and its `FATAL_ERROR` aborts fall from 40 to 31, every one of the nine from an
+edition that now runs to the end. An X.500 1997 closure of 43 modules aborted in 8.2.0,
+in stock 11.2.1 and in this tree before these fixes, and now completes. Titan's own
+`regression_test`, 357 modules, is identical: 114 errors, 0 crashes. Generated code for
+X.880 ROSE is byte-identical apart from the version banner. A wrong-typed setting is
+still refused.
 
-What remains unfixed -- `INSTANCE OF`, variable-type field specs, and a `FATAL_ERROR`
-that stops a complete X.400 plus X.500 closure in both stock and patched builds -- is in
-the [issues](../../issues).
+What remains unfixed -- `INSTANCE OF`, variable-type field specs, and the aborts that now
+lead the corpus, `map::add(): key already exists` in 29 editions among them -- is in the
+[issues](../../issues).
 
 ## Building the compiler
 
