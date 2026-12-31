@@ -202,12 +202,30 @@ namespace Asn {
     asss->set_scope_name(new_ass_dispname);
     asss->set_fullname(get_fullname() + "." + ref_parass->get_dispname() +
       "{}");
-    asss->chk();
 
+    /* The instance is given its scope -- the parameters, whose own parent is
+     * the module the parameterised assignment was written in -- before anything
+     * is checked, and not after.
+     *
+     * my_mod->add_ass() above has just set the instance's scope to the module
+     * doing the instantiating, because that is what adding an assignment to a
+     * module does.  Left that way until after asss->chk(), the instance is
+     * reachable by name, in the wrong scope, throughout the checking of the
+     * actual parameters -- and a recursive type reaches it there.  X.511's
+     * `ListResult ::= OPTIONALLY-PROTECTED{ListResultData}' does: checking the
+     * parameter descends into ListResultData, which holds `SET OF ListResult',
+     * which is this same reference, which now returns ref_ds (set above) and
+     * resolves to the half-built instance.  Checking it then is checking the
+     * body of a type defined in X.501 with X.511's scope, so every name in it
+     * that belongs to the other module -- the formal parameters first of all --
+     * is reported missing, and the `checked' flag makes those errors
+     * permanent. */
     new_ass->set_fullname(my_mod->get_fullname() + "." + new_ass_dispname);
     new_ass->set_my_scope(asss);
     new_ass->set_location(*this);
     new_ass->set_dontgen();
+
+    asss->chk();
     new_ass->chk();
 
     if (Common::Assignment::A_TYPE == new_ass->get_asstype()) {
