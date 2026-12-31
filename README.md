@@ -11,50 +11,66 @@ working and build tree; patches for submission upstream are prepared separately.
 
 ## What is changed
 
-- **X.681 clause 9.6 FixedTypeValueSetFieldSpec**, which Titan has never implemented:
-  `&InvokePriority Priority OPTIONAL` (X.880, CMIP), `&AdditionalASEs OBJECT IDENTIFIER
-  OPTIONAL` (Q.775, X.501, X.894), `&Rules MATCHING-RULE.&id` (X.501, 1997 to 2019).
-- **A null dereference in `OS_refd::get_refd()`**, where the equivalent object path
-  already guarded the identical call. Unreachable until something could produce a value
-  set field; with a producer, Titan's own test corpus segfaults.
-- **Component naming order in `CTs_EE_CTs::chk()`**: components were named one at a time
-  and each checked straight away, so a reference chain that comes back into a later
-  component of the same type -- X.501's `AttributeTypeAndDistinguishedValue` through
-  `SupportedAttributes` -- found it nameless and aborted with `genname is not set`.
-  Every X.500 edition aborted on this.
-- **X.681 clause 9.9 VariableTypeValueFieldSpec**, also never implemented: `&absent
-  &Type OPTIONAL`, the field whose type is whatever the object gives for another field of
-  the same class. X.411's `EXTENSION` class is built on it -- 40 objects, 13 using `IF
-  ABSENT` -- and did not parse at all; so is X.501's `CONTEXT` from 2005 on.
-- **The X.680 open type value notation**, `Type : Value`, which Titan parsed in no form
-  outside an exception specification: `DEFAULT NULL:NULL`, as X.411 and X.420 write the
-  default of an extension field's value component, was a syntax error.
-- **Four unimplemented clones**, `CT_reg`, `ExtAndExc`, `ExtAdds` and `ExtAddGrp`, each
-  a `FATAL_ERROR`. `COMPONENTS OF` clones the components of the type it expands, so a
-  component whose type is an inline SEQUENCE aborted the compiler, in 8.2.0 as in
-  11.2.1. Twelve lines of ASN.1 reproduce it.
+Twenty-two fixes, all in the ASN.1 front end and its code generator. Every one was found
+by compiling published ITU text and reading what the compiler said; each has acceptance
+cases, and each is also an [issue](../../issues) carrying its own validation.
 
-Measured on clean builds, stock 11.2.1 against this tree, over pristine ITU modules with
-no module patch applied: ROSE 1994 3 errors to 0, RTSE+ROSE 3 to 0, CMIP 75 to 0, the
-X.500 1997 closure 13 to 11. A sweep of 281 vendored editions improves 5 and regresses
-none, and its `FATAL_ERROR` aborts fall from 40 to 31, every one of the nine from an
-edition that now runs to the end. An X.500 1997 closure of 43 modules aborted in 8.2.0,
-in stock 11.2.1 and in this tree before these fixes, and now completes. Titan's own
-`regression_test`, 357 modules, is identical: 114 errors, 0 crashes. Generated code for
-X.880 ROSE is byte-identical apart from the version banner. A wrong-typed setting is
-still refused.
+**Notation Titan did not implement.** X.681 clause 9.6 FixedTypeValueSetFieldSpec
+(`&InvokePriority Priority OPTIONAL`, in X.880 and CMIP) and clause 9.9
+VariableTypeValueFieldSpec (`&absent &Type OPTIONAL`, which X.411's whole extension
+mechanism is built on); the X.680 open type value notation `Type : Value`, so that
+`DEFAULT NULL:NULL` is no longer a syntax error; `INSTANCE OF` (X.681 Annex C.1),
+commented out of the grammar since 2015; X.681 clause 12.3 `EXCEPT` in an object set.
 
-A 78-module X.400 plus X.500 closure, which aborted in every build before this work,
-reports **26 errors**, and all 26 are one finding: X.411's extension object sets are
-extensible and in several cases empty, Titan discards the extension marker of an object
-set, and so it refuses `DEFAULT NULL:NULL` as naming a type the known objects do not
-supply. An extensible object set does not close an open type, so the published text is
-right and the compiler is over-strict; the fix changes the shape of the generated union,
-which is why it is written up in [issue 18](../../issues/18) rather than done.
+**Over-strict checks.** X.681 12.4 forbids two *different* objects at one identifier, not
+one object reached twice through overlapping unions; X.682 object set extensibility was
+parsed and discarded, closing open types that are open; a table constraint on a
+multi-component field name takes its object set from the class at the head of the path.
 
-What remains unfixed -- that, `INSTANCE OF`, and the aborts that now lead the corpus,
-`map::add(): key already exists` in 29 editions among them -- is in the
-[issues](../../issues).
+**Scope and naming.** Components were named one at a time and checked immediately, so a
+reference chain back into the same type found it nameless; `COMPONENTS OF` resolved its
+copies in the copying module, and a copy of a copy was re-scoped again; a parameterised
+type's instance was scoped after its parameters were checked; a component relation
+constraint written in an actual parameter could not reach the SEQUENCE its `@`-notation
+names.
+
+**Aborts.** Four unimplemented `clone()` methods, each a `FATAL_ERROR` reachable from
+twelve lines of ASN.1; a null dereference the equivalent code path already guarded; a SET
+whose components share a tag, diagnosed and then aborted on; an alphabet constraint over
+values another diagnostic had already rejected; `chk_oer()` on a nameless type.
+
+**Generated code.** Three faults that an error count cannot see, which matter because the
+generated code is the only part that reaches the wire:
+
+- A component copied by `COMPONENTS OF` across a module boundary generated its class
+  where it was copied *to*. Which module got the class depended on the order the modules
+  were named in, and neither order compiled.
+- A CHOICE that is the outermost type enclosing an open type declared two of its BER error
+  contexts under one name, so **no module defining ACSE could be compiled at all**.
+- An open type that no table constraint reaches was generated as a union with no
+  alternatives. That compiles, reports nothing, holds no value and decodes no encoding, so
+  ISO 8823's `single-ASN1-type` could be neither sent nor read -- and a connect-accept
+  PPDU from an ordinary stack would not decode.
+
+### Measured
+
+Stock 11.2.1 against this tree, over pristine ITU modules with no module patch applied:
+
+- An **X.400 plus X.500 closure**, which aborted in every build before this work and
+  stood at 26 errors partway through it, reports **2** -- both a defect in X.420's
+  published text, where one OBJECT IDENTIFIER is appended to another.
+- A sweep of **281 vendored ITU editions**, each compiled as its own closure: `FATAL_ERROR`
+  aborts fall from **40 to 3**, and no edition regresses.
+- Titan's own `regression_test`, 80 directories: **unchanged**.
+- Generated code: of the 13 editions that report no errors, 9 are byte-identical to stock
+  banner aside, and the 4 that differ do so in one way only -- the empty union above,
+  replaced by ASN.1's ANY.
+- End to end: an OSI upper-layer association -- RFC 1006/TP0, ISO 8327 session, ISO 8823
+  presentation and ISO 8650 ACSE, every module compiled from published text -- is
+  established against a real stack and yields a conformance verdict. None of it built
+  before.
+
+What remains unfixed is in the [issues](../../issues).
 
 ## Building the compiler
 
