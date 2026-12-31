@@ -295,6 +295,38 @@ namespace Common {
   };
 
   /**
+   * The scope of a component copied by COMPONENTS OF: references in it are
+   * resolved where the component was defined, and its code is generated where
+   * the copy was written.
+   *
+   * X.680 24.4 copies the components of the referenced type, and a copy's own
+   * references are the ones that type's module can see -- which is what
+   * parent_scope gives it.  But the copy is a component of the copying type,
+   * and the C++ for it and for its anonymous subordinate types belongs to the
+   * copying module's files.  Without parent_scope_gen a copy claims the
+   * defining module for both purposes, and the two modules then disagree about
+   * which of them holds a class: whichever is generated first emits it, and
+   * the other refers to a class that is not in its namespace.
+   * Ref_pard::get_ref_defd_simple does the same for an instantiated
+   * parameterised assignment, which has the same two masters.
+   */
+  class CompsOfScope : public Scope {
+  private:
+    /** Copy constructor disabled */
+    CompsOfScope(const CompsOfScope& p);
+    /** Assignment disabled */
+    CompsOfScope& operator=(const CompsOfScope& p);
+  public:
+    /** \a p_defining is where the component was written, \a p_copying is
+     *  where the COMPONENTS OF that copied it was written. */
+    CompsOfScope(Scope *p_defining, Scope *p_copying)
+      { parent_scope = p_defining; parent_scope_gen = p_copying; }
+    virtual CompsOfScope *clone() const;
+    virtual Assignment* get_ass_bySRef(Ref_simple *p_ref)
+      { return parent_scope->get_ass_bySRef(p_ref); }
+  };
+
+  /**
    * ComponentsOf
    */
   class CT_CompsOf : public CT {
@@ -302,6 +334,8 @@ namespace Common {
     Type *compsoftype;
     bool tr_compsof_ready;
     CTs *cts;
+    /** One per copied component, owned here; see CompsOfScope. */
+    vector<CompsOfScope> scopes;
     /** Copy constructor not implemented */
     CT_CompsOf(const CT_CompsOf& p);
     /** Assignment disabled */

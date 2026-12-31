@@ -1014,6 +1014,13 @@ namespace Common {
 
 
   // =================================
+  // ===== CompsOfScope
+
+  CompsOfScope *CompsOfScope::clone() const
+  {
+    FATAL_ERROR("Common::CompsOfScope::clone()");
+  }
+
   // ===== CT_CompsOf
   // =================================
 
@@ -1029,6 +1036,8 @@ namespace Common {
   {
     delete compsoftype;
     delete cts;
+    for(size_t i=0; i<scopes.size(); i++) delete scopes[i];
+    scopes.clear();
   }
 
   CT_CompsOf *CT_CompsOf::clone() const
@@ -1143,7 +1152,12 @@ namespace Common {
        * over its own `COMPONENTS OF AccessPoint', and AccessPoint comes from
        * X.518. */
       Scope *orig_scope=orig_cf->get_type()->get_my_scope();
-      ct->set_my_scope(orig_scope ? orig_scope : t->get_my_scope());
+      if(!orig_scope) orig_scope=t->get_my_scope();
+      /* ... and the copy generates its code where it was copied to, which is
+       * not where it resolves its references.  See CompsOfScope. */
+      CompsOfScope *scope=new CompsOfScope(orig_scope, compsoftype->get_my_scope());
+      scopes.add(scope);
+      ct->set_my_scope(scope);
       cts->add_ct(ct);
     }
     cts->set_fullname(get_fullname());
