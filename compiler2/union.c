@@ -747,8 +747,14 @@ selection_prefix, sdef->elements[i].name, sdef->elements[i].name);
         "    return FALSE;\n"
         "  }\n");
       if (sdef->opentype_outermost) {
+        /* ec_1 and ec_2 are already in this scope, declared above for the
+         * alternative being decoded, so the open type's context is ec_3: with
+         * ec_1 here the generated C++ redeclares a variable and does not
+         * compile.  A CHOICE reaches this only when it is the outermost type
+         * holding an open type, which is why ACSE-1's Authentication-value --
+         * a CHOICE with an EXTERNAL alternative -- was the first to show it. */
         src = mputstr(src,
-	  "  TTCN_EncDec_ErrorContext ec_1(\"While decoding opentypes: \");\n"
+	  "  TTCN_EncDec_ErrorContext ec_3(\"While decoding opentypes: \");\n"
 	  "  TTCN_Type_list p_typelist;\n"
 	  "  BER_decode_opentypes(p_typelist, L_form);\n");
       } /* if sdef->opentype_outermost */
