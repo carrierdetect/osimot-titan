@@ -2210,13 +2210,15 @@ namespace Asn {
     Obj_defn *o = p.get_refd_last();
     if(o->get_is_erroneous()) return;
     if(visdes.has_key(o)) {
-      Value* v = o->get_unique_fs_value();
-      if(v && dynamic_cast<Obj_refd*>(&p))
-        p.error("The object `%s' with identifier (UNIQUE) field is "
-                "already in the set", p.get_fullname().c_str());
-      else if(v && os && dynamic_cast<OS_refd*>(os))
-        os->error("Object set `%s' already contains object "
-                  "with identifier (UNIQUE) field", os->get_fullname().c_str());
+      /* The same object reached twice.  An object set is a set: X.681 12.4
+       * forbids two *different* objects with the same identifier (UNIQUE)
+       * field value, and that is checked in OS_defn::chk(); one object
+       * appearing twice is one member, and the unions of published modules do
+       * this freely.  X.521's OrganizationalAttributeSet is `{description |
+       * LocaleAttributeSet | PostalAttributeSet | ...}' with streetAddress in
+       * both of those, and X.413's GeneralMatchingRules names
+       * mSStringCaseSensitiveMatch and oRNameMatch in its root and again among
+       * its extension additions.  Taking it once is the whole of the work. */
       return;
     }
     if(o->get_my_governor()->get_refd_last()!=governor) {
