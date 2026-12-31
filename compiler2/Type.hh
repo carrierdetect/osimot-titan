@@ -1308,6 +1308,9 @@ namespace Common {
     bool is_address();
   private:
     void chk_table_constraints();
+    /** Finishes any default value written in the open type value notation,
+     * which cannot be checked before the table constraints are. */
+    void chk_opentype_defaults();
   public:
     /** Returns true if the type has multiple alternative tags
       * (i.e. it is a non-tagged CHOICE type). */

@@ -478,11 +478,10 @@ void yynote(const char *s)
 %type <named_constraint> NamedConstraint
 %type <presence_constraint> PresenceConstraint
 %type <constraints> Constraints
+%type <type> OpenTypeFieldType
 %type <value> Val_Number Val_CString Value Value_reg
   ObjectClassFieldValue ObjectClassFieldValue_reg
-/*
-  OpenTypeFieldValue OpenTypeFieldValue_reg
-*/
+  OpenTypeFieldValue
   FixedTypeFieldValue FixedTypeFieldValue_reg
   BuiltinValue BuiltinValue_reg
   ReferencedValue ReferencedValue_reg
@@ -1881,6 +1880,17 @@ ComponentType_reg:
       default_as_optional ? NULL : $3);
     $$->set_location(asn1_infile, @1.first_line);
   }
+| NamedType KW_DEFAULT OpenTypeFieldValue
+  {
+    /* X.681 14: the component's type is an open type, so its default names
+     * the type, as X.411 writes `DEFAULT NULL:NULL'. */
+    if (default_as_optional) {
+      delete $3;
+    }
+    $$=new CompField($1.name, $1.type, default_as_optional,
+      default_as_optional ? NULL : $3);
+    $$->set_location(asn1_infile, @1.first_line);
+  }
 ;
 
 SequenceValue:
@@ -2062,6 +2072,7 @@ ChoiceValue:
   TOK_LowerIdentifier ":" Value
   {$$=new Value(Value::V_CHOICE, $1, $3);}
 ;
+
 
 /*
 SelectionType:
@@ -3167,10 +3178,12 @@ Dflt_Type:
 
 Dflt_Value:
   KW_DEFAULT Value {$$=$2;}
+| KW_DEFAULT OpenTypeFieldValue {$$=$2;}
 ;
 
 Dflt_Value_reg:
   KW_DEFAULT Value_reg {$$=$2;}
+| KW_DEFAULT OpenTypeFieldValue {$$=$2;}
 ;
 
 Dflt_NullValue:
@@ -3729,16 +3742,59 @@ Value_reg:
 
 ObjectClassFieldValue:
   FixedTypeFieldValue {$$=$1;}
-/*
-| OpenTypeFieldValue
-*/
 ;
 
 ObjectClassFieldValue_reg:
   FixedTypeFieldValue_reg {$$=$1;}
-/*
-| OpenTypeFieldValue
-*/
+;
+
+/* X.681 14.  The value of an open type names the type, not one of the open
+ * type's alternatives: `NULL : NULL', as X.411 and X.420 write it for the
+ * DEFAULT of their EXTENSION.&Type component.  Which alternative that is
+ * cannot be decided here -- the alternatives come from the object set of a
+ * table constraint -- so the type is carried in the value and matched in
+ * Type::chk_this_value_Choice(). */
+OpenTypeFieldValue:
+  OpenTypeFieldType ":" Value
+  {
+    $$=new Value(Value::V_OPENTYPE, $1, $3);
+    $$->set_location(asn1_infile, @1.first_line);
+  }
+| KW_NULL ":" Value
+  {
+    Type *t_null=new Type(Type::T_NULL);
+    t_null->set_location(asn1_infile, @1.first_line);
+    $$=new Value(Value::V_OPENTYPE, t_null, $3);
+    $$->set_location(asn1_infile, @1.first_line);
+  }
+;
+
+/* The NULL type is spelled out above rather than reached through this rule.
+ * `NULL' is both a type and a value, and a grammar that can reduce it to
+ * either one here puts the two items in the same state as the one an element
+ * set reaches, where NULL as a type may also be followed by `,' -- which LALR
+ * turns into a pair of reduce/reduce conflicts.  Taking the token directly
+ * keeps the states apart; the comment above BuiltinType_reg records the same
+ * family of conflicts. */
+OpenTypeFieldType:
+  BitStringType {$$=$1;}
+| BooleanType {$$=$1;}
+| CharacterStringType {$$=$1;}
+| EnumeratedType {$$=$1;}
+| IntegerType {$$=$1;}
+| ObjectIdentifierType {$$=$1;}
+| RelativeOIDType {$$=$1;}
+| OctetStringType {$$=$1;}
+| RealType {$$=$1;}
+| SequenceType {$$=$1;}
+| SetType {$$=$1;}
+| SequenceOfType {$$=$1;}
+| SetOfType {$$=$1;}
+| EmbeddedPDVType {$$=$1;}
+| ExternalType {$$=$1;}
+| UsefulType {$$=$1;}
+| ReferencedType {$$=$1;}
+| ConstrainedType {$$=$1;}
 ;
 
 FixedTypeFieldValue:

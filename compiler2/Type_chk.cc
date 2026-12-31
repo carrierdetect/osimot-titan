@@ -234,6 +234,7 @@ void Type::chk()
    * components.
    */
   if (!parent_type) chk_table_constraints();
+  if (!parent_type) chk_opentype_defaults();
   
   if (legacy_codec_handling) {
     chk_coding_attribs();
@@ -251,6 +252,65 @@ void Type::chk()
   }
 
   chk_finished = true;
+}
+
+void Type::chk_opentype_defaults()
+{
+  /* A default value written in the open type value notation (`NULL : NULL')
+   * cannot be checked where the other defaults are: which alternative of the
+   * open type it names is only known once the table constraint has put the
+   * alternatives in, and that happens after the type itself is checked.  So
+   * such a value is left alone there and finished here, from the same place
+   * chk_table_constraints() is called. */
+  switch (typetype) {
+  case T_SEQ_A:
+  case T_SET_A:
+  case T_CHOICE_A:
+  case T_SEQ_T:
+  case T_SET_T:
+  case T_CHOICE_T:
+  case T_ANYTYPE: {
+    size_t nof_comps = get_nof_comps();
+    for (size_t i = 0; i < nof_comps; i++) {
+      CompField *cf = get_comp_byIndex(i);
+      Type *cf_type = cf->get_type();
+      Value *defval = cf->get_defval();
+      if (defval != NULL) fprintf(stderr, "DIAG sweep `%s' comp `%s' defval vt=%d\n", get_fullname().c_str(), cf->get_name().get_dispname().c_str(), (int)defval->get_valuetype());
+      if (defval != NULL && defval->get_valuetype() == Value::V_CHOICE &&
+          defval->get_alt_type() != NULL) {
+        /* Written in the open type value notation, and checked against the
+         * type it names when the component was checked.  What was left is
+         * whether the open type has that alternative at all, which only the
+         * table constraint can say. */
+        Type *ot = cf_type->get_type_refd_last();
+        if (ot->get_typetype() == T_OPENTYPE &&
+            !ot->has_comp_withName(defval->get_alt_name())) {
+          Error_Context cntxt(cf, "In default value of component `%s'",
+            cf->get_name().get_dispname().c_str());
+          if (ot->get_nof_comps() == 0) {
+            defval->error("Type `%s' cannot be the default of this component:"
+              " the open type has no alternatives, having no table constraint"
+              " to take them from",
+              defval->get_alt_type()->get_typename().c_str());
+          } else {
+            defval->error("Type `%s' is not one of the alternatives of open"
+              " type `%s'", defval->get_alt_type()->get_typename().c_str(),
+              ot->get_fullname().c_str());
+          }
+          defval->set_valuetype(Value::V_ERROR);
+        }
+      }
+      cf_type->chk_opentype_defaults();
+    }
+    break; }
+  case T_SEQOF:
+  case T_SETOF:
+  case T_ARRAY:
+    u.seof.ofType->chk_opentype_defaults();
+    break;
+  default:
+    break;
+  } // switch
 }
 
 void Type::chk_spontaneous()
@@ -5541,6 +5601,60 @@ bool Type::chk_this_value_Choice(Value *value, Common::Assignment *lhs,
       // cannot be distinguished during parsing.  Now we know it's a union.
       value->set_valuetype(Value::V_CHOICE);
     }
+    // no break
+  case Value::V_OPENTYPE: {
+    /* X.680: the value of an open type is written `Type : Value'.  Which
+     * alternative of the open type that names cannot be known while parsing,
+     * the alternatives being built from the object set of a table constraint,
+     * so the parser kept the type and it is matched here.  Type::get_otaltname()
+     * is the same function TableConstraint::chk() names the alternatives
+     * with, so the two agree by construction. */
+    Type *alt_type = value->get_alt_type();
+    if (typetype != T_OPENTYPE) {
+      value->error("Open type value notation (`Type : Value') is not allowed"
+                   " for type `%s'", get_fullname().c_str());
+      value->set_valuetype(Value::V_ERROR);
+      break;
+    }
+    if (!alt_type) {
+      value->set_valuetype(Value::V_ERROR);
+      break;
+    }
+    alt_type->chk();
+    if (alt_type->get_type_refd_last()->get_typetype() == T_ERROR) {
+      value->set_valuetype(Value::V_ERROR);
+      break;
+    }
+    bool is_strange = false;
+    const Identifier& alt_id = alt_type->get_otaltname(is_strange);
+    if (!has_comp_withName(alt_id)) {
+      if (get_nof_comps() == 0) {
+        /* The alternatives are not in yet: a table constraint adds them, and
+         * Type::chk() checks table constraints only once the whole type is
+         * checked, which is after this value.  So check the value against the
+         * type the notation names -- the alternative, when it arrives, is a
+         * reference to that very type -- and leave the question of whether
+         * the open type has such an alternative to chk_opentype_defaults(),
+         * which runs where the table constraints are checked.  The value
+         * cannot be left unresolved meanwhile: a V_OPENTYPE reaching the
+         * subtype check is a FATAL_ERROR in Value::is_unfoldable(). */
+        value->resolve_opentype_alt(alt_id);
+        Value *alt_value = value->get_alt_value();
+        alt_value->set_my_governor(alt_type);
+        Error_Context cntxt(alt_value, "In open type value");
+        self_ref = alt_type->chk_this_value(alt_value, lhs, expected_value,
+          INCOMPLETE_NOT_ALLOWED, OMIT_NOT_ALLOWED, sub_chk,
+          out_inout_par_allowed, implicit_omit, str_elem, class_member_init);
+        return self_ref;
+      }
+      value->error("Type `%s' is not one of the alternatives of open type"
+                   " `%s'", alt_type->get_typename().c_str(),
+                   get_fullname().c_str());
+      value->set_valuetype(Value::V_ERROR);
+      break;
+    }
+    value->resolve_opentype_alt(alt_id);
+  }
     // no break
   case Value::V_CHOICE: {
     if (!value->is_asn1() && typetype == T_OPENTYPE) {

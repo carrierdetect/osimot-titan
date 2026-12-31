@@ -335,6 +335,16 @@ namespace Common {
       struct {
         Identifier *alt_name; /**< The name of the selected alternative */
         Value *alt_value; /**< The value given */
+        /** The type the open type value notation named,
+         * `NULL' in `NULL : NULL'.  Which alternative of the open type that
+         * is cannot be known while parsing -- the alternatives come from the
+         * object set of a table constraint -- so the type is kept here and
+         * matched in Type::chk_this_value_Choice(), which then sets alt_name
+         * and turns the value into a V_CHOICE.  It outlives that, because the
+         * alternative may still turn out not to be one of the open type's, and
+         * the error for that names the type as it was written.  Null in an
+         * ordinary CHOICE value, which names an alternative, not a type. */
+        Type *alt_type;
       } choice;
       struct {
         NamedValues *nvs; /**< assignment notation (always set) */
@@ -435,6 +445,8 @@ namespace Common {
     Value(valuetype_t p_vt, CharSyms *p_char_syms);
     Value(valuetype_t p_vt, Identifier *p_val_id);
     Value(valuetype_t p_vt, Identifier *p_id, Value *p_val);
+    /** For V_OPENTYPE: the open type value notation, `Type : Value'. */
+    Value(valuetype_t p_vt, Type *p_alt_type, Value *p_val);
     Value(valuetype_t p_vt, Identifier *p_id, TemplateInstance *p_ti);
     Value(valuetype_t p_vt, const Real& p_val_Real);
     Value(valuetype_t p_vt, Values *p_vs, Values *p_ivs);
@@ -824,6 +836,11 @@ namespace Common {
     size_t get_nof_comps();
     size_t get_nof_indexed_comps() const;
     const Identifier& get_alt_name();
+    /** The type the open type value notation named, or null. */
+    Type *get_alt_type();
+    /** V_OPENTYPE: name the alternative \a p_alt_name, drop the type and
+     * become a V_CHOICE. */
+    void resolve_opentype_alt(const Identifier& p_alt_name);
     Value *get_alt_value();
     /** Sets the first letter in the name of the alternative to lowercase
       * if it's an uppercase letter.

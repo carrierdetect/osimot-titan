@@ -130,7 +130,9 @@ namespace Common {
         add_oid_comp((*p.u.oid_comps)[i]->clone());
       break;
     case V_CHOICE:
-      u.choice.alt_name=p.u.choice.alt_name->clone();
+    case V_OPENTYPE:
+      u.choice.alt_name=p.u.choice.alt_name?p.u.choice.alt_name->clone():0;
+      u.choice.alt_type=p.u.choice.alt_type?p.u.choice.alt_type->clone():0;
       u.choice.alt_value=p.u.choice.alt_value->clone();
       break;
     case V_SEQOF:
@@ -749,7 +751,9 @@ namespace Common {
       clean_up_expr();
       break;
     case V_CHOICE:
+    case V_OPENTYPE:
       delete u.choice.alt_name;
+      delete u.choice.alt_type;
       delete u.choice.alt_value;
       break;
     case V_SEQOF:
@@ -1187,6 +1191,24 @@ namespace Common {
     switch(valuetype) {
     case V_CHOICE:
       u.choice.alt_name=p_id;
+      u.choice.alt_type=0;
+      u.choice.alt_value=p_val;
+      break;
+    default:
+      FATAL_ERROR("Value::Value()");
+    } // switch
+  }
+
+  Value::Value(valuetype_t p_vt, Type *p_alt_type, Value *p_val)
+    : GovernedSimple(S_V), valuetype(p_vt), my_governor(0), in_brackets(false),
+      force_gen_temp(false)
+  {
+    if(!p_alt_type || !p_val)
+      FATAL_ERROR("NULL parameter");
+    switch(valuetype) {
+    case V_OPENTYPE:
+      u.choice.alt_name=0;
+      u.choice.alt_type=p_alt_type;
       u.choice.alt_value=p_val;
       break;
     default:
@@ -2081,6 +2103,13 @@ namespace Common {
       u.choice.alt_value->set_fullname(p_fullname + "." +
         u.choice.alt_name->get_dispname());
       break;
+    case V_OPENTYPE:
+      if(u.choice.alt_type)
+        u.choice.alt_type->set_fullname(p_fullname + ".<opentype>");
+      u.choice.alt_value->set_fullname(p_fullname + "." +
+        (u.choice.alt_name ? u.choice.alt_name->get_dispname()
+                           : string("<opentype>")));
+      break;
     case V_SEQOF:
     case V_SETOF:
     case V_ARRAY:
@@ -2129,6 +2158,10 @@ namespace Common {
         (*u.oid_comps)[i]->set_my_scope(p_scope);
       break;
     case V_CHOICE:
+      u.choice.alt_value->set_my_scope(p_scope);
+      break;
+    case V_OPENTYPE:
+      if(u.choice.alt_type) u.choice.alt_type->set_my_scope(p_scope);
       u.choice.alt_value->set_my_scope(p_scope);
       break;
     case V_SEQOF:
@@ -3539,6 +3572,7 @@ namespace Common {
         }
         NamedValue *nv = nvs->get_nv_byIndex(0);
         u.choice.alt_name = nv->get_name().clone();
+        u.choice.alt_type = 0;
         u.choice.alt_value = nv->steal_value();
         delete nvs;
         break;}
@@ -10631,6 +10665,7 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
     clean_up();
     valuetype = V_CHOICE;
     u.choice.alt_name = def_alt->get_name().clone();
+    u.choice.alt_type = 0;
     u.choice.alt_value = def_val;
     my_governor = p_union_type;
   }
@@ -11862,6 +11897,23 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
       delete u.choice.alt_name;
       u.choice.alt_name = new Identifier(Identifier::ID_NAME, new_name);
     }
+  }
+
+  Type *Value::get_alt_type()
+  {
+    if (valuetype != V_OPENTYPE && valuetype != V_CHOICE)
+      FATAL_ERROR("Value::get_alt_type()");
+    return u.choice.alt_type;
+  }
+
+  void Value::resolve_opentype_alt(const Identifier& p_alt_name)
+  {
+    if (valuetype != V_OPENTYPE) FATAL_ERROR("Value::resolve_opentype_alt()");
+    delete u.choice.alt_name;
+    u.choice.alt_name = p_alt_name.clone();
+    /* alt_type stays: the alternative may still turn out not to be one of the
+     * open type's, and the error for that names the type as it was written. */
+    valuetype = V_CHOICE;
   }
 
   bool Value::has_oid_error()
