@@ -470,7 +470,7 @@ static Common::Type *instance_of_type(Asn::Ref_defd *p_class, int p_line)
 %type <obj> Object DefinedObject ObjectDefn
 %type <objset> ObjectSet DefinedObjectSetBlock
 %type <os_element> ObjectSetElements
-%type <os_defn> ObjectSetSpec ObjectSetSpec0
+%type <os_defn> ObjectSetSpec ObjectSetSpec0 ObjectSetTerm
 %type <_i> Levels Level
 %type <an> AtNotation
 %type <ans> AtNotationList
@@ -3751,17 +3751,13 @@ ObjectSetSpec:
 ;
 
 /*
-  this is a temporary solution. only unions are supported
-  (intersections, and except are not...)
+  Unions and exclusions are supported; intersections are not.  No module in
+  reach writes an intersection of object sets, and the grammar says so rather
+  than pretending otherwise.
  */
 ObjectSetSpec0:
-  ObjectSetElements
-  {
-    $$=new OS_defn();
-    $$->set_location(asn1_infile, @1.first_line);
-    $$->add_ose($1);
-  }
-| ObjectSetSpec0 UnionMark ObjectSetElements {$$=$1; $$->add_ose($3);}
+  ObjectSetTerm {$$=$1;}
+| ObjectSetSpec0 UnionMark ObjectSetTerm {$$=$1; $$->steal_oses($3);}
 | error ObjectSetElements
   {
     $$=new OS_defn();
@@ -3769,6 +3765,42 @@ ObjectSetSpec0:
     $$->add_ose($2);
   }
 | ObjectSetSpec0 error {$$=$1;}
+;
+
+/* X.681 12.3 takes its notation from X.680 clause 50, where Exclusions belong
+ * to one IntersectionElements rather than to the whole ElementSetSpec.  So the
+ * exclusion is part of the term, which is what makes
+ * `{operation.&Errors EXCEPT referral | dsaReferral}' -- X.518's
+ * DistributedOperations, eight times over in the closure -- mean the operation's
+ * errors without referral, plus dsaReferral, and not something that would drop
+ * dsaReferral again if the two were ever the same object. */
+ObjectSetTerm:
+  ObjectSetElements
+  {
+    $$=new OS_defn();
+    $$->set_location(asn1_infile, @1.first_line);
+    $$->add_ose($1);
+  }
+| ObjectSetElements KW_EXCEPT ObjectSetElements
+  {
+    $$=new OS_defn();
+    $$->set_location(asn1_infile, @1.first_line);
+    $$->add_ose($1);
+    $$->add_excl_ose($3);
+  }
+| ObjectSetElements KW_EXCEPT "(" ObjectSetSpec0 ")"
+  {
+    /* `EXCEPT (a | b)': the parenthesised set's elements all come off this
+     * term, which is the same as excepting each of them in turn. */
+    $$=new OS_defn();
+    $$->set_location(asn1_infile, @1.first_line);
+    $$->add_ose($1);
+    if($4->has_exclusions()) {
+      Location loc(asn1_infile, @4.first_line);
+      loc.error("EXCEPT within an exclusion is not supported");
+    }
+    $$->steal_excl_from($4);
+  }
 ;
 
 /*********************************************************************

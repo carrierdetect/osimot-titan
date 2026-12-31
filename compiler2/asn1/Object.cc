@@ -2342,6 +2342,8 @@ namespace Asn {
       asking_extensible(false), asking_governor(false)
   {
     oses=new vector<OS_Element>();
+    excl_oses=new vector<OS_Element>();
+    excl_of=new vector<size_t>();
   }
 
   OS_defn::OS_defn(Block *p_block)
@@ -2351,6 +2353,8 @@ namespace Asn {
     if(!p_block)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
     oses=new vector<OS_Element>();
+    excl_oses=new vector<OS_Element>();
+    excl_of=new vector<size_t>();
   }
 
   OS_defn::OS_defn(Objects *p_objs)
@@ -2360,6 +2364,8 @@ namespace Asn {
     if(!p_objs)
       FATAL_ERROR("NULL parameter: Asn::OS_defn::OS_defn()");
     oses=new vector<OS_Element>();
+    excl_oses=new vector<OS_Element>();
+    excl_of=new vector<size_t>();
   }
 
   OS_defn::OS_defn(const OS_defn& p)
@@ -2370,6 +2376,12 @@ namespace Asn {
     oses=new vector<OS_Element>();
     for(size_t i=0; i<p.oses->size(); i++)
       oses->add((*p.oses)[i]->clone_ose());
+    excl_oses=new vector<OS_Element>();
+    excl_of=new vector<size_t>();
+    for(size_t i=0; i<p.excl_oses->size(); i++) {
+      excl_oses->add((*p.excl_oses)[i]->clone_ose());
+      excl_of->add(new size_t(*(*p.excl_of)[i]));
+    }
   }
 
   OS_defn::~OS_defn()
@@ -2380,16 +2392,56 @@ namespace Asn {
       delete (*oses)[i];
     oses->clear();
     delete oses;
+    for(size_t i=0; i<excl_oses->size(); i++)
+      delete (*excl_oses)[i];
+    excl_oses->clear();
+    delete excl_oses;
+    for(size_t i=0; i<excl_of->size(); i++)
+      delete (*excl_of)[i];
+    excl_of->clear();
+    delete excl_of;
   }
 
   void OS_defn::steal_oses(OS_defn *other_os)
   {
     if(!oses || objs || !other_os || !other_os->oses || other_os->objs)
       FATAL_ERROR("Asn::OS_defn::steal_oses()");
+    // The exclusions come too, each still pointing at its own term: the terms
+    // are about to sit after the ones already here, so the indices shift by
+    // however many that is.
+    size_t base = oses->size();
     oses->replace(oses->size(), 0, other_os->oses);
     other_os->oses->clear();
+    for(size_t i=0; i<other_os->excl_oses->size(); i++) {
+      excl_oses->add((*other_os->excl_oses)[i]);
+      excl_of->add(new size_t(base + *(*other_os->excl_of)[i]));
+    }
+    other_os->excl_oses->clear();
+    for(size_t i=0; i<other_os->excl_of->size(); i++)
+      delete (*other_os->excl_of)[i];
+    other_os->excl_of->clear();
     if (other_os->extensible) extensible = true;
     delete other_os;
+  }
+
+  void OS_defn::steal_excl_from(OS_defn *other_os)
+  {
+    if(!other_os || !other_os->oses || other_os->objs)
+      FATAL_ERROR("Asn::OS_defn::steal_excl_from()");
+    for(size_t i=0; i<other_os->oses->size(); i++)
+      add_excl_ose((*other_os->oses)[i]);
+    other_os->oses->clear();
+    delete other_os;
+  }
+
+  void OS_defn::add_excl_ose(OS_Element *p_ose)
+  {
+    if(!p_ose)
+      FATAL_ERROR("NULL parameter: Asn::OS_defn::add_excl_ose");
+    if(oses->size()==0)
+      FATAL_ERROR("Asn::OS_defn::add_excl_ose(): no term to exclude from");
+    excl_oses->add(p_ose);
+    excl_of->add(new size_t(oses->size()-1));
   }
 
   bool OS_defn::is_extensible()
@@ -2442,6 +2494,9 @@ namespace Asn {
 
   OS_defn* OS_defn::get_refd_last(ReferenceChain *refch)
   {
+    // `{A EXCEPT B}' holds one element and is not the set A: what it is, is
+    // less than A, so it cannot stand in for it.
+    if(excl_oses->size()>0) return this;
     if(oses->size()!=1) return this;
     OS_refd* ref=dynamic_cast<OS_refd*>((*oses)[0]);
     if(!ref) return this;
@@ -2463,6 +2518,9 @@ namespace Asn {
     ObjectSet::set_fullname(p_fullname);
     for(size_t i=0; i<oses->size(); i++)
       (*oses)[i]->set_fullname_ose(p_fullname+"."+Int2string(i+1));
+    for(size_t i=0; i<excl_oses->size(); i++)
+      (*excl_oses)[i]->set_fullname_ose
+        (p_fullname+".except"+Int2string(i+1));
   }
 
   void OS_defn::set_my_scope(Scope *p_scope)
@@ -2470,6 +2528,8 @@ namespace Asn {
     ObjectSet::set_my_scope(p_scope);
     for(size_t i=0; i<oses->size(); i++)
       (*oses)[i]->set_my_scope_ose(p_scope);
+    for(size_t i=0; i<excl_oses->size(); i++)
+      (*excl_oses)[i]->set_my_scope_ose(p_scope);
   }
 
   void OS_defn::add_ose(OS_Element *p_ose)
@@ -2508,6 +2568,10 @@ namespace Asn {
 		delete oses;
 		oses=tmp->oses;
 		tmp->oses=new vector<OS_Element>();
+		delete excl_oses; delete excl_of;
+		excl_oses=tmp->excl_oses; excl_of=tmp->excl_of;
+		tmp->excl_oses=new vector<OS_Element>();
+		tmp->excl_of=new vector<size_t>();
 		if (tmp->extensible) extensible=true;
 		delete tmp;
     }else{
@@ -2531,6 +2595,15 @@ namespace Asn {
     for(size_t i=0; i<oses->size(); i++) {
       OS_Element *ose=(*oses)[i];
       ose->set_genname_ose(get_genname_own(), Int2string(i + 1));
+      ose->accept(osev);
+    }
+    // The excluded elements are checked as well: X.680 50 says what is removed
+    // has to be of the same class as what it is removed from, and an object
+    // that does not exist should be reported, not quietly subtracted.
+    for(size_t i=0; i<excl_oses->size(); i++) {
+      OS_Element *ose=(*excl_oses)[i];
+      ose->set_genname_ose(get_genname_own(), string("except")
+                           + Int2string(i + 1));
       ose->accept(osev);
     }
     checked=true;
@@ -2569,8 +2642,30 @@ namespace Asn {
     Error_Context cntxt(this, "While exploring objectset definition `%s'",
                         get_fullname().c_str());
     OSEV_objcollctr osev(*this);
-    for(size_t i=0; i<oses->size(); i++)
-      (*oses)[i]->accept(osev);
+    for(size_t i=0; i<oses->size(); i++) {
+      if(excl_oses->size()==0) { (*oses)[i]->accept(osev); continue; }
+      /* This term has something excepted from it.  Collect the term and the
+       * exclusions into sets of their own, then offer the collector only what
+       * survives: the main collector keeps the governor check and the
+       * one-object-twice-is-one-member rule for all three. */
+      bool any=false;
+      for(size_t k=0; k<excl_of->size() && !any; k++)
+        if(*(*excl_of)[k]==i) any=true;
+      if(!any) { (*oses)[i]->accept(osev); continue; }
+      OSEV_objcollctr term(this, my_governor);
+      (*oses)[i]->accept(term);
+      OSEV_objcollctr gone(this, my_governor);
+      for(size_t k=0; k<excl_of->size(); k++)
+        if(*(*excl_of)[k]==i) (*excl_oses)[k]->accept(gone);
+      Objects *kept=term.get_objs(), *removed=gone.get_objs();
+      for(size_t j=0; j<kept->get_nof_objs(); j++) {
+        Obj_defn *o=kept->get_obj_byIndex(j)->get_refd_last();
+        bool drop=false;
+        for(size_t k=0; k<removed->get_nof_objs() && !drop; k++)
+          if(removed->get_obj_byIndex(k)->get_refd_last()==o) drop=true;
+        if(!drop) osev.visit_Object(*o);
+      }
+    }
     objs=osev.give_objs();
   }
 

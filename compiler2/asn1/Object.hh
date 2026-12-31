@@ -842,6 +842,15 @@ namespace Asn {
   private:
     Block *block;
     vector<OS_Element> *oses;
+    /** Exclusions: X.681 12.3 takes its notation from X.680 clause 50, where an
+     * `EXCEPT' binds to the term it follows rather than to the whole set.  So
+     * `excl_oses[k]' is an element whose objects are removed, and `excl_of[k]'
+     * is the index in `oses' of the term it was written after -- which is what
+     * makes `A EXCEPT B | C' mean `(A EXCEPT B) | C', keeping whatever C holds
+     * even where B holds it too.  X.518 writes exactly that:
+     * `{operation.&Errors EXCEPT referral | dsaReferral}'. */
+    vector<OS_Element> *excl_oses;
+    vector<size_t> *excl_of;
     Objects *objs;
     bool is_generated;
     /** True if the object set was written with an extension marker.  X.682:
@@ -859,7 +868,17 @@ namespace Asn {
     OS_defn(Objects *p_objs);
     virtual ~OS_defn();
     virtual OS_defn* clone() const {return new OS_defn(*this);}
+    /** Takes the other set's elements and exclusions, the exclusions keeping
+     * the terms they belong to.  Used for a union and for the two halves of an
+     * extension marker alike. */
     void steal_oses(OS_defn *other_os);
+    /** Adds an element whose objects are removed from the term added last. */
+    void add_excl_ose(OS_Element *p_ose);
+    /** Takes the other set's elements as exclusions of the term added last,
+     * which is what `EXCEPT (a | b)' means.  The other set's own exclusions are
+     * not carried: nothing writes them, and the parser reports them. */
+    void steal_excl_from(OS_defn *other_os);
+    bool has_exclusions() const {return excl_oses->size() > 0;}
     void set_extensible() {extensible=true;}
     /** True if this set carries an extension marker, or takes its objects from
      * one that does. */
