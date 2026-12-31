@@ -935,9 +935,15 @@ namespace Common {
     delete comp;
   }
 
+  CT_reg::CT_reg(const CT_reg& p)
+    : CT(p)
+  {
+    comp=p.comp->clone();
+  }
+
   CT_reg *CT_reg::clone() const
   {
-    FATAL_ERROR("CT_reg::clone");
+    return new CT_reg(*this);
   }
 
   void CT_reg::set_fullname(const string& p_fullname)

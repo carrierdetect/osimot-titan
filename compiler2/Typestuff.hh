@@ -274,7 +274,9 @@ namespace Common {
   class CT_reg : public CT {
   private:
     CompField *comp;
-    /** Copy constructor not implemented */
+    /** Copy constructor, for clone(): CTs::CTs(const CTs&) clones every
+     * component type, which COMPONENTS OF does for each component of the
+     * type it expands. */
     CT_reg(const CT_reg& p);
     /** Assignment disabled */
     CT_reg& operator=(const CT_reg& p);
