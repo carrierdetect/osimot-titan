@@ -11,7 +11,7 @@ working and build tree; patches for submission upstream are prepared separately.
 
 ## What is changed
 
-Twenty-two fixes, all in the ASN.1 front end and its code generator. Every one was found
+Twenty-three fixes, all in the ASN.1 front end and its code generator. Every one was found
 by compiling published ITU text and reading what the compiler said; each has acceptance
 cases, and each is also an [issue](../../issues) carrying its own validation.
 
@@ -39,7 +39,7 @@ twelve lines of ASN.1; a null dereference the equivalent code path already guard
 whose components share a tag, diagnosed and then aborted on; an alphabet constraint over
 values another diagnostic had already rejected; `chk_oer()` on a nameless type.
 
-**Generated code.** Three faults that an error count cannot see, which matter because the
+**Generated code.** Four faults that an error count cannot see, which matter because the
 generated code is the only part that reaches the wire:
 
 - A component copied by `COMPONENTS OF` across a module boundary generated its class
@@ -51,6 +51,10 @@ generated code is the only part that reaches the wire:
   alternatives. That compiles, reports nothing, holds no value and decodes no encoding, so
   ISO 8823's `single-ASN1-type` could be neither sent nor read -- and a connect-accept
   PPDU from an ordinary stack would not decode.
+- A module's `#include` list was built from its IMPORTS clause alone, but an open type's
+  alternatives are the types of the objects in the constraining object set, which may come
+  from modules it never imports. The header named namespaces it had not declared, so
+  whether it compiled depended on which translation unit reached it first.
 
 ### Measured
 
@@ -62,9 +66,15 @@ Stock 11.2.1 against this tree, over pristine ITU modules with no module patch a
 - A sweep of **281 vendored ITU editions**, each compiled as its own closure: `FATAL_ERROR`
   aborts fall from **40 to 3**, and no edition regresses.
 - Titan's own `regression_test`, 80 directories: **unchanged**.
-- Generated code: of the 13 editions that report no errors, 9 are byte-identical to stock
-  banner aside, and the 4 that differ do so in one way only -- the empty union above,
-  replaced by ASN.1's ANY.
+- Generated code, over the 13 editions that report no errors. Stock generates **no code at
+  all** for 4 of them, because it rejects the text (`ietf/rfc2459`, `itu/x510-2020` and
+  both X.880 editions), so those cannot be compared with it; one more,
+  `itu/x1080.2-2021`, generates nothing in either, because it is one of the 3 remaining
+  aborts above and reports no errors before it dies. Of the 8 that both compilers
+  generate, **6 are byte-identical** to stock banner aside and the 2 that differ do so in
+  one way only -- the empty union above, replaced by ASN.1's ANY.
+- The whole of `itu/x510-2020` went from generated code that would not build, 189 C++
+  errors, to 0.
 - End to end: an OSI upper-layer association -- RFC 1006/TP0, ISO 8327 session, ISO 8823
   presentation and ISO 8650 ACSE, every module compiled from published text -- is
   established against a real stack and yields a conformance verdict. None of it built
