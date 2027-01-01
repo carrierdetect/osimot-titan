@@ -2917,6 +2917,15 @@ namespace Ttcn {
     }
   }
 
+  void Imports::get_direct_imported_mods(Module::module_set_t& p_mods) const
+  {
+    for (size_t i = 0; i < impmods_v.size(); i++) {
+      Common::Module *m = impmods_v[i]->get_mod();
+      if (!m) continue;
+      if (!p_mods.has_key(m)) p_mods.add(m, 0);
+    }
+  }
+
   void Imports::generate_code(output_struct *target)
   {
     target->header.includes = mputstr(target->header.includes,
@@ -4161,6 +4170,11 @@ namespace Ttcn {
   void Module::get_imported_mods(module_set_t& p_imported_mods)
   {
     imp->get_imported_mods(p_imported_mods);
+  }
+
+  void Module::get_direct_imported_mods(module_set_t& p_mods)
+  {
+    imp->get_direct_imported_mods(p_mods);
   }
 
   void Module::genenerate_code_for_type(CodeGenHelper& cgh, Type* type) {

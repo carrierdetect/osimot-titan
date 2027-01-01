@@ -195,6 +195,15 @@ namespace Common {
      * module is imported either directly or indirectly by an imported module).
      * The set is complete if \a this is added to the set. */
     module_set_t visible_mods;
+    /** Modules whose generated types this module's own generated code names
+     * although it does not import them.  An open type's alternatives are the
+     * types of the objects in the constraining object set, and those objects
+     * may be defined in a module this one never mentions: X.510's Wrapper
+     * imports only the object set, from ProtProtocols, whose objects carry
+     * types from three further modules.  Without an include for each of them
+     * the header names a namespace that has not been declared, and whether it
+     * compiles depends on which translation unit reaches it first. */
+    module_set_t extra_includes;
     /** Contains the checksum (more correctly, a hash) of the module.
      *  It is an MD5 hash of the TTCN source, computed by the lexer. */
     unsigned char module_checksum[16];
@@ -375,9 +384,19 @@ namespace Common {
      * cache \a visible_mods if possible or calls \a get_imported_mods()
      * otherwise. */
     void get_visible_mods(module_set_t& p_visible_mods);
+    /** Records that this module's generated code names a type of \a p_mod,
+     * so its header must be included even if nothing is imported from it.
+     * Ignores \a this and anything already imported. */
+    void add_extra_include(Module *p_mod);
     /** Walks through the import list and collects the imported modules into
          * \a p_imported_mods recursively. */
     virtual void get_imported_mods(module_set_t& p_imported_mods) = 0;
+    /** Collects the modules this one imports from directly.  Unlike
+     * \a get_imported_mods it does not add the modules visible through
+     * them: the question here is which headers this module's own header
+     * already includes, and a transitive include is exactly what a
+     * circular import cannot be relied on to provide. */
+    virtual void get_direct_imported_mods(module_set_t& p_mods) = 0;
     void write_checksum();
     static char* get_product_identifier(const char* product_number,
         const unsigned int suffix, unsigned int release, unsigned int patch,

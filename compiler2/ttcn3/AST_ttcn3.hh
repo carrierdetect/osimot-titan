@@ -737,6 +737,7 @@ namespace Ttcn {
     void chk_friends();
     void chk_groups();
     virtual void get_imported_mods(module_set_t& p_imported_mods);
+    virtual void get_direct_imported_mods(module_set_t& p_mods);
     virtual void generate_code_internal(CodeGenHelper& cgh);
   public:
     /** Returns a scope that can access the definitions within component type
@@ -957,6 +958,9 @@ namespace Ttcn {
     Common::Assignment *get_imported_def(const Identifier& p_source_modid,
         const Identifier& p_id, const Location *loc, ReferenceChain* refch);
     void get_imported_mods(Module::module_set_t& p_imported_mods) const;
+    /** The directly imported modules alone, without what is visible
+     * through them. */
+    void get_direct_imported_mods(Module::module_set_t& p_mods) const;
     void generate_code(output_struct *target);
     void generate_code(CodeGenHelper& cgh);
     virtual void dump(unsigned level) const;

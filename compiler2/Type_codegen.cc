@@ -1556,6 +1556,23 @@ void Type::generate_code_Choice(output_struct *target)
     CompField *cf = get_comp_byIndex(i);
     const Identifier& id = cf->get_name();
     Type *cftype = cf->get_type();
+    if (typetype == T_OPENTYPE) {
+      /* An open type's alternatives are the types of the objects in the
+       * constraining object set, and those objects may carry a type from a
+       * module this one does not import: X.510's Wrapper imports only the
+       * object set, from ProtProtocols, whose objects carry types from three
+       * further modules.  The name written below is qualified with that
+       * module's namespace, so this header has to include its header; a
+       * transitive include through the object set's module is what a circular
+       * import cannot be relied on to give.  Safe here because semantic
+       * analysis has finished: resolving a reference raises no diagnostic. */
+      Type *alt = cftype->get_type_refd_last();
+      if (alt != NULL && alt->get_my_scope() != NULL &&
+          my_scope != NULL && my_scope->get_scope_mod_gen() != NULL) {
+        my_scope->get_scope_mod_gen()->add_extra_include
+          (alt->get_my_scope()->get_scope_mod_gen());
+      }
+    }
     string type_name = cftype->get_genname_value(my_scope, cftype->is_address());
     if (T_ANYTYPE != typetype &&
         cftype->get_my_scope()->get_scope_mod_gen() == my_scope->get_scope_mod_gen()) {

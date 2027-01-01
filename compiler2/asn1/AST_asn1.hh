@@ -261,6 +261,7 @@ namespace Asn {
     virtual void chk();
   private:
     virtual void get_imported_mods(module_set_t& p_imported_mods);
+    virtual void get_direct_imported_mods(module_set_t& p_mods);
     virtual bool has_circular_import();
     virtual void generate_code_internal(CodeGenHelper& cgh);
   public:
@@ -458,6 +459,9 @@ namespace Asn {
      * or more modules */
     bool has_impsym_withId(const Identifier& p_id) const;
     void get_imported_mods(Module::module_set_t& p_imported_mods);
+    /** The directly imported modules alone, without what is visible
+     * through them. */
+    void get_direct_imported_mods(Module::module_set_t& p_mods);
     bool get_is_circular() const { return is_circular; }
     void generate_code(output_struct *target);
   };

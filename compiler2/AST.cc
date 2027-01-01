@@ -1341,7 +1341,7 @@ namespace Common {
   Module::Module(moduletype_t p_mt, Identifier *p_modid)
   : Scope(), moduletype(p_mt), modid(p_modid),
     imp_checked(false), gen_code(false), need_code_split(false),
-    has_checksum(false), visible_mods(), module_checksum(),
+    has_checksum(false), visible_mods(), extra_includes(), module_checksum(),
     bs_literals(), bp_literals(), hs_literals(), hp_literals(), os_literals(),
     op_literals(), cs_literals(), us_literals(), pp_literals(), mp_literals(),
     oid_literals(), tmp_id_count(0),
@@ -1361,6 +1361,7 @@ namespace Common {
   {
     delete modid;
     visible_mods.clear();
+    extra_includes.clear();
     clear_literals(bs_literals);
     clear_literals(bp_literals);
     clear_literals(hs_literals);
@@ -1475,6 +1476,12 @@ namespace Common {
   {
     collect_visible_mods();
     return visible_mods.has_key(m);
+  }
+
+  void Module::add_extra_include(Module *p_mod)
+  {
+    if (p_mod == NULL || p_mod == this) return;
+    if (!extra_includes.has_key(p_mod)) extra_includes.add(p_mod, 0);
   }
 
   void Module::get_visible_mods(module_set_t& p_visible_mods)
@@ -1721,6 +1728,23 @@ namespace Common {
     generate_code_internal(cgh);
     
     output_struct* output = cgh.get_current_outputstruct();
+
+    /* Headers for the modules whose types the generated code names without
+     * importing them; see the comment on extra_includes.  Anything the module
+     * imports already has its include from ImpMod::generate_code. */
+    if (extra_includes.size() > 0) {
+      module_set_t imported_mods;
+      get_direct_imported_mods(imported_mods);
+      for (size_t i = 0; i < extra_includes.size(); i++) {
+        Module *m = extra_includes.get_nth_key(i);
+        if (imported_mods.has_key(m)) continue;
+        output->header.includes = mputprintf(output->header.includes,
+          "#include \"%s.hh\"\n",
+          duplicate_underscores ? m->modid->get_name().c_str()
+                                : m->modid->get_ttcnname().c_str());
+      }
+      imported_mods.clear();
+    }
     
     CodeGenHelper::update_intervals(output);
 
