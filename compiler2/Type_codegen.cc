@@ -1874,6 +1874,32 @@ Opentype_t *Type::generate_code_ot(stringpool& pool)
       nElements_missing++;
       continue;
     }
+    /* The values the open type switches on.  Each @-notation names a
+     * component whose own field path decides which object carries its value:
+     * X.501's `OPERATIONAL-BINDING.&both.&EstablishParam({OpBindingSet}{@bindingType})'
+     * reads &id from the object at the head, while X.830's
+     * `SECURITY-EXCHANGE.&SE-Items.&itemId({ValidSEs}{@seIdentifier, @itemIdentifier})'
+     * reads &itemId from SEC-EXCHG-ITEM, the object the path reaches.  Look at
+     * the head first, so that an object carrying the field keeps answering as
+     * it did, and at the object along the path only when the head has not got
+     * it.  Skip the alternative if neither has a value there: asking for a
+     * field an object does not have reports an error and returns nothing, and
+     * code generation has no business reporting one at all. */
+    bool value_missing = false;
+    for(size_t j=0; j<ans->get_nof_ans(); j++) {
+      const Identifier *fn = ans->get_an_byIndex(j)->get_oc_fieldname();
+      Obj_defn *vo = obj->has_fs_withName_dflt(*fn) ? obj
+                   : (field_obj->has_fs_withName_dflt(*fn) ? field_obj : 0);
+      if(vo == 0 ||
+         dynamic_cast<Value*>(vo->get_setting_byName_dflt(*fn)) == 0) {
+        value_missing = true;
+        break;
+      }
+    }
+    if(value_missing) {
+      nElements_missing++;
+      continue;
+    }
     OpentypeAlternative_t *oa_t = ot->oal.elements + i - nElements_missing;
     bool is_strange;
     const Identifier& altname = t_type->get_otaltname(is_strange);
@@ -1889,8 +1915,10 @@ Opentype_t *Type::generate_code_ot(stringpool& pool)
     for(size_t j=0; j<ans->get_nof_ans(); j++) {
       AtNotation *an=ans->get_an_byIndex(j);
       const Identifier *oc_fieldname_v=an->get_oc_fieldname();
+      Obj_defn *val_obj = obj->has_fs_withName_dflt(*oc_fieldname_v)
+        ? obj : field_obj;
       Value *t_value=dynamic_cast<Value*>
-        (obj->get_setting_byName_dflt(*oc_fieldname_v));
+        (val_obj->get_setting_byName_dflt(*oc_fieldname_v));
       oa_t->valuenames[j] = pool.add(t_value->get_genname_own(my_scope));
       if(!differs_from_prev && *val_prev[j]==*t_value)
         oa_t->const_valuenames[j]=0;

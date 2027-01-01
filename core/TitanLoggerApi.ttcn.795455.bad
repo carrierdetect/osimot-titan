@@ -1,0 +1,1065 @@
+/*******************************************************************************
+* Copyright (c) 2000-2027 Ericsson Telecom AB
+*
+* XSD to TTCN-3 Translator version: 11.2.1                                  
+*
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*******************************************************************************/
+//
+//  File:          TitanLoggerApi.ttcn
+//  Description:
+//  References:
+//  Rev:
+//  Prodnr:
+//  Updated:       Fri Jan  1 15:20:04 2027
+//  Contact:       http://ttcn.ericsson.se
+//
+////////////////////////////////////////////////////////////////////////////////
+//	Generated from file(s):
+//	- TitanLoggerApi.xsd
+//			/* xml version = "1.0" */
+//			/* targetnamespace = "TitanLoggerApi" */
+////////////////////////////////////////////////////////////////////////////////
+//     Modification header(s):
+//-----------------------------------------------------------------------------
+//  Modified by:
+//  Modification date:
+//  Description:
+//  Modification contact:
+//------------------------------------------------------------------------------
+////////////////////////////////////////////////////////////////////////////////
+
+
+module TitanLoggerApi {
+
+
+
+
+
+/* This would be the structure of an on-disk log file in XML format.
+     It supports "merged" logs, i.e. from different components. */
+
+
+type record TitanLog
+{
+	record of record {
+		ComponentIDType entityId,
+		record length(1 .. infinity) of TitanLogEvent event_list
+	} sequence_list
+}
+with {
+  variant "element";
+  variant (sequence_list) "untagged";
+  variant (sequence_list[-]) "untagged";
+  variant (sequence_list[-].event_list) "untagged";
+  variant (sequence_list[-].event_list[-]) "name as 'event'";
+};
+
+
+/* An extra level of indirection to keep the component identification
+     separate from the rest of the event data. */
+
+
+type record TitanSingleLogEvent
+{
+	ComponentIDType entityId,
+	TitanLogEvent event
+}
+with {
+  variant "element";
+};
+
+
+/* Top level structure.  `Type' suffix removed.  Severity is stored until
+     all event types are supported.
+     This is meant for in-memory use only.
+     The entity id/name is not part of this structure; it would be redundant
+     to store the same information over and over again. */
+
+
+type record TitanLogEvent
+{
+	TimestampType timestamp_,
+	record of LocationInfo sourceInfo_list,
+	integer severity,
+	LogEventType logEvent
+}
+with {
+  variant (timestamp_) "name as 'timestamp'";
+  variant (sourceInfo_list) "untagged";
+  variant (sourceInfo_list[-]) "name as 'sourceInfo'";
+};
+
+
+/* It represents the number of seconds since the Unix epoch
+     (00:00:00 UTC, January 1, 1970). This is the native information obtained
+     from the OS. It is not converted to an XML data/time format (a string)
+     for efficiency reasons. */
+
+
+type record TimestampType
+{
+	integer seconds,
+	integer microSeconds
+};
+
+
+/* One level of "source information" */
+
+
+type record LocationInfo
+{
+	charstring filename,
+	integer line,
+	charstring ent_name,
+	enumerated {
+		unknown,
+		controlpart,
+		testcase_,
+		altstep_,
+		function_,
+		external_function,
+		template_
+	} ent_type
+}
+with {
+  variant (ent_type) "text 'altstep_' as 'altstep'";
+  variant (ent_type) "text 'function_' as 'function'";
+  variant (ent_type) "text 'template_' as 'template'";
+  variant (ent_type) "text 'testcase_' as 'testcase'";
+};
+
+
+/* Component identification.
+     A separate name may be redundant inside a running system,
+     but it has to be written to an external log file. */
+
+
+/* name may be kept empty in memory, only needed on external storage */
+type record ComponentIDType
+{
+	integer id,
+	charstring name
+};
+
+
+type record LogEventType
+{
+	/* STATISTICSs (Runtime.cc) */
+	/* element name="verdictStatistics" type="TitanLoggerApi:VerdictStatisticsType" / */
+	/* TIMEROPs (Timer.cc) */
+	/* VERDICTOPs (Runtime.cc) */
+	union {
+		Strings actionEvent,
+		DefaultEvent defaultEvent,
+		Categorized errorLog,
+		ExecutorEvent executorEvent,
+		FunctionEvent functionEvent,
+		ParallelEvent parallelEvent,
+		TestcaseEvent testcaseOp,
+		PortEvent portEvent,
+		StatisticsType statistics,
+		TimerEvent timerEvent,
+		Strings userLog,
+		VerdictOp verdictOp,
+		Categorized warningLog,
+		MatchingEvent matchingEvent,
+		Categorized debugLog,
+		ExecutionSummaryType executionSummary,
+		charstring unhandledEvent
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record Strings
+{
+	record length(1 .. infinity) of charstring str_list
+}
+with {
+  variant (str_list) "untagged";
+  variant (str_list[-]) "name as 'str'";
+};
+
+
+type record Categorized
+{
+	integer category,
+	charstring text
+};
+
+
+/* to be enabled later
+    <element name="type">
+      <simpleType>
+        <restriction base="string">
+          <enumeration value="unqualified" />
+          <enumeration value="unbound" />
+        </restriction>
+      </simpleType>
+    </element> */
+type record ErrorEvent
+{
+	charstring text
+};
+
+
+/* to be enabled later
+    <element name="type">
+      <simpleType>
+        <restriction base="string">
+          <enumeration value="unqualified" />
+        </restriction>
+      </simpleType>
+    </element> */
+type record WarningEvent
+{
+	charstring text
+};
+
+
+type record TestcaseEvent
+{
+	/* TODO: testcase-unqualif... */
+	union {
+		QualifiedName testcaseStarted,
+		TestcaseType testcaseFinished
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record ParallelEvent
+{
+	union {
+		ParallelPTC parallelPTC,
+		PTC_exit parallelPTC_exit,
+		ParPort parallelPort
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type enumerated RandomAction
+{
+	read_out,
+	seed
+};
+
+
+type record FunctionEvent
+{
+	union {
+		charstring unqualified,
+		/* seeding and reading the PRNG */
+		record {
+			RandomAction operation,
+			float retval,
+			integer intseed
+		} random
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record MatchingEvent
+{
+	union {
+		MatchingDoneType matchingDone,
+		MatchingSuccessType matchingSuccess,
+		MatchingFailureType matchingFailure,
+		MatchingProblemType matchingProblem,
+		MatchingTimeout matchingTimeout
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record TimerEvent
+{
+	union {
+		TimerType readTimer,
+		TimerType startTimer,
+		TimerGuardType guardTimer,
+		TimerType stopTimer,
+		TimerType timeoutTimer,
+		TimerAnyTimeoutType timeoutAnyTimer,
+		charstring unqualifiedTimer
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record DefaultEvent
+{
+	union {
+		DefaultOp defaultopActivate,
+		DefaultOp defaultopDeactivate,
+		DefaultOp defaultopExit
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record ExecutorEvent
+{
+	union {
+		ExecutorRuntime executorRuntime,
+		ExecutorConfigdata executorConfigdata,
+		charstring extcommandStart,
+		charstring extcommandSuccess,
+		ExecutorComponent executorComponent,
+		charstring logOptions,
+		ExecutorUnqualified executorMisc
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record PortEvent
+{
+	union {
+		Port_Queue portQueue,
+		Port_State portState,
+		Proc_port_out procPortSend,
+		Proc_port_in procPortRecv,
+		Msg_port_send msgPortSend,
+		Msg_port_recv msgPortRecv,
+		Dualface_mapped dualMapped,
+		Dualface_discard dualDiscard,
+		Setstate setState,
+		Port_Misc portMisc
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+/* ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ */
+
+
+type record TimerType
+{
+	charstring name,
+	float value_
+}
+with {
+  variant (value_) "name as 'value'";
+};
+
+
+/* A plain `double' would suffice as well... */
+
+
+type record TimerGuardType
+{
+	float value_
+}
+with {
+  variant (value_) "name as 'value'";
+};
+
+
+type record TimerAnyTimeoutType
+{
+
+};
+
+
+/* Testcase name qualified with the module name */
+type record QualifiedName
+{
+	charstring module_name,
+	charstring testcase_name
+};
+
+
+type record TestcaseType
+{
+	QualifiedName name,
+	Verdict verdict,
+	/* This could be optional (minOccurs=0), but that would introduce
+          another level of indirection.
+          Instead, an empty reason string means "no reason". */
+	charstring reason
+};
+
+
+type record ExecutionSummaryType
+{
+	integer numberOfTestcases,
+	charstring overallStatistics
+};
+
+
+type record VerdictOp
+{
+	union {
+		SetVerdictType setVerdict,
+		Verdict getVerdict,
+		FinalVerdictType finalVerdict
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record StatisticsType
+{
+	union {
+		record {
+			integer none_,
+			float nonePercent,
+			integer pass_,
+			float passPercent,
+			integer inconc_,
+			float inconcPercent,
+			integer fail_,
+			float failPercent,
+			integer error_,
+			float errorPercent
+		} verdictStatistics,
+		charstring controlpartStart,
+		charstring controlpartFinish,
+		integer controlpartErrors
+	} choice
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.verdictStatistics.none_) "name as 'none'";
+  variant (choice.verdictStatistics.pass_) "name as 'pass'";
+  variant (choice.verdictStatistics.inconc_) "name as 'inconc'";
+  variant (choice.verdictStatistics.fail_) "name as 'fail'";
+  variant (choice.verdictStatistics.error_) "name as 'error'";
+};
+
+
+/* VERDICTOP_SETVERDICT */
+type record SetVerdictType
+{
+	Verdict newVerdict,
+	Verdict oldVerdict,
+	Verdict localVerdict,
+	charstring oldReason optional,
+	charstring newReason optional
+};
+
+
+type record VerdictType
+{
+	Verdict fromVerdict,
+	Verdict toVerdict,
+	charstring verdictReason optional
+};
+
+
+/* VERDICTOP_FINAL */
+type record FinalVerdictType
+{
+	union {
+		FinalVerdictInfo info,
+		enumerated {
+			setting_final_verdict_of_the_test_case,
+			no_ptcs_were_created
+		} notification
+	} choice
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.notification) "text 'no_ptcs_were_created' as 'no_ptcs_were_created.'";
+  variant (choice.notification) "text 'setting_final_verdict_of_the_test_case' as 'setting_final_verdict_of_the_test_case.'";
+};
+
+
+type record FinalVerdictInfo
+{
+	boolean is_ptc,
+	Verdict ptc_verdict,
+	Verdict local_verdict,
+	Verdict new_verdict,
+	charstring verdict_reason optional,
+	integer ptc_compref optional,
+	charstring ptc_name optional
+};
+//with {
+  //variant (is_ptc) "text 'true' as '1'";
+  //variant (is_ptc) "text 'false' as '0'";
+//};
+
+
+/* Must make sure the lexicographical order matches the severity sort order */
+type enumerated Verdict
+{
+	v0none,
+	v1pass,
+	v2inconc,
+	v3fail,
+	v4error
+};
+
+
+type record DefaultOp
+{
+	charstring name,
+	integer id,
+	DefaultEnd end
+};
+
+
+type enumerated DefaultEnd
+{
+	break_,
+	finish,
+	repeat_
+}
+with {
+  variant "text 'break_' as 'break'";
+  variant "text 'repeat_' as 'repeat'";
+};
+
+
+/* MATCHING_M.* */
+/* MATCHING_P.* */
+type enumerated PortType
+{
+	message_,
+	procedure_
+}
+with {
+  variant "text 'message_' as 'message'";
+  variant "text 'procedure_' as 'procedure'";
+};
+
+
+type record MatchingSuccessType
+{
+	PortType port_type,
+	charstring port_name,
+	charstring info
+};
+
+
+/* No id if matching failed */
+type record MatchingFailureType
+{
+	PortType port_type,
+	charstring port_name,
+	union {
+		/* mapped: MATCHING_[PM]M.* */
+		charstring system_,
+		/* connected: MATCHING_[PM]C.* */
+		integer compref
+	} choice,
+	enumerated {
+		sender_does_not_match_from_clause,
+		sender_is_not_system,
+		message_does_not_match_template,
+		parameters_of_call_do_not_match_template,
+		parameters_of_reply_do_not_match_template,
+		exception_does_not_match_template,
+		not_an_exception_for_signature
+	} reason,
+	charstring info
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.system_) "name as 'system'";
+};
+
+
+type record MatchingProblemType
+{
+	charstring port_name,
+	enumerated {
+		port_not_started_and_queue_empty,
+		no_incoming_types,
+		no_incoming_signatures,
+		no_outgoing_blocking_signatures,
+		no_outgoing_blocking_signatures_that_support_exceptions,
+		component_has_no_ports
+	} reason,
+	/* Must be "any port"! */
+	enumerated {
+		receive_,
+		trigger_,
+		getcall_,
+		getreply_,
+		catch_,
+		check_
+	} operation,
+	boolean check_,
+	boolean any_port
+}
+with {
+  variant (operation) "text 'catch_' as 'catch'";
+  variant (operation) "text 'check_' as 'check'";
+  variant (operation) "text 'getcall_' as 'getcall'";
+  variant (operation) "text 'getreply_' as 'getreply'";
+  variant (operation) "text 'receive_' as 'receive'";
+  variant (operation) "text 'trigger_' as 'trigger'";
+  variant (check_) "name as 'check'";
+  //variant (check_) "text 'true' as '1'";
+  //variant (check_) "text 'false' as '0'";
+  //variant (any_port) "text 'true' as '1'";
+  //variant (any_port) "text 'false' as '0'";
+};
+
+
+type record MatchingDoneType
+{
+	/* seems to be no "all component.done failed" ?? */
+	/* seems to be no "all component.killed failed" ?? */
+	enumerated {
+		done_failed_wrong_return_type,
+		done_failed_no_return,
+		any_component_done_successful,
+		any_component_done_failed,
+		all_component_done_successful,
+		any_component_killed_successful,
+		any_component_killed_failed,
+		all_component_killed_successful
+	} reason,
+	charstring type_,
+	integer ptc,
+	charstring return_type
+}
+with {
+  variant (reason) "text 'done_failed_no_return' as 'done_failed._no_return'";
+  variant (reason) "text 'done_failed_wrong_return_type' as 'done_failed._wrong_return_type'";
+  variant (type_) "name as 'type'";
+};
+
+
+type record MatchingTimeout
+{
+	charstring timer_name optional
+};
+
+
+/* reused for max open fd */
+type record ExecutorRuntime
+{
+	/* Communications.cc */
+	/* enumeration value=""/ */
+	/* Module_list.cc */
+	/* Runtime.cc */
+	/* on hostname */
+	/* PID %d */
+	/* PID %d */
+	/* Single_main.cc */
+	/* Snapshot.cc */
+	/* %d %d */
+	enumerated {
+		connected_to_mc,
+		disconnected_from_mc,
+		initialization_of_modules_failed,
+		exit_requested_from_mc_hc,
+		exit_requested_from_mc_mtc,
+		stop_was_requested_from_mc_ignored_on_idle_mtc,
+		stop_was_requested_from_mc,
+		stop_was_requested_from_mc_ignored_on_idle_ptc,
+		executing_testcase_in_module,
+		performing_error_recovery,
+		initializing_module,
+		initialization_of_module_finished,
+		stopping_current_testcase,
+		exiting,
+		host_controller_started,
+		host_controller_finished,
+		stopping_control_part_execution,
+		stopping_test_component_execution,
+		waiting_for_ptcs_to_finish,
+		user_paused_waiting_to_resume,
+		resuming_execution,
+		terminating_execution,
+		mtc_created,
+		overload_check,
+		overload_check_fail,
+		overloaded_no_more,
+		executor_start_single_mode,
+		executor_finish_single_mode,
+		fd_limits
+	} reason,
+	charstring module_name optional,
+	charstring testcase_name optional,
+	integer pid optional,
+	integer fd_setsize optional
+};
+
+
+type record ExecutorUnqualified
+{
+	enumerated {
+		local_address_was_set,
+		address_of_mc_was_set,
+		address_of_control_connection,
+		host_support_unix_domain_sockets
+	} reason,
+	charstring name,
+	charstring addr,
+	integer port_
+}
+with {
+  variant (port_) "name as 'port'";
+};
+
+
+type record ExecutorConfigdata
+{
+	/* %s */
+	/* %s */
+	enumerated {
+		received_from_mc,
+		processing_failed,
+		processing_succeeded,
+		module_has_parameters,
+		using_config_file,
+		overriding_testcase_list
+	} reason,
+	charstring param_ optional
+}
+with {
+  variant (param_) "name as 'param'";
+};
+
+
+/* the logger can get the host name itself
+    <element name="host" type="string" /> */
+type record ExecutorComponent
+{
+	enumerated {
+		mtc_started,
+		mtc_finished,
+		ptc_started,
+		ptc_finished,
+		component_init_fail
+	} reason,
+	integer compref optional
+};
+
+
+type record ParallelPTC
+{
+	/* From TTCN_Runtime::create_component, after the create request
+            was sent to the MC. */
+	/* From TTCN_Runtime::process_create_ptc, after fork in the HC. */
+	enumerated {
+		init_component_start,
+		init_component_finish,
+		terminating_component,
+		component_shut_down,
+		error_idle_ptc,
+		ptc_created,
+		ptc_created_pid,
+		function_started,
+		function_stopped,
+		function_finished,
+		function_error,
+		ptc_done,
+		ptc_killed,
+		stopping_mtc,
+		ptc_stopped,
+		all_comps_stopped,
+		ptc_was_killed,
+		all_comps_killed,
+		kill_request_frm_mc,
+		mtc_finished,
+		ptc_finished,
+		starting_function
+	} reason,
+	charstring module_,
+	charstring name,
+	integer compref,
+	/* The component name is usually
+      deducible from the component reference. However, there is one case
+      when it isn't (before the create operation, when the name is supplied
+      as a parameter). */
+	charstring compname,
+	/* doubles as component name */
+	charstring tc_loc,
+	integer alive_pid,
+	integer status
+}
+with {
+  variant (module_) "name as 'module'";
+};
+
+
+type record Parallel
+{
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & pid */
+	enumerated {
+		creating_new_ptc,
+		function_stopped,
+		terminating_test_component_exec,
+		stopping_ptc,
+		stop_no_effect,
+		stopping_all_ptcs,
+		stop_all_no_effect,
+		killing_ptc,
+		kill_no_effect,
+		killing_all_ptcs,
+		kill_all_no_effect,
+		connecting_ports,
+		disconnecting_ports,
+		mapping_ports,
+		unmapping_ports,
+		kill_request_from_mc,
+		killing_component,
+		process_already_terminated,
+		compref_not_exist
+	} reason,
+	boolean alive_,
+	charstring function_name,
+	integer src_compref,
+	charstring src_port,
+	integer dst_compref,
+	charstring dst_port
+}
+with {
+  variant (alive_) "name as 'alive'";
+  //variant (alive_) "text 'true' as '1'";
+  //variant (alive_) "text 'false' as '0'";
+};
+
+
+type record StartFunction
+{
+	charstring function_name,
+	integer compref,
+	record of charstring parameter_list
+}
+with {
+  variant (parameter_list) "untagged";
+  variant (parameter_list[-]) "name as 'parameter'";
+};
+
+
+/* A complicated case of PARALLEL_PTC */
+/* element name="compname" type="string" /> */
+type record PTC_exit
+{
+	integer compref,
+	integer pid,
+	integer statuscode
+};
+
+
+/* For PARALLEL_PORT(CONN|MAP) */
+type record ParPort
+{
+	enumerated {
+		connect_,
+		disconnect_,
+		map_,
+		unmap_
+	} operation,
+	integer srcCompref,
+	integer dstCompref,
+	charstring srcPort,
+	charstring dstPort
+}
+with {
+  variant (operation) "text 'connect_' as 'connect'";
+  variant (operation) "text 'disconnect_' as 'disconnect'";
+  variant (operation) "text 'map_' as 'map'";
+  variant (operation) "text 'unmap_' as 'unmap'";
+};
+
+
+/* Enqueue/dequeue operations
+  on both message and procedure ports. */
+type record Port_Queue
+{
+	enumerated {
+		enqueue_msg,
+		enqueue_call,
+		enqueue_reply,
+		enqueue_exception,
+		extract_msg,
+		extract_op
+	} operation,
+	charstring port_name,
+	integer compref,
+	integer msgid,
+	charstring address_,
+	charstring param_
+}
+with {
+  variant (address_) "name as 'address'";
+  variant (param_) "name as 'param'";
+};
+
+
+type record Port_State
+{
+	enumerated {
+		started,
+		stopped,
+		halted
+	} operation,
+	charstring port_name
+};
+
+
+type enumerated Port_oper
+{
+	call_op,
+	exception_op,
+	reply_op
+};
+
+
+type record Proc_port_out
+{
+	charstring port_name,
+	Port_oper operation,
+	integer compref,
+	charstring sys_name,
+	charstring parameter
+};
+
+
+type record Proc_port_in
+{
+	charstring port_name,
+	Port_oper operation,
+	integer compref,
+	boolean check_,
+	charstring parameter,
+	integer msgid
+}
+with {
+  variant (check_) "name as 'check'";
+  //variant (check_) "text 'true' as '1'";
+  //variant (check_) "text 'false' as '0'";
+};
+
+
+type record Msg_port_recv
+{
+	charstring port_name,
+	enumerated {
+		receive_op,
+		check_receive_op,
+		trigger_op
+	} operation,
+	integer compref,
+	charstring sys_name,
+	charstring parameter,
+	integer msgid
+};
+
+
+/* operation is implied: send */
+type record Msg_port_send
+{
+	charstring port_name,
+	integer compref,
+	charstring parameter
+};
+
+
+type record Dualface_mapped
+{
+	boolean incoming,
+	charstring target_type,
+	charstring value_,
+	integer msgid
+}
+with {
+  //variant (incoming) "text 'true' as '1'";
+  //variant (incoming) "text 'false' as '0'";
+  variant (value_) "name as 'value'";
+};
+
+
+type record Dualface_discard
+{
+	boolean incoming,
+	charstring target_type,
+	charstring port_name,
+	/* unhandled=true means that there were mappings which failed to handle
+      the message; false means that the discard mapping was the only one */
+	boolean unhandled
+};
+//with {
+  //variant (incoming) "text 'true' as '1'";
+  //variant (incoming) "text 'false' as '0'";
+  //variant (unhandled) "text 'true' as '1'";
+  //variant (unhandled) "text 'false' as '0'";
+//};
+
+
+type record Setstate
+{
+	charstring port_name,
+	charstring state,
+	charstring info
+};
+
+
+type record Port_Misc
+{
+	enumerated {
+		removing_unterminated_connection,
+		removing_unterminated_mapping,
+		port_was_cleared,
+		local_connection_established,
+		local_connection_terminated,
+		port_is_waiting_for_connection_tcp,
+		port_is_waiting_for_connection_unix,
+		connection_established,
+		destroying_unestablished_connection,
+		terminating_connection,
+		sending_termination_request_failed,
+		termination_request_received,
+		acknowledging_termination_request_failed,
+		sending_would_block,
+		connection_accepted,
+		connection_reset_by_peer,
+		connection_closed_by_peer,
+		port_disconnected,
+		port_was_mapped_to_system,
+		port_was_unmapped_from_system
+	} reason,
+	charstring port_name,
+	integer remote_component,
+	charstring remote_port,
+	charstring ip_address,
+	integer tcp_port,
+	integer new_size
+};
+
+
+}
+with {
+  encode "XML";
+  variant "namespace as 'TitanLoggerApi' prefix 'TitanLoggerApi'";
+  variant "controlNamespace 'http://www.w3.org/2001/XMLSchema-instance' prefix 'xsi'";
+}

@@ -11,7 +11,7 @@ working and build tree; patches for submission upstream are prepared separately.
 
 ## What is changed
 
-Twenty-three fixes, all in the ASN.1 front end and its code generator. Every one was found
+Twenty-five fixes, all in the ASN.1 front end and its code generator. Every one was found
 by compiling published ITU text and reading what the compiler said; each has acceptance
 cases, and each is also an [issue](../../issues) carrying its own validation.
 
@@ -39,7 +39,7 @@ twelve lines of ASN.1; a null dereference the equivalent code path already guard
 whose components share a tag, diagnosed and then aborted on; an alphabet constraint over
 values another diagnostic had already rejected; `chk_oer()` on a nameless type.
 
-**Generated code.** Four faults that an error count cannot see, which matter because the
+**Generated code.** Six faults that an error count cannot see, which matter because the
 generated code is the only part that reaches the wire:
 
 - A component copied by `COMPONENTS OF` across a module boundary generated its class
@@ -55,6 +55,20 @@ generated code is the only part that reaches the wire:
   alternatives are the types of the objects in the constraining object set, which may come
   from modules it never imports. The header named namespaces it had not declared, so
   whether it compiled depended on which translation unit reached it first.
+- An open type under a multi-component field path took every value it switches on from the
+  object at the head of the path, so a field of the object the path *reaches* was looked
+  for on the wrong object. That reported a missing field during code generation -- a
+  diagnostic the checking phase had not raised and code generation has no business raising
+  -- and then dereferenced the nothing the failed lookup returned.
+- Generating a parameterised object's value field, the compiler asked the referenced
+  assignment for its type to learn whether it is `ADDRESS`. Inside a parameterised object
+  that assignment can be the formal parameter, which is an object and not a type, so the
+  question reported an error and answered nothing -- which was then dereferenced.
+
+The last two are why a complete X.400 plus X.500 closure produced no generated code at all
+until now: it reported a semantic fault during generation and then crashed. With them it
+generates 67 modules that compile with no C++ error, which is the widest generated-code
+check in this tree.
 
 ### Measured
 

@@ -1,0 +1,1065 @@
+/*******************************************************************************
+* Copyright (c) 2000-2027 Ericsson Telecom AB
+*
+* XSD to TTCN-3 Translator version: 11.2.1                                  
+*
+* All rights reserved. This program and the accompanying materials
+* are made available under the terms of the Eclipse Public License v2.0
+* which accompanies this distribution, and is available at
+* https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.html
+*******************************************************************************/
+//
+//  File:          TitanLoggerApi.ttcn
+//  Description:
+//  References:
+//  Rev:
+//  Prodnr:
+//  Updated:       Fri Jan  1 15:20:04 2027
+//  Contact:       http://ttcn.ericsson.se
+//
+////////////////////////////////////////////////////////////////////////////////
+//	Generated from file(s):
+//	- TitanLoggerApi.xsd
+//			/* xml version = "1.0" */
+//			/* targetnamespace = "TitanLoggerApi" */
+////////////////////////////////////////////////////////////////////////////////
+//     Modification header(s):
+//-----------------------------------------------------------------------------
+//  Modified by:
+//  Modification date:
+//  Description:
+//  Modification contact:
+//------------------------------------------------------------------------------
+////////////////////////////////////////////////////////////////////////////////
+
+
+module TitanLoggerApi {
+
+
+import from XSD all;
+
+
+/* This would be the structure of an on-disk log file in XML format.
+     It supports "merged" logs, i.e. from different components. */
+
+
+type record TitanLog
+{
+	record of record {
+		ComponentIDType entityId,
+		record length(1 .. infinity) of TitanLogEvent event_list
+	} sequence_list
+}
+with {
+  variant "element";
+  variant (sequence_list) "untagged";
+  variant (sequence_list[-]) "untagged";
+  variant (sequence_list[-].event_list) "untagged";
+  variant (sequence_list[-].event_list[-]) "name as 'event'";
+};
+
+
+/* An extra level of indirection to keep the component identification
+     separate from the rest of the event data. */
+
+
+type record TitanSingleLogEvent
+{
+	ComponentIDType entityId,
+	TitanLogEvent event
+}
+with {
+  variant "element";
+};
+
+
+/* Top level structure.  `Type' suffix removed.  Severity is stored until
+     all event types are supported.
+     This is meant for in-memory use only.
+     The entity id/name is not part of this structure; it would be redundant
+     to store the same information over and over again. */
+
+
+type record TitanLogEvent
+{
+	TimestampType timestamp_,
+	record of LocationInfo sourceInfo_list,
+	XSD.Integer severity,
+	LogEventType logEvent
+}
+with {
+  variant (timestamp_) "name as 'timestamp'";
+  variant (sourceInfo_list) "untagged";
+  variant (sourceInfo_list[-]) "name as 'sourceInfo'";
+};
+
+
+/* It represents the number of seconds since the Unix epoch
+     (00:00:00 UTC, January 1, 1970). This is the native information obtained
+     from the OS. It is not converted to an XML data/time format (a string)
+     for efficiency reasons. */
+
+
+type record TimestampType
+{
+	XSD.Integer seconds,
+	XSD.Integer microSeconds
+};
+
+
+/* One level of "source information" */
+
+
+type record LocationInfo
+{
+	XSD.String filename,
+	XSD.Integer line,
+	XSD.String ent_name,
+	enumerated {
+		unknown,
+		controlpart,
+		testcase_,
+		altstep_,
+		function_,
+		external_function,
+		template_
+	} ent_type
+}
+with {
+  variant (ent_type) "text 'altstep_' as 'altstep'";
+  variant (ent_type) "text 'function_' as 'function'";
+  variant (ent_type) "text 'template_' as 'template'";
+  variant (ent_type) "text 'testcase_' as 'testcase'";
+};
+
+
+/* Component identification.
+     A separate name may be redundant inside a running system,
+     but it has to be written to an external log file. */
+
+
+/* name may be kept empty in memory, only needed on external storage */
+type record ComponentIDType
+{
+	XSD.Integer id,
+	XSD.String name
+};
+
+
+type record LogEventType
+{
+	/* STATISTICSs (Runtime.cc) */
+	/* element name="verdictStatistics" type="TitanLoggerApi:VerdictStatisticsType" / */
+	/* TIMEROPs (Timer.cc) */
+	/* VERDICTOPs (Runtime.cc) */
+	union {
+		Strings actionEvent,
+		DefaultEvent defaultEvent,
+		Categorized errorLog,
+		ExecutorEvent executorEvent,
+		FunctionEvent functionEvent,
+		ParallelEvent parallelEvent,
+		TestcaseEvent testcaseOp,
+		PortEvent portEvent,
+		StatisticsType statistics,
+		TimerEvent timerEvent,
+		Strings userLog,
+		VerdictOp verdictOp,
+		Categorized warningLog,
+		MatchingEvent matchingEvent,
+		Categorized debugLog,
+		ExecutionSummaryType executionSummary,
+		XSD.String unhandledEvent
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record Strings
+{
+	record length(1 .. infinity) of XSD.String str_list
+}
+with {
+  variant (str_list) "untagged";
+  variant (str_list[-]) "name as 'str'";
+};
+
+
+type record Categorized
+{
+	XSD.Integer category,
+	XSD.String text
+};
+
+
+/* to be enabled later
+    <element name="type">
+      <simpleType>
+        <restriction base="string">
+          <enumeration value="unqualified" />
+          <enumeration value="unbound" />
+        </restriction>
+      </simpleType>
+    </element> */
+type record ErrorEvent
+{
+	XSD.String text
+};
+
+
+/* to be enabled later
+    <element name="type">
+      <simpleType>
+        <restriction base="string">
+          <enumeration value="unqualified" />
+        </restriction>
+      </simpleType>
+    </element> */
+type record WarningEvent
+{
+	XSD.String text
+};
+
+
+type record TestcaseEvent
+{
+	/* TODO: testcase-unqualif... */
+	union {
+		QualifiedName testcaseStarted,
+		TestcaseType testcaseFinished
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record ParallelEvent
+{
+	union {
+		ParallelPTC parallelPTC,
+		PTC_exit parallelPTC_exit,
+		ParPort parallelPort
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type enumerated RandomAction
+{
+	read_out,
+	seed
+};
+
+
+type record FunctionEvent
+{
+	union {
+		XSD.String unqualified,
+		/* seeding and reading the PRNG */
+		record {
+			RandomAction operation,
+			XSD.Double retval,
+			XSD.Integer intseed
+		} random
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record MatchingEvent
+{
+	union {
+		MatchingDoneType matchingDone,
+		MatchingSuccessType matchingSuccess,
+		MatchingFailureType matchingFailure,
+		MatchingProblemType matchingProblem,
+		MatchingTimeout matchingTimeout
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record TimerEvent
+{
+	union {
+		TimerType readTimer,
+		TimerType startTimer,
+		TimerGuardType guardTimer,
+		TimerType stopTimer,
+		TimerType timeoutTimer,
+		TimerAnyTimeoutType timeoutAnyTimer,
+		XSD.String unqualifiedTimer
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record DefaultEvent
+{
+	union {
+		DefaultOp defaultopActivate,
+		DefaultOp defaultopDeactivate,
+		DefaultOp defaultopExit
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record ExecutorEvent
+{
+	union {
+		ExecutorRuntime executorRuntime,
+		ExecutorConfigdata executorConfigdata,
+		XSD.String extcommandStart,
+		XSD.String extcommandSuccess,
+		ExecutorComponent executorComponent,
+		XSD.String logOptions,
+		ExecutorUnqualified executorMisc
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record PortEvent
+{
+	union {
+		Port_Queue portQueue,
+		Port_State portState,
+		Proc_port_out procPortSend,
+		Proc_port_in procPortRecv,
+		Msg_port_send msgPortSend,
+		Msg_port_recv msgPortRecv,
+		Dualface_mapped dualMapped,
+		Dualface_discard dualDiscard,
+		Setstate setState,
+		Port_Misc portMisc
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+/* ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ ~~ */
+
+
+type record TimerType
+{
+	XSD.String name,
+	XSD.Double value_
+}
+with {
+  variant (value_) "name as 'value'";
+};
+
+
+/* A plain `double' would suffice as well... */
+
+
+type record TimerGuardType
+{
+	XSD.Double value_
+}
+with {
+  variant (value_) "name as 'value'";
+};
+
+
+type record TimerAnyTimeoutType
+{
+
+};
+
+
+/* Testcase name qualified with the module name */
+type record QualifiedName
+{
+	XSD.String module_name,
+	XSD.String testcase_name
+};
+
+
+type record TestcaseType
+{
+	QualifiedName name,
+	Verdict verdict,
+	/* This could be optional (minOccurs=0), but that would introduce
+          another level of indirection.
+          Instead, an empty reason string means "no reason". */
+	XSD.String reason
+};
+
+
+type record ExecutionSummaryType
+{
+	XSD.Integer numberOfTestcases,
+	XSD.String overallStatistics
+};
+
+
+type record VerdictOp
+{
+	union {
+		SetVerdictType setVerdict,
+		Verdict getVerdict,
+		FinalVerdictType finalVerdict
+	} choice
+}
+with {
+  variant (choice) "untagged";
+};
+
+
+type record StatisticsType
+{
+	union {
+		record {
+			XSD.Integer none_,
+			XSD.Float nonePercent,
+			XSD.Integer pass_,
+			XSD.Float passPercent,
+			XSD.Integer inconc_,
+			XSD.Float inconcPercent,
+			XSD.Integer fail_,
+			XSD.Float failPercent,
+			XSD.Integer error_,
+			XSD.Float errorPercent
+		} verdictStatistics,
+		XSD.String controlpartStart,
+		XSD.String controlpartFinish,
+		XSD.Integer controlpartErrors
+	} choice
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.verdictStatistics.none_) "name as 'none'";
+  variant (choice.verdictStatistics.pass_) "name as 'pass'";
+  variant (choice.verdictStatistics.inconc_) "name as 'inconc'";
+  variant (choice.verdictStatistics.fail_) "name as 'fail'";
+  variant (choice.verdictStatistics.error_) "name as 'error'";
+};
+
+
+/* VERDICTOP_SETVERDICT */
+type record SetVerdictType
+{
+	Verdict newVerdict,
+	Verdict oldVerdict,
+	Verdict localVerdict,
+	XSD.String oldReason optional,
+	XSD.String newReason optional
+};
+
+
+type record VerdictType
+{
+	Verdict fromVerdict,
+	Verdict toVerdict,
+	XSD.String verdictReason optional
+};
+
+
+/* VERDICTOP_FINAL */
+type record FinalVerdictType
+{
+	union {
+		FinalVerdictInfo info,
+		enumerated {
+			setting_final_verdict_of_the_test_case,
+			no_ptcs_were_created
+		} notification
+	} choice
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.notification) "text 'no_ptcs_were_created' as 'no_ptcs_were_created.'";
+  variant (choice.notification) "text 'setting_final_verdict_of_the_test_case' as 'setting_final_verdict_of_the_test_case.'";
+};
+
+
+type record FinalVerdictInfo
+{
+	XSD.Boolean is_ptc,
+	Verdict ptc_verdict,
+	Verdict local_verdict,
+	Verdict new_verdict,
+	XSD.String verdict_reason optional,
+	XSD.Integer ptc_compref optional,
+	XSD.String ptc_name optional
+};
+//with {
+  //variant (is_ptc) "text 'true' as '1'";
+  //variant (is_ptc) "text 'false' as '0'";
+//};
+
+
+/* Must make sure the lexicographical order matches the severity sort order */
+type enumerated Verdict
+{
+	v0none,
+	v1pass,
+	v2inconc,
+	v3fail,
+	v4error
+};
+
+
+type record DefaultOp
+{
+	XSD.String name,
+	XSD.Integer id,
+	DefaultEnd end
+};
+
+
+type enumerated DefaultEnd
+{
+	break_,
+	finish,
+	repeat_
+}
+with {
+  variant "text 'break_' as 'break'";
+  variant "text 'repeat_' as 'repeat'";
+};
+
+
+/* MATCHING_M.* */
+/* MATCHING_P.* */
+type enumerated PortType
+{
+	message_,
+	procedure_
+}
+with {
+  variant "text 'message_' as 'message'";
+  variant "text 'procedure_' as 'procedure'";
+};
+
+
+type record MatchingSuccessType
+{
+	PortType port_type,
+	XSD.String port_name,
+	XSD.String info
+};
+
+
+/* No id if matching failed */
+type record MatchingFailureType
+{
+	PortType port_type,
+	XSD.String port_name,
+	union {
+		/* mapped: MATCHING_[PM]M.* */
+		XSD.String system_,
+		/* connected: MATCHING_[PM]C.* */
+		XSD.Integer compref
+	} choice,
+	enumerated {
+		sender_does_not_match_from_clause,
+		sender_is_not_system,
+		message_does_not_match_template,
+		parameters_of_call_do_not_match_template,
+		parameters_of_reply_do_not_match_template,
+		exception_does_not_match_template,
+		not_an_exception_for_signature
+	} reason,
+	XSD.String info
+}
+with {
+  variant (choice) "untagged";
+  variant (choice.system_) "name as 'system'";
+};
+
+
+type record MatchingProblemType
+{
+	XSD.String port_name,
+	enumerated {
+		port_not_started_and_queue_empty,
+		no_incoming_types,
+		no_incoming_signatures,
+		no_outgoing_blocking_signatures,
+		no_outgoing_blocking_signatures_that_support_exceptions,
+		component_has_no_ports
+	} reason,
+	/* Must be "any port"! */
+	enumerated {
+		receive_,
+		trigger_,
+		getcall_,
+		getreply_,
+		catch_,
+		check_
+	} operation,
+	XSD.Boolean check_,
+	XSD.Boolean any_port
+}
+with {
+  variant (operation) "text 'catch_' as 'catch'";
+  variant (operation) "text 'check_' as 'check'";
+  variant (operation) "text 'getcall_' as 'getcall'";
+  variant (operation) "text 'getreply_' as 'getreply'";
+  variant (operation) "text 'receive_' as 'receive'";
+  variant (operation) "text 'trigger_' as 'trigger'";
+  variant (check_) "name as 'check'";
+  //variant (check_) "text 'true' as '1'";
+  //variant (check_) "text 'false' as '0'";
+  //variant (any_port) "text 'true' as '1'";
+  //variant (any_port) "text 'false' as '0'";
+};
+
+
+type record MatchingDoneType
+{
+	/* seems to be no "all component.done failed" ?? */
+	/* seems to be no "all component.killed failed" ?? */
+	enumerated {
+		done_failed_wrong_return_type,
+		done_failed_no_return,
+		any_component_done_successful,
+		any_component_done_failed,
+		all_component_done_successful,
+		any_component_killed_successful,
+		any_component_killed_failed,
+		all_component_killed_successful
+	} reason,
+	XSD.String type_,
+	XSD.Integer ptc,
+	XSD.String return_type
+}
+with {
+  variant (reason) "text 'done_failed_no_return' as 'done_failed._no_return'";
+  variant (reason) "text 'done_failed_wrong_return_type' as 'done_failed._wrong_return_type'";
+  variant (type_) "name as 'type'";
+};
+
+
+type record MatchingTimeout
+{
+	XSD.AnySimpleType timer_name optional
+};
+
+
+/* reused for max open fd */
+type record ExecutorRuntime
+{
+	/* Communications.cc */
+	/* enumeration value=""/ */
+	/* Module_list.cc */
+	/* Runtime.cc */
+	/* on hostname */
+	/* PID %d */
+	/* PID %d */
+	/* Single_main.cc */
+	/* Snapshot.cc */
+	/* %d %d */
+	enumerated {
+		connected_to_mc,
+		disconnected_from_mc,
+		initialization_of_modules_failed,
+		exit_requested_from_mc_hc,
+		exit_requested_from_mc_mtc,
+		stop_was_requested_from_mc_ignored_on_idle_mtc,
+		stop_was_requested_from_mc,
+		stop_was_requested_from_mc_ignored_on_idle_ptc,
+		executing_testcase_in_module,
+		performing_error_recovery,
+		initializing_module,
+		initialization_of_module_finished,
+		stopping_current_testcase,
+		exiting,
+		host_controller_started,
+		host_controller_finished,
+		stopping_control_part_execution,
+		stopping_test_component_execution,
+		waiting_for_ptcs_to_finish,
+		user_paused_waiting_to_resume,
+		resuming_execution,
+		terminating_execution,
+		mtc_created,
+		overload_check,
+		overload_check_fail,
+		overloaded_no_more,
+		executor_start_single_mode,
+		executor_finish_single_mode,
+		fd_limits
+	} reason,
+	XSD.AnySimpleType module_name optional,
+	XSD.AnySimpleType testcase_name optional,
+	XSD.Integer pid optional,
+	XSD.Integer fd_setsize optional
+};
+
+
+type record ExecutorUnqualified
+{
+	enumerated {
+		local_address_was_set,
+		address_of_mc_was_set,
+		address_of_control_connection,
+		host_support_unix_domain_sockets
+	} reason,
+	XSD.String name,
+	XSD.String addr,
+	XSD.Integer port_
+}
+with {
+  variant (port_) "name as 'port'";
+};
+
+
+type record ExecutorConfigdata
+{
+	/* %s */
+	/* %s */
+	enumerated {
+		received_from_mc,
+		processing_failed,
+		processing_succeeded,
+		module_has_parameters,
+		using_config_file,
+		overriding_testcase_list
+	} reason,
+	XSD.String param_ optional
+}
+with {
+  variant (param_) "name as 'param'";
+};
+
+
+/* the logger can get the host name itself
+    <element name="host" type="string" /> */
+type record ExecutorComponent
+{
+	enumerated {
+		mtc_started,
+		mtc_finished,
+		ptc_started,
+		ptc_finished,
+		component_init_fail
+	} reason,
+	XSD.Integer compref optional
+};
+
+
+type record ParallelPTC
+{
+	/* From TTCN_Runtime::create_component, after the create request
+            was sent to the MC. */
+	/* From TTCN_Runtime::process_create_ptc, after fork in the HC. */
+	enumerated {
+		init_component_start,
+		init_component_finish,
+		terminating_component,
+		component_shut_down,
+		error_idle_ptc,
+		ptc_created,
+		ptc_created_pid,
+		function_started,
+		function_stopped,
+		function_finished,
+		function_error,
+		ptc_done,
+		ptc_killed,
+		stopping_mtc,
+		ptc_stopped,
+		all_comps_stopped,
+		ptc_was_killed,
+		all_comps_killed,
+		kill_request_frm_mc,
+		mtc_finished,
+		ptc_finished,
+		starting_function
+	} reason,
+	XSD.String module_,
+	XSD.String name,
+	XSD.Integer compref,
+	/* The component name is usually
+      deducible from the component reference. However, there is one case
+      when it isn't (before the create operation, when the name is supplied
+      as a parameter). */
+	XSD.String compname,
+	/* doubles as component name */
+	XSD.String tc_loc,
+	XSD.Integer alive_pid,
+	XSD.Integer status
+}
+with {
+  variant (module_) "name as 'module'";
+};
+
+
+type record Parallel
+{
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & port x2 */
+	/* compref & pid */
+	enumerated {
+		creating_new_ptc,
+		function_stopped,
+		terminating_test_component_exec,
+		stopping_ptc,
+		stop_no_effect,
+		stopping_all_ptcs,
+		stop_all_no_effect,
+		killing_ptc,
+		kill_no_effect,
+		killing_all_ptcs,
+		kill_all_no_effect,
+		connecting_ports,
+		disconnecting_ports,
+		mapping_ports,
+		unmapping_ports,
+		kill_request_from_mc,
+		killing_component,
+		process_already_terminated,
+		compref_not_exist
+	} reason,
+	XSD.Boolean alive_,
+	XSD.String function_name,
+	XSD.Integer src_compref,
+	XSD.String src_port,
+	XSD.Integer dst_compref,
+	XSD.String dst_port
+}
+with {
+  variant (alive_) "name as 'alive'";
+  //variant (alive_) "text 'true' as '1'";
+  //variant (alive_) "text 'false' as '0'";
+};
+
+
+type record StartFunction
+{
+	XSD.String function_name,
+	XSD.Integer compref,
+	record of XSD.String parameter_list
+}
+with {
+  variant (parameter_list) "untagged";
+  variant (parameter_list[-]) "name as 'parameter'";
+};
+
+
+/* A complicated case of PARALLEL_PTC */
+/* element name="compname" type="string" /> */
+type record PTC_exit
+{
+	XSD.Integer compref,
+	XSD.Integer pid,
+	XSD.Integer statuscode
+};
+
+
+/* For PARALLEL_PORT(CONN|MAP) */
+type record ParPort
+{
+	enumerated {
+		connect_,
+		disconnect_,
+		map_,
+		unmap_
+	} operation,
+	XSD.Integer srcCompref,
+	XSD.Integer dstCompref,
+	XSD.AnySimpleType srcPort,
+	XSD.AnySimpleType dstPort
+}
+with {
+  variant (operation) "text 'connect_' as 'connect'";
+  variant (operation) "text 'disconnect_' as 'disconnect'";
+  variant (operation) "text 'map_' as 'map'";
+  variant (operation) "text 'unmap_' as 'unmap'";
+};
+
+
+/* Enqueue/dequeue operations
+  on both message and procedure ports. */
+type record Port_Queue
+{
+	enumerated {
+		enqueue_msg,
+		enqueue_call,
+		enqueue_reply,
+		enqueue_exception,
+		extract_msg,
+		extract_op
+	} operation,
+	XSD.String port_name,
+	XSD.Integer compref,
+	XSD.Integer msgid,
+	XSD.String address_,
+	XSD.String param_
+}
+with {
+  variant (address_) "name as 'address'";
+  variant (param_) "name as 'param'";
+};
+
+
+type record Port_State
+{
+	enumerated {
+		started,
+		stopped,
+		halted
+	} operation,
+	XSD.String port_name
+};
+
+
+type enumerated Port_oper
+{
+	call_op,
+	exception_op,
+	reply_op
+};
+
+
+type record Proc_port_out
+{
+	XSD.String port_name,
+	Port_oper operation,
+	XSD.Integer compref,
+	XSD.String sys_name,
+	XSD.String parameter
+};
+
+
+type record Proc_port_in
+{
+	XSD.String port_name,
+	Port_oper operation,
+	XSD.Integer compref,
+	XSD.Boolean check_,
+	XSD.String parameter,
+	XSD.Integer msgid
+}
+with {
+  variant (check_) "name as 'check'";
+  //variant (check_) "text 'true' as '1'";
+  //variant (check_) "text 'false' as '0'";
+};
+
+
+type record Msg_port_recv
+{
+	XSD.String port_name,
+	enumerated {
+		receive_op,
+		check_receive_op,
+		trigger_op
+	} operation,
+	XSD.Integer compref,
+	XSD.String sys_name,
+	XSD.String parameter,
+	XSD.Integer msgid
+};
+
+
+/* operation is implied: send */
+type record Msg_port_send
+{
+	XSD.String port_name,
+	XSD.Integer compref,
+	XSD.String parameter
+};
+
+
+type record Dualface_mapped
+{
+	XSD.Boolean incoming,
+	XSD.String target_type,
+	XSD.String value_,
+	XSD.Integer msgid
+}
+with {
+  //variant (incoming) "text 'true' as '1'";
+  //variant (incoming) "text 'false' as '0'";
+  variant (value_) "name as 'value'";
+};
+
+
+type record Dualface_discard
+{
+	XSD.Boolean incoming,
+	XSD.String target_type,
+	XSD.String port_name,
+	/* unhandled=true means that there were mappings which failed to handle
+      the message; false means that the discard mapping was the only one */
+	XSD.Boolean unhandled
+};
+//with {
+  //variant (incoming) "text 'true' as '1'";
+  //variant (incoming) "text 'false' as '0'";
+  //variant (unhandled) "text 'true' as '1'";
+  //variant (unhandled) "text 'false' as '0'";
+//};
+
+
+type record Setstate
+{
+	XSD.String port_name,
+	XSD.String state,
+	XSD.String info
+};
+
+
+type record Port_Misc
+{
+	enumerated {
+		removing_unterminated_connection,
+		removing_unterminated_mapping,
+		port_was_cleared,
+		local_connection_established,
+		local_connection_terminated,
+		port_is_waiting_for_connection_tcp,
+		port_is_waiting_for_connection_unix,
+		connection_established,
+		destroying_unestablished_connection,
+		terminating_connection,
+		sending_termination_request_failed,
+		termination_request_received,
+		acknowledging_termination_request_failed,
+		sending_would_block,
+		connection_accepted,
+		connection_reset_by_peer,
+		connection_closed_by_peer,
+		port_disconnected,
+		port_was_mapped_to_system,
+		port_was_unmapped_from_system
+	} reason,
+	XSD.String port_name,
+	XSD.Integer remote_component,
+	XSD.String remote_port,
+	XSD.String ip_address,
+	XSD.Integer tcp_port,
+	XSD.Integer new_size
+};
+
+
+}
+with {
+  encode "XML";
+  variant "namespace as 'TitanLoggerApi' prefix 'TitanLoggerApi'";
+  variant "controlNamespace 'http://www.w3.org/2001/XMLSchema-instance' prefix 'xsi'";
+}

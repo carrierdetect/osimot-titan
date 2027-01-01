@@ -17729,7 +17729,21 @@ void Value::chk_expr_operand_execute_refd(Value *v1,
   char *Value::generate_code_init_refd(char *str, const char *name)
   {
     Value *v = get_value_refd_last();
-    bool rhs_is_address = u.ref.ref->get_refd_assignment_last()->get_Type()->is_address();
+    /* Whether the right hand side is the ADDRESS type.  The referenced
+     * assignment need not be a type assignment at all: inside a parameterised
+     * object a field setting can refer to a formal parameter, as X.518's
+     * `chained{OPERATION:operation}' does with `operation.&ArgumentType', and
+     * asking such an assignment for a type reports an error and answers
+     * nothing, which was then dereferenced.  Nothing that is not a type is the
+     * ADDRESS type, so that is the answer, and asking is what must not be
+     * done. */
+    Common::Assignment *rhs_ass = u.ref.ref->get_refd_assignment_last();
+    bool rhs_is_address = false;
+    if (rhs_ass != NULL &&
+        rhs_ass->get_asstype() == Common::Assignment::A_TYPE) {
+      Type *rhs_type = rhs_ass->get_Type();
+      rhs_is_address = rhs_type != NULL && rhs_type->is_address();
+    }
     if (v == this) {
       if (get_code_section() == CS_INIT_CLASS || get_code_section() == CS_PRE_INIT) {
         str = rearrange_init_code_refd(str);
